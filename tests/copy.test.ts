@@ -38,8 +38,24 @@ it('a fix made in an app comes back, and only then does a release go over it', (
   expect(lostWork(app, here, had)).toEqual(['src/core/cells.ts']);
   // On another version it would put old files over new ones.
   expect(() => takeBack(app, here, 'def')).toThrow('abc');
-  expect(takeBack(app, here, 'abc')).toEqual(['src/core/cells.ts']);
+  expect(takeBack(app, here, 'abc')).toEqual({ brought: ['src/core/cells.ts'], byHand: [] });
   expect(readFileSync(join(here, 'src/core/cells.ts'), 'utf8')).toMatch(/\/\/ a fix$/);
   expect(lostWork(app, here, had)).toEqual([]);
+  rmSync(here, { recursive: true, force: true });
+});
+
+it('a newer three.js in an app stops the release until Diorama has it too, and the way back says so', () => {
+  makeCopy('.', app, 'abc');
+  const file = join(app, 'package.json');
+  const there = JSON.parse(readFileSync(file, 'utf8'));
+  there.dependencies.three = '^0.999.0';
+  writeFileSync(file, JSON.stringify(there, null, 2));
+  const here = mkdtempSync(join(tmpdir(), 'diorama-here-'));
+  const ours = JSON.parse(readFileSync('package.json', 'utf8'));
+  writeFileSync(join(here, 'package.json'), JSON.stringify(ours));
+  expect(takeBack(app, here, 'abc')).toEqual({ brought: [], byHand: ['package.json'] });
+  expect(lostWork(app, here, () => false)).toEqual(['package.json']);
+  writeFileSync(join(here, 'package.json'), JSON.stringify({ ...ours, version: '9.9.9', dependencies: { ...ours.dependencies, three: '^0.999.0' } }));
+  expect(lostWork(app, here, () => false)).toEqual([]);
   rmSync(here, { recursive: true, force: true });
 });
