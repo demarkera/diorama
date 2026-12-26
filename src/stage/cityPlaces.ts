@@ -10,13 +10,21 @@ type Joins = readonly [boolean, boolean, boolean, boolean];
 type Front = { readonly wide: number; draw(ctx: Ctx, w: number, h: number, kind: number): void };
 /** Their signs differ from square to square. */
 export const CITY_KINDS: readonly Thing[] = ['neonSign'];
-const builds = Object.entries(CITY_BUILDS) as [Thing, Solid][];
-
-const measured = (thing: Thing, build: Solid): Front => {
-  let wide = 0;
-  return { get wide() { return (wide ||= widthOf(build, CITY_KINDS.includes(thing) ? 3 : 1)); }, draw: (ctx, w, h, kind) => paintFront(ctx, w, h, build, kind) };
-};
-export const CITY_FRONTS: Partial<Record<Thing, Front>> = Object.fromEntries(builds.map(([thing, build]) => [thing, measured(thing, build)]));
+export type Above = (ctx: Ctx, shape: number, joins: Joins) => void;
+/** The flat pictures of solid things, from their parts; `three`: those that are of three kinds. */
+export function solidPictures(builds: Partial<Record<Thing, Solid>>, three: readonly Thing[]): { fronts: Partial<Record<Thing, Front>>; aboves: Partial<Record<Thing, Above>> } {
+  const all = Object.entries(builds) as [Thing, Solid][];
+  const measured = (thing: Thing, build: Solid): Front => {
+    let wide = 0;
+    return { get wide() { return (wide ||= widthOf(build, three.includes(thing) ? 3 : 1)); }, draw: (ctx, w, h, kind) => paintFront(ctx, w, h, build, kind) };
+  };
+  return {
+    fronts: Object.fromEntries(all.map(([thing, build]) => [thing, measured(thing, build)])),
+    aboves: Object.fromEntries(all.map(([thing, build]) => [thing, (ctx: Ctx, shape: number) => paintAbove(ctx, S, build, shape)])),
+  };
+}
+const solid = solidPictures(CITY_BUILDS, CITY_KINDS);
+export const CITY_FRONTS = solid.fronts;
 
 /** Half a square of what joins from square to square. */
 export const meshPicture = () => once('chain-link', () => {
@@ -70,9 +78,9 @@ export const barPicture = () => once('side bar', () => {
   return c;
 });
 
-const edge = (ctx: Ctx, color: string, joins: Joins, thick: number) => { for (const [on, x, y, w, h] of [[joins[0], 0, 0, thick, S], [joins[1], S - thick, 0, thick, S], [joins[2], 0, 0, S, thick], [joins[3], 0, S - thick, S, thick]] as const) if (!on) dot(ctx, color, x, y, w, h); };
+export const edge = (ctx: Ctx, color: string, joins: Joins, thick: number) => { for (const [on, x, y, w, h] of [[joins[0], 0, 0, thick, S], [joins[1], S - thick, 0, thick, S], [joins[2], 0, 0, S, thick], [joins[3], 0, S - thick, S, thick]] as const) if (!on) dot(ctx, color, x, y, w, h); };
 /** The halves of a square that something goes over: towards what it joins, or across if it stands alone. */
-const halves = (joins: Joins, draw: (flat: boolean, from: number) => void) => (joins.some(Boolean) ? joins : [true, true, false, false]).forEach((on, k) => { if (on) draw(k < 2, k % 2 ? S / 2 : 0); });
+export const halves = (joins: Joins, draw: (flat: boolean, from: number) => void) => (joins.some(Boolean) ? joins : [true, true, false, false]).forEach((on, k) => { if (on) draw(k < 2, k % 2 ? S / 2 : 0); });
 
 /** What shines, seen from above, with its light round it on the ground. */
 export function shining(thing: Thing, above: HTMLCanvasElement): HTMLCanvasElement {
@@ -85,8 +93,8 @@ export function shining(thing: Thing, above: HTMLCanvasElement): HTMLCanvasEleme
   ctx.drawImage(above, 0, 0);
   return c;
 }
-export const CITY_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins: Joins) => void>> = {
-  ...Object.fromEntries(builds.map(([thing, build]) => [thing, (ctx: Ctx, shape: number) => paintAbove(ctx, S, build, shape)])),
+export const CITY_ABOVES: Partial<Record<Thing, Above>> = {
+  ...solid.aboves,
   concreteWall(ctx, _, joins) {
     dot(ctx, CONCRETE.plain, 0, 0, S, S);
     for (let i = 0; i < 26; i++) dot(ctx, i % 2 ? '#898983' : '#979790', chance(i, 7) * 28, chance(i, 8) * 30, 4, 2);

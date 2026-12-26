@@ -211,7 +211,7 @@ const spittoon: Solid = (kit) => {
 const wantedBoard: Solid = (kit) => {
   for (const s of BOTH) up(kit, DARK_OAK, 0, s * 38, 0, 158, 5, 4.6);
   for (let k = 0; k < 5; k++) slab(kit, shade(OAK, k % 2 ? 0.94 : 1.08), [2, 76 + k * 16, 0], [6, 15, 92]);
-  for (const s of BOTH) slab(kit, DARK_OAK, [0, 163, s * 24], [26, 5, 54], [-s * 0.32, 0, 0]);
+  for (const s of BOTH) slab(kit, DARK_OAK, [0, 163, s * 24], [26, 5, 54], [s * 0.32, 0, 0]);
   const paper = (y: number, z: number, high: number, wide: number, turn: number) => {
     slab(kit, PAPER, [6, y, z], [1.4, high, wide], [turn, 0, 0]);
     slab(kit, RED, [7, y + high * 0.36, z], [1.2, high * 0.12, wide * 0.74], [turn, 0, 0]);
@@ -230,7 +230,7 @@ const townClock: Solid = (kit) => {
   for (const s of BOTH) kit.next().rod(DARK_IRON, [[0, 180, s * 6], [0, 184, s * 20], [0, 192, s * 26]], 2.4);
   kit.next().spike(BRASS, [0, 244, 0], [0, 262, 0], 5);
 };
-const clockCart: Solid = (kit) => {
+const wheeledClock: Solid = (kit) => {
   wheels(kit);
   slab(kit, OAK, [0, 26, 0], [86, 8, 54]);
   for (const s of BOTH) { slab(kit, IRON, [0, 36, s * 28], [84, 14, 4]); slab(kit, IRON, [s * 42, 36, 0], [4, 14, 56]); }
@@ -284,7 +284,7 @@ const goldSluice: Solid = (kit) => {
   const long = (c: Rgb, x: number, lift: number, size: V) => kit.next().box(c, [x, at(0.5) + lift, 0], size, [-0.23, 0, 0]);
   for (const [z, top] of [[36, 34], [-32, 19]] as const) for (const s of BOTH) kit.next().limb(DARK_OAK, [s * 20, 0, z], [s * 14, top, z], 3.2, 3);
   long(OAK, 0, 0, [30, 4, 96]);
-  for (const s of BOTH) long(OAK, s * 16, 7, [4, 16, 96]);
+  long(OAK, -16, 7, [4, 16, 96]); long(OAK, 16, 3, [4, 8, 96]);
   long(WATER, 0, 4, [27, 3, 95]);
   for (let k = 0; k < 6; k++) { const z = 34 - k * 13; kit.next().box(PALE_OAK, [0, at(0.5) + 6 + z * 0.232, z], [28, 5, 3]); }
   for (let k = 0; k < 9; k++) { const z = 28 - k * 8; kit.next().ball([238, 190, 66], [Math.sin(k * 2.4) * 10, at(0.5) + 6 + z * 0.232, z], 1.8 + (k % 3) * 0.6); }
@@ -318,7 +318,7 @@ const railSignal: Solid = (kit) => {
 // ---------- animals ----------
 
 const eyes = (kit: Shaper, x: number, y: number, z: number, r = 1.7) => { for (const s of BOTH) kit.next().ball(INK, [x, y, s * z], r); };
-const jackalope: Solid = (kit) => {
+const hornedHare: Solid = (kit) => {
   const [fur, light]: Rgb[] = [[176, 146, 104], [240, 232, 214]];
   kit.next().ball(fur!, [-6, 16, 0], [15, 13, 11]);
   kit.next().ball(shade(fur!, 0.88), [-12, 13, 0], [10, 11, 12.6]);
@@ -335,7 +335,7 @@ const jackalope: Solid = (kit) => {
     kit.next().spike(horn, [6, 44, s * 6], [14, 50, s * 6], 1.6); kit.next().spike(horn, [7, 53, s * 12], [2, 60, s * 17], 1.6);
   }
 };
-const coyote: Solid = (kit) => {
+const prairieWolf: Solid = (kit) => {
   const [fur, light]: Rgb[] = [[172, 138, 92], [232, 218, 190]];
   for (const [x, z] of [[-17, 6], [-15, -6], [14, 6], [17, -6]] as const) { kit.next().limb(fur!, [x, 25, z], [x + (x < 0 ? -3 : 1), 12, z], 4, 2.6); kit.limb(shade(fur!, 0.88), [x + (x < 0 ? -3 : 1), 12, z], [x + 1, 2, z], 2.4, 2); kit.ball(shade(fur!, 0.8), [x + 3, 2, z], [4, 2, 2.8]); }
   kit.next().ball(fur!, [-13, 31, 0], [13, 9, 8]); kit.ball(fur!, [2, 31, 0], [15, 8.6, 7.6]); kit.ball(fur!, [14, 33, 0], [10, 10.4, 8.4]);
@@ -349,10 +349,11 @@ const coyote: Solid = (kit) => {
   kit.next().limb(fur!, [-24, 32, 0], [-37, 18, 2], 3, 5.4); kit.limb(fur!, [-37, 18, 2], [-42, 8, 3], 5.4, 2.4); kit.next().ball(INK, [-42, 7, 3], 2.8);
 };
 const vulture: Solid = (kit) => {
-  const [plume, bare]: Rgb[] = [[74, 60, 58], [206, 118, 104]];
+  const [plume, bare]: Rgb[] = [[84, 66, 48], [206, 118, 104]];
+  const branch: Rgb = [118, 112, 104];
   // On a dead branch, its wings half open to the sun.
-  up(kit, DARK_OAK, -2, 0, 0, 26, 5, 4);
-  kit.next().limb(DARK_OAK, [2, 24, -22], [-2, 27, 24], 3.4, 2.8);
+  up(kit, branch, -2, 0, 0, 26, 5, 4);
+  kit.next().limb(branch, [2, 24, -22], [-2, 27, 24], 3.4, 2.8);
   for (const s of BOTH) { kit.next().limb([176, 152, 112], [0, 34, s * 5], [1, 28, s * 5], 1.6, 1.6); kit.next().limb([176, 152, 112], [5, 29, s * 5], [-3, 29, s * 5], 1.4, 1.4); }
   kit.next().ball(plume!, [-4, 46, 0], [12, 14, 11]);
   kit.next().limb(plume!, [-12, 40, 0], [-26, 24, 0], 7, 5);
@@ -367,7 +368,7 @@ const vulture: Solid = (kit) => {
   eyes(kit, 17, 77.6, 3.4, 1.2);
 };
 const armadillo: Solid = (kit) => {
-  const [shell, skin]: Rgb[] = [[150, 128, 110], [206, 160, 138]];
+  const [shell, skin]: Rgb[] = [[150, 124, 92], [206, 144, 112]];
   for (const x of [-12, 11]) for (const s of BOTH) { kit.next().limb(skin!, [x, 11, s * 8], [x + 1, 2, s * 9], 3.4, 3); kit.ball(skin!, [x + 3, 2, s * 9], [4, 2, 3]); }
   for (let k = 0; k < 9; k++) { const q = k / 8 - 0.5; const r = 17 * Math.sqrt(1 - q * q * 2.3); kit.next().limb(shade(shell!, k % 2 ? 0.86 : 1.06), [q * 50 - 2.6, 15, 0], [q * 50 + 2.6, 15, 0], r, r * 0.985); }
   kit.next().ball(skin!, [28, 17, 0], [8, 6.4, 6]); kit.limb(skin!, [31, 16, 0], [43, 10, 0], 4.6, 2);
@@ -379,5 +380,5 @@ const armadillo: Solid = (kit) => {
 
 export const WEST_BUILDS = {
   cactus, pricklyPear, tumbleweed, rockSpire, waterTrough, handPump, telegraphPole, porchPost, trackBuffer, cardTable, rockingChair, safe, dynamite, suitcases, piano, spittoon,
-  wantedBoard, townClock, clockCart, saddleRack, mineWinch, goldSluice, cowSkull, railSignal, jackalope, coyote, vulture, armadillo,
+  wantedBoard, townClock, wheeledClock, saddleRack, mineWinch, goldSluice, cowSkull, railSignal, hornedHare, prairieWolf, vulture, armadillo,
 } satisfies Partial<Record<Thing, Solid>>;

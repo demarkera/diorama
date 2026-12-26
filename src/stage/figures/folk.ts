@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { dressed, FOLK, FOLK_NAMES, type Folk, type FolkName, type Hat, type Tool } from '../folk.js';
 import { GOLD, rgbOf, shade, STEEL } from '../people.js';
+import { wideHat } from './head.js';
 import { add, type Kit, type V } from './kit.js';
 import { buildPerson, type Hold, type Trade } from './person.js';
 import type { Build } from './things.js';
@@ -18,7 +19,7 @@ const LEANS: Hold = { right: [12, 14, 14], left: DOWN_LEFT, d: UP };
 const HOLDS: Record<Tool, Hold | undefined> = {
   spear: undefined, none: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, scales: SHOWS, mug: SHOWS, hammer: SHOWS, sun: LEANS, pitchfork: LEANS,
   ledger: { right: [16, 13, 6], left: [15, 11, -7], d: UP }, basket: { right: [10, 9, 14], left: DOWN_LEFT, d: UP }, ball: { right: [15, 12, 9], left: DOWN_LEFT, d: UP },
-  lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP },
+  lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP }, lasso: { right: [12, 6, 14], left: DOWN_LEFT, d: UP }, star: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, pick: LEANS,
 };
 
 function carry(kit: Kit, { tool, accent, apron, wide, painted }: Folk, { right, left, on }: Parameters<NonNullable<Trade['carry']>>[1]) {
@@ -99,6 +100,22 @@ function carry(kit: Kit, { tool, accent, apron, wide, painted }: Folk, { right, 
       kit.next().limb([92, 58, 34], end, add(end, [-6, 3, -3]), 2, 1.6);
       break;
     }
+    case 'lasso':
+      for (const [r, tilt] of [[8.4, 0], [7.2, 1.2], [7.8, -1.2]] as const) kit.next().rod([206, 172, 112], Array.from({ length: 13 }, (_, k): V => { const t = (k / 12) * Math.PI * 2; return add(right, [Math.sin(t) * r * 0.5 + tilt, -7 + Math.cos(t) * r, tilt * 1.4]); }), 1.2);
+      break;
+    case 'star': {
+      const badge = on([12.4, 13, -5]);
+      kit.next();
+      for (let k = 0; k < 5; k++) { const t = (k / 5) * Math.PI * 2; kit.spike(GOLD, badge, add(badge, [0.8, Math.cos(t) * 5, Math.sin(t) * 5]), 1.8); }
+      kit.ball([255, 233, 168], add(badge, [1, 0, 0]), 1.5);
+      break;
+    }
+    case 'pick': {
+      const top = pole(WOOD, 66);
+      kit.next().rod([112, 118, 130], [add(top, [0, -5, -15]), add(top, [0, -1, -8]), add(top, [0, 0, 0]), add(top, [0, -1, 8]), add(top, [0, -5, 15])], 2.2);
+      kit.next().ball(STEEL, top, 3);
+      break;
+    }
     case 'spear':
     case 'none':
       break;
@@ -126,6 +143,7 @@ function hat(kit: Kit, kind: Hat, c: Rgb, straw?: Rgb) {
       // A feather that sweeps back.
       kit.next().sheet([244, 238, 222], [[[3, 11, 11], [1, 15, 11.6]], [[-9, 14, 14.6], [-10, 21, 14.6]], [[-21, 20, 15], [-23, 24, 15]]]);
       break;
+    case 'wide': wideHat(kit, [122, 86, 54], c); break;
     case 'kettle':
     case 'none':
       break;

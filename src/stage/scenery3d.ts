@@ -5,13 +5,13 @@ import { floorAt, type Relief } from '../core/mapRelief.js';
 import { boardsOf, infoOf, isOwn, roofsOf, turnedAt, type Large } from '../core/large.js';
 import type { OwnByNumber } from '../core/ownThings.js';
 import { isWay, largesOf, colorsAt, shapeAt, THINGS, thingAt, wallOf, type LargeOnMap, type Scenery, type Thing, type Wall, type Way } from '../core/scenery.js';
-import { isWhole } from './cityLarges.js';
-import { boardPicture, roofPicture, largeAbove } from './largeArt.js';
+import { boardPicture, isWhole, roofPicture, largeAbove } from './largeArt.js';
 import { dyeOf, type Dye } from './dye.js';
 import { dyed } from './pens.js';
 import { ownInScene } from './ownArt.js';
 import { doorPicture, frontOf, goesAcross, joinsOf, leafOf, postPicture, railingOf, shapeOf, sideOfWall, sidePicture, sideSize, topOfWall } from './sceneryArt.js';
 import { portcullisPicture } from './pieces.js';
+import { swingPicture } from './westPlaces.js';
 import { BUILDS, photosTaken, shadowOfThing, sizeOf, takePhotos, type Photos } from './figures/built.js';
 import type { Casters } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
@@ -308,6 +308,13 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       if (leaf === 'shut' || leaf === 'bars') {
         // It stands in the middle of the square, where it would cut through somebody.
         if (!relief.standing?.has(`${x},${y}`)) face(leaf === 'shut' ? doorPicture(dye) : dyed(dye, portcullisPicture), [at(jamb, 0.5, 0), at(1 - jamb, 0.5, 0), at(1 - jamb, 0.5, low), at(jamb, 0.5, low)], [0, 0, 1, 1], tint * 0.9);
+      } else if (leaf === 'swing') {
+        // Half as high as the way: whoever stands there pushes them open, over the middle of the square.
+        const pushed = relief.standing?.has(`${x},${y}`);
+        for (const [hinge, end, u] of [[jamb, 0.5, 0], [1 - jamb, 0.5, 1]] as const) {
+          const [tip, deep] = pushed ? [hinge + (end - hinge) * 0.2, 0.94] : [end, 0.5];
+          face(dyed(dye, swingPicture), [at(hinge, 0.5, 0), at(tip, deep, 0), at(tip, deep, low), at(hinge, 0.5, low)], [u, 0, 0.5, 1], tint * 0.9);
+        }
       } else if (leaf) face(doorPicture(dye), [at(jamb + 0.03, 0.05, 0), at(jamb + 0.03, 0.9, 0), at(jamb + 0.03, 0.9, low), at(jamb + 0.03, 0.05, low)], [0, 0, 1, 1], tint * 0.9);
     }
     for (const [picture, { wide, tall, at, built }] of groups) {
