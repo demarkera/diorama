@@ -239,7 +239,8 @@ const drainPipe: Build = (kit) => {
 const mushrooms: Build = (kit, kind) => {
   const at: [number, number, number, number][] = [[-4, 4, 44, 19], [22, -20, 27, 12], [16, 22, 20, 10], [-26, 20, 30, 13], [-22, -24, 17, 9]];
   for (const [i, [x, z, tall, r]] of at.entries()) {
-    if (kind === 1 && i === 4) continue;
+    // The second kind has no small one at the back, the third none at the side.
+    if ((kind === 1 && i === 4) || (kind === 2 && i === 3)) continue;
     kit.next().limb([236, 226, 204], [x, 0, z], [x + (i % 2) * 2, tall, z], r * 0.34, r * 0.25);
     kit.next().ball(shade([188, 52, 48], 0.9 + (i % 3) * 0.12), [x + (i % 2) * 2, tall, z], [r, r * 0.62, r]);
     around(5, (c, s, k) => kit.next().ball([244, 236, 216], [x + (i % 2) * 2 + c * r * 0.62, tall + r * 0.44, z + s * r * 0.62], r * (k % 2 ? 0.13 : 0.18)), i);
