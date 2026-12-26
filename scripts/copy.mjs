@@ -4,7 +4,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { dirname, join } from 'node:path';
 
 export const NOTE = 'COPY.json';
-const PARTS = ['src', 'tsconfig.json'];
+/** The licence goes with every copy: it asks for that itself. */
+const PARTS = ['src', 'tsconfig.json', 'LICENSE'];
 const text = (file) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 
 export const noteOf = (dir) => JSON.parse(text(join(dir, NOTE)));
@@ -19,9 +20,9 @@ export const filesOf = (dir) =>
 const sums = (dir) => Object.fromEntries(filesOf(dir).map((f) => [f, createHash('sha256').update(text(join(dir, f))).digest('hex').slice(0, 16)]));
 
 /** What an app needs of package.json: our own `prepare` would change the hooks of its repo. */
-function forApp({ name, version, description, type, exports, engines, dependencies, devDependencies }) {
+function forApp({ name, version, license, description, type, exports, engines, dependencies, devDependencies }) {
   return {
-    name, version, private: true, description, type, exports, engines,
+    name, version, private: true, license, description, type, exports, engines,
     scripts: { build: 'tsc -p tsconfig.json', typecheck: 'tsc -p tsconfig.json --noEmit' },
     dependencies,
     devDependencies: { '@types/three': devDependencies['@types/three'] },

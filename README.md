@@ -112,6 +112,10 @@ It knows no players, no server and no rules of a game. Your app gives it a scene
 - To bring such a change here: start a branch at the commit in the copy's `COPY.json`, run `npm run take-back -- ../myrpg/packages/diorama`, and open a pull request. Merge it with a merge commit, not a squash: the release looks for that content in the history. A newer three.js in the copy comes back by hand: raise it in our `package.json` too.
 - The letters and numbers of what is built never change: people have maps stored with them (`tests/saved-maps.test.ts`).
 
+## Licence
+
+[MIT](LICENSE): use the code, change it and share it, and keep the notice with it. The names of Crit and Run are not part of that: they belong to its author, riboniOE.
+
 ## Good to know
 
 - The enemies and heroes of Crit and Run are here with the permission of its author, riboniOE. Only names and looks: no rules and no numbers. The names belong to the author: ask them before you use the names in a project of your own. Nothing in the engine loads the list of names (`stage/critAndRun.ts`), so your players do not get it unless your app sends it.

@@ -2,6 +2,7 @@
   "name": "@demarkera/diorama",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "A light 3D engine for tabletop maps, in the browser",
   "type": "module",
   "exports": {
