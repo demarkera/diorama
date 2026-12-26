@@ -4,9 +4,10 @@ import { actorOf, readyNamed } from '../src/stage/critAndRun.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
 import { holdWeapon } from '../src/stage/figures/arms.js';
 import { Kit } from '../src/stage/figures/kit.js';
+import { buildPerson, STANCES } from '../src/stage/figures/person.js';
 import { weaponParts } from '../src/stage/dye.js';
 import { drawWeapon, WEAPONS } from '../src/stage/people.js';
-import { sound } from '../src/stage/looks.js';
+import { sound, type Look } from '../src/stage/looks.js';
 import { armsOf, bodyFor } from '../src/stage/sprites.js';
 
 const actor = actorOf(readyNamed('Tomas Vale')!, 't', { x: 0, y: 0 });
@@ -28,12 +29,37 @@ it('who strikes with a weapon of Crit and Run is seen with that one, and with a 
 
 it('names of D&D, and in Portuguese, find theirs too; claws and what is not known stay as they were', () => {
   const others: [string, Style, string][] = [
-    ['Crossbow, hand', 'arrow', 'handCrossbow'], ['Crossbow, heavy', 'arrow', 'heavyCrossbow'], ['Light Crossbow', 'arrow', 'crossbow'], ['Shortbow', 'arrow', 'bow'], ['Scimitar', 'slash', 'sword'], ['Warhammer', 'blunt', 'mace'], ['Greatclub', 'blunt', 'club'],
+    ['Crossbow, hand', 'arrow', 'handCrossbow'], ['Crossbow, heavy', 'arrow', 'heavyCrossbow'], ['Light Crossbow', 'arrow', 'crossbow'], ['Shortbow', 'arrow', 'bow'], ['Longsword', 'slash', 'sword'], ['Battleaxe', 'slash', 'axe'],
     ['Machadinha', 'slash', 'handaxe'], ['Espada curta', 'slash', 'shortsword'], ['Mangual', 'blunt', 'flail'], ['Funda', 'arrow', 'sling'], ['Arco longo', 'arrow', 'longbow'], ['Besta', 'arrow', 'crossbow'], ['Machado', 'slash', 'axe'],
     ['Off-hand axe', 'slash', 'axe'], ['Hand-axe', 'slash', 'handaxe'], ['Two hand crossbow', 'arrow', 'crossbow'], ['Flailing arms', 'claw', 'none'],
-    ['Claws', 'claw', 'none'], ['Unknown thing', 'arrow', 'bow'],
+    ['Tridente', 'pierce', 'trident'], ['Chicote', 'slash', 'whip'], ['Lança', 'pierce', 'spear'], ['Martelo de guerra', 'blunt', 'warhammer'], ['Cimitarra', 'slash', 'scimitar'],
+    ['Blow gun', 'arrow', 'blowgun'], ['Rail-gun', 'arrow', 'railgun'], ['Power-fist', 'blunt', 'powerFist'], ['Silenced sniper rifle', 'arrow', 'sniperRifle'], ['Net gun', 'arrow', 'snareGun'], ['Lances', 'pierce', 'lance'], ['Lança-chamas', 'fire', 'none'], ['Lança de montaria', 'pierce', 'lance'], ['Maça-estrela', 'pierce', 'morningstar'], ['Machado grande', 'slash', 'greataxe'], ['Espada grande', 'slash', 'greatsword'],
+    ['Claws', 'claw', 'none'], ['Fists', 'blunt', 'none'], ['Unknown thing', 'arrow', 'bow'],
   ];
   expect(others.map(([label, style]) => [label, holds(label, style).split(' ')[0]])).toEqual(others.map(([label, , drawn]) => [label, drawn]));
+});
+
+it('the other weapons of the SRD, and those of the Cyberpunk setting, each have a model of their own', () => {
+  const [srd, city]: [string, Style, string][][] = [
+    [
+      ['Greatclub', 'blunt', 'greatclub false'], ['Light hammer', 'blunt', 'lightHammer true'], ['Warhammer', 'blunt', 'warhammer true'], ['Maul', 'blunt', 'maul false'], ['Morningstar', 'pierce', 'morningstar true'], ['War pick', 'pierce', 'warPick true'],
+      ['Scimitar', 'slash', 'scimitar true'], ['Glaive', 'slash', 'glaive false'], ['Pike', 'pierce', 'pike false'], ['Lance', 'pierce', 'lance true'], ['Trident', 'pierce', 'trident true'], ['Quarterstaff', 'blunt', 'quarterstaff false'],
+      ['Dart', 'arrow', 'dart true'], ['Whip', 'slash', 'whip true'], ['Blowgun', 'arrow', 'blowgun true'], ['Net', 'arrow', 'net true'],
+    ],
+    [
+      ['Switchblade', 'pierce', 'switchblade true'], ['Baton', 'blunt', 'baton true'], ['Hatchet', 'slash', 'handaxe true'], ['Machete', 'slash', 'machete true'], ['Katana', 'slash', 'katana true'], ['Fire axe', 'slash', 'fireAxe true'],
+      ['Shock spear', 'pierce', 'shockSpear true'], ['Steel pipe', 'blunt', 'steelPipe true'], ['Power fist', 'blunt', 'powerFist true'], ['Chainsaw', 'slash', 'chainsaw false'], ['Plasma blade', 'slash', 'plasmaBlade false'], ['Arc glaive', 'slash', 'arcGlaive false'],
+      ['Monowire', 'pierce', 'monowire true'], ['Shock hammer', 'blunt', 'shockHammer true'], ['Throwing stars', 'arrow', 'throwingStars true'], ['Silenced pistol', 'arrow', 'silencedPistol true'], ['Magnum', 'arrow', 'magnum true'], ['Assault rifle', 'arrow', 'assaultRifle false'],
+      ['SMG', 'throw', 'smg true'], ['Rail carbine', 'arrow', 'railCarbine false'], ['Shotgun', 'slash', 'shotgun false'], ['Sniper rifle', 'arrow', 'sniperRifle false'], ['Railgun', 'arrow', 'railgun false'], ['Snare gun', 'arrow', 'snareGun true'],
+    ],
+  ];
+  expect([srd!.length, city!.length]).toEqual([16, 24]);
+  for (const all of [srd!, city!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
+});
+
+it('the quarterstaff of whoever casts has a gem', () => {
+  const beats = [{ kind: 'strike', who: 't', target: 'x', label: 'Quarterstaff', style: 'blunt' }, { kind: 'cast', who: 't', label: 'Light' }] as unknown as Beat[];
+  expect([armsOf(actor, beats.slice(0, 1)), armsOf(actor, beats)].map((a) => a.split(' ')[0])).toEqual(['quarterstaff', 'staff']);
 });
 
 it('each weapon there is has a shape in 3D, and no two the same', () => {
@@ -44,6 +70,21 @@ it('each weapon there is has a shape in 3D, and no two the same', () => {
   });
   expect(shapes.filter((s) => s === '[]')).toHaveLength(1);
   expect(new Set(shapes).size).toBe(WEAPONS.length);
+});
+
+it('no weapon goes through the floor, whoever stands with it', () => {
+  const deep: string[] = [];
+  for (const build of ['average', 'small'] as const) for (const weapon of WEAPONS) for (const stance of STANCES) {
+    if (stance === 'down') continue;
+    const kit = new Kit();
+    buildPerson(kit, { look: { ...sound({}), build } as Look, accent: [0, 0, 0], weapon, shield: false }, stance);
+    const at = kit.shapes().figure.getAttribute('position').array;
+    let low = 0;
+    for (let i = 1; i < at.length; i += 3) low = Math.min(low, at[i]!);
+    // The end of a bow reaches a little into it, for who kneels.
+    if (low < -9.5) deep.push(`${build} ${weapon} ${stance} ${low.toFixed(0)}`);
+  }
+  expect(deep).toEqual([]);
 });
 
 it('an enemy with a shield keeps it while it throws, and not with a bow', () => {

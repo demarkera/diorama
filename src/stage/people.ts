@@ -9,17 +9,31 @@ export const H = 104;
 export const WEAPONS = [
   'axe', 'sword', 'greatsword', 'rapier', 'mace', 'staff', 'bow', 'crossbow', 'dagger', 'sickle', 'club', 'spear', 'halberd', 'greataxe', 'crook', 'skullStaff',
   'handaxe', 'shortsword', 'flail', 'throwingKnives', 'sling', 'handCrossbow', 'javelin', 'throwingAxe', 'longbow', 'heavyCrossbow', 'bolas', 'none',
+  // The rest of the SRD, and a city of tomorrow (figures/moreArms.ts).
+  'greatclub', 'lightHammer', 'warhammer', 'maul', 'morningstar', 'warPick', 'scimitar', 'glaive', 'pike', 'lance', 'trident', 'quarterstaff', 'dart', 'whip', 'blowgun', 'net',
+  'switchblade', 'baton', 'machete', 'katana', 'fireAxe', 'shockSpear', 'steelPipe', 'powerFist', 'chainsaw', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars',
+  'silencedPistol', 'magnum', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun',
 ] as const;
 export type Weapon = (typeof WEAPONS)[number];
+/** Where the browser has no 3D, people are drawn by hand (`drawPerson`): the newer weapons as the one that is most like them. */
+const FLAT_AS: Partial<Record<Weapon, Weapon>> = {
+  greatclub: 'club', lightHammer: 'handaxe', warhammer: 'mace', maul: 'mace', morningstar: 'mace', warPick: 'axe', scimitar: 'sword', glaive: 'halberd', pike: 'spear', lance: 'spear', trident: 'spear', quarterstaff: 'staff',
+  dart: 'throwingKnives', whip: 'bolas', blowgun: 'handCrossbow', net: 'sling', switchblade: 'dagger', baton: 'mace', machete: 'shortsword', katana: 'sword', fireAxe: 'axe', shockSpear: 'spear', steelPipe: 'mace',
+  powerFist: 'mace', chainsaw: 'greatsword', plasmaBlade: 'greatsword', arcGlaive: 'halberd', monowire: 'rapier', shockHammer: 'mace', throwingStars: 'throwingKnives', silencedPistol: 'handCrossbow', magnum: 'handCrossbow',
+  smg: 'handCrossbow', snareGun: 'handCrossbow', assaultRifle: 'crossbow', railCarbine: 'crossbow', shotgun: 'crossbow', sniperRifle: 'heavyCrossbow', railgun: 'heavyCrossbow',
+};
+export const flatOf = (w: Weapon): Weapon => FLAT_AS[w] ?? w;
+const AT_SHOULDER = new Set<Weapon>(['crossbow', 'heavyCrossbow', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun']);
+const ARM_LONG = new Set<Weapon>(['handCrossbow', 'silencedPistol', 'magnum', 'smg', 'snareGun', 'blowgun']);
 /** In the far hand, the near one on its string. */
 export const isBow = (w: Weapon) => w === 'bow' || w === 'longbow';
 /** At the shoulder, with both hands. */
-export const isCrossbow = (w: Weapon) => w === 'crossbow' || w === 'heavyCrossbow';
+export const isCrossbow = (w: Weapon) => AT_SHOULDER.has(w);
 /** Who shoots stands still for it; whoever throws puts their weight behind it, as with a blow. */
-export const isShot = (w: Weapon) => isBow(w) || isCrossbow(w) || w === 'handCrossbow';
+export const isShot = (w: Weapon) => isBow(w) || isCrossbow(w) || ARM_LONG.has(w);
 
 /** Both hands are on it, or the other one could hold no shield beside it. */
-export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'crossbow', 'heavyCrossbow', 'greataxe', 'greatsword', 'halberd']);
+export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'greataxe', 'greatsword', 'halberd', 'greatclub', 'maul', 'glaive', 'pike', 'quarterstaff', 'chainsaw', 'plasmaBlade', 'arcGlaive', ...AT_SHOULDER]);
 
 export const css = ([r, g, b]: Rgb) => `rgb(${r | 0},${g | 0},${b | 0})`;
 export const shade = (c: Rgb, by: number): Rgb => c.map((v) => Math.min(255, Math.max(0, by <= 1 ? v * by : v + (255 - v) * (by - 1)))) as Rgb;
@@ -94,7 +108,8 @@ export function finish(c: HTMLCanvasElement, volume = 1): HTMLCanvasElement {
 }
 
 /** `nock`: where a drawn bow's string is held, from the hand on the bow. */
-export function drawWeapon(ctx: Ctx, weapon: Weapon, x: number, y: number, turn: number, nock?: Point, colors: Pick<Look, 'blade' | 'grip'> = {}) {
+export function drawWeapon(ctx: Ctx, held: Weapon, x: number, y: number, turn: number, nock?: Point, colors: Pick<Look, 'blade' | 'grip'> = {}) {
+  const weapon = flatOf(held);
   const by = weaponDye(weapon, colors);
   const { box, shape, blob } = tools(ctx, by);
   const ink = (c: Rgb) => css(by ? by(c) : c);
@@ -486,7 +501,8 @@ export function swingOf(weapon: Weapon, frame: Frame): { arm: number; turn: numb
   return { arm, turn: { idle: 1, step1: 1.1, step2: 0.85, windup: long ? -1.25 : -0.75, strike: 1.7, cast: long ? 1.15 : 0.15, hurt: -0.5 }[frame] };
 }
 
-export function drawPerson({ look, accent, weapon, shield, gear, cape = true }: Person, frame: Frame): HTMLCanvasElement {
+export function drawPerson({ look, accent, weapon: held, shield, gear, cape = true }: Person, frame: Frame): HTMLCanvasElement {
+  const weapon = flatOf(held);
   const c = canvasOf();
   const ctx = penOf(c);
   const { box, shape, blob } = tools(ctx);

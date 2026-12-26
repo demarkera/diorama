@@ -135,9 +135,12 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     const hold = holds[pose] ?? holds.idle;
     const reach = m.arm / 12.6;
     const hand = (p: V): V => add(on([0, m.trunk * 0.5, 0]), [p[0] * reach, (p[1] - 13.5) * Math.max(reach, m.trunk / 27), p[2] * (m.shoulders / 12.5)]);
+    /** The way the right forearm points: a glove is on it. */
+    let fore: V = [0, -1, 0];
     const arm = (side: 1 | -1, to: V, pole: V): V => {
       const from = on([0, m.trunk * 0.88, side * m.shoulders]);
       const [elbow, end] = joint(from, to, m.arm, m.arm, pole);
+      if (side > 0) fore = add(end, elbow, -1);
       const [r1, r2, r3] = m.bones ? [1.9, 1.8, 1.6] : [limb * 1.12, limb * 0.9, limb * 0.72];
       const c = m.sleeves ?? skin;
       kit.next().bone(c, from, elbow, r1!, r2!);
@@ -169,7 +172,8 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     } else if (pose === 'use' && holds !== HEAVY && holds !== POLE && !isCrossbow(weapon)) flask(kit, right);
     else {
       const deep = pose === 'down' ? 0 : (BELOW[weapon] ?? 0) * (way[1] / long) - right[1];
-      holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, colors);
+      if (weapon === 'powerFist') holdWeapon(kit, weapon, { hand: right, d: fore, edge: Math.abs(fore[1]) > Math.hypot(fore[0], fore[2]) ? [1, 0, 0] : [0, 1, 0] }, colors);
+      else holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, colors);
       if (pose === 'use') flask(kit, left);
     }
   });
