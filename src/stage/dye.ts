@@ -85,7 +85,8 @@ export function dyeOf(what: Thing | Large, colors: Colors | null | undefined): D
   const known = made.get(key);
   if (known) return known;
   const [first, second] = PARTS[as];
-  const flames = as in THINGS && (!!THINGS[as as Thing].fire || as === 'cauldron');
+  const fire = as in THINGS ? THINGS[as as Thing].fire : undefined;
+  const flames = (!!fire && !fire.glow) || as === 'cauldron';
   const parts = ([[second, painted.secondary], [first, painted.primary]] as const).flatMap(([part, color]) => (part ? [{ of: part.of, to: color ? rgbOf(COLORS[color].hex) : null }] : []));
   const toneIn = (of: readonly Stuff[], c: Rgb, seen: Seen, hex: string): number | null => {
     for (const s of of) {

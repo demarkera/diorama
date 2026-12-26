@@ -35,7 +35,8 @@ const turnedBy = ([x, y, z]: V, [rx, ry, rz]: V): V => {
 /** Where a point is in the picture: to the right, down, and how near to who looks. */
 type View = (p: V) => V;
 interface Face { at: [V, V, V]; way: V; color: Rgb; part: number }
-const ROUND = 12;
+/** So many sides has what is round; what is only a dot or two wide needs few. */
+const roundOf = (r: number) => (r > 6 ? 12 : 6);
 
 class Flat implements Shaper {
   readonly faces: Face[] = [];
@@ -44,9 +45,11 @@ class Flat implements Shaper {
   private face(color: Rgb, way: V, ...at: V[]) { for (let i = 2; i < at.length; i++) this.faces.push({ at: [at[0]!, at[i - 1]!, at[i]!], way, color, part: this.part }); }
   ball(c: Rgb, at: V, r: number | V) {
     const [rx, ry, rz] = typeof r === 'number' ? [r, r, r] : r;
-    const on = (i: number, j: number): V => { const [t, h] = [(i / ROUND) * Math.PI * 2, (j / 8) * Math.PI]; return [Math.cos(t) * Math.sin(h), Math.cos(h), Math.sin(t) * Math.sin(h)]; };
+    const n = roundOf(Math.max(rx, ry, rz));
+    const m = (n * 2) / 3;
+    const on = (i: number, j: number): V => { const [t, h] = [(i / n) * Math.PI * 2, (j / m) * Math.PI]; return [Math.cos(t) * Math.sin(h), Math.cos(h), Math.sin(t) * Math.sin(h)]; };
     const put = (u: V): V => [at[0] + u[0] * rx, at[1] + u[1] * ry, at[2] + u[2] * rz];
-    for (let j = 0; j < 8; j++) for (let i = 0; i < ROUND; i++) {
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
       const u = on(i + 0.5, j + 0.5);
       this.face(c, unit([u[0] / rx, u[1] / ry, u[2] / rz]), put(on(i, j)), put(on(i + 1, j)), put(on(i + 1, j + 1)), put(on(i, j + 1)));
     }
@@ -63,9 +66,10 @@ class Flat implements Shaper {
     const along = unit(add(b, a, -1));
     const out = unit(cross(along, Math.abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
     const side = cross(along, out);
-    const on = (k: number): V => { const t = (k / ROUND) * Math.PI * 2; return add(add([0, 0, 0], out, Math.cos(t)), side, Math.sin(t)); };
-    for (let k = 0; k < ROUND; k++) this.face(c, on(k + 0.5), add(a, on(k), r1), add(a, on(k + 1), r1), add(b, on(k + 1), r2), add(b, on(k), r2));
-    for (const [at, r, s] of [[a, r1, -1], [b, r2, 1]] as const) if (r) this.face(c, add([0, 0, 0], along, s), ...Array.from({ length: ROUND }, (_, k) => add(at, on(k), r)));
+    const n = roundOf(Math.max(r1, r2));
+    const on = (k: number): V => { const t = (k / n) * Math.PI * 2; return add(add([0, 0, 0], out, Math.cos(t)), side, Math.sin(t)); };
+    for (let k = 0; k < n; k++) this.face(c, on(k + 0.5), add(a, on(k), r1), add(a, on(k + 1), r1), add(b, on(k + 1), r2), add(b, on(k), r2));
+    for (const [at, r, s] of [[a, r1, -1], [b, r2, 1]] as const) if (r) this.face(c, add([0, 0, 0], along, s), ...Array.from({ length: n }, (_, k) => add(at, on(k), r)));
   }
   spike(c: Rgb, a: V, b: V, r: number) { this.limb(c, a, b, r, 0); }
   rod(c: Rgb, points: V[], r: number) { for (let i = 1; i < points.length; i++) this.limb(c, points[i - 1]!, points[i]!, r, r); }

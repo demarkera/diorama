@@ -100,18 +100,18 @@ export const LARGES = list({
   coffin: { number: 17, name: 'Coffin', kind: 'Decor', tags: ['Graveyard', 'Temple', 'Dungeon'], w: 1, h: 2, boxes: [box(0.3, 0.1, 0.4, 0.2, 0.4), box(0.2, 0.3, 0.6, 0.6, 0.4), box(0.3, 0.9, 0.4, 0.9, 0.4)] },
   car: {
     number: 18, name: 'Car', kind: 'Vehicles', tags: ['City'], w: 2, h: 3,
-    boxes: [box(0.3, 0.1, 1.4, 2.8, 0.5, 'bar'), box(0.4, 1, 1.2, 1.4, 0.85, 'bar')],
+    boxes: [box(0.3, 0.1, 1.4, 2.8, 0.5, 'glass'), box(0.4, 1, 1.2, 1.4, 0.85, 'glass')],
     boards: [upright('carSide', 0.28, 0.1, 0.28, 2.9, 0, 0.87), upright('carSide', 1.72, 0.1, 1.72, 2.9, 0, 0.87), upright('carNose', 0.3, 0.08, 1.7, 0.08, 0, 0.52), upright('carTail', 0.3, 2.92, 1.7, 2.92, 0, 0.52)],
   },
   airTaxi: {
     number: 19, name: 'Air taxi', kind: 'Vehicles', tags: ['City'], w: 3, h: 3,
-    boxes: [box(0.9, 0.4, 1.2, 2.2, 0.9, 'bar'), box(0.2, 0.2, 0.6, 0.7, 0.5, 'bar'), box(2.2, 0.2, 0.6, 0.7, 0.5, 'bar'), box(0.2, 2.1, 0.6, 0.7, 0.5, 'bar'), box(2.2, 2.1, 0.6, 0.7, 0.5, 'bar')],
+    boxes: [box(0.9, 0.4, 1.2, 2.2, 0.9, 'glass'), box(0.2, 0.2, 0.6, 0.7, 0.5, 'glass'), box(2.2, 0.2, 0.6, 0.7, 0.5, 'glass'), box(0.2, 2.1, 0.6, 0.7, 0.5, 'glass'), box(2.2, 2.1, 0.6, 0.7, 0.5, 'glass')],
     boards: [upright('taxiSide', 0.88, 0.4, 0.88, 2.6, 0.05, 0.95), upright('taxiSide', 2.12, 0.4, 2.12, 2.6, 0.05, 0.95), upright('taxiEnd', 0.9, 0.38, 2.1, 0.38, 0.05, 0.95), upright('taxiEnd', 0.9, 2.62, 2.1, 2.62, 0.05, 0.95), ...pod(0.5, 0.55), ...pod(2.5, 0.55), ...pod(0.5, 2.45), ...pod(2.5, 2.45)],
   },
   dumpster: { number: 20, name: 'Dumpster', kind: 'Storage', tags: ['City'], w: 2, h: 1, boxes: [box(0.1, 0.1, 1.8, 0.8, 0.9, 'ribbed')] },
   noodleStall: {
     number: 21, name: 'Noodle stall', kind: 'Outdoors', tags: ['City', 'Bar'], w: 3, h: 2,
-    boxes: [box(0.2, 1.1, 2.6, 0.7, 0.6), box(0.4, 1.2, 0.4, 0.4, 0.8, 'bar'), box(1, 1.2, 0.4, 0.4, 0.8, 'bar'), box(0.3, 0.2, 0.7, 0.4, 0.5)],
+    boxes: [box(0.2, 1.1, 2.6, 0.7, 0.6), box(0.4, 1.2, 0.4, 0.4, 0.8, 'glass'), box(1, 1.2, 0.4, 0.4, 0.8, 'glass'), box(0.3, 0.2, 0.7, 0.4, 0.5)],
     boards: [...pole(0.15, 0.85, 1.95), ...pole(2.85, 0.85, 1.95), ...pole(0.15, 1.9, 1.6), ...pole(2.85, 1.9, 1.6), upright('lanterns', 0.2, 1.97, 2.8, 1.97, 1.15, 1.56)],
     roofs: [{ picture: 'redAwning', x: 0, y: 0.8, w: 3, h: 1.2, from: 1.95, to: 1.55 }],
   },

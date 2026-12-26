@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { LARGE_IDS, LARGES } from '../src/core/large.js';
-import { changeScenery, GROUNDS, sceneryFrom, SEEN, THINGS } from '../src/core/scenery.js';
+import { canTurn, changeScenery, GROUNDS, sceneryFrom, SEEN, THING_IDS, THINGS } from '../src/core/scenery.js';
 
 
 
@@ -22,6 +22,13 @@ it('the letters and numbers of saved maps stay what they are', () => {
     grounds: Object.fromEntries(Object.entries(GROUNDS).map(([id, g]) => [id, g.letter])),
     larges: Object.fromEntries(LARGE_IDS.map((id) => [id, LARGES[id].number])),
   }).toMatchObject(SAVED);
+});
+
+it('no thing, turned any way, has the letter of another one', () => {
+  const rect = { x: 0, y: 0, w: 1, h: 1 };
+  const ways = THING_IDS.flatMap((thing) => [undefined, ...(canTurn(thing) ? [0, 1, 2, 3, 4, 5, 6, 7] : [])].map((turn) => ({ thing, turn })));
+  const letters = ways.map(({ thing, turn }) => changeScenery(null, 1, 1, { do: 'put', thing, rect, ...(turn !== undefined && { turn }) })!.things);
+  expect(new Set(letters).size).toBe(ways.length);
 });
 
 it('a map is read as it was stored, also with a letter of a newer version', () => {

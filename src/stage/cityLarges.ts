@@ -12,7 +12,7 @@ const METAL: Tones = [IRON[1]!, IRON[2]!, IRON[4]!];
 const LIT = '#f4f4f0';
 
 export const CITY_DRAW: Record<'car' | 'airTaxi' | 'dumpster' | 'noodleStall' | 'billboard' | 'skylight', (pen: Pen, raised: boolean) => void> = {
-  car({ fill, shade, slab }) {
+  car({ fill, shade, slab }, raised) {
     shade(0.28, 0.1, 1.44, 2.8);
     for (const y of [0.42, 2.08]) for (const x of [0.24, 1.64]) fill(IRON[0]!, x, y, 0.12, 0.5);
     slab(PAINT, 0.3, 0.1, 1.4, 2.8);
@@ -24,7 +24,7 @@ export const CITY_DRAW: Record<'car' | 'airTaxi' | 'dumpster' | 'noodleStall' | 
     slab(PAINT, 0.5, 1.28, 1, 0.8);
     slab(PAINT, 0.42, 2.46, 1.16, 0.34);
     for (const x of [0.36, 1.4]) { fill(LIT, x, 0.1, 0.24, 0.08); fill('#c8323a', x, 2.82, 0.24, 0.07); }
-    for (const x of [0.2, 1.7]) fill(PAINT[1], x, 1.08, 0.1, 0.14);
+    if (!raised) for (const x of [0.2, 1.7]) fill(PAINT[1], x, 1.08, 0.1, 0.14);
   },
   airTaxi({ fill, shade, slab, round }) {
     shade(0.9, 0.4, 1.2, 2.2);
@@ -114,6 +114,12 @@ export const CITY_BOARDS: Record<CityBoard, { w: number; h: number; draw(ctx: Ct
 /** One picture from end to end; the others begin again on each square. */
 export const isWhole = (picture: Board['picture']) => picture in CITY_BOARDS;
 export const cityBoard = (picture: CityBoard): HTMLCanvasElement => { const { w, h, draw } = CITY_BOARDS[picture]; const [c, ctx] = blank(w, h); draw(ctx, w, h); return c; };
+/** Dark windows, and what is dark behind the boards of a car. */
+export function glassPicture(): HTMLCanvasElement {
+  const [c, ctx] = blank(20, 18);
+  dot(ctx, '#141819', 0, 0, 20, 18); dot(ctx, IRON[1]!, 0, 0, 20, 1);
+  return c;
+}
 /** The side of a container of ribbed steel. */
 export function ribbedPicture(): HTMLCanvasElement {
   const [c, ctx] = blank(40, 36);

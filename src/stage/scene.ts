@@ -418,10 +418,15 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   const halo = shadows ? keep(new THREE.SpriteMaterial({ map: keep(new THREE.CanvasTexture(glowPicture())), opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })) : null;
   const gleam = keep(new THREE.CanvasTexture(glowPicture(true)));
   const flames = [0, 1, 2, 3].map((s) => keep(pixels(flamePicture(s))));
-  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, glow: lamp, looks, colors }: Relief['lights'][number], i: number) => {
+  const pane = keep(new THREE.PlaneGeometry(2, 2));
+  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, glow, of, looks, colors }: Relief['lights'][number], i: number) => {
+    // Painted, it shines in that color.
+    const lamp = glow && ((of && dyeOf(of, colors)?.css(glow)) ?? glow);
     const base = ground(x, y) + z;
-    const flame = new THREE.Sprite(new THREE.SpriteMaterial(lamp ? { map: gleam, color: lamp, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false } : { map: flames[0]!, alphaTest: 0.5, fog: true }));
-    flame.scale.set(lamp ? 2 : tall * 0.66, lamp ? 2 : tall, 1);
+    const flame = lamp
+      ? new THREE.Mesh(pane, new THREE.MeshBasicMaterial({ map: gleam, color: lamp, opacity: 0.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
+      : new THREE.Sprite(new THREE.SpriteMaterial({ map: flames[0]!, alphaTest: 0.5, fog: true }));
+    if (!lamp) flame.scale.set(tall * 0.66, tall, 1);
     const way = looks === undefined ? null : wayOf(looks);
     // In the mouth of its hearth.
     const foot = new THREE.Vector3(x + (way?.x ?? 0) * 0.15, ground(x, y), y + (way?.y ?? 0) * 0.15);
@@ -1180,7 +1185,9 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       const more = things.develop();
       things.face(camera, look, index);
       for (const f of fires) {
-        if (f.over) f.flame.position.set(0, f.over, 0).applyQuaternion(things.turn).add(f.foot);
+        // A shine leans as its thing does, a little before it: across it, one half would be behind.
+        if (f.lamp) f.flame.quaternion.copy(things.turn);
+        if (f.over) f.flame.position.set(0, f.over, f.lamp ? 0.1 : 0).applyQuaternion(things.turn).add(f.foot);
         const step = Math.floor(second * 9 + f.i * 1.7);
         if (!f.lamp) f.flame.material.map = flames[step % 4]!;
         // Right before the camera it would be all there is to see.

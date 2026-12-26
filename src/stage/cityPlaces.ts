@@ -97,7 +97,7 @@ export const CITY_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins:
     dot(ctx, PLATE.plain, 0, 0, S, S);
     const across = joins[0] || joins[1] || !(joins[2] || joins[3]);
     dot(ctx, PLATE.light, 0, 0, S, 1); dot(ctx, PLATE.seam, across ? 15 : 0, across ? 0 : 15, across ? 1 : S, across ? S : 1);
-    dot(ctx, LINE[0], across ? 0 : 14, across ? 14 : 0, across ? S : 4, across ? 4 : S); dot(ctx, LINE[1], across ? 0 : 15, across ? 15 : 0, across ? S : 2, across ? 2 : S);
+    for (const [color, at, thick] of [[LINE[0], 14, 4], [LINE[1], 15, 2]] as const) { dot(ctx, color, at, at, thick, thick); halves(joins, (flat, from) => dot(ctx, color, flat ? from : at, flat ? at : from, flat ? 16 : thick, flat ? thick : 16)); }
     for (const x of [6, 25]) for (const y of [6, 25]) dot(ctx, PLATE.seam, x, y, 2, 2);
     edge(ctx, '#23272d', joins, 3);
   },
@@ -111,8 +111,15 @@ export const CITY_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins:
   },
   barCounter(ctx, _, joins) {
     top(ctx, IRON[0]!, IRON[3]!, IRON[5]!, joins, 2);
-    const across = joins[0] || joins[1] || !(joins[2] || joins[3]);
-    for (const [k, color] of [[9, IRON[4]!], [21, '#ff5cb8']] as const) dot(ctx, color, across ? (joins[0] ? 0 : 4) : k, across ? k : (joins[2] ? 0 : 4), across ? S - (joins[0] ? 0 : 4) - (joins[1] ? 0 : 4) : 2, across ? 2 : S - (joins[2] ? 0 : 4) - (joins[3] ? 0 : 4));
+    const [left, right, up, down] = joins;
+    const [across, along] = [left || right || !(up || down), up || down];
+    // Round a corner each line goes only as far as where it meets itself.
+    for (const [k, color] of [[9, IRON[4]!], [21, '#ff5cb8']] as const) {
+      const from = (on: boolean, corner: boolean) => (on ? 0 : corner ? k : 4);
+      const to = (on: boolean, corner: boolean) => (on ? S : corner ? k + 2 : S - 4);
+      if (across) { const x = from(left, along); dot(ctx, color, x, k, to(right, along) - x, 2); }
+      if (along) { const y = from(up, across); dot(ctx, color, k, y, 2, to(down, across) - y); }
+    }
     oval(ctx, IRON[1]!, 13, 15, 3); oval(ctx, '#f2b13c', 13, 15, 2);
   },
   labBench(ctx, _, joins) {

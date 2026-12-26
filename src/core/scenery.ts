@@ -11,7 +11,7 @@ import { isOwn, largeLetter, largeSize, LONGEST, pieceOf, type Large, type Piece
 /** How a thing is in 3D, in squares: raised from the ground, a picture that stands up (`joins`: along what it touches), or flat on the ground. */
 type Stands = { block: number; side?: Side } | { tall: number; joins?: true } | { flat: true };
 /** The sides of what is raised; without one they have the colour of its edge. */
-export const SIDES = ['brick', 'books', 'planks', 'rock', 'timber', 'ashlar', 'concrete', 'steel', 'bar', 'ribbed'] as const;
+export const SIDES = ['brick', 'books', 'planks', 'rock', 'timber', 'ashlar', 'concrete', 'steel', 'bar', 'ribbed', 'glass'] as const;
 export type Side = (typeof SIDES)[number];
 /** What a thing is: each a part of the Build palette. */
 export const KINDS = ['Architecture', 'Furniture', 'Storage', 'Decor', 'Lights', 'Outdoors', 'Vehicles', 'Critters', 'Townsfolk'] as const;
@@ -178,10 +178,10 @@ export const THINGS = list({
   slime: { letter: '³', name: 'Slime', kind: 'Decor', tags: ['Sewer', 'Dungeon', 'Lab'], stands: { flat: true } },
   garbage: { letter: 'µ', name: 'Rubbish heap', kind: 'Decor', tags: ['Sewer', 'Town', 'City'], stands: { tall: 0.5 } },
   // A city of machines and neon.
-  ledLight: { letter: 'Ā', name: 'LED street light', kind: 'Lights', tags: ['City'], stands: { tall: 2.7 }, fire: { power: 0.5, z: 2.4, tall: 0.3, glow: '#cfe4ff' } },
+  ledLight: { letter: 'Ā', name: 'LED street light', kind: 'Lights', tags: ['City'], stands: { tall: 2.7 }, fire: { power: 0.5, z: 2.4, tall: 0.3, glow: '#f3f7ff' } },
   neonSign: { letter: 'ā', name: 'Neon sign', kind: 'Lights', tags: ['City', 'Bar'], stands: { tall: 2.1 }, fire: { power: 0.25, z: 1.5, tall: 0.3, glow: '#ff5ab4' } },
   lightTube: { letter: 'Ă', name: 'Light tube', kind: 'Lights', tags: ['Bar', 'Lab', 'Server room'], stands: { tall: 1.5 }, fire: { power: 0.25, z: 0.7, tall: 0.3, glow: '#a86cf8' } },
-  paperLanterns: { letter: 'ă', name: 'Paper lanterns', kind: 'Lights', tags: ['City', 'Bar'], stands: { tall: 2.2 }, fire: { power: 0.25, z: 1.55, tall: 0.3, glow: '#ff8a5a' } },
+  paperLanterns: { letter: 'ă', name: 'Paper lanterns', kind: 'Lights', tags: ['City', 'Bar'], stands: { tall: 2.2 }, fire: { power: 0.25, z: 1.55, tall: 0.3, glow: '#ff6a4a' } },
   fireBarrel: { letter: 'Ą', name: 'Fire barrel', kind: 'Lights', tags: ['City'], stands: { tall: 1.1 }, fire: { power: 0.5, z: 0.92, tall: 0.6 } },
   trafficLight: { letter: 'ą', name: 'Traffic light', kind: 'Lights', tags: ['City'], stands: { tall: 2.4 }, fire: { power: 0.25, z: 1.6, tall: 0.3, glow: '#78f09a' } },
   vending: { letter: 'Ć', name: 'Vending machine', kind: 'Storage', tags: ['City', 'Bar', 'Lab'], stands: { tall: 1.8 }, fire: { power: 0.25, z: 0.95, tall: 0.3, glow: '#a8d4ff' } },
@@ -233,7 +233,7 @@ export const FRONTS: { readonly [K in Thing]?: number } = {
   rat: 2, cat: 2, dog: 2, chicken: 2, pig: 2, sheep: 2, rabbit: 2, cow: 2, horse: 2, crow: 2, frog: 2, snake: 2, spider: 2,
   guard: 4, merchant: 4, clerk: 4, priest: 4, townsman: 4, townswoman: 4, child: 4, farmer: 4, blacksmith: 4, innkeeper: 4, noble: 4, minstrel: 4,
   idol: 4, anchor: 4, shipWheel: 4, cannon: 2, fish: 4, mast: 4, tombstone: 4, graveCross: 4, openGrave: 4, graveMound: 4, bedroll: 4, spitRoast: 4, backpack: 4, woodpile: 4, mineProp: 4, pickaxes: 4, drainPipe: 4,
-  ledLight: 4, neonSign: 4, trafficLight: 4, vending: 4, arcade: 4, computerDesk: 4, wallScreen: 4, motorbike: 4, barrier: 4, airCon: 4, dish: 4, securityCamera: 4, bottleShelf: 4, djDesk: 4, speakers: 4, sofa: 4, synthPod: 4,
+  ledLight: 4, neonSign: 4, paperLanterns: 4, trashCan: 4, drums: 4, trafficLight: 4, vending: 4, arcade: 4, computerDesk: 4, wallScreen: 4, motorbike: 4, barrier: 4, airCon: 4, dish: 4, securityCamera: 4, bottleShelf: 4, djDesk: 4, speakers: 4, sofa: 4, synthPod: 4,
   operatingTable: 4, robotArm: 4, serverRack: 4, powerBox: 4, cleaningRobot: 4, robotCat: 4, bartender: 4, scientist: 4, officeWorker: 4,
 };
 export const canTurn = (t: Thing): boolean => FRONTS[t] !== undefined;

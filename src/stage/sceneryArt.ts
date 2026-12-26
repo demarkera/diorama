@@ -14,7 +14,7 @@ import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
 import { barPicture, CITY_ABOVES, CITY_FRONTS, CITY_GROUNDS, CITY_KINDS, concretePicture, meshPicture, railingPicture, shining, steelPicture } from './cityPlaces.js';
-import { ribbedPicture } from './cityLarges.js';
+import { glassPicture, ribbedPicture } from './cityLarges.js';
 import { barsPicture, PLACE_ABOVES, PLACE_FRONTS, PLACE_GROUNDS } from './places.js';
 import { ashlarPicture, PIECE_ABOVES, PIECE_FRONTS, PIECE_GROUNDS, portcullisPicture, rockPicture, shutFromAbove, timberPicture } from './pieces.js';
 
@@ -223,6 +223,7 @@ const SIDE_ART: Record<Side, { picture(): HTMLCanvasElement; long: number; tall:
   steel: { picture: steelPicture, long: 1, tall: 2.6 },
   bar: { picture: barPicture, long: 1, tall: 0.65 },
   ribbed: { picture: ribbedPicture, long: 1, tall: 0.9 },
+  glass: { picture: glassPicture, long: 1, tall: 0.9 },
 };
 export const sidePicture = (side: Side, dye: Dye | null = null) => dyed(dye, () => once(`side of ${side}`, SIDE_ART[side].picture));
 /** How long and how high, in squares, one of those pictures is. */
