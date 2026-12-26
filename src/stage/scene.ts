@@ -193,6 +193,8 @@ export interface Stage {
   /** The place again, of the same map: other fog, something built, or floor where somebody stands. The map's picture may have been painted on. */
   raise(relief: Relief, scenery: Scenery | null, repainted: boolean, own: OwnByNumber): void;
   resize(wide: number, high: number): void;
+  /** How many milliseconds the last picture takes with all its shadows, waiting for the graphics card: an app that finds it slow builds a stage without `shadows`. Draw once before. */
+  cost(): number;
   dispose(): void;
 }
 
@@ -1251,6 +1253,20 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       marked.draw(marks, second);
       renderer.render(world, camera);
       return more;
+    },
+    cost() {
+      const gl = renderer.getContext();
+      const dot = new Uint8Array(4);
+      const times = [0, 1, 2, 3].map(() => {
+        const began = performance.now();
+        renderer.shadowMap.needsUpdate = shadows;
+        renderer.render(world, camera);
+        // Reading one dot waits until all of it is drawn.
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+        return performance.now() - began;
+      });
+      // The first one also prepares; a hiccup is no slow device.
+      return Math.min(...times.slice(1));
     },
     settle: () => void things.develop(true),
     footing,
