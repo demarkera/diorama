@@ -1,12 +1,36 @@
 # Diorama
 
-A light 3D engine for tabletop maps. It runs in the browser, on three.js.
+**A light 3D engine for tabletop maps. In the browser, on three.js.**
 
-It draws a place and what happens in it: the map, what is built on it, heights, light, and figures seen from eight sides. The figures are small 3D models made by code, photographed once when the map opens, and shown as pictures. So it stays light, also on a weak computer. It says who or which square was clicked.
+![Four heroes meet a troll, a skeleton, two goblins and a red dragon at a bridge in a cave](docs/pictures/fight.png)
 
-It knows no players, no server and no rules of a game. The app that uses it gives it a scene, with only what the viewer may see: Diorama hides nothing.
+You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, and figures that walk, fight and fall. No 3D models to load: every figure and every thing in this picture is made by code.
 
-The first user is Tabletop, in myRPG.
+**Built in partnership with [myrpg.com.br/tabletop](https://myrpg.com.br/tabletop)**, a virtual table for role-playing games: its 3D maps and its battle films are drawn by Diorama.
+
+## What it does
+
+| | |
+|---|---|
+| **Places** | 98 things, 12 larger pieces and 18 grounds: walls, doors, furniture, trees, wagons, bridges, animals. Seven heights, from a pit of 20 feet to a cliff of 30 |
+| **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
+| **Light** | Torches, campfires and candles light what is near them |
+| **Figures** | 33 bodies of creatures, and people with 7 heads, 6 builds and 5 outfits, with their weapon in the right hand |
+| **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
+| **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
+| **A story as a film** | Give it what happened in a fight: it plays it with its own camera, and the browser can save it as a video |
+| **Ready for a game** | It says which figure or square was clicked. It draws arrows, rings and areas, and gives you a camera to follow or to fly |
+
+![A knight and a wolf, each from eight sides](docs/pictures/eight-sides.png)
+
+![Some of the creatures: a red dragon, a troll, a minotaur, a wyvern, an ogre, an elephant, and smaller ones](docs/pictures/creatures.png)
+
+## Why it is light
+
+- **3D models that become pictures.** A figure is built from simple shapes, photographed once from each side, and shown as a picture. You get the depth of 3D for the price of a sprite.
+- **Small.** The whole example below, three.js included, is about 270 KB to download.
+- **Only what you use.** A page that shows the flat map does not load three.js.
+- **One dependency:** three.js.
 
 ## Try it
 
@@ -15,7 +39,40 @@ npm install
 npm run example
 ```
 
-Open the address it prints: a tavern with a hero, a goblin and a wolf.
+Open the address it prints. Drag to turn, use the wheel, click something.
+
+![The example: a tavern with a hero, a goblin and a wolf](docs/pictures/example.png)
+
+A room with a fire takes this much:
+
+```ts
+import { flatRelief, withScenery } from '@demarkera/diorama/core/mapRelief';
+import { changeScenery } from '@demarkera/diorama/core/scenery';
+import { paintMap } from '@demarkera/diorama/stage/mapPicture';
+import { buildStage } from '@demarkera/diorama/stage/scene';
+import { camOf } from '@demarkera/diorama/stage/viewCamera';
+
+const [cols, rows] = [10, 8];
+let scenery = changeScenery(null, cols, rows, { do: 'ground', ground: 'wood', rect: { x: 0, y: 0, w: 10, h: 8 } });
+scenery = changeScenery(scenery, cols, rows, { do: 'put', thing: 'timberWall', hollow: true, rect: { x: 0, y: 0, w: 10, h: 8 } });
+scenery = changeScenery(scenery, cols, rows, { do: 'put', thing: 'campfire', rect: { x: 4, y: 3, w: 1, h: 1 } });
+
+const nobody = { cast: [], beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } };
+const stage = buildStage({
+  recap: nobody, relief: withScenery(flatRelief(cols, rows), { cols, scenery }), scenery,
+  own: {}, map: paintMap(null, { cols, rows }, 32, scenery), cols, rows, sprites: new Map(),
+});
+document.body.append(stage.canvas);
+
+const now = { index: 0, part: 0, shot: { kind: 'title' as const, start: 0, seconds: 1, beat: null }, actors: [] };
+const eye = { x: 5, y: 4, z: 0.5, turn: 1.9, tilt: 0.75, far: 8 };
+requestAnimationFrame(function draw(ms) {
+  stage.draw(now, ms / 1000, camOf(eye));
+  requestAnimationFrame(draw);
+});
+```
+
+`example/main.ts` has the rest: figures, a camera that turns, and clicks.
 
 ## The two doors
 
@@ -24,9 +81,11 @@ Open the address it prints: a tavern with a hero, a goblin and a wolf.
 | `@demarkera/diorama/core/…` | The data: what is built (`scenery`, `large`), heights (`mapRelief`), a story and its film (`story`, `recapFilm`), sprite sheets (`spriteSheet`) | Nothing: a server can use it |
 | `@demarkera/diorama/stage/…` | The drawing: the flat map (`mapPicture`, `sceneryArt`), the 3D stage (`scene`), figures (`sprites`, `figures/`), the camera (`viewCamera`) | A browser; `scene` and `figures/` need three.js |
 
-Import the file that you need. There is no index on purpose: a page that shows only the flat map must not load three.js.
+Import the file that you need. There is no index on purpose: with one, the flat map would load three.js too. `stage/settings.ts` has what an app may change: the folder of its creature drawings, and the letters of the titles.
 
-`example/main.ts` is the shortest complete use. `stage/settings.ts` has what an app may change: the folder of its creature drawings, and the letters of the titles.
+## What it leaves to you
+
+It knows no players, no server and no rules of a game. Your app gives it a scene, with only what the viewer may see: **Diorama hides nothing.**
 
 ## Work on it
 
