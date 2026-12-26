@@ -1,0 +1,123 @@
+/**
+ * Crit and Run's creatures as sprites, drawn in code like everyone in the film. By the picture their token has
+ * (/token-art/enemies): that is what the players saw. The bestiary itself is the game master's and stays on the server.
+ */
+import type { Look, Rgb } from './looks.js';
+import { DARK, drawPerson, GOLD, shade, STEEL, tools, type Ctx, type Person, type Weapon } from './people.js';
+import { drawFigure, FIGURES, type Figure } from './monsterFigures.js';
+import { BEASTS } from './monsterBeasts.js';
+import type { Shown } from './sprites.js';
+import { animalOf, type Creature3d, type CreatureName, type DragonHide, type Somebody } from './figures/index.js';
+import { FOUR_LEGS } from '../core/monsterSprite.js';
+
+export interface Creature {
+  /** Against a man, frame against frame. */
+  tall: number;
+  /** Off the ground, in squares. */
+  flies?: number;
+  /** Has a pose of its own for `down`; the others are turned over as they fall. */
+  lies?: true;
+  /** `shoots`: what the fight says they shot with, whatever the book gives them. */
+  draw(frame: Shown, accent: Rgb, shoots?: 'bow' | 'crossbow'): HTMLCanvasElement;
+  /** The small 3D figure they are where the browser can make one (figures/); `draw` is for where it can't. */
+  who(accent: Rgb, shoots?: 'bow' | 'crossbow'): Somebody | Creature3d;
+}
+
+const MAN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
+/** `gear`: what only they wear, as it is drawn and as the figure has it. */
+const person = (look: Partial<Look>, { gear, ...rest }: Partial<Omit<Person, 'look' | 'accent' | 'gear'>> & { gear?: [NonNullable<Person['gear']>, NonNullable<Somebody['gear']>] }, tall = 1): Creature => {
+  const who = (accent: Rgb, shoots?: 'bow' | 'crossbow') => ({ look: { ...MAN, ...look }, accent, weapon: 'none' as const, shield: false, ...rest, ...(shoots && { weapon: shoots, shield: false }) });
+  return {
+    tall,
+    draw: (frame, accent, shoots) => drawPerson({ ...who(accent, shoots), ...(gear && { gear: gear[0] }) }, frame === 'down' ? 'hurt' : frame),
+    who: (accent, shoots) => ({ ...who(accent, shoots), ...(gear && { gear: gear[1] }) }),
+  };
+};
+
+/** An open helm with a brim. */
+function kettle(ctx: Ctx) {
+  const { blob, box } = tools(ctx);
+  blob(STEEL, 0, -27, 13, 11, 0, Math.PI, 7);
+  blob(shade(STEEL, 0.6), 1, -26, 19, 4.5); blob(STEEL, 1, -27, 18, 3.5);
+  box(-1, -38, 3, 10, shade(STEEL, 1.25)); box(-10, -20, 3, 16, [92, 62, 40]);
+}
+/** A knight's: all steel, a slit to see through. */
+function greatHelm(ctx: Ctx, _hurt: boolean) {
+  const { blob, box, shape } = tools(ctx);
+  shape(STEEL, -14, -28, -8, -36, 6, -37, 14, -29, 15, -14, 10, -2, -2, 1, -12, -4);
+  shape(shade(STEEL, 0.66), -14, -28, -8, -36, -5, -36, -7, -1, -12, -4);
+  shape(shade(STEEL, 1.28), 6, -37, 14, -29, 15, -14, 11, -15, 8, -28);
+  box(-2, -21, 17, 4, DARK); box(6, -28, 2, 26, GOLD); box(-13, -25, 28, 2, GOLD);
+  for (const [x, y] of [[1, -12], [1, -8], [10, -12], [10, -8]] as const) box(x, y, 3, 1, DARK);
+  blob([40, 44, 60], -13, -33, 11, 5, -0.75); blob([70, 78, 104], -15, -34, 8, 3, -0.75);
+}
+/** The face lost in the dark of a hood, but for the eyes. */
+const shadowed = (eyes: Rgb) => (ctx: Ctx, hurt: boolean) => {
+  const { box, shape } = tools(ctx);
+  shape([22, 14, 20], -4, -15, 0, -24, 6, -27, 13, -24, 13, -10, 8, -1, 0, 0, -3, -5);
+  if (hurt) { box(2, -16, 4, 1, eyes); box(9, -16, 3, 1, eyes); } else { box(2, -18, 4, 3, eyes); box(9, -18, 3, 3, eyes); }
+};
+function crown(ctx: Ctx) {
+  const { box, shape } = tools(ctx);
+  shape(GOLD, -13, -26, -15, -39, -8, -32, -4, -42, 1, -33, 7, -42, 9, -32, 15, -37, 13, -25);
+  box(-13, -28, 26, 4, shade(GOLD, 0.8)); box(-7, -28, 3, 3, [190, 40, 44]); box(1, -28, 3, 3, [60, 110, 200]); box(8, -28, 3, 3, [190, 40, 44]);
+}
+function featherCap(ctx: Ctx) {
+  const { shape } = tools(ctx);
+  shape([56, 92, 50], -15, -23, -13, -34, -2, -40, 9, -37, 13, -29, 24, -25, 12, -24); shape([84, 128, 70], -2, -39, 8, -36, 12, -29, 2, -31);
+  shape([214, 66, 54], -8, -33, -26, -45, -15, -29); shape([244, 150, 120], -9, -33, -22, -42, -17, -34);
+}
+function bandana(ctx: Ctx) {
+  const { box, shape } = tools(ctx);
+  shape([158, 48, 42], -14, -22, -13, -33, -4, -38, 6, -37, 13, -31, 14, -23); shape([204, 80, 66], 0, -37, 8, -36, 13, -29, 4, -30);
+  shape([128, 34, 32], -13, -24, -25, -20, -22, -14, -12, -20); box(-14, -25, 28, 3, [120, 32, 30]);
+}
+
+/** On two legs, but no people: monsterFigures.ts. */
+const figure = (tall: number, spec: Figure, creature: CreatureName): Creature => ({ tall, draw: (frame, accent, shoots) => drawFigure(spec, frame === 'down' ? 'hurt' : frame, accent, shoots), who: (accent, weapon) => ({ creature, accent, ...(weapon && { weapon }) }) });
+/** What the pictures of the beasts are of, where their name isn't it. */
+const BEAST_OF: Record<string, CreatureName> = { 'wolf-head': 'wolf', 'spider-alt': 'spider', 'bear-face': 'bear', 'grim-reaper': 'wraith', 'spiked-dragon-head': 'dragon' };
+
+const PEOPLE: Record<string, Creature> = {
+  bandit: person({ beard: 'short', hairColor: '#3a261a', skin: '#c98f66', cloth: '#7a5a3a' }, { weapon: 'club', cape: false, gear: [bandana, 'bandana'] }),
+  cultist: person({ wears: 'hood', outfit: 'robe', cloth: '#6e1f2a' }, { weapon: 'dagger', cape: false, gear: [shadowed([255, 196, 70]), 'shadow'] }),
+  'light-helm': person({ outfit: 'mail', cloth: '#4a617e', beard: 'short', hair: 'bald' }, { weapon: 'spear', shield: true, cape: false, gear: [kettle, 'kettle'] }),
+  archer: person({ build: 'slim', cloth: '#4f6b3a', hair: 'long', hairColor: '#8a5a2c' }, { weapon: 'bow', gear: [featherCap, 'feather'] }),
+  'wizard-face': person({ wears: 'hat', outfit: 'robe', beard: 'long', hairColor: '#d8d8d2', cloth: '#3f6f8f', skin: '#dfb08c' }, { weapon: 'staff', cape: false }),
+  'brutal-helm': person({ build: 'strong', outfit: 'plate', cloth: '#6f665c', hair: 'bald', beard: 'long', hairColor: '#7a3a1e' }, { weapon: 'halberd', cape: false, gear: [kettle, 'kettle'] }, 1.08),
+  'hooded-assassin': person({ build: 'slim', wears: 'mask', cloth: '#34323e', skin: '#c9966e' }, { weapon: 'dagger' }),
+  'black-knight-helm': person({ build: 'strong', outfit: 'plate', hair: 'bald', cloth: '#4d5668' }, { weapon: 'sword', shield: true, gear: [greatHelm, 'greatHelm'] }, 1.1),
+  'old-king': person({ build: 'strong', outfit: 'fur', hair: 'long', beard: 'long', hairColor: '#4d3322', cloth: '#7b2f33', skin: '#cf976c' }, { weapon: 'sword', gear: [crown, 'crown'] }, 1.14),
+  'skull-staff': person({ build: 'slim', wears: 'hood', head: 'skull', outfit: 'robe', cloth: '#3b2c4f' }, { weapon: 'skullStaff', gear: [(ctx, hurt) => { if (!hurt) { const { box } = tools(ctx); box(0, -19, 3, 3, [110, 250, 130]); box(9, -19, 3, 3, [110, 250, 130]); } }, 'glow'] }, 1.08),
+};
+
+export const BESTIARY: Record<string, Creature> = {
+  ...PEOPLE,
+  ...Object.fromEntries(Object.entries(FIGURES).map(([art, [tall, spec]]) => [art, figure(tall, spec, art as CreatureName)])),
+  ...Object.fromEntries(Object.entries(BEASTS).map(([art, beast]) => [art, { ...beast, who: (accent: Rgb) => ({ creature: BEAST_OF[art] ?? (art as CreatureName), accent }) }])),
+};
+
+/** The other tokens (art.ts), those of D&D: only the pictures of what has a body here, and how high they are for their token. */
+const KIN: Record<string, [CreatureName, number?]> = {
+  skeleton: ['skeleton'], 'shambling-zombie': ['shambling-zombie'], imp: ['imp'], bat: ['bat'], rat: ['rat'], 'spider-alt': ['spider'], 'snake-tongue': ['cobra'],
+  ghost: ['ghost'], spectre: ['wraith'], harpy: ['harpy'], 'dragon-head': ['dragon'], wyvern: ['wyvern'],
+};
+/** These have a name, a face and a trade as people do. */
+const FOLK: Record<string, [CreatureName, number]> = { 'goblin-head': ['goblin-head', 0.6], 'orc-head': ['orc-head', 1.1], ogre: ['ogre', 1.24], troll: ['troll', 1.24], minotaur: ['minotaur', 1.24] };
+const DRAGONS: [RegExp, DragonHide][] = [
+  [/\b(blue|azul)\b/i, 'blue'], [/\b(green|verde)\b/i, 'green'], [/\b(black|shadow|negro|preto)\b/i, 'black'], [/\b(white|branco)\b/i, 'white'], [/\b(brass|lat[aã]o)\b/i, 'brass'],
+  [/\bbronze\b/i, 'bronze'], [/\b(copper|cobre)\b/i, 'copper'], [/\b(gold|golden|dourado|ouro)\b/i, 'gold'], [/\b(silver|prata|prateado)\b/i, 'silver'],
+];
+/** `oneself`: with a portrait of their own, or played by a player: an orc is then a person with an orc's head, as anybody can change them. */
+export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself }: { weapon?: Weapon | undefined; oneself?: boolean | undefined } = {}): { who: Creature3d; tall: number; upright: boolean } | null {
+  const folk = FOLK[slug];
+  if (folk && (oneself || /half-?\s?orc|meio-?\s?orc/i.test(name))) return null;
+  // "Dragon cultist" and "Snake priest" are no dragon and no snake.
+  if (!folk && /cultist|priest|knight|rider|hunter|slayer|mage|guard|dragonborn/i.test(name) && /^(dragon-head|snake-tongue)$/.test(slug)) return null;
+  if (FOUR_LEGS.has(slug)) return { who: { creature: animalOf(slug), accent }, tall: 0.95, upright: false };
+  const [creature, tall = 1] = folk ?? KIN[slug] ?? [];
+  if (!creature) return null;
+  const holds = weapon ?? (creature === 'goblin-head' ? 'sword' : undefined);
+  const hide = creature === 'dragon' && DRAGONS.find(([word]) => word.test(name))?.[1];
+  return { who: { creature, accent, ...(holds && { weapon: holds }), ...(hide && { hide }) }, tall, upright: !!folk };
+}

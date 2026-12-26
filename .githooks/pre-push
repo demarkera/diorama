@@ -1,0 +1,8 @@
+#!/bin/sh
+# Work goes in by pull request. The free plan of GitHub cannot refuse a push to main in a private repo, so this does.
+while read -r _ _ remote _; do
+  if [ "$remote" = "refs/heads/main" ]; then
+    echo "Not to main: push a branch and open a pull request." >&2
+    exit 1
+  fi
+done

@@ -1,0 +1,165 @@
+/**
+ * The pieces of the Build tool that take more than one square, and can be turned. Each is a few boxes: the 3D view stands
+ * those up, and the flat map draws the piece from above (recap/largeArt.ts). Where they are is a layer of the scenery
+ * (scenery.ts): one letter on the piece's top left square, which says what it is and how it is turned.
+ */
+import type { Kind, Side, Tag } from './scenery.js';
+
+/** Quarter turns, with the clock. */
+export type Turn = 0 | 1 | 2 | 3;
+
+/** In squares from the piece's top left corner, before it is turned; tenths of a square, as fine as the 3D ground is. `z`: how high its top is. */
+export interface Box { x: number; y: number; w: number; h: number; z: number; side: Side }
+/** An upright picture that has holes, from one place to another. */
+export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
+
+/** A slope over the ground, `from` this high at its top edge `to` this high at its lower one: nobody stands on it. */
+export interface Roof { picture: 'awning' | 'cartBed'; x: number; y: number; w: number; h: number; from: number; to: number }
+
+interface LargeInfo {
+  /** For ever: maps already built are read with it. */
+  number: number;
+  name: string;
+  kind: Kind;
+  tags: readonly Tag[];
+  /** Squares across and down, before it is turned. */
+  w: number;
+  h: number;
+  /** One stands on them, so each is lower than a square. */
+  boxes: readonly Box[];
+  boards?: readonly Board[];
+  roofs?: readonly Roof[];
+  /** It lies over the ground, so high: what is under it is still there, and one walks over it. */
+  deck?: number;
+  /** What a bridge is made of; planks without. */
+  edge?: Side;
+}
+
+const box = (x: number, y: number, w: number, h: number, z: number, side: Side = 'planks'): Box => ({ x, y, w, h, z, side });
+const wheel = (x: number, y: number): Board => ({ picture: 'wheel', x0: x, y0: y - 0.35, x1: x, y1: y + 0.35, low: 0, high: 0.7 });
+const upright = (picture: Board['picture'], x0: number, y0: number, x1: number, y1: number, low: number, high: number): Board => ({ picture, x0, y0, x1, y1, low, high });
+const rail = (x: number, picture: 'rail' | 'parapet' = 'rail'): Board => upright(picture, x, 0, x, 3, 0.1, 0.75);
+/** Seen from every side. */
+const pole = (x: number, y: number, high: number): Board[] => [upright('pole', x - 0.05, y, x + 0.05, y, 0, high), upright('pole', x, y - 0.05, x, y + 0.05, 0, high)];
+
+const list = <T extends Record<string, LargeInfo>>(pieces: T): { readonly [K in keyof T]: LargeInfo } => pieces;
+export const LARGES = list({
+  bed: { number: 0, name: 'Bed', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house'], w: 1, h: 2, boxes: [box(0.1, 0.1, 0.8, 1.8, 0.35), box(0.1, 0, 0.8, 0.1, 0.8), box(0.1, 1.9, 0.8, 0.1, 0.5)] },
+  bench: { number: 1, name: 'Bench', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Arena'], w: 2, h: 1, boxes: [box(0.1, 0.3, 1.8, 0.4, 0.3)] },
+  stage: { number: 2, name: 'Stage', kind: 'Architecture', tags: ['Tavern', 'Town'], w: 3, h: 2, boxes: [box(0, 0, 3, 2, 0.4)] },
+  wideStairs: { number: 3, name: 'Wide stairs', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Town', 'Throne room'], w: 2, h: 2, boxes: [box(0, 0, 2, 0.5, 0.8, 'ashlar'), box(0, 0.5, 2, 0.5, 0.6, 'ashlar'), box(0, 1, 2, 0.5, 0.4, 'ashlar'), box(0, 1.5, 2, 0.5, 0.2, 'ashlar')] },
+  woodBridge: { number: 4, name: 'Wooden bridge', kind: 'Architecture', tags: ['Dungeon', 'Town', 'Wilds', 'River'], w: 2, h: 3, boxes: [], boards: [rail(0.05), rail(1.95)], deck: 0.15 },
+  wagon: {
+    number: 5, name: 'Wagon', kind: 'Vehicles', tags: ['Town', 'Wilds', 'Market', 'River'], w: 2, h: 3,
+    boxes: [box(0.4, 0.8, 1.2, 2, 0.5), box(0.4, 0.8, 0.1, 2, 0.8), box(1.5, 0.8, 0.1, 2, 0.8), box(0.4, 2.7, 1.2, 0.1, 0.8), box(0.4, 0.7, 1.2, 0.1, 0.8), box(0.9, 0, 0.2, 0.7, 0.3)],
+    boards: [wheel(0.3, 1.2), wheel(1.7, 1.2), wheel(0.3, 2.4), wheel(1.7, 2.4)],
+  },
+  bunkBed: { number: 6, name: 'Bunk bed', kind: 'Furniture', tags: ['Castle', 'Town', 'Guard house'], w: 1, h: 2, boxes: [box(0.1, 0.1, 0.8, 1.8, 0.9)], boards: [upright('bunk', 0.09, 0.1, 0.09, 1.9, 0, 0.92), upright('bunk', 0.91, 0.1, 0.91, 1.9, 0, 0.92)] },
+  stoneBridge: { number: 7, name: 'Stone bridge', kind: 'Architecture', tags: ['Castle', 'Town', 'Wilds', 'River'], w: 2, h: 3, boxes: [], boards: [rail(0.05, 'parapet'), rail(0.13, 'parapet'), rail(1.87, 'parapet'), rail(1.95, 'parapet')], deck: 0.15, edge: 'ashlar' },
+  marketStall: {
+    number: 8, name: 'Market stall', kind: 'Outdoors', tags: ['Town', 'Market'], w: 3, h: 2,
+    boxes: [box(0.2, 1.2, 2.6, 0.6, 0.5)],
+    boards: [...pole(0.15, 0.95, 1.85), ...pole(2.85, 0.95, 1.85), ...pole(0.15, 1.9, 1.5), ...pole(2.85, 1.9, 1.5)],
+    roofs: [{ picture: 'awning', x: 0, y: 0.9, w: 3, h: 1.1, from: 1.85, to: 1.45 }],
+  },
+  carriage: {
+    number: 9, name: 'Carriage', kind: 'Vehicles', tags: ['Castle', 'Town'], w: 2, h: 3,
+    boxes: [box(0.4, 0.9, 1.2, 1.8, 0.95), box(0.5, 0.5, 1, 0.4, 0.6), box(0.9, 0, 0.2, 0.5, 0.3)],
+    boards: [upright('coach', 0.39, 0.9, 0.39, 2.7, 0.15, 0.97), upright('coach', 1.61, 0.9, 1.61, 2.7, 0.15, 0.97), upright('coachEnd', 0.4, 0.89, 1.6, 0.89, 0.15, 0.97), upright('coachEnd', 0.4, 2.71, 1.6, 2.71, 0.15, 0.97), wheel(0.3, 1), wheel(1.7, 1), wheel(0.3, 2.5), wheel(1.7, 2.5)],
+  },
+  brokenCart: {
+    number: 10, name: 'Broken cart', kind: 'Vehicles', tags: ['Town', 'Wilds', 'Arena', 'River'], w: 2, h: 2,
+    boxes: [box(0.5, 0.3, 1, 0.3, 0.3), box(0.9, 1.5, 0.2, 0.5, 0.1)],
+    boards: [wheel(0.35, 0.75)],
+    roofs: [{ picture: 'cartBed', x: 0.45, y: 0.25, w: 1.1, h: 1.3, from: 0.6, to: 0.05 }],
+  },
+  fishingBoat: {
+    number: 11, name: 'Fishing boat', kind: 'Vehicles', tags: ['Town', 'Wilds', 'River'], w: 2, h: 4,
+    boxes: [box(0.8, 0.1, 0.4, 0.3, 0.65), box(0.5, 0.4, 1, 0.4, 0.6), box(0.3, 0.8, 1.4, 2.7, 0.3), box(0.3, 0.8, 0.1, 2.7, 0.55), box(1.6, 0.8, 0.1, 2.7, 0.55), box(0.4, 3.5, 1.2, 0.3, 0.6), box(0.4, 2.7, 1.2, 0.2, 0.45)],
+    boards: [upright('hull', 0.29, 0.8, 0.29, 3.5, 0, 0.57), upright('hull', 1.71, 0.8, 1.71, 3.5, 0, 0.57), upright('hull', 0.4, 3.81, 1.6, 3.81, 0, 0.62), upright('hull', 0.5, 0.39, 1.5, 0.39, 0, 0.62), ...pole(1, 1.4, 2.7), upright('sail', 1, 1.45, 1, 3.1, 0.95, 2.5)],
+  },
+});
+export type Large = keyof typeof LARGES;
+export const LARGE_IDS = Object.keys(LARGES) as [Large, ...Large[]];
+
+/**
+ * One of a game master's own pictures (ownThings.ts): its number among theirs, and its size. The number is never given
+ * again, so on every map, in every kept place and in every old fight of theirs it is the same thing for ever.
+ */
+export type Own = `own:${number}:${number}x${number}`;
+export type Piece = Large | Own;
+/** How many numbers there are for each person. */
+export const OWN_NUMBERS = 800;
+/** In squares. */
+export const MAX_OWN_SIDE = 4;
+export const ownPiece = (number: number, w: number, h: number): Own => `own:${number}:${w}x${h}`;
+/** Null for a piece of the app, and for what is none. */
+export function ownOf(piece: Piece): { number: number; w: number; h: number } | null {
+  const is = /^own:(0|[1-9]\d{0,2}):([1-9])x([1-9])$/.exec(piece);
+  if (!is) return null;
+  const [number, w, h] = [Number(is[1]), Number(is[2]), Number(is[3])];
+  return number < OWN_NUMBERS && w <= MAX_OWN_SIDE && h <= MAX_OWN_SIDE ? { number, w, h } : null;
+}
+export const isOwn = (piece: Piece): piece is Own => !!ownOf(piece);
+/** An own one has no boxes: it is a picture, which lies or stands (ownThings.ts). */
+export function infoOf(piece: Piece): LargeInfo {
+  const own = ownOf(piece);
+  return own ? { number: own.number, name: 'One of your own', kind: 'Decor', tags: [], w: own.w, h: own.h, boxes: [] } : LARGES[piece as Large];
+}
+/** No piece is longer. */
+export const LONGEST = Math.max(...LARGE_IDS.map((id) => Math.max(LARGES[id].w, LARGES[id].h)));
+
+/** The squares it takes, turned like this. */
+export const largeSize = (piece: Piece, turn: Turn): { w: number; h: number } => {
+  const { w, h } = infoOf(piece);
+  return turn % 2 ? { w: h, h: w } : { w, h };
+};
+
+/** Where a place of the piece goes when it is turned. */
+export function turnedAt(piece: Piece, turn: Turn, x: number, y: number): [number, number] {
+  const { w, h } = infoOf(piece);
+  return turn === 0 ? [x, y] : turn === 1 ? [h - y, x] : turn === 2 ? [w - x, h - y] : [y, w - x];
+}
+/** And a rectangle of it. */
+export function turnedRect<R extends { x: number; y: number; w: number; h: number }>(piece: Piece, turn: Turn, r: R): R {
+  const [[ax, ay], [bx, by]] = [turnedAt(piece, turn, r.x, r.y), turnedAt(piece, turn, r.x + r.w, r.y + r.h)];
+  return { ...r, x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay) };
+}
+export const boxesOf = (piece: Piece, turn: Turn): Box[] => infoOf(piece).boxes.map((b) => turnedRect(piece, turn, b));
+export const boardsOf = (piece: Piece, turn: Turn): Board[] =>
+  (infoOf(piece).boards ?? []).map((b) => {
+    const [[x0, y0], [x1, y1]] = [turnedAt(piece, turn, b.x0, b.y0), turnedAt(piece, turn, b.x1, b.y1)];
+    return { ...b, x0, y0, x1, y1 };
+  });
+
+/** The slopes as they are turned, square by square, since a part may be under the fog: corners from the top left round, and their places on the picture. */
+export const roofsOf = (piece: Piece, turn: Turn): { picture: Roof['picture']; corners: [number, number, number][]; uv: [number, number, number, number] }[] =>
+  (infoOf(piece).roofs ?? []).flatMap((r) => {
+    const [n, m] = [Math.ceil(r.w), Math.ceil(r.h)];
+    return Array.from({ length: n * m }, (_, i) => {
+      const [u0, v0] = [(i % n) / n, Math.floor(i / n) / m];
+      const [u1, v1] = [u0 + 1 / n, v0 + 1 / m];
+      const at = (u: number, v: number): [number, number, number] => [...turnedAt(piece, turn, r.x + u * r.w, r.y + v * r.h), r.from + (r.to - r.from) * v];
+      return { picture: r.picture, corners: [at(u0, v1), at(u1, v1), at(u1, v0), at(u0, v0)], uv: [u0, 1 - v1, u1, 1 - v0] as [number, number, number, number] };
+    });
+  });
+
+/** Four letters for each, from here on: none that a thing or a ground has. */
+const FIRST = 0x100;
+/** Of one's own: number, size and turn in one letter, up to the last there is before the halves of pairs (U+D800). */
+const FIRST_OWN = 0x1000;
+const OWN_LETTERS = MAX_OWN_SIDE * MAX_OWN_SIDE * 4;
+export function largeLetter(piece: Piece, turn: Turn): string {
+  const own = ownOf(piece);
+  return String.fromCharCode(own ? FIRST_OWN + own.number * OWN_LETTERS + ((own.w - 1) * MAX_OWN_SIDE + own.h - 1) * 4 + turn : FIRST + infoOf(piece).number * 4 + turn);
+}
+export const LARGE_LETTERS: ReadonlyMap<string, { piece: Large; turn: Turn }> = new Map(LARGE_IDS.flatMap((piece) => ([0, 1, 2, 3] as const).map((turn) => [largeLetter(piece, turn), { piece, turn }] as const)));
+
+/** What a letter says; undefined for one this version doesn't know. */
+export function pieceOf(letter: string): { piece: Piece; turn: Turn } | undefined {
+  const n = letter.charCodeAt(0) - FIRST_OWN;
+  if (n < 0) return LARGE_LETTERS.get(letter);
+  if (n >= OWN_NUMBERS * OWN_LETTERS) return undefined;
+  const size = Math.floor((n % OWN_LETTERS) / 4);
+  return { piece: ownPiece(Math.floor(n / OWN_LETTERS), Math.floor(size / MAX_OWN_SIDE) + 1, (size % MAX_OWN_SIDE) + 1), turn: (n % 4) as Turn };
+}
