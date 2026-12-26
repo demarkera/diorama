@@ -12,13 +12,15 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 | | |
 |---|---|
-| **Places** | 110 things, 12 larger pieces and 18 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk. Seven heights, from a pit of 20 feet to a cliff of 30 |
+| **Places** | 110 things, 12 larger pieces and 18 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
+| **Ready to use** | The 31 enemies and the ten starter heroes of Crit and Run, and five maps with their zones |
+| **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
 | **Figures** | 33 bodies of creatures, and people with 7 heads, 6 builds and 5 outfits |
 | **Weapons** | 27, from a sling to a heavy crossbow, among them the 24 of Crit and Run. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
-| **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. A weapon takes one or two colors of any kind. A monster takes two: its hide and its mane, belly or clothes |
+| **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
 | **A story as a film** | Give it what happened in a fight: it plays it with its own camera, and the browser can save it as a video |
@@ -143,7 +145,7 @@ It knows no players, no server and no rules of a game. Your app gives it a scene
 
 - `main` always works. Each change has a branch, `feat/…` or `fix/…`, and goes in by pull request, with a green check and a merge commit. GitHub refuses anything else.
 - `npm test`, `npm run typecheck`, `npm run build`. GitHub runs them for each pull request.
-- A release is a tag on `main`: `v0.2.0`. An app takes a release, never the work in progress. To make one: raise the version in `package.json` by pull request, then run `npm run release` on `main`. It makes the tag and opens a pull request in myRPG with the new copy. If somebody changed the copy there, it stops and names the files.
+- A release is a tag on `main`, such as `v0.3.0`. An app takes a release, never the work in progress. To make one: raise the version in `package.json` by pull request, then run `npm run release` on `main`. It makes the tag and opens a pull request in myRPG with the new copy. If somebody changed the copy there, it stops and names the files.
 - To bring such a change here: start a branch at the commit in the copy's `COPY.json`, run `npm run take-back -- ../myrpg/packages/diorama`, and open a pull request. Merge it with a merge commit, not a squash: the release looks for that content in the history. A newer three.js in the copy comes back by hand: raise it in our `package.json` too.
 - The letters and numbers of what is built never change: people have maps stored with them (`tests/saved-maps.test.ts`).
 
