@@ -45,10 +45,21 @@ const actor = actorOf(brunna, 'brunna', { x: 4, y: 3 });
 const sprite = await spriteOf(actor, [], null, brunna.look, null, undefined, brunna.arms);
 ```
 
+And five maps to fight on, each with its zones and the places where the two sides start: arena, forest clearing, cave, tavern and old bridge. The pictures are in [`maps/`](maps), the rest is in `core/readyMaps.ts`:
+
+![The old bridge and the cave, with their zones drawn on the ground](docs/pictures/maps.png)
+
+```ts
+import { READY_MAPS, zoneOn } from '@demarkera/diorama/core/readyMaps';
+
+const bridge = READY_MAPS.find((m) => m.id === 'bridge')!;
+zoneOn(bridge.zones, { x: 11, y: 12 }); // Shallows, difficult
+```
+
 ## Why it is light
 
 - **3D models that become pictures.** A figure is built from simple shapes, photographed once from each side, and shown as a picture. You get the depth of 3D for the price of a sprite.
-- **Small.** The whole example below, three.js included, is about 270 KB to download.
+- **Small.** The whole example below, three.js included, is about 290 KB to download.
 - **Only what you use.** A page that shows the flat map does not load three.js.
 - **One dependency:** three.js.
 
@@ -59,7 +70,7 @@ npm install
 npm run example
 ```
 
-Open the address it prints. Drag to turn, use the wheel, click something.
+Open the address it prints. Choose a map, drag to turn, use the wheel, click something.
 
 ![The example: a tavern with two heroes, a goblin and a wolf](docs/pictures/example.png)
 

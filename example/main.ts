@@ -1,17 +1,19 @@
-/** A tavern with a hero, a goblin and a wolf of Crit and Run, without any app around it: a place, a cast, and what was clicked. */
+/** A place, a cast and what was clicked, without any app around it: a tavern built of things, or (`?map=cave`) one of the ready maps of Crit and Run with its zones. */
 import type { Cell } from '../src/core/cells.js';
-import { flatRelief, withScenery } from '../src/core/mapRelief.js';
+import { flatRelief, withScenery, type Relief } from '../src/core/mapRelief.js';
+import { isIn, READY_MAPS, zoneOn, type MapZone, type ReadyMap } from '../src/core/readyMaps.js';
 import { largeSize } from '../src/core/large.js';
 import type { Scene } from '../src/core/recapFilm.js';
 import { changeScenery, thingAt, THINGS, type Scenery, type SceneryChange } from '../src/core/scenery.js';
 import { actorOf, readyNamed } from '../src/stage/critAndRun.js';
-import { paintMap } from '../src/stage/mapPicture.js';
+import { fineness, guessRelief, paintMap } from '../src/stage/mapPicture.js';
 import { buildStage } from '../src/stage/scene.js';
 import { spriteOf } from '../src/stage/sprites.js';
 import { camOf, turned, zoomed, type Eye } from '../src/stage/viewCamera.js';
 
-const [cols, rows] = [14, 11];
-const strokes: SceneryChange[] = [
+const chosen = READY_MAPS.find((m) => m.id === new URLSearchParams(location.search).get('map'));
+const { cols, rows } = chosen ?? { cols: 14, rows: 11 };
+const strokes: SceneryChange[] = chosen ? (chosen.flat ? [{ do: 'seen', seen: 'flat', rect: chosen.flat }] : []) : [
   { do: 'ground', ground: 'grass', rect: { x: 0, y: 0, w: cols, h: rows } },
   { do: 'ground', ground: 'wood', rect: { x: 1, y: 1, w: 12, h: 8 } },
   { do: 'put', thing: 'timberWall', hollow: true, rect: { x: 0, y: 0, w: 14, h: 10 } },
@@ -22,9 +24,11 @@ const strokes: SceneryChange[] = [
   { do: 'put', thing: 'chest', turn: 0, rect: { x: 4, y: 1, w: 1, h: 1 } },
   { do: 'large', piece: 'stage', turn: 0, rect: { x: 10, y: 1, ...largeSize('stage', 0) } },
 ];
-const scenery = strokes.reduce<Scenery | null>((s, c) => changeScenery(s, cols, rows, c), null)!;
+const scenery = strokes.reduce<Scenery | null>((s, c) => changeScenery(s, cols, rows, c), null);
 
-const places: [name: string, at: Cell, looks: Cell][] = [
+const places: [name: string, at: Cell, looks: Cell][] = chosen ? [
+  ['Brunna Oakhand', chosen.hero, { x: 1, y: 0 }], ['Goblin', chosen.monster, { x: -1, y: 0 }],
+] : [
   ['Brunna Oakhand', { x: 5, y: 5 }, { x: 1, y: 0 }], ['Mira Cinder', { x: 3, y: 6 }, { x: 1, y: 0 }],
   ['Goblin', { x: 7, y: 5 }, { x: -1, y: 0 }], ['Wolf', { x: 6, y: 7 }, { x: 0, y: -1 }],
 ];
@@ -32,10 +36,41 @@ const ready = places.map(([name]) => readyNamed(name)!);
 const cast = ready.map((r, i) => actorOf(r, r.name, places[i]![1]));
 
 const [place, says] = [document.querySelector<HTMLElement>('#place')!, document.querySelector<HTMLElement>('#says')!];
+for (const { id, name } of [{ id: '', name: 'Built tavern' }, ...READY_MAPS]) {
+  const link = Object.assign(document.createElement('a'), { href: id ? `?map=${id}` : '?', textContent: name });
+  if (id === (chosen?.id ?? '')) link.ariaCurrent = 'page';
+  document.querySelector('#maps')!.append(link);
+}
+
+async function pictureOf(file: string): Promise<HTMLImageElement> {
+  const img = Object.assign(new Image(), { src: new URL(`../maps/${file}`, import.meta.url).href });
+  await img.decode();
+  return img;
+}
+/** Each zone's border and name, on the ground. */
+function drawZones(ctx: CanvasRenderingContext2D, zones: readonly MapZone[], size: number) {
+  Object.assign(ctx, { strokeStyle: '#ffe9a8', lineWidth: size / 12, fillStyle: '#fff6d8', font: `600 ${size * 0.62}px system-ui, sans-serif`, textAlign: 'center', shadowColor: '#000', shadowBlur: size / 5 });
+  for (const { name, x, y, w, h, cover, difficult } of zones) {
+    ctx.strokeRect(x * size, y * size, w * size, h * size);
+    ctx.fillText(name, (x + w / 2) * size, (y + 0.9) * size);
+    ctx.fillText([cover && 'cover', difficult && 'difficult'].filter(Boolean).join(', '), (x + w / 2) * size, (y + 1.6) * size);
+  }
+}
+
 const sprites = new Map(await Promise.all(cast.map(async (a, i) => [a.id, await spriteOf(a, [], null, ready[i]!.look, null, undefined, ready[i]!.arms)] as const)));
+const hall = { cols, rows };
+const picture = chosen ? await pictureOf(chosen.picture) : null;
+const map = paintMap(picture, hall, fineness(hall), scenery);
+if (chosen) drawZones(map.getContext('2d')!, chosen.zones, fineness(hall));
+/** The picture read as a place, but for the fires it only seems to have. */
+function guessed(m: ReadyMap): Relief {
+  const relief = guessRelief(picture, hall, { stood: [m.hero, m.monster], fog: null, unwalked: true });
+  return { ...relief, lights: relief.lights.filter((l) => !m.flat || !isIn(m.flat, l)) };
+}
 const stage = buildStage({
   recap: { cast, beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } },
-  relief: withScenery(flatRelief(cols, rows), { cols, scenery }), scenery, own: {}, map: paintMap(null, { cols, rows }, 32, scenery), cols, rows, sprites, shadows: true,
+  relief: withScenery(chosen ? guessed(chosen) : flatRelief(cols, rows), { cols, scenery }),
+  scenery, own: {}, map, cols, rows, sprites, shadows: true,
 });
 place.append(stage.canvas);
 
@@ -43,8 +78,7 @@ const scene: Scene = {
   index: 0, part: 0, shot: { kind: 'scene', start: 0, seconds: 1, beat: null } as unknown as Scene['shot'],
   actors: cast.map((a, i) => ({ id: a.id, ...a.start!, here: true, lying: false, dead: false, out: false, pose: 'idle', part: 0, shown: 1, high: 0, held: null, flat: false, looks: places[i]![2] }) as Scene['actors'][number]),
 };
-const hall = { cols, rows };
-let eye: Eye = { x: 7, y: 5, z: 0.5, turn: 1.9, tilt: 0.75, far: 9 };
+let eye: Eye = chosen ? { x: cols / 2, y: rows / 2, z: 0.5, turn: Math.PI / 2, tilt: 0.85, far: 14 } : { x: 7, y: 5, z: 0.5, turn: 1.9, tilt: 0.75, far: 9 };
 const draw = (ms: number) => {
   stage.draw(scene, ms / 1000, camOf(eye));
   requestAnimationFrame(draw);
@@ -72,8 +106,9 @@ stage.canvas.addEventListener('pointerup', (e) => {
   else if ('who' in met) says.textContent = `That is ${cast.find((a) => a.id === met.who)!.name}.`;
   else {
     const [x, y] = [Math.floor(met.x), Math.floor(met.y)];
-    const thing = thingAt(scenery, cols, x, y);
-    says.textContent = `Square ${x + 1}, ${y + 1}: ${thing ? THINGS[thing].name : 'nothing built'}.`;
+    const thing = scenery && thingAt(scenery, cols, x, y);
+    const zone = chosen && zoneOn(chosen.zones, { x, y });
+    says.textContent = `Square ${x + 1}, ${y + 1}: ${zone ? zone.name : thing ? THINGS[thing].name : 'nothing built'}.`;
   }
 });
 stage.canvas.addEventListener('wheel', (e) => {
