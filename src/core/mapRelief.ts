@@ -37,7 +37,7 @@ export interface Relief {
   made?: readonly Made[];
   /** Squares with a bridge over them, as "x,y", and how high one stands on it, in squares. */
   decks?: ReadonlyMap<string, number>;
-  /** Squares with somebody on them, as "x,y": a door there is open. */
+  /** Squares with somebody on them, as "x,y": a door there is open. Swing doors too, though they stop nobody: they are pushed. */
   standing?: ReadonlySet<string>;
   /** Whether a square is still under the fog. */
   hidden(x: number, y: number): boolean;

@@ -76,7 +76,7 @@ export const CITY_DRAW: Record<'car' | 'airTaxi' | 'dumpster' | 'noodleStall' | 
   },
 };
 
-export type CityBoard = Extract<Board['picture'], 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns'>;
+type CityBoard = Extract<Board['picture'], 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns'>;
 /** Drawn 36 to 40 dots a square, as the others; what is left out is seen through. */
 export const CITY_BOARDS: Record<CityBoard, { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void }> = {
   carSide: { w: 112, h: 34, draw(ctx) {
@@ -111,9 +111,6 @@ export const CITY_BOARDS: Record<CityBoard, { w: number; h: number; draw(ctx: Ct
   steelPole: { w: 6, h: 60, draw(ctx) { dot(ctx, IRON[2]!, 0, 0, 6, 60); dot(ctx, IRON[4]!, 0, 0, 2, 60); dot(ctx, IRON[1]!, 5, 0, 1, 60); } },
   lanterns: { w: 104, h: 16, draw(ctx) { dot(ctx, IRON[1]!, 0, 0, 104, 1); for (let k = 0; k < 7; k++) { const x = 8 + k * 14.6; dot(ctx, IRON[1]!, x, 0, 1, 4); oval(ctx, '#b0302e', x, 9, 5, 5); oval(ctx, '#e05a4c', x - 1, 8, 3.4, 3.6); dot(ctx, IRON[1]!, x - 2, 3, 5, 1); dot(ctx, IRON[1]!, x - 2, 14, 5, 1); } } },
 };
-/** One picture from end to end; the others begin again on each square. */
-export const isWhole = (picture: Board['picture']) => picture in CITY_BOARDS;
-export const cityBoard = (picture: CityBoard): HTMLCanvasElement => { const { w, h, draw } = CITY_BOARDS[picture]; const [c, ctx] = blank(w, h); draw(ctx, w, h); return c; };
 /** Dark windows, and what is dark behind the boards of a car. */
 export function glassPicture(): HTMLCanvasElement {
   const [c, ctx] = blank(20, 18);

@@ -2,8 +2,9 @@
 import { LARGES, largeSize, turnedAt, turnedRect, type Board, type Large, type Roof, type Turn } from '../core/large.js';
 import type { Colors } from '../core/colors.js';
 import { dyeOf, type Dye } from './dye.js';
-import { CITY_DRAW, cityBoard, isWhole, type CityBoard } from './cityLarges.js';
-import { blank, chance, dot, DOTS, dyed, GREYS, line, once, oval, WOOD } from './pens.js';
+import { CITY_BOARDS, CITY_DRAW } from './cityLarges.js';
+import { WEST_BOARDS, WEST_DRAW, WEST_ROOFS } from './westLarges.js';
+import { blank, chance, dot, DOTS, dyed, GREYS, line, once, oval, WOOD, type Ctx } from './pens.js';
 
 /** Draws in the squares of the piece as it is before it is turned. The light always comes from the top left of the map. */
 function penFor(piece: Large, turn: Turn) {
@@ -54,6 +55,7 @@ const RIM: readonly [string, string, string] = [WOOD[0]!, WOOD[2]!, WOOD[4]!];
 /** `raised`: on the ground of the 3D view, where the upright parts stand by themselves. */
 const DRAW: Record<Large, (pen: Pen, raised: boolean) => void> = {
   ...CITY_DRAW,
+  ...WEST_DRAW,
   bed({ fill, shade, slab }) {
     shade(0.1, 0, 0.8, 2);
     slab(DARK, 0.1, 0, 0.8, 2);
@@ -260,8 +262,17 @@ export function largeUrl(piece: Large, turn: Turn, colors: Colors | null = null)
 /** Whether it lies over the ground, which is then still seen under it. */
 export const isDeck = (piece: Large) => LARGES[piece].deck !== undefined;
 
+type Whole = { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void };
+const whole = ({ w, h, draw }: Whole) => { const [c, ctx] = blank(w, h); draw(ctx, w, h); return c; };
+const WHOLE: Partial<Record<Board['picture'], Whole>> = { ...CITY_BOARDS, ...WEST_BOARDS };
+/** One picture from end to end; the others begin again on each square. */
+export const isWhole = (picture: Board['picture']) => picture in WHOLE;
+const SLOPES: Partial<Record<Roof['picture'], Whole>> = WEST_ROOFS;
+
 /** What a slope is made of. */
 export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) => dyed(dye, () => once(`roof ${picture}`, () => {
+  const slope = SLOPES[picture];
+  if (slope) return whole(slope);
   if (picture === 'awning') {
     const [c, ctx] = blank(120, 44);
     for (let i = 0; i < 10; i++) { dot(ctx, i % 2 ? '#efe6d2' : '#b3322f', i * 12, 0, 12, 44); dot(ctx, i % 2 ? '#d3c7ab' : '#8a2325', i * 12, 36, 12, 8); }
@@ -294,7 +305,8 @@ export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) =>
 }));
 
 export const boardPicture = (picture: Board['picture'], dye: Dye | null = null) => dyed(dye, () => once(`board ${picture}`, () => {
-  if (isWhole(picture)) return cityBoard(picture as CityBoard);
+  const one = WHOLE[picture];
+  if (one) return whole(one);
   if (picture === 'pole') { const [c, ctx] = blank(4, 60); dot(ctx, WOOD[2]!, 0, 0, 4, 60); dot(ctx, WOOD[4]!, 0, 0, 1, 60); dot(ctx, WOOD[0]!, 3, 0, 1, 60); return c; }
   if (picture === 'beam') { const [c, ctx] = blank(56, 8); dot(ctx, WOOD[2]!, 0, 0, 56, 8); dot(ctx, WOOD[4]!, 0, 0, 56, 1); dot(ctx, WOOD[0]!, 0, 7, 56, 1); return c; }
   if (picture === 'pipes') {

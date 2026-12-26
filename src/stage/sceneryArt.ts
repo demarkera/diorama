@@ -15,6 +15,7 @@ import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
 import { barPicture, CITY_ABOVES, CITY_FRONTS, CITY_GROUNDS, CITY_KINDS, concretePicture, meshPicture, railingPicture, shining, steelPicture } from './cityPlaces.js';
 import { glassPicture, ribbedPicture } from './cityLarges.js';
+import { boardsPicture, hitchingPicture, swingFromAbove, swingPicture, WEST_ABOVES, WEST_FRONTS, WEST_GROUNDS, WEST_KINDS } from './westPlaces.js';
 import { barsPicture, PLACE_ABOVES, PLACE_FRONTS, PLACE_GROUNDS } from './places.js';
 import { ashlarPicture, PIECE_ABOVES, PIECE_FRONTS, PIECE_GROUNDS, portcullisPicture, rockPicture, shutFromAbove, timberPicture } from './pieces.js';
 
@@ -23,7 +24,7 @@ const FRONT = 40;
 const SHAPES = 3;
 const GROWN: readonly Thing[] = ['tree', 'pine', 'deadTree', 'bush', 'rock', 'boulder', 'grass', 'stalagmites', 'caveWall', 'bones', 'counter', 'rat', 'cat', 'dog', 'chicken', 'pig', 'sheep', 'cow', 'horse', 'rabbit', 'snake',
   'guard', 'merchant', 'clerk', 'priest', 'townsman', 'townswoman', 'child', 'farmer', 'blacksmith', 'innkeeper', 'noble', 'minstrel',
-  'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers', 'tombstone', 'ore', 'mushrooms', 'slime', 'bartender', 'scientist', 'officeWorker', ...CITY_KINDS];
+  'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers', 'tombstone', 'ore', 'mushrooms', 'slime', 'bartender', 'scientist', 'officeWorker', 'cowhand', 'sheriff', 'prospector', ...CITY_KINDS, ...WEST_KINDS];
 export const shapesOf = (t: Thing) => (GROWN.includes(t) ? SHAPES : 1);
 
 // ---------- from the front ----------
@@ -35,6 +36,7 @@ const FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, w: number, h:
   ...MORE_FRONTS,
   ...FOLK_FRONTS,
   ...CITY_FRONTS,
+  ...WEST_FRONTS,
   tree: {
     wide: 2.5,
     draw(ctx, w, h, seed) {
@@ -224,6 +226,7 @@ const SIDE_ART: Record<Side, { picture(): HTMLCanvasElement; long: number; tall:
   bar: { picture: barPicture, long: 1, tall: 0.65 },
   ribbed: { picture: ribbedPicture, long: 1, tall: 0.9 },
   glass: { picture: glassPicture, long: 1, tall: 0.9 },
+  boards: { picture: boardsPicture, long: 1, tall: 2.6 },
 };
 export const sidePicture = (side: Side, dye: Dye | null = null) => dyed(dye, () => once(`side of ${side}`, SIDE_ART[side].picture));
 /** How long and how high, in squares, one of those pictures is. */
@@ -283,7 +286,7 @@ export const doorPicture = (dye: Dye | null = null) => dyed(dye, () => once('doo
 }));
 /** Half a square of what joins from square to square without being a wall. */
 export const railingOf = (thing: Thing, colors: Colors | null = null) => dyed(dyeOf(thing, colors), () => RAILINGS[thing]?.() ?? null);
-const RAILINGS: Partial<Record<Thing, () => HTMLCanvasElement>> = { fence: () => fencePicture(), bars: barsPicture, shipRail: shipRailPicture, ironFence: ironFencePicture, chainFence: meshPicture, railing: railingPicture };
+const RAILINGS: Partial<Record<Thing, () => HTMLCanvasElement>> = { fence: () => fencePicture(), bars: barsPicture, shipRail: shipRailPicture, ironFence: ironFencePicture, chainFence: meshPicture, railing: railingPicture, hitchingRail: hitchingPicture };
 /** Half a square of fence: its post at the left. */
 const fencePicture = () => once('fence', () => {
   const [c, ctx] = blank(20, 30);
@@ -306,6 +309,7 @@ const GROUND_TILES: Partial<Record<Ground, (ctx: Ctx) => void>> = {
   ...PLACE_GROUNDS,
   ...MORE_GROUNDS,
   ...CITY_GROUNDS,
+  ...WEST_GROUNDS,
   grass: (ctx) => speckled(ctx, '#55793a', [['#496b31', 420, 3, 2], ['#61873f', 380, 2, 2], ['#77994a', 170, 1, 3], ['#3f5e2b', 130, 1, 2]]),
   dirt: (ctx) => speckled(ctx, '#7f6343', [['#72573a', 420, 4, 2], ['#8d7050', 340, 3, 2], ['#a08564', 70, 2, 2], ['#5f4830', 90, 2, 1]]),
   sand: (ctx) => {
@@ -438,7 +442,7 @@ const JOINS: Partial<Record<Thing, readonly Thing[]>> = {
   ...Object.fromEntries(WALLS.map((w) => [w, [...WALLS, ...WAYS]])), ...Object.fromEntries(WAYS.map((w) => [w, [...WALLS, ...WAYS, 'pillar']])),
   fence: ['fence', ...WALLS, ...WAYS, 'pillar'], battlement: ['battlement', ...WALLS], table: ['table'], shelf: ['shelf'], counter: ['counter'], altar: ['altar'], alchemy: ['alchemy'], desk: ['desk'],
   bars: ['bars', ...WALLS, ...WAYS, 'pillar'], ironFence: ['ironFence', ...WALLS, ...WAYS, 'pillar'], shipRail: ['shipRail', ...WALLS, ...WAYS, 'pillar'], rails: ['rails'],
-  chainFence: ['chainFence', ...WALLS, ...WAYS, 'pillar'], railing: ['railing', ...WALLS, ...WAYS, 'pillar'], barCounter: ['barCounter'], labBench: ['labBench'],
+  chainFence: ['chainFence', ...WALLS, ...WAYS, 'pillar'], railing: ['railing', ...WALLS, ...WAYS, 'pillar'], barCounter: ['barCounter'], labBench: ['labBench'], hitchingRail: ['hitchingRail'],
 };
 export const joinsOf = (s: Scenery, cols: number, x: number, y: number, thing: Thing) =>
   SIDES4.map(([dx, dy]) => { const other = thingAt(s, cols, x + dx, y + dy); return !!other && !!JOINS[thing]?.includes(other); }) as [boolean, boolean, boolean, boolean];
@@ -452,7 +456,7 @@ export const topOfWall = (wall: Wall, across: boolean, dye: Dye | null = null) =
   return c;
 }));
 /** The two ends of a wall at each side of a way: dark, light. */
-const JAMBS: Record<Wall, readonly [string, string]> = { wall: ['#37322c', '#a39c8f'], caveWall: ['#25221e', '#6e6960'], timberWall: [WOOD[0]!, WOOD[4]!], castleWall: ['#3a3732', '#cfc9bc'], concreteWall: ['#3b3b39', '#a9a9a2'], steelWall: ['#23272d', '#8b95a1'] };
+const JAMBS: Record<Wall, readonly [string, string]> = { wall: ['#37322c', '#a39c8f'], caveWall: ['#25221e', '#6e6960'], timberWall: [WOOD[0]!, WOOD[4]!], castleWall: ['#3a3732', '#cfc9bc'], concreteWall: ['#3b3b39', '#a9a9a2'], steelWall: ['#23272d', '#8b95a1'], plankWall: [WOOD[1]!, '#b98d5c'] };
 
 /** The same dots, so many eighths round with the clock: each full or not there, for the line that goes round them after. */
 function turnedDots(c: HTMLCanvasElement, eighths: number): HTMLCanvasElement {
@@ -492,6 +496,7 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
     MORE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     FOLK_ABOVES[thing]?.(ctx, shape);
     CITY_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
+    WEST_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     switch (thing) {
       case 'tree': leaves(ctx, m, m, S * (0.72 + shape * 0.05), S * (0.7 + shape * 0.04), 6.5, 90, LEAF, shape); break;
       case 'pine': {
@@ -544,6 +549,7 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
       case 'door':
       case 'portcullis':
       case 'doorway':
+      case 'swingDoors':
       case 'openDoor':
       case 'lockedDoor':
       case 'openPortcullis':
@@ -560,7 +566,8 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
           shutFromAbove(ctx, thing === 'portcullis', goesAcross(joins));
           // Its keyhole: only the game master's map has one.
           if (thing === 'lockedDoor') { dot(ctx, '#15110e', 11, 11, 10, 10); dot(ctx, '#e6c35a', 12, 12, 8, 8); dot(ctx, '#15110e', 15, 14, 2, 4); }
-        } else if (leafOf(thing) !== 'open') break;
+        } else if (leafOf(thing) === 'swing') swingFromAbove(ctx, goesAcross(joins));
+        else if (leafOf(thing) !== 'open') break;
         else if (goesAcross(joins)) { dot(ctx, WOOD[0]!, 4, 2, 7, 28); dot(ctx, WOOD[3]!, 5, 3, 5, 26); dot(ctx, '#e6c35a', 7, 24, 2, 2); }
         else { dot(ctx, WOOD[0]!, 2, 4, 28, 7); dot(ctx, WOOD[3]!, 3, 5, 26, 5); dot(ctx, '#e6c35a', 24, 7, 2, 2); }
         break;
@@ -833,9 +840,9 @@ function pictureFor(thing: Thing, colors: Colors | null = null): HTMLCanvasEleme
   ctx.drawImage(aboveOf(thing, 0, ALONE, { dye }), -DOTS, -DOTS);
   return c;
 }
-/** What is in the gap of a way: a door standing open or shut, bars, or nothing. */
-export const leafOf = (way: Way): 'open' | 'shut' | 'bars' | null =>
-  way === 'doorway' || way === 'openDoor' ? 'open' : way === 'portcullis' ? 'bars' : way === 'openPortcullis' ? null : 'shut';
+/** What is in the gap of a way: a door standing open or shut, bars, two short leaves that anybody pushes open, or nothing. */
+const LEAVES: Record<Way, 'open' | 'shut' | 'bars' | 'swing' | null> = { doorway: 'open', openDoor: 'open', door: 'shut', lockedDoor: 'shut', portcullis: 'bars', openPortcullis: null, swingDoors: 'swing' };
+export const leafOf = (way: Way) => LEAVES[way];
 /** A gap in a wall, and what shuts it. */
 function wayPicture(way: Way, dye: Dye | null): HTMLCanvasElement {
   const [c, ctx] = blank(64, 64);
@@ -843,5 +850,6 @@ function wayPicture(way: Way, dye: Dye | null): HTMLCanvasElement {
   dot(ctx, '#15110e', 14, 10, 36, 54);
   const leaf = leafOf(way);
   if (leaf === 'shut' || leaf === 'bars') ctx.drawImage(leaf === 'shut' ? doorPicture(dye) : dyed(dye, portcullisPicture), 0, 0, 36, 54, 14, 10, 36, 54);
+  if (leaf === 'swing') ctx.drawImage(dyed(dye, swingPicture), 0, 0, 36, 84, 14, 10, 36, 54);
   return c;
 }
