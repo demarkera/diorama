@@ -50,14 +50,14 @@ const TONES: Partial<Record<Thing | Large, number>> = { deadTree: 95, bones: 212
 /** What is known by its very colors: the joints between the stones of a wall, the plaster between its beams, a load on wood. */
 const NAMED: Partial<Record<Thing | Large, { colors: readonly string[]; tone: number }>> = {
   wall: { colors: ['#37322c', '#6d675f', '#8b8478'], tone: 105 }, castleWall: { colors: ['#3a3732', '#87827a', '#77736b'], tone: 112 }, battlement: { colors: ['#3a3732', '#6d685f'], tone: 90 },
-  concreteWall: { colors: ['#5b5b58', '#3b3b39'], tone: 80 },
+  concreteWall: { colors: ['#5b5b58', '#3b3b39'], tone: 80 }, plankWall: { colors: ['#2a1b10', '#3b2716'], tone: 45 },
   caveWall: { colors: ['#25221e', '#36332f', '#46433e', '#3d3a35', '#4a4742', '#4c4943'], tone: 68 }, timberWall: { colors: ['#cbb890', '#bfa97f', '#d8c8a4', '#2a1b10', '#3b2716'], tone: 178 },
   wheelbarrow: { colors: ['#5b4026', '#77552f', '#705036', '#846042'], tone: 82 }, sled: { colors: ['#8d6a49', '#a98560', '#6b4d32', '#8c623e', '#963c36'], tone: 105 },
 };
 /** From this bright on, leaves are the light ones. */
 const FRESH: Partial<Record<Thing | Large, number>> = { tree: 0.59, bush: 0.56, pine: 0.47, grass: 0.61 };
 /** Wood lighter than this, or darker, is a part of its own; .65 and .45 without. */
-const PALE: Partial<Record<Thing | Large, number>> = { hearth: 0.43, crate: 0.6, rowboat: 0.6, bench: 0.6, stage: 0.6, pew: 0.6 };
+const PALE: Partial<Record<Thing | Large, number>> = { hearth: 0.43, crate: 0.6, rowboat: 0.6, bench: 0.6, stage: 0.6, pew: 0.6, porchPost: 0.6 };
 const DARK: Partial<Record<Thing | Large, number>> = { table: 0.6, counter: 0.6 };
 /** Flames, sparks and embers. */
 const burns = ({ h, s, v }: Seen) => h >= 8 && h <= 56 && ((v >= 0.93 && s >= 0.55) || (h < 20 && s > 0.75));

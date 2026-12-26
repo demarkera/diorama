@@ -53,6 +53,8 @@ export function swingFromAbove(ctx: Ctx, across: boolean) {
   for (const [from, deep] of [[4, 17], [17, 12]] as const) {
     const [x, y, w, h] = across ? [from, deep, 11, 3] : [deep, from, 3, 11];
     dot(ctx, WOOD[0]!, x, y, w, h); dot(ctx, WOOD[4]!, x, y, across ? w : 1, across ? 1 : h); dot(ctx, WOOD[3]!, x + (across ? 0 : 1), y + (across ? 1 : 0), across ? w : 1, across ? 1 : h);
+    // Its hinge, at the post.
+    const at = from === 4 ? 3 : 27; dot(ctx, IRON[4]!, across ? at : deep, across ? deep : at, 2, 2);
   }
 }
 
@@ -67,7 +69,7 @@ export const WEST_ABOVES: Partial<Record<Thing, Above>> = {
   },
   hitchingRail(ctx, _, joins) {
     halves(joins, (flat, from) => { dot(ctx, WOOD[0]!, flat ? from : 14, flat ? 14 : from, flat ? 16 : 5, flat ? 5 : 16); dot(ctx, WOOD[3]!, flat ? from : 15, flat ? 15 : from, flat ? 16 : 3, flat ? 3 : 16); dot(ctx, WOOD[4]!, flat ? from : 15, flat ? 15 : from, flat ? 16 : 1, flat ? 1 : 16); });
-    oval(ctx, WOOD[0]!, 16, 16, 4.4); oval(ctx, WOOD[4]!, 15.6, 15.6, 3);
+    oval(ctx, WOOD[0]!, 16, 16, 4.4); oval(ctx, '#c9b083', 15.8, 15.8, 3.6); oval(ctx, WOOD[4]!, 15.6, 15.6, 2.4);
   },
 };
 

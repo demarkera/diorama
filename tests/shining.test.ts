@@ -19,6 +19,6 @@ it('what shines takes the color its lamp or screen is painted with, and not that
   });
   expect(Object.fromEntries(changes)).toEqual({
     ledLight: 'Lamp', neonSign: 'Neon', lightTube: 'Light', paperLanterns: 'Paper', vending: 'Window', arcade: 'Screen', hologram: 'Light', computerDesk: 'Screens',
-    wallScreen: 'Screen', djDesk: 'Lights', growthTank: 'Fluid', synthPod: 'Light line', trafficLight: '', // It is green, whatever its box is.
+    wallScreen: 'Screen', djDesk: 'Lights', growthTank: 'Fluid', synthPod: 'Light line', railSignal: 'Arm and lamp', trafficLight: '', // It is green, whatever its box is.
   });
 });

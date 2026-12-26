@@ -104,7 +104,7 @@ const telegraphPole: Solid = (kit) => {
   up(kit, OAK, 0, 0, 0, 286, 6.4, 4.8);
   for (const y of [262, 238]) {
     slab(kit, DARK_OAK, [5, y, 0], [6, 7, 84]);
-    for (const z of [-36, -19, 19, 36]) { kit.next().limb(IRON, [5, y + 3, z], [5, y + 8, z], 1.4, 1.4); kit.next().limb([108, 178, 170], [5, y + 7, z], [5, y + 15, z], 4, 2.8); }
+    for (const z of [-36, -19, 19, 36]) { kit.next().limb(IRON, [5, y + 3, z], [5, y + 8, z], 1.4, 1.4); kit.next().limb([108, 178, 158], [5, y + 7, z], [5, y + 15, z], 4, 2.8); }
   }
   for (const s of BOTH) kit.next().limb(IRON, [7, 236, s * 24], [6, 216, 0], 1.6, 1.6);
   for (let k = 0; k < 5; k++) kit.next().limb(IRON, [0, 40 + k * 32, k % 2 ? 4 : -4], [0, 40 + k * 32, k % 2 ? 13 : -13], 1.4, 1.4);
