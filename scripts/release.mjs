@@ -25,6 +25,11 @@ const released = Boolean(git('tag', '-l', tag));
 if (released && git('rev-parse', `${tag}^{commit}`) !== commit) stop(`${tag} exists. Raise the version in package.json, by pull request.`);
 if (!released && commit !== git('rev-parse', 'origin/main')) stop('Only the newest main is released.');
 
+const branch = `diorama-${tag}`;
+// Somebody may have added to it: never push over an open one.
+const open = run('gh', ['pr', 'list', '-R', APP.repo, '--head', branch, '--json', 'url', '--jq', '.[].url']);
+if (open) stop(`Its pull request is open already: ${open}`);
+
 const dir = mkdtempSync(join(tmpdir(), 'diorama-'));
 try {
   run('gh', ['repo', 'clone', APP.repo, dir, '--', '-q', '--depth', '1']);
@@ -33,7 +38,7 @@ try {
   const known = new Set(git('rev-list', '--objects', `${noteOf(to).commit}..HEAD`).split('\n').map((l) => l.split(' ')[0]));
   const had = (content) => known.has(execFileSync('git', ['hash-object', '--stdin'], { input: content, encoding: 'utf8' }).trim());
   const lost = lostWork(to, '.', had).filter((f) => !accepted.includes(f));
-  if (lost.length) stop(`Somebody changed the copy in ${APP.repo}. Bring it into Diorama first (npm run take-back):\n  ${lost.join('\n  ')}`);
+  if (lost.length) stop(`Somebody changed the copy in ${APP.repo}. Bring it into Diorama first (npm run take-back):\n  ${lost.join('\n  ')}\nIf Diorama has that already in another way, go over it: npm run release -- ${lost.map((f) => `--accept=${f}`).join(' ')}`);
   makeCopy('.', to, commit);
   const npm = process.platform === 'win32' ? ['cmd', ['/c', 'npm']] : ['npm', []];
   run(npm[0], [...npm[1], 'install', '--package-lock-only', '--no-audit', '--no-fund'], dir);
@@ -42,18 +47,16 @@ try {
   const strange = Object.keys(lock).filter((k) => k.endsWith(`node_modules/${name}`) && !(lock[k].link && lock[k].resolved === APP.at));
   if (strange.length) stop(`npm did not take the copy for ${name}. The app must ask for version "*".`);
   if (!run('git', ['status', '--porcelain'], dir)) stop(`${APP.repo} has ${tag} already.`);
-  const branch = `diorama-${tag}`;
   run('git', ['switch', '-q', '-c', branch], dir);
   run('git', ['add', '-A', APP.at, 'package-lock.json'], dir);
   run('git', ['commit', '-q', '-m', `Diorama ${version}`], dir);
 
   if (!released) git('tag', '-a', tag, '-m', `Diorama ${version}`);
   git('push', '-q', 'origin', tag);
-  // The branch is this script's own: one from a try that failed goes.
+  // No pull request is open for this branch, so it can only be from a try that failed.
   run('git', ['push', '-q', '--force', '-u', 'origin', branch], dir);
-  const open = run('gh', ['pr', 'list', '-R', APP.repo, '--head', branch, '--json', 'url', '--jq', '.[].url'], dir);
   const body = `The new version of the 3D engine, as a copy in \`${APP.at}\`.\n\nWhat is new: https://github.com/demarkera/diorama/commits/${tag}\n\nMade by the release of Diorama. Nothing else changes here. After the pull: \`npm install\`, then \`npm run build\`.`;
-  console.log(open || run('gh', ['pr', 'create', '-R', APP.repo, '--base', 'main', '--head', branch, '--title', `Diorama ${version}`, '--body', body, '--label', APP.label], dir));
+  console.log(run('gh', ['pr', 'create', '-R', APP.repo, '--base', 'main', '--head', branch, '--title', `Diorama ${version}`, '--body', body, '--label', APP.label], dir));
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
