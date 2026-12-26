@@ -128,7 +128,18 @@ export const FEET: Record<Pose, [right: V, left: V]> = {
 /** What this pose has, or none of it. */
 export const at: { (p: Partial<Record<Pose, number>>, pose: Pose, other?: number): number; <T>(p: Partial<Record<Pose, T>>, pose: Pose, other: T): T } = (p: Partial<Record<Pose, unknown>>, pose: Pose, other: unknown = 0) => (p[pose] ?? other) as never;
 
-export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = true, gear }: Somebody, stance: Stance) {
+/** What somebody who only stands there has in place of a weapon, in the body's own size. */
+export interface Trade {
+  hold?: Hold;
+  /** No straps over the chest: those are for who travels. */
+  plain?: true;
+  /** `on`: a place on the trunk, so far before it, over the hips and to the right. */
+  carry?(kit: Kit, hands: { right: V; left: V; on(p: V): V }): void;
+  /** Round the middle of the head. */
+  hat?(kit: Kit): void;
+}
+
+export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = true, gear }: Somebody, stance: Stance, trade: Trade = {}) {
   const { wide, body, head } = BUILD[look.build];
   const { outfit } = look;
   const [skin, cloth] = [rgbOf(look.skin), rgbOf(look.cloth)];
@@ -212,8 +223,8 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
     if (robe) strip(accent, [[trunk * 0.9, shoulder * 0.66], [trunk * 0.5, shoulder * 0.72], [5, 8.4 * thick], [-4, 9.4 * thick]], 2.6 * thick);
     if (outfit === 'leather') {
       kit.next().limb(accent, on([0, trunk * 0.88, 0]), on([0, trunk * 1.02, 0]), shoulder * 0.8, 6 * thick, 0.86, twist);
-      kit.next().rod([88, 58, 38], Array.from({ length: 9 }, (_, k): V => { const t = (k / 8) * Math.PI; return on([Math.sin(t) * shoulder * 0.74, trunk * (0.92 - (k / 8) * 0.74), shoulder * (0.66 - (k / 8) * 1.3)]); }), 1.9);
-      if (!cape) kit.rod([88, 58, 38], Array.from({ length: 9 }, (_, k): V => { const t = (k / 8) * Math.PI; return on([-Math.sin(t) * shoulder * 0.74, trunk * (0.92 - (k / 8) * 0.74), shoulder * (0.66 - (k / 8) * 1.3)]); }), 1.9);
+      if (!trade.plain) kit.next().rod([88, 58, 38], Array.from({ length: 9 }, (_, k): V => { const t = (k / 8) * Math.PI; return on([Math.sin(t) * shoulder * 0.74, trunk * (0.92 - (k / 8) * 0.74), shoulder * (0.66 - (k / 8) * 1.3)]); }), 1.9);
+      if (!cape && !trade.plain) kit.rod([88, 58, 38], Array.from({ length: 9 }, (_, k): V => { const t = (k / 8) * Math.PI; return on([-Math.sin(t) * shoulder * 0.74, trunk * (0.92 - (k / 8) * 0.74), shoulder * (0.66 - (k / 8) * 1.3)]); }), 1.9);
     }
     if (outfit === 'fur') for (let k = 0; k < 14; k++) {
       const t = (k / 14) * Math.PI * 2;
@@ -244,11 +255,11 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
     const nod = at({ hurt: 0.35, strike: -0.1, down: 0.12, dodge: 0.1, kneel: -0.12, use: 0.18 }, pose);
     const headAt = new THREE.Matrix4().makeTranslation(neck[0] + 2, neck[1] + 3 + 10.5 * head, 0)
       .multiply(new THREE.Matrix4().makeRotationZ(nod)).multiply(new THREE.Matrix4().makeScale(head, head, head));
-    kit.next().within(headAt, () => buildHead(kit, look, pose === 'hurt' || pose === 'down', gear));
+    kit.next().within(headAt, () => { buildHead(kit, look, pose === 'hurt' || pose === 'down', gear, !!trade.hat); trade.hat?.(kit); });
 
     // ---- arms ----
     const holds = HOLDS[weapon];
-    const hold = holds[pose] ?? holds.idle;
+    const hold = trade.hold ?? holds[pose] ?? holds.idle;
     const sleeve = armoured ? shade(metal, 0.94) : outfit === 'fur' ? shade(cloth, 0.95) : shade(cloth, 1.04);
     const reach = 12.6 * (0.5 + body / 2) * (0.85 + thick * 0.15);
     const hand = (p: V): V => on([p[0] * (0.4 + thick * 0.6), p[1] * body, p[2] * wide], false);
@@ -287,6 +298,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
       holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
       if (pose === 'use') flask(kit, left);
     }
+    trade.carry?.(kit, { right, left, on });
     if (shield) holdShield(kit, left, pose === 'cast' ? [0.2, 0.2, -1] : pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent);
   });
 }

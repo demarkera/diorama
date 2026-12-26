@@ -13,7 +13,7 @@ type Stands = { block: number; side?: Side } | { tall: number; joins?: true } | 
 export const SIDES = ['brick', 'books', 'planks', 'rock', 'timber', 'ashlar'] as const;
 export type Side = (typeof SIDES)[number];
 /** What a thing is: each a part of the Build palette. */
-export const KINDS = ['Architecture', 'Furniture', 'Storage', 'Decor', 'Lights', 'Outdoors', 'Vehicles', 'Critters'] as const;
+export const KINDS = ['Architecture', 'Furniture', 'Storage', 'Decor', 'Lights', 'Outdoors', 'Vehicles', 'Critters', 'Townsfolk'] as const;
 export type Kind = (typeof KINDS)[number];
 /** Where it is found: the palette shows only those on request. */
 export const TAGS = ['Dungeon', 'Tavern', 'Castle', 'Town', 'Wilds', "Wizard's lab", 'Library', 'Throne room', 'Guard house', 'Arena', 'River', 'Market'] as const;
@@ -130,6 +130,19 @@ export const THINGS = list({
   lampPost: { letter: 'ß', name: 'Street lamp', kind: 'Lights', tags: ['Town', 'Market'], stands: { tall: 2.3 }, fire: { power: 0.5, z: 1.84, tall: 0.24 } },
   flowers: { letter: 'à', name: 'Flowers', kind: 'Outdoors', tags: ['Town', 'Wilds', 'Market'], stands: { tall: 0.45 } },
   hay: { letter: 'á', name: 'Haystack', kind: 'Outdoors', tags: ['Town', 'Wilds', 'Market'], stands: { tall: 0.95 } },
+  // People to look at. Who moves, talks or fights is somebody of the game's own.
+  guard: { letter: 'å', name: 'Town guard', kind: 'Townsfolk', tags: ['Castle', 'Town', 'Throne room', 'Guard house', 'Market'], stands: { tall: 1.3 } },
+  merchant: { letter: 'æ', name: 'Merchant', kind: 'Townsfolk', tags: ['Town', 'Market'], stands: { tall: 1.3 } },
+  clerk: { letter: 'ç', name: 'Clerk', kind: 'Townsfolk', tags: ['Castle', 'Town', 'Library', 'Guard house'], stands: { tall: 1.3 } },
+  priest: { letter: 'è', name: 'Priest', kind: 'Townsfolk', tags: ['Castle', 'Town'], stands: { tall: 1.3 } },
+  townsman: { letter: 'é', name: 'Townsman', kind: 'Townsfolk', tags: ['Tavern', 'Town', 'Arena', 'Market'], stands: { tall: 1.3 } },
+  townswoman: { letter: 'ê', name: 'Townswoman', kind: 'Townsfolk', tags: ['Tavern', 'Town', 'Arena', 'Market'], stands: { tall: 1.3 } },
+  child: { letter: 'ë', name: 'Child', kind: 'Townsfolk', tags: ['Town', 'Market'], stands: { tall: 0.85 } },
+  farmer: { letter: 'ì', name: 'Farmer', kind: 'Townsfolk', tags: ['Town', 'Wilds', 'Market'], stands: { tall: 1.3 } },
+  blacksmith: { letter: 'í', name: 'Blacksmith', kind: 'Townsfolk', tags: ['Castle', 'Town', 'Market'], stands: { tall: 1.3 } },
+  innkeeper: { letter: 'î', name: 'Innkeeper', kind: 'Townsfolk', tags: ['Tavern'], stands: { tall: 1.3 } },
+  noble: { letter: 'ï', name: 'Noble', kind: 'Townsfolk', tags: ['Castle', 'Throne room', 'Arena'], stands: { tall: 1.3 } },
+  minstrel: { letter: 'ð', name: 'Minstrel', kind: 'Townsfolk', tags: ['Tavern', 'Castle', 'Town', 'Market'], stands: { tall: 1.3 } },
   // A door as it was left. Not among what is built: a door becomes them.
   openDoor: { letter: 'â', name: 'Open door', kind: 'Architecture', tags: [], stands: { tall: 2.6, joins: true } },
   lockedDoor: { letter: 'ã', name: 'Locked door', kind: 'Architecture', tags: [], stands: { tall: 2.6, joins: true } },
@@ -142,6 +155,7 @@ export const FRONTS: { readonly [K in Thing]?: number } = {
   statue: 4, armor: 4, spectators: 4, cage: 4, banner: 4, globe: 4, books: 4, dummy: 4, target: 4, bell: 4, telescope: 1,
   spikes: 4, signpost: 4, well: 4, log: 2, handcart: 2, mineCart: 2, wheelbarrow: 6, rowboat: 6, sled: 2,
   rat: 2, cat: 2, dog: 2, chicken: 2, pig: 2, sheep: 2, rabbit: 2, cow: 2, horse: 2, crow: 2, frog: 2, snake: 2, spider: 2,
+  guard: 4, merchant: 4, clerk: 4, priest: 4, townsman: 4, townswoman: 4, child: 4, farmer: 4, blacksmith: 4, innkeeper: 4, noble: 4, minstrel: 4,
 };
 export const canTurn = (t: Thing): boolean => FRONTS[t] !== undefined;
 export const THING_IDS = Object.keys(THINGS) as [Thing, ...Thing[]];
