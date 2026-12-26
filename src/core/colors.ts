@@ -83,7 +83,7 @@ export const PARTS: Record<Thing | Large, readonly [Part, Part?]> = {
   waterTrough: [WOOD, part('Water', 'blue')], handPump: [METAL, part('Handle', 'red')], telegraphPole: [WOOD, part('Glass', 'green')],
   hornedHare: [part('Coat', 'cloth'), part('Horns', 'wood')], prairieWolf: [part('Coat', 'cloth'), part('Belly', 'pale')], vulture: [part('Feathers', 'wood'), part('Head', 'red')], armadillo: [part('Shell', 'cloth'), part('Skin', 'clay')],
   cowhand: PEOPLE, sheriff: PEOPLE, prospector: PEOPLE,
-  locomotive: [part('Paint', 'red'), GOLD], railCar: [part('Paint', 'red'), GOLD], waterTower: [WOOD, METAL], coveredWagon: [part('Canvas', 'pale'), WOOD], windPump: [WOOD, part('Wheel', 'metal')],
+  locomotive: [part('Paint', 'red'), GOLD], railCar: [part('Paint', 'red'), GOLD], waterTower: [WOOD, METAL], coveredWagon: [part('Canvas', 'pale'), WOOD], windPump: [WOOD, part('Wheel', 'metal')], trainTrack: [METAL, part('Sleepers', 'wood')],
   car: [part('Paint', 'blue'), part('Trim', 'metal')], airTaxi: [part('Paint', 'gold'), part('Trim', 'metal')], dumpster: [part('Paint', 'green'), part('Lid', 'metal')], noodleStall: [part('Awning', 'red'), part('Counter', 'wood')], billboard: [part('Picture', 'bright'), part('Frame', 'metal')], skylight: [part('Frame', 'metal'), part('Glass', 'blue')],
   pew: [WOOD, FRAME], organ: [WOOD, part('Pipes', 'gold')], crane: [WOOD, part('Rope', 'cloth')], gangplank: [WOOD], tent: [part('Canvas', 'cloth'), part('Poles', 'wood')], coffin: [WOOD, GOLD],
 };

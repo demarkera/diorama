@@ -15,7 +15,7 @@ const DARK: Tones = [WOOD[0]!, WOOD[1]!, WOOD[3]!];
 const GLASS = '#1a2026';
 const LAMP = '#f6e2a0';
 
-type WestLarge = 'locomotive' | 'railCar' | 'waterTower' | 'coveredWagon' | 'windPump';
+type WestLarge = 'locomotive' | 'railCar' | 'waterTower' | 'coveredWagon' | 'windPump' | 'trainTrack';
 export const WEST_DRAW: Record<WestLarge, (pen: Pen, raised: boolean) => void> = {
   locomotive({ fill, shade, slab, round }, raised) {
     shade(0.3, 0.3, 1.4, 3.6);
@@ -69,6 +69,10 @@ export const WEST_DRAW: Record<WestLarge, (pen: Pen, raised: boolean) => void> =
     // The wheel from its edge, before the tower, and the vane behind.
     fill('rgba(0,0,0,.3)', 0.16, 0.36, 1.74, 0.1); slab(STEEL, 0.1, 0.24, 1.8, 0.12);
     slab(BLACK, 0.95, 0.3, 0.1, 1.2); slab(PAINT, 0.93, 1.45, 0.14, 0.5);
+  },
+  trainTrack({ slab, fill }) {
+    for (let k = 0; k < 5; k++) { slab(DARK, 0.1, 0.1 + k * 0.4, 1.8, 0.18); for (const x of [0.28, 1.62]) fill(IRON[1]!, x, 0.14 + k * 0.4, 0.1, 0.1); }
+    for (const x of [0.36, 1.54]) { fill(IRON[1]!, x, 0, 0.1, 2); fill(IRON[5]!, x, 0, 0.05, 2); }
   },
 };
 
