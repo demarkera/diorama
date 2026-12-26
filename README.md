@@ -15,6 +15,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Places** | 98 things, 12 larger pieces and 18 grounds: walls, doors, furniture, trees, wagons, bridges, animals. Seven heights, from a pit of 20 feet to a cliff of 30 |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them |
+| **Shadows** | With `shadows: true` everybody and everything throws one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there |
 | **Figures** | 33 bodies of creatures, and people with 7 heads, 6 builds and 5 outfits, with their weapon in the right hand |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |

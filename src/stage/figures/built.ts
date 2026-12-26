@@ -1,7 +1,8 @@
 /** What the game master builds, in photos: one picture of a thing, with it from each of eight sides, taken once for the page. */
 import type { Thing } from '../../core/scenery.js';
 import { CRITTER_BUILDS } from './critters.js';
-import { photographRound, type Frame } from './kit.js';
+import type { BufferGeometry } from 'three';
+import { photographRound, shadowOf, type Frame } from './kit.js';
 import { NATURE_BUILDS } from './nature.js';
 import { THING_BUILDS, type Build } from './things.js';
 
@@ -28,6 +29,15 @@ export const sizeOf = ({ frame: { w, h, under } }: Photos) => ({ wide: w / DOTS,
 const taken = new Map<string, Photos>();
 const nameOf = (thing: Thing, shape: number) => `${thing} ${ONE_KIND.includes(thing) ? 0 : shape}`;
 export const photosTaken = (thing: Thing, shape: number) => taken.get(nameOf(thing, shape));
+const shadows = new Map<string, BufferGeometry>();
+/** Its shape for the shadow it throws, a square of the map 100 wide and looking along x; null for what is only drawn. */
+export function shadowOfThing(thing: Thing, shape: number): BufferGeometry | null {
+  const [build, name] = [BUILDS[thing], nameOf(thing, shape)];
+  if (!build) return null;
+  const made = shadows.get(name) ?? shadowOf((kit) => build(kit, shape));
+  shadows.set(name, made);
+  return made;
+}
 /** Null where the browser can't take them now. */
 export function takePhotos(thing: Thing, shape: number): Photos | null {
   const [build, done] = [BUILDS[thing], photosTaken(thing, shape)];
