@@ -417,7 +417,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   }
   const halo = shadows ? keep(new THREE.SpriteMaterial({ map: keep(new THREE.CanvasTexture(glowPicture())), opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })) : null;
   const flames = [0, 1, 2, 3].map((s) => keep(pixels(flamePicture(s))));
-  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, looks }: Relief['lights'][number], i: number) => {
+  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, looks, colors }: Relief['lights'][number], i: number) => {
     const base = ground(x, y) + z;
     const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: flames[0]!, alphaTest: 0.5, fog: true }));
     flame.scale.set(tall * 0.66, tall, 1);
@@ -433,7 +433,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       flame.add(glow);
     }
     // On something that was built, it leans back with it.
-    return { flame, power, i, x, y, way, foot, over: z ? z + tall / 2 : null, z: base + 0.9 };
+    return { flame, power, i, x, y, way, colors, foot, over: z ? z + tall / 2 : null, z: base + 0.9 };
   };
   type Fire = ReturnType<typeof fireOf>;
   let fires: Fire[] = [];
@@ -1184,7 +1184,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
         // Right before the camera it would be all there is to see.
         const seen = !relief.hidden(f.x, f.y);
         // Its drawing, until there are photos, has the fire in front whoever looks.
-        const front = !f.way || !photosTaken('hearth', 0) || [7, 0, 1].includes(sideSeen(f.way, { x: camera.position.x - f.x, y: camera.position.z - f.y }));
+        const front = !f.way || !photosTaken('hearth', 0, f.colors) || [7, 0, 1].includes(sideSeen(f.way, { x: camera.position.x - f.x, y: camera.position.z - f.y }));
         f.flame.visible = seen && front && camera.position.distanceTo(f.flame.position) > 2.2;
       }
       const lit = fires.filter((f) => !relief.hidden(f.x, f.y));

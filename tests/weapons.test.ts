@@ -6,7 +6,8 @@ import { holdWeapon } from '../src/stage/figures/arms.js';
 import { Kit } from '../src/stage/figures/kit.js';
 import { weaponParts } from '../src/stage/dye.js';
 import { drawWeapon, WEAPONS } from '../src/stage/people.js';
-import { armsOf } from '../src/stage/sprites.js';
+import { sound } from '../src/stage/looks.js';
+import { armsOf, bodyFor } from '../src/stage/sprites.js';
 
 const actor = actorOf(readyNamed('Tomas Vale')!, 't', { x: 0, y: 0 });
 const holds = (label: string, style: Style) =>
@@ -66,4 +67,13 @@ it('the two colors of a weapon are seen on it, in 3D and on the flat map', () =>
     const seen = weaponParts(weapon)![1] ? 3 : 2;
     for (const k of [0, 1]) expect(new Set(looks.map((l) => l[k])).size, `${weapon} ${k ? 'flat' : '3D'}`).toBe(seen);
   }
+});
+
+it('a goblin with a blade of another color is still a goblin; one that was dressed is drawn as a person', () => {
+  const [goblin, blade] = [{ hero: false, name: 'Goblin' }, '#c23a2e'];
+  const plain = bodyFor(goblin, 'goblin-head', [0, 0, 0], {})!;
+  expect(bodyFor(goblin, 'goblin-head', [0, 0, 0], { blade })).toEqual({ ...plain, who: { ...plain.who, blade } });
+  expect(bodyFor(goblin, 'goblin-head', [0, 0, 0], { blade, outfit: 'robe' })).toBeNull();
+  // Whatever a browser kept.
+  expect(sound({ blade, grip: 'red; x' })).toEqual({ blade });
 });

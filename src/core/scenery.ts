@@ -516,7 +516,9 @@ export function patchTo(before: Scenery | null, after: Scenery | null, cols: num
     for (let cy = y; cy < y + h; cy++) {
       for (let i = cy * cols + x; i < cy * cols + x + w; i++) {
         const was = before?.[layer]?.[i] ?? NONE;
-        out += was === (after?.[layer]?.[i] ?? NONE) ? SAME : was;
+        // Another thing's colors say so too, or this one would get what is painted there by the time it comes back.
+        const other = layer === 'colors' && (before?.things[i] !== after?.things[i] || before?.large?.[i] !== after?.large?.[i]);
+        out += was === (after?.[layer]?.[i] ?? NONE) && !other ? SAME : was;
       }
     }
     return out;
@@ -527,7 +529,7 @@ export function patchTo(before: Scenery | null, after: Scenery | null, cols: num
   if (!LAYERS.some(changes)) return null;
   const { things, ground } = were;
   // The secret doors and the colors always go with it: one that a place brought in the same square would look unchanged, and go with that place's wall.
-  const goes = (l: Layer) => mayLack(l) && (changes(l) || ((l === 'secret' || l === 'colors') && !!before?.[l]));
+  const goes = (l: Layer) => mayLack(l) && (l === 'colors' ? !!before?.colors || !!after?.colors : changes(l) || (l === 'secret' && !!before?.secret));
   return { do: 'restore', rect: { x, y, w, h }, things, ground, ...Object.fromEntries(LAYERS.filter(goes).map((l) => [l, were[l]])) };
 }
 

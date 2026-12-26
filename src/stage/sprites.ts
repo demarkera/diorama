@@ -9,7 +9,7 @@ import type { Actor, Beat } from '../core/story.js';
 import type { Pose } from '../core/recapFilm.js';
 import { CELL_H, CELL_W, FLOOR, gridOf, hasSides, SIDES, SIDES_AT } from '../core/spriteSheet.js';
 import { guessOf, type Guess } from '../core/recapLooks.js';
-import { BESTIARY, kinOf } from './bestiary.js';
+import { BESTIARY, inHand, kinOf } from './bestiary.js';
 import { figureOf, type Creature3d, type Figure, type Somebody, type Stance } from './figures/index.js';
 import { BUILD, lookOf, type Look, type Rgb } from './looks.js';
 import { css, drawBeast, drawImp, drawPerson, finish, H, isShot, NO_SHIELD, rgbOf, shade, W, type Weapon } from './people.js';
@@ -232,6 +232,16 @@ function struckWith(id: string, beats: readonly Beat[]): Weapon | undefined {
 }
 
 /** What somebody has in the hands. */
+/** What was chosen for the weapon, apart from what was for the one who holds it. */
+function heldApart({ blade, grip, ...dress }: Partial<Look>) {
+  return { held: { ...(blade && { blade }), ...(grip && { grip }) }, dress };
+}
+/** The body of a monster's own kind, with its weapon in the colors that were chosen; null for whoever is drawn as a person: heroes, and those somebody dressed. Another color of the weapon alone makes nobody a person. */
+export function bodyFor(actor: Pick<Actor, 'hero' | 'name'>, slug: string | null | undefined, accent: Rgb, change: Partial<Look>, how: Parameters<typeof kinOf>[3] = {}): ReturnType<typeof kinOf> {
+  const { held, dress } = heldApart(change);
+  const kin = actor.hero || !slug || Object.keys(dress).length ? null : kinOf(slug, actor.name, accent, how);
+  return kin && { ...kin, who: { ...kin.who, ...held } };
+}
 export interface Arms { weapon: Weapon; shield: boolean }
 
 function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms {
@@ -360,24 +370,22 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   }
 
   if (cut && !cut.flat) return { ...drawn, frames: same(finish(standUp(cut.body), 0.5)), face: pic!, still: true };
-  // Another color of the weapon makes nobody another body.
-  const { blade, grip, ...dress } = change;
-  const held = { ...(blade && { blade }), ...(grip && { grip }) };
+  const { held } = heldApart(change);
   const creature = actor.hero || !slug?.startsWith('enemies/') ? undefined : BESTIARY[slug.slice('enemies/'.length)];
   if (creature) {
     const { weapon: struck } = weaponOf(actor, beats);
     const shoots = FROM_AFAR(struck) ? struck : shootsMost(actor, beats) ? 'bow' : undefined;
     const who = creature.who(accent, shoots);
-    const photos = inPhotos('creature' in who ? { ...who, ...held } : { ...who, look: { ...who.look, ...held } });
-    const frames = photos?.frames ?? (Object.fromEntries(SHOWN.map((f) => [f, creature.draw(f, accent, shoots)])) as Record<Shown, HTMLCanvasElement>);
+    const photos = inPhotos('creature' in who ? { ...who, ...held } : inHand(who, held));
+    const frames = photos?.frames ?? (Object.fromEntries(SHOWN.map((f) => [f, creature.draw(f, accent, shoots, held)])) as Record<Shown, HTMLCanvasElement>);
     // The book's creatures all have medium tokens, a dragon too. On a smaller one they are smaller; a larger one makes them larger only once it has outgrown them.
     const high = tall <= SIZES.medium ? tall * creature.tall : Math.max(SIZES.medium * creature.tall, tall * Math.min(1, creature.tall));
     return { ...drawn, face: faceOf(frames.idle), ...photos, frames, tall: high, flies: creature.flies ?? 0, lies: creature.lies ?? false };
   }
   // Somebody may have dressed a goblin as a person before it had a body of its own: that stays.
   const portrait = pic !== null && !cut && !actor.imageUrl.includes(`${settings.art}/`);
-  const kin3d = actor.hero || !slug || Object.keys(dress).length ? null : kinOf(slug, actor.name, accent, { weapon: struckWith(actor.id, beats), oneself: actor.played || portrait });
-  const itself = kin3d && inPhotos({ ...kin3d.who, ...held });
+  const kin3d = bodyFor(actor, slug, accent, change, { weapon: struckWith(actor.id, beats), oneself: actor.played || portrait });
+  const itself = kin3d && inPhotos(kin3d.who);
   if (itself) return { ...drawn, ...itself, tall: (kin3d!.upright ? Math.max(tall, SIZES.medium) : tall) * kin3d!.tall, flies: FLYERS.test(slug!) ? 0.45 : 0 };
   if (!actor.hero && slug === 'imp') {
     const frames = all((f) => drawImp(accent, f));

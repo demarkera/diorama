@@ -57,6 +57,13 @@ it('a larger piece is painted by any of its squares, and that is taken back', ()
   expect(thenUndone(s, put('chest', 2, 3))).toEqual(s);
 });
 
+it('a chair that comes back after a barrel was put over it and painted has its own color, also when the barrel was painted later', () => {
+  const before = build(put('chair', 0, 0), put('guard', 3, 0, RED));
+  const undo = undoOf(before, COLS, ROWS, put('barrel', 0, 0))!;
+  const painted = build(put('barrel', 0, 0, RED), put('guard', 3, 0, RED));
+  expect(changeScenery(painted, COLS, ROWS, undo)).toEqual(before);
+});
+
 it('a place without colors gets none of those that were there, and the undo brings them back', () => {
   const s = build(put('table', 0, 0, RED), put('guard', 1, 0, RED), wagon(RED));
   const place: SceneryChange = { do: 'restore', whole: true, rect: at(0, 0, 3, 2), things: 'TW.   '.replaceAll(' ', '.'), ground: 'wwwwww' };

@@ -18,18 +18,20 @@ export interface Creature {
   /** Has a pose of its own for `down`; the others are turned over as they fall. */
   lies?: true;
   /** `shoots`: what the fight says they shot with, whatever the book gives them. */
-  draw(frame: Shown, accent: Rgb, shoots?: Weapon): HTMLCanvasElement;
+  draw(frame: Shown, accent: Rgb, shoots?: Weapon, held?: Pick<Look, 'blade' | 'grip'>): HTMLCanvasElement;
   /** The small 3D figure they are where the browser can make one (figures/); `draw` is for where it can't. */
   who(accent: Rgb, shoots?: Weapon): Somebody | Creature3d;
 }
 
 const MAN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
+/** Somebody with their weapon in these colors. */
+export const inHand = <T extends { look: Look }>(who: T, held: Pick<Look, 'blade' | 'grip'> = {}): T => ({ ...who, look: { ...who.look, ...held } });
 /** `gear`: what only they wear, as it is drawn and as the figure has it. */
 const person = (look: Partial<Look>, { gear, ...rest }: Partial<Omit<Person, 'look' | 'accent' | 'gear'>> & { gear?: [NonNullable<Person['gear']>, NonNullable<Somebody['gear']>] }, tall = 1): Creature => {
   const who = (accent: Rgb, shoots?: Weapon) => ({ look: { ...MAN, ...look }, accent, weapon: 'none' as const, shield: false, ...rest, ...(shoots && { weapon: shoots, shield: !!rest.shield && !NO_SHIELD.has(shoots) }) });
   return {
     tall,
-    draw: (frame, accent, shoots) => drawPerson({ ...who(accent, shoots), ...(gear && { gear: gear[0] }) }, frame === 'down' ? 'hurt' : frame),
+    draw: (frame, accent, shoots, held) => drawPerson({ ...inHand(who(accent, shoots), held), ...(gear && { gear: gear[0] }) }, frame === 'down' ? 'hurt' : frame),
     who: (accent, shoots) => ({ ...who(accent, shoots), ...(gear && { gear: gear[1] }) }),
   };
 };
@@ -74,7 +76,7 @@ function bandana(ctx: Ctx) {
 }
 
 /** On two legs, but no people: monsterFigures.ts. */
-const figure = (tall: number, spec: Figure, creature: CreatureName): Creature => ({ tall, draw: (frame, accent, shoots) => drawFigure(spec, frame === 'down' ? 'hurt' : frame, accent, shoots), who: (accent, weapon) => ({ creature, accent, ...(weapon && { weapon }) }) });
+const figure = (tall: number, spec: Figure, creature: CreatureName): Creature => ({ tall, draw: (frame, accent, shoots, held) => drawFigure(spec, frame === 'down' ? 'hurt' : frame, accent, shoots, held), who: (accent, weapon) => ({ creature, accent, ...(weapon && { weapon }) }) });
 /** What the pictures of the beasts are of, where their name isn't it. */
 const BEAST_OF: Record<string, CreatureName> = { 'wolf-head': 'wolf', 'spider-alt': 'spider', 'bear-face': 'bear', 'grim-reaper': 'wraith', 'spiked-dragon-head': 'dragon' };
 

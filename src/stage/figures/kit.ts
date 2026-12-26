@@ -58,8 +58,7 @@ export class Kit {
     if (!by) return build();
     const was = this.by;
     this.by = by;
-    build();
-    this.by = was;
+    try { build(); } finally { this.by = was; }
   }
   /** What comes from here on is a thing of its own: a line goes round it. */
   next(): this {

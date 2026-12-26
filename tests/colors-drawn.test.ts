@@ -25,6 +25,7 @@ const canvas = (): Canvas => {
 const inkOf = (...pictures: unknown[]) => (pictures as Canvas[]).map((c) => [...c.ink].sort().join(' ')).join('|');
 
 type Views = Record<'above' | 'front' | 'sides' | 'built', string | null>;
+let dyed: (what: Thing | Large, colors: Colors, color: string) => string;
 let viewsOf: (what: Thing | Large, colors: Colors | null) => Views;
 beforeAll(async () => {
   Object.assign(globalThis, { document: { createElement: canvas } });
@@ -35,6 +36,7 @@ beforeAll(async () => {
   const { dyeOf } = await import('../src/stage/dye.js');
   const { BUILDS } = await import('../src/stage/figures/built.js');
   const { Kit } = await import('../src/stage/figures/kit.js');
+  dyed = (what, colors, color) => dyeOf(what, colors)!.css(color);
   viewsOf = (what, colors) => {
     const dye = dyeOf(what, colors);
     if (what in LARGES) {
@@ -69,4 +71,23 @@ it('a color that is chosen for a part is seen, and the piece without colors is a
     if (JSON.stringify(viewsOf(what, null)) !== JSON.stringify(own)) wrong.push(`${what}: its own colors changed`);
   }
   expect(wrong).toEqual([]);
+});
+
+it('a color for one part leaves the other as it is, and no color changes a flame', () => {
+  const wrong: string[] = [];
+  const [ONE, TWO]: Colors[] = [{ primary: 'pink' }, { secondary: 'pink' }];
+  for (const [what, [first, second]] of Object.entries(PARTS) as [Thing | Large, (typeof PARTS)[Thing]][]) {
+    if (!second) continue;
+    const { above, front, sides, built } = viewsOf(what, null);
+    // What is worn is not found by its color, but by who wears it.
+    if (!first.of.includes('worn')) for (const color of new Set([above, front, sides].flatMap((v) => v?.match(/#[0-9a-f]{6}|rgb\([^)]*\)/g) ?? []))) {
+      if (dyed(what, ONE, color) !== color && dyed(what, TWO, color) !== color) wrong.push(`${what}: ${color} is of both parts`);
+    }
+    // An animal's ears and tail go with its coat until they have a color of their own.
+    if (!built || first.name === 'Coat') continue;
+    const [own, one, two] = [built, viewsOf(what, ONE).built!, viewsOf(what, TWO).built!].map((v) => v.split(','));
+    if (own!.some((v, i) => one![i] !== v && two![i] !== v)) wrong.push(`${what}: in 3D something is of both parts`);
+  }
+  expect(wrong).toEqual([]);
+  for (const lit of ['campfire', 'hearth', 'torch', 'candles'] as const) for (const flame of ['#ffb52e', '#ff8a2a']) expect(dyed(lit, { primary: 'blue', secondary: 'blue' }, flame), lit).toBe(flame);
 });

@@ -21,8 +21,7 @@ export const isShot = (w: Weapon) => isBow(w) || isCrossbow(w) || w === 'handCro
 /** Both hands are on it, or the other one could hold no shield beside it. */
 export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'crossbow', 'heavyCrossbow', 'greataxe', 'greatsword', 'halberd']);
 
-const written = ([r, g, b]: Rgb) => `rgb(${r | 0},${g | 0},${b | 0})`;
-export const css = written;
+export const css = ([r, g, b]: Rgb) => `rgb(${r | 0},${g | 0},${b | 0})`;
 export const shade = (c: Rgb, by: number): Rgb => c.map((v) => Math.min(255, Math.max(0, by <= 1 ? v * by : v + (255 - v) * (by - 1)))) as Rgb;
 export function rgbOf(hex: string): Rgb {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex) ?? /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(hex);
@@ -41,20 +40,20 @@ export const penOf = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFreq
 
 /** `by`: what each color is changed to. */
 export function tools(ctx: Ctx, by: ((c: Rgb) => Rgb) | null = null) {
-  const css = (c: Rgb) => written(by ? by(c) : c);
+  const ink = (c: Rgb) => css(by ? by(c) : c);
   return {
     box(x: number, y: number, w: number, h: number, c: Rgb) {
-      ctx.fillStyle = css(c);
+      ctx.fillStyle = ink(c);
       ctx.fillRect(x, y, w, h);
     },
     shape(c: Rgb, ...p: number[]) {
-      ctx.fillStyle = css(c);
+      ctx.fillStyle = ink(c);
       ctx.beginPath();
       for (let i = 0; i < p.length; i += 2) ctx.lineTo(p[i]!, p[i + 1]!);
       ctx.fill();
     },
     blob(c: Rgb, x: number, y: number, rx: number, ry: number, turn = 0, from = 0, to = 7) {
-      ctx.fillStyle = css(c);
+      ctx.fillStyle = ink(c);
       ctx.beginPath();
       ctx.ellipse(x, y, rx, ry, turn, from, to);
       ctx.fill();

@@ -18,7 +18,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
 | **Figures** | 33 bodies of creatures, and people with 7 heads, 6 builds and 5 outfits |
 | **Weapons** | 27, from a sling to a heavy crossbow, among them the 24 of Crit and Run. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
-| **Colors** | Two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. A weapon takes any two colors |
+| **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. A weapon takes one or two colors of any kind |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
 | **A story as a film** | Give it what happened in a fight: it plays it with its own camera, and the browser can save it as a video |
@@ -30,7 +30,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 ![Some of the creatures: a red dragon, a troll, a minotaur, a wyvern, an ogre, an elephant, and smaller ones](docs/pictures/creatures.png)
 
-## Two colors for each
+## Colors to choose
 
 ![A guard, a merchant, a horse, a cat, an armchair, a chest, a wheelbarrow, a plant, a greataxe and a sword, each in its own colors and in five other pairs](docs/pictures/colors.png)
 
