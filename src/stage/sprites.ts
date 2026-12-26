@@ -1,0 +1,422 @@
+/**
+ * The fighters as old-game sprites, made here from what the table has of them. A picture of a whole body on a plain
+ * background is cut out and used as it is; a silhouette is coloured in; everyone else is drawn (people.ts) from their
+ * look (looks.ts), or as the creature of Crit and Run they are (bestiary.ts), unless a sprite of them was uploaded: a small portrait never made a good face, but its colours do for the skin, the hair and the clothes.
+ */
+import { creatureArt } from '../core/art.js';
+import { BUILDS, FLYERS, FOUR_LEGS, STANDS, type MonsterSprite } from '../core/monsterSprite.js';
+import type { Actor, Beat } from '../core/story.js';
+import type { Pose } from '../core/recapFilm.js';
+import { CELL_H, CELL_W, FLOOR, gridOf, hasSides, SIDES, SIDES_AT } from '../core/spriteSheet.js';
+import { guessOf, type Guess } from '../core/recapLooks.js';
+import { BESTIARY, kinOf } from './bestiary.js';
+import { figureOf, type Creature3d, type Figure, type Somebody, type Stance } from './figures/index.js';
+import { BUILD, lookOf, type Look, type Rgb } from './looks.js';
+import { css, drawBeast, drawImp, drawPerson, finish, H, rgbOf, shade, W, type Weapon } from './people.js';
+import { settings } from './settings.js';
+
+export type Frame = 'idle' | 'step1' | 'step2' | 'windup' | 'strike' | 'cast' | 'hurt';
+const FRAMES: Frame[] = ['idle', 'step1', 'step2', 'windup', 'strike', 'cast', 'hurt'];
+/** What the scene shows, in the order of an uploaded sheet. Whoever isn't drawn lying is `hurt` turned over. */
+export type Shown = Frame | 'down';
+export const SHOWN: Shown[] = [...FRAMES, 'down'];
+
+/** The third row of a sheet: its owner's magic, for the scene to show in place of its sparks. */
+export type Magic = 'hand' | 'bolt' | 'burst' | 'light';
+const MAGIC: Magic[] = ['hand', 'bolt', 'burst', 'light'];
+
+export interface Sprite {
+  frames: Record<Shown, HTMLCanvasElement>;
+  /** People and creatures with a body of their own have photos from eight sides: the scene shows those, and `frames` is their portrait. */
+  figure?: Figure;
+  /** Uploaded, in `sideSeen`'s order: shown as they are, never mirrored. */
+  sides?: HTMLCanvasElement[];
+  /** `down` is drawn lying: the scene doesn't turn it over. */
+  lies: boolean;
+  magic: Partial<Record<Magic, HTMLCanvasElement>>;
+  /** Its picture for the bar below: the portrait, or the sprite itself. */
+  face: HTMLCanvasElement;
+  /** In squares. */
+  tall: number;
+  /** Off the ground. */
+  flies: number;
+  /** All frames are the same picture: the scene tilts it instead. */
+  still: boolean;
+  /** How they are drawn; null when that is their own picture, an animal or a silhouette. */
+  look: Look | null;
+}
+
+/** How wide a frame is for its height: a swung axe needs the room. */
+export const FRAME_SHAPE = W / H;
+const canvasOf = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const pen = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!;
+export const SIZES: Record<Actor['size'], number> = { tiny: 0.85, small: 1.05, medium: 1.3, large: 2, huge: 3.2, gargantuan: 4.2 };
+
+/** Built-in art that shows a whole body; the rest are heads and signs. */
+const BODIES = new Set(['imp', 'hooded-assassin', 'spider-alt', 'skeleton', 'shambling-zombie', 'ghost', 'spectre', 'bat', 'rat', 'crab', 'scorpion', 'wyvern', 'gargoyle', 'harpy', 'hydra', 'centaur', 'mermaid', 'slime', 'fairy', 'robot-golem', 'octopus', 'squid', 'frog', 'fire-silhouette', 'dinosaur-rex', 'pegasus', 'barn-owl', 'sea-serpent', 'lizardman', 'mushrooms', 'magic-swirl', 'angel-wings']);
+
+const loaded = new Map<string, Promise<HTMLImageElement | null>>();
+/** Null when it can't be used: gone, or from a site that doesn't let its pictures be read (the film could not be saved). */
+function load(url: string): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null);
+  if (!loaded.has(url)) {
+    loaded.set(url, new Promise((done) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => done(img);
+      img.onerror = () => {
+        // It may only have been the connection: the next who asks tries again.
+        loaded.delete(url);
+        done(null);
+      };
+      img.src = url;
+    }));
+  }
+  return loaded.get(url)!;
+}
+export const loadPicture = load;
+
+/** Filled by the picture, as a token is; `whole`: all of it, with room beside it. */
+function draw(img: CanvasImageSource & { width: number; height: number }, side: number, whole = false): HTMLCanvasElement {
+  const c = canvasOf(side, side);
+  const scale = (whole ? Math.min : Math.max)(side / img.width, side / img.height);
+  pen(c).drawImage(img, (side - img.width * scale) / 2, (side - img.height * scale) / 2, img.width * scale, img.height * scale);
+  return c;
+}
+
+/** The body cut out of a picture whose background is one plain colour; null when it has no such background. */
+function cutOut(pic: HTMLCanvasElement): { body: HTMLCanvasElement; flat: boolean } | null {
+  const n = pic.width;
+  const c = canvasOf(n, n);
+  const ctx = pen(c);
+  ctx.drawImage(pic, 0, 0);
+  const image = ctx.getImageData(0, 0, n, n);
+  const d = image.data;
+  const rim: number[] = [];
+  for (let k = 0; k < n; k++) rim.push(k, (n - 1) * n + k, k * n, k * n + n - 1);
+  const mid = (o: number) => rim.map((i) => d[i * 4 + o]!).sort((a, b) => a - b)[rim.length >> 1]!;
+  const back = [mid(0), mid(1), mid(2), mid(3)];
+  const like = (i: number, by: number) => (back[3]! < 40 ? d[i * 4 + 3]! < 40 : Math.hypot(d[i * 4]! - back[0]!, d[i * 4 + 1]! - back[1]!, d[i * 4 + 2]! - back[2]!) < by);
+  // A limb may touch the edge of the picture; most of the edge must still be exactly the background. A portrait's
+  // own dark corners are not that plain.
+  if (rim.filter((i) => like(i, 9)).length < rim.length * 0.7) return null;
+  // Where it is already see-through, all of that is background, also between the legs.
+  const queue = back[3]! < 40 ? Array.from({ length: n * n }, (_, i) => i).filter((i) => d[i * 4 + 3]! < 40) : rim.filter((i) => like(i, 60));
+  const gone = new Uint8Array(n * n);
+  for (const i of queue) gone[i] = 1;
+  for (let k = 0; k < queue.length; k++) {
+    const i = queue[k]!;
+    const x = i % n;
+    for (const j of [x ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n]) {
+      if (j < 0 || j >= n * n || gone[j] || !like(j, 60)) continue;
+      gone[j] = 1;
+      queue.push(j);
+    }
+  }
+  // A picture cut out before often kept a rim, or a shadow on the floor, of the white it stood on.
+  if (back[3]! < 40) {
+    let edge = queue;
+    for (let depth = 0; depth < n && edge.length; depth++) {
+      const next: number[] = [];
+      for (const i of edge) for (const j of [i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1, i - n, i + n]) {
+        if (j < 0 || j >= n * n || gone[j]) continue;
+        const [r, g, b] = [d[j * 4]!, d[j * 4 + 1]!, d[j * 4 + 2]!];
+        // Under the feet it goes as far as the shadow does.
+        const low = j > n * n * 0.8;
+        if (Math.min(r, g, b) < (low ? 95 : 130) || Math.max(r, g, b) - Math.min(r, g, b) > 38 || (!low && depth >= n * 0.09)) continue;
+        gone[j] = 1;
+        next.push(j);
+      }
+      edge = next;
+    }
+  }
+  let left = 0;
+  let white = 0;
+  let [x0, x1, y0, y1] = [n, 0, n, 0];
+  for (let i = 0; i < n * n; i++) {
+    d[i * 4 + 3] = gone[i] ? 0 : 255;
+    if (gone[i]) continue;
+    left++;
+    x0 = Math.min(x0, i % n); x1 = Math.max(x1, i % n); y0 = Math.min(y0, (i / n) | 0); y1 = Math.max(y1, (i / n) | 0);
+    // White, or the background's colour showing through the drawing: a sign in two colours, as our icons are.
+    if (Math.min(d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!) > 215 || (back[3]! > 40 && like(i, 60))) white++;
+  }
+  if (left < n * n * 0.05) return null;
+  const flat = white > left * 0.8;
+  // Arms, legs and air between them: a body fills about half of its box. A round token fills far more.
+  // One that came cut out may be stout, as a bear is, but no circle.
+  if (!flat && left > (x1 - x0 + 1) * (y1 - y0 + 1) * (back[3]! < 40 ? 0.75 : 0.68)) return null;
+  ctx.putImageData(image, 0, 0);
+  return { body: c, flat };
+}
+
+/** Already without a background: see-through in at least three corners. */
+function isCutOut(img: HTMLImageElement): boolean {
+  const c = canvasOf(40, 40);
+  pen(c).drawImage(img, 0, 0, 40, 40);
+  return [[0, 0], [39, 0], [0, 39], [39, 39]].filter(([x, y]) => pen(c).getImageData(x!, y!, 1, 1).data[3]! < 40).length > 2;
+}
+
+/** Crops to what is drawn and stands it on the bottom of a frame. */
+function standUp(c: HTMLCanvasElement): HTMLCanvasElement {
+  const { data, width, height } = pen(c).getImageData(0, 0, c.width, c.height);
+  let [x0, x1, y0, y1] = [width, 0, height, 0];
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3]! > 100) {
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  const [w, h] = [Math.max(1, x1 - x0 + 1), Math.max(1, y1 - y0 + 1)];
+  const scale = Math.min((W - 4) / w, (H - 4) / h);
+  const out = canvasOf(W, H);
+  pen(out).drawImage(c, x0, y0, w, h, (W - w * scale) / 2, H - 2 - h * scale, w * scale, h * scale);
+  return out;
+}
+
+/** A silhouette in the token's colour, lit from above, with a pair of eyes' worth of contrast. */
+function colourIn(body: HTMLCanvasElement, colour: Rgb): HTMLCanvasElement {
+  const c = canvasOf(body.width, body.height);
+  const ctx = pen(c);
+  ctx.drawImage(body, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  const down = ctx.createLinearGradient(0, 0, 0, c.height);
+  down.addColorStop(0, css(shade(colour, 1.35)));
+  down.addColorStop(0.55, css(colour));
+  down.addColorStop(1, css(shade(colour, 0.4)));
+  ctx.fillStyle = down;
+  ctx.fillRect(0, 0, c.width, c.height);
+  // The light comes from one side: the same shape, moved a little, darkens the other.
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = 0.35;
+  const dark = canvasOf(c.width, c.height);
+  const dctx = pen(dark);
+  dctx.fillStyle = '#000';
+  dctx.fillRect(0, 0, c.width, c.height);
+  dctx.globalCompositeOperation = 'destination-out';
+  dctx.drawImage(body, -3, -4);
+  ctx.drawImage(dark, 0, 0);
+  return c;
+}
+
+function meanColour(c: HTMLCanvasElement, x: number, y: number, w: number, h: number): Rgb {
+  const { data } = pen(c).getImageData(x, y, w, h);
+  const sum: Rgb = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) for (let k = 0; k < 3; k++) sum[k]! += data[i + k]!;
+  return sum.map((v) => v / (data.length / 4)) as Rgb;
+}
+
+/** What a class carries when the fight didn't show it, by the class's picture (art.ts). */
+const CLASS_WEAPONS: Record<string, Weapon> = { barbarian: 'axe', 'holy-symbol': 'mace', 'oak-leaf': 'sickle', 'crossed-swords': 'sword', 'templar-shield': 'sword', archer: 'bow', 'hooded-assassin': 'dagger', 'wizard-face': 'staff', 'warlock-hood': 'staff', 'fire-ray': 'staff', lyre: 'rapier' };
+const SHIELDS = new Set(['holy-symbol', 'templar-shield', 'oak-leaf']);
+const NO_SHIELD = new Set<Weapon>(['staff', 'bow', 'crossbow', 'greataxe', 'greatsword', 'halberd']);
+
+/** Nothing in the hand: claws, teeth, fists. */
+const BY_NATURE = /\b(claws?|bite|slam|fists?|talons?|tail|horns?|gore|ho(?:of|ove)s?|sting(?:er)?|beak|tusks?|tentacles?|pincers?|touch|unarmed|punch(?:es)?|kicks?|garras?|mordida|soco)\b/i;
+/** What they strike with most, by the names of their attacks. */
+function struckWith(id: string, beats: readonly Beat[]): Weapon | undefined {
+  const label = beats.flatMap((b) => (b.kind === 'strike' && b.who === id ? [b] : []));
+  const count = new Map<Weapon, number>();
+  for (const { label: l, style } of label) {
+    const w: Weapon = BY_NATURE.test(l) ? 'none' : /crossbow|\b(besta|pistol|rifle|musket|gun)\b/i.test(l) ? 'crossbow' : /great ?axe/i.test(l) ? 'greataxe' : /great ?sword/i.test(l) ? 'greatsword' : /halberd|glaive|\bpike\b/i.test(l) ? 'halberd' : /axe|machado/i.test(l) ? 'axe' : /spear|lance|trident/i.test(l) ? 'spear' : /rapier/i.test(l) ? 'rapier' : /sickle|scythe/i.test(l) ? 'sickle' : /staff|cajado/i.test(l) ? 'staff' : /club|clava|porrete/i.test(l) ? 'club' : style === 'blunt' ? 'mace' : /dagger|knife|dart|adaga/i.test(l) ? 'dagger' : style === 'arrow' ? 'bow' : style === 'slash' || style === 'pierce' ? 'sword' : 'none';
+    if (w !== 'none') count.set(w, (count.get(w) ?? 0) + 1);
+  }
+  return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+function weaponOf({ id, art }: Actor, beats: readonly Beat[]): { weapon: Weapon; shield: boolean } {
+  // A caster who strikes with nothing known has a staff; whoever fights with claws or fists needs none.
+  const magic = beats.some((b) => (b.kind === 'cast' || (b.kind === 'strike' && !BY_NATURE.test(b.label))) && b.who === id);
+  const weapon = struckWith(id, beats) ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
+  return { weapon, shield: art ? SHIELDS.has(art) && !NO_SHIELD.has(weapon) : false };
+}
+
+/** What of their blows is seen in how they are drawn: with another they are drawn again. */
+export function armsOf(actor: Actor, beats: readonly Beat[]): string {
+  const { weapon, shield } = weaponOf(actor, beats);
+  return `${weapon} ${shield} ${shootsMost(actor, beats)}`;
+}
+function shootsMost({ id }: Actor, beats: readonly Beat[]): boolean {
+  const strikes = beats.filter((b) => b.kind === 'strike' && b.who === id);
+  return strikes.filter((b) => b.kind === 'strike' && b.style === 'arrow').length * 2 > strikes.length;
+}
+
+/** The colours of a portrait: painted dark and dusty, so they are brought up. Heads are in the upper middle of nearly all. */
+function coloursOf(pic: HTMLCanvasElement) {
+  const bright = (c: Rgb, low: number, high: number, strong = 1): Rgb => {
+    const grey = (c[0] + c[1] + c[2]) / 3;
+    const vivid = c.map((v) => Math.max(0, grey + (v - grey) * strong)) as Rgb;
+    const top = Math.max(...vivid, 1);
+    return vivid.map((v) => (v / top) * Math.min(high, Math.max(low, top * 1.15))) as Rgb;
+  };
+  return {
+    skin: bright(meanColour(pic, 70, 40, 22, 20), 196, 236),
+    hair: bright(meanColour(pic, 70, 12, 20, 9), 46, 190, 1.2),
+    cloth: bright(meanColour(pic, 45, 118, 70, 36), 84, 205, 1.6),
+  };
+}
+
+/** A sprite as it was uploaded (spriteSheet.ts): one pose for everything, or a cell for each. An empty cell takes the pose nearest to it. */
+function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' | 'lies' | 'still' | 'magic'> {
+  const { across, down } = gridOf(picture);
+  const all = Array.from({ length: across * down }, (_, n) => {
+    const c = canvasOf(CELL_W, CELL_H);
+    pen(c).drawImage(picture, (n % 4) * CELL_W, Math.floor(n / 4) * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+    return pen(c).getImageData(0, 0, CELL_W, CELL_H).data.some((v, i) => i % 4 === 3 && v > 100) ? c : null;
+  });
+  const cells = all.slice(0, SHOWN.length);
+  const pose = cells.find(Boolean) ?? undefined;
+  const sides = hasSides(picture) ? allSides(all.slice(SIDES_AT), cells[0] ?? pose) : undefined;
+  // Without a first sheet there is only how they stand: from half in front, as the sheet would be.
+  const any = pose ?? sides?.[1] ?? canvasOf(CELL_W, CELL_H);
+  const of = (...places: number[]) => places.map((n) => cells[n]).find(Boolean) ?? any;
+  const [idle, hurt] = [of(0), of(6, 0)];
+  return {
+    ...(sides && { sides }),
+    frames: { idle, step1: of(1, 2, 0), step2: of(2, 0), windup: of(3, 0), strike: of(4, 0), cast: of(5, 0), hurt, down: of(7, 6, 0) },
+    lies: Boolean(cells[7]),
+    magic: Object.fromEntries(MAGIC.flatMap((m, n) => { const c = all[SHOWN.length + n]; return c ? [[m, c]] : []; })),
+    still: !cells.slice(1).some(Boolean),
+  };
+}
+
+function boxOf(c: HTMLCanvasElement) {
+  const { data } = pen(c).getImageData(0, 0, c.width, c.height);
+  let [left, right, top, foot] = [c.width, 0, c.height, 0];
+  for (let i = 0; i < c.width * c.height; i++) if (data[i * 4 + 3]! > 100) {
+    const [x, y] = [i % c.width, Math.floor(i / c.width)];
+    [left, right, top, foot] = [Math.min(left, x), Math.max(right, x + 1), Math.min(top, y), Math.max(foot, y + 1)];
+  }
+  return { left, right, top, high: foot - top };
+}
+
+/**
+ * The second sheet, with no side missing: the opposite one turned round, or the nearest. Its figures are as high as the
+ * one standing on the first, which a raised weapon there may have made smaller: nobody shrinks when they strike.
+ */
+function allSides(cells: (HTMLCanvasElement | null)[], standing?: HTMLCanvasElement): HTMLCanvasElement[] | undefined {
+  const there = SIDES.map((_, n) => cells[n] ?? null);
+  if (!there.some(Boolean)) return undefined;
+  const mirrored = (c: HTMLCanvasElement) => {
+    const out = canvasOf(CELL_W, CELL_H);
+    pen(out).setTransform(-1, 0, 0, 1, CELL_W, 0);
+    pen(out).drawImage(c, 0, 0);
+    return out;
+  };
+  const sides = there.map((side, n) => {
+    const opposite = there[(8 - n) % 8];
+    return side ?? (opposite ? mirrored(opposite) : [1, 7, 2, 6, 3, 5, 4].map((by) => there[(n + by) % 8]).find(Boolean)!);
+  });
+  if (!standing) return sides;
+  const boxes = sides.map(boxOf);
+  const by = Math.min(boxOf(standing).high / boxes[2]!.high, ...boxes.map((b) => Math.min(FLOOR / (FLOOR - b.top), CELL_W / 2 / Math.max(CELL_W / 2 - b.left, b.right - CELL_W / 2))));
+  if (Math.abs(by - 1) < 0.02) return sides;
+  return sides.map((c) => {
+    const out = canvasOf(CELL_W, CELL_H);
+    pen(out).drawImage(c, (CELL_W / 2) * (1 - by), FLOOR * (1 - by), CELL_W * by, CELL_H * by);
+    return out;
+  });
+}
+
+/** `guess` is what the server says of a player's character; `change` what the watcher changed of it; `own` the sprite that was uploaded, and `monster` how that stands when it is a monster's. */
+export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Guess | null = null, change: Partial<Look> = {}, own: HTMLImageElement | null = null, monster?: Pick<MonsterSprite, 'stands' | 'build'>): Promise<Sprite> {
+  const accent = rgbOf(actor.color);
+  const slug = actor.art ?? creatureArt(actor.name, '');
+  const picture = await load(actor.imageUrl);
+  const pic = picture && draw(picture, 160);
+  const cut = pic && cutOut(isCutOut(picture) ? draw(picture, 160, true) : pic);
+  const all = (make: (f: Frame) => HTMLCanvasElement) => {
+    const made = Object.fromEntries(FRAMES.map((f) => [f, make(f)])) as Record<Frame, HTMLCanvasElement>;
+    return { ...made, down: made.hurt };
+  };
+  const same = (c: HTMLCanvasElement) => all(() => c);
+  const faceOf = (c: HTMLCanvasElement) => pic ?? c;
+  const tall = SIZES[actor.size];
+  /** The photos of somebody; undefined where the browser can't take them, and then they are drawn. */
+  const inPhotos = (who: Somebody | Creature3d) => {
+    const figure = figureOf(who);
+    const front = figure.portrait();
+    return front ? { figure, frames: same(front), face: pic ?? figure.face() ?? front } : undefined;
+  };
+  const drawn = { tall, flies: 0, still: false, lies: false, magic: {}, look: null };
+  const kin = guess ?? guessOf({ race: '', kind: `${slug ?? ''} ${actor.name}` });
+  // A gnome's token may be small or medium, on the map it is the same square: the build says how high they stand.
+  const heightOf = (build: Look['build']) => (build === 'average' && !actor.hero ? tall : Math.max(tall, SIZES.medium)) * BUILD[build].tall;
+
+  if (own) {
+    const frames = ownFrames(own);
+    if (monster) return { ...drawn, ...frames, face: faceOf(frames.frames.idle), tall: tall * BUILDS[monster.build], flies: STANDS[monster.stands] };
+    return { ...drawn, ...frames, face: faceOf(frames.frames.idle), tall: heightOf(change.build ?? lookOf(kin, {}, actor.color).build) };
+  }
+
+  if (cut && !cut.flat) return { ...drawn, frames: same(finish(standUp(cut.body), 0.5)), face: pic!, still: true };
+  const creature = actor.hero || !slug?.startsWith('enemies/') ? undefined : BESTIARY[slug.slice('enemies/'.length)];
+  if (creature) {
+    const shoots = shootsMost(actor, beats) ? (weaponOf(actor, beats).weapon === 'crossbow' ? 'crossbow' : 'bow') : undefined;
+    const photos = inPhotos(creature.who(accent, shoots));
+    const frames = photos?.frames ?? (Object.fromEntries(SHOWN.map((f) => [f, creature.draw(f, accent, shoots)])) as Record<Shown, HTMLCanvasElement>);
+    // The book's creatures all have medium tokens, a dragon too. On a smaller one they are smaller; a larger one makes them larger only once it has outgrown them.
+    const high = tall <= SIZES.medium ? tall * creature.tall : Math.max(SIZES.medium * creature.tall, tall * Math.min(1, creature.tall));
+    return { ...drawn, face: faceOf(frames.idle), ...photos, frames, tall: high, flies: creature.flies ?? 0, lies: creature.lies ?? false };
+  }
+  // Somebody may have dressed a goblin as a person before it had a body of its own: that stays.
+  const portrait = pic !== null && !cut && !actor.imageUrl.includes(`${settings.art}/`);
+  const kin3d = actor.hero || !slug || Object.keys(change).length ? null : kinOf(slug, actor.name, accent, { weapon: struckWith(actor.id, beats), oneself: actor.played || portrait });
+  const itself = kin3d && inPhotos(kin3d.who);
+  if (itself) return { ...drawn, ...itself, tall: (kin3d!.upright ? Math.max(tall, SIZES.medium) : tall) * kin3d!.tall, flies: FLYERS.test(slug!) ? 0.45 : 0 };
+  if (!actor.hero && slug === 'imp') {
+    const frames = all((f) => drawImp(accent, f));
+    return { ...drawn, frames, face: faceOf(frames.idle), flies: 0.45 };
+  }
+  const people = slug && /^(hooded-assassin|skeleton)$/.test(slug);
+  if (!actor.hero && slug && BODIES.has(slug) && !people) {
+    const art = cut?.flat ? cut.body : await load(`${settings.art}/${slug}.svg`).then((img) => img && draw(img, 160));
+    if (art) {
+      const body = finish(colourIn(standUp(art), shade(accent, 1.1)));
+      return { ...drawn, frames: same(body), face: faceOf(body), flies: FLYERS.test(slug) ? 0.45 : 0, still: true };
+    }
+  }
+  if (!actor.hero && slug && FOUR_LEGS.has(slug)) {
+    const frames = all((f) => drawBeast(accent, f, slug));
+    return { ...drawn, frames, face: faceOf(frames.idle), tall: tall * 0.95 };
+  }
+
+  // Only a real portrait has colours worth taking: not a sign in two colours.
+  const look = { ...lookOf(kin, pic && !cut ? coloursOf(pic) : {}, actor.color), ...change };
+  const { weapon, shield } = weaponOf(actor, beats);
+  const photos = inPhotos({ look, accent, weapon, shield });
+  const frames = photos?.frames ?? all((f) => drawPerson({ look, accent, weapon, shield }, f));
+  return { ...drawn, face: faceOf(frames.idle), ...photos, frames, look, tall: heightOf(look.build) };
+}
+
+/**
+ * Which uploaded side is shown, or null for the first sheet's pose. That one is drawn from the side, turned a little to the
+ * viewer: it fits there, on the right and mirrored on the left. From straight ahead and from behind it would turn them
+ * round at each blow, so there the picture of that side moves as a whole.
+ */
+export function sideShown({ sides, still }: Pick<Sprite, 'sides' | 'still'>, side: number, does: { pose: Pose; lies: boolean }): HTMLCanvasElement | null {
+  if (!sides || does.lies) return null;
+  return does.pose === 'idle' || still || ![1, 2, 6, 7].includes(side) ? sides[side]! : null;
+}
+
+export function frameOf(pose: Pose, part: number, second: number): Frame {
+  switch (pose) {
+    case 'walk': return Math.floor(second * 7) % 2 ? 'step1' : 'step2';
+    case 'windup': return 'windup';
+    case 'strike': return 'strike';
+    case 'cast': return 'cast';
+    case 'hurt': case 'dodge': case 'fall': return 'hurt';
+    case 'rise': return part < 0.6 ? 'hurt' : 'idle';
+    default: return 'idle';
+  }
+}
+
+/** A potion or a kit in the hand, by the name of what they do. */
+const THINGS = /\b(potions?|elixirs?|philtre|flask|vial|antidote|bandages?|kit|po(?:ção|ções)|bandagem)(?!\p{L})/iu;
+/** The same for who has photos, who have more poses. */
+export function stanceOf(pose: Pose, part: number, second: number, doing = ''): Stance {
+  switch (pose) {
+    case 'cast': return THINGS.test(doing) ? 'use' : 'cast';
+    case 'dodge': return 'dodge';
+    case 'fall': return part < 0.3 ? 'hurt' : part < 0.6 ? 'kneel' : 'down';
+    case 'rise': return part < 0.35 ? 'down' : part < 0.8 ? 'kneel' : 'idle';
+    default: return frameOf(pose, part, second);
+  }
+}

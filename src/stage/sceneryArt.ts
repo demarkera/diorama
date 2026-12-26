@@ -1,0 +1,820 @@
+/**
+ * The pictures of what the game master builds (packages/tabletop scenery.ts), drawn in code: from above for the flat map
+ * and the ground in 3D, from the front for what stands up in 3D and for the Build palette. Light falls from the top left.
+ */
+import { FRONTS as LOOKS, groundAt, heightAt, largesOf, roughAt, secretAt, shapeAt, THINGS, thingAt, type Ground, type Rough, wallBeside, WALLS, WAYS, isWay, type Scenery, type Side, type Thing, type Wall, type Way } from '../core/scenery.js';
+import { drawnLook, lookOf } from '../core/fronts.js';
+import type { Large } from '../core/large.js';
+import { isOwn } from '../core/large.js';
+import { isDeck, largeAbove } from './largeArt.js';
+import { blank, BUSH, chance, dot, DOTS, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
+import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
+import { barsPicture, PLACE_ABOVES, PLACE_FRONTS, PLACE_GROUNDS } from './places.js';
+import { ashlarPicture, PIECE_ABOVES, PIECE_FRONTS, PIECE_GROUNDS, portcullisPicture, rockPicture, shutFromAbove, timberPicture } from './pieces.js';
+
+const FRONT = 40;
+/** How many shapes the grown things have. */
+const SHAPES = 3;
+const GROWN: readonly Thing[] = ['tree', 'pine', 'deadTree', 'bush', 'rock', 'boulder', 'grass', 'stalagmites', 'caveWall', 'bones', 'counter', 'rat', 'cat', 'dog', 'chicken', 'pig', 'sheep', 'cow', 'horse', 'rabbit', 'snake',
+  'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers'];
+export const shapesOf = (t: Thing) => (GROWN.includes(t) ? SHAPES : 1);
+
+// ---------- from the front ----------
+
+const FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, w: number, h: number, seed: number): void }>> = {
+  ...PIECE_FRONTS,
+  ...MOVING_FRONTS,
+  ...PLACE_FRONTS,
+  tree: {
+    wide: 2.5,
+    draw(ctx, w, h, seed) {
+      const [x, lean] = [w / 2, (chance(seed, 9) - 0.5) * 8];
+      line(ctx, WOOD[1]!, x, h - 1, x + lean, h * 0.5, 13, 8);
+      line(ctx, WOOD[3]!, x - 3, h - 1, x + lean - 2, h * 0.5, 4, 3);
+      line(ctx, WOOD[1]!, x - 2, h - 2, x - 11, h - 1, 5, 2);
+      line(ctx, WOOD[0]!, x + 3, h - 2, x + 11, h - 1, 5, 2);
+      line(ctx, WOOD[1]!, x + lean, h * 0.62, x + lean + 17, h * 0.45, 5, 3);
+      const [rx, ry] = [w * (0.38 + chance(seed, 1) * 0.04), h * (0.29 + chance(seed, 2) * 0.03)];
+      leaves(ctx, x + lean, h * 0.385, rx, ry, 9.5, 95, LEAF, seed);
+    },
+  },
+  pine: {
+    wide: 2,
+    draw(ctx, w, h, seed) {
+      const x = w / 2;
+      line(ctx, WOOD[1]!, x, h - 1, x, h * 0.7, 8, 6);
+      line(ctx, WOOD[2]!, x - 2, h - 1, x - 2, h * 0.7, 2);
+      const tiers = 7;
+      for (let t = 0; t < tiers; t++) {
+        const [top, foot] = [h * (0.68 - (t / tiers) * 0.68), h * (0.92 - (t / tiers) * 0.72)];
+        const wide = w * 0.47 * (1 - t / (tiers + 1.2)) * (0.93 + chance(seed, t) * 0.14);
+        for (let y = Math.round(top); y < foot; y++) {
+          const k = (y - top) / (foot - top);
+          const half = wide * k ** 0.85;
+          for (let i = -Math.round(half); i <= half; i++) {
+            // Boughs hang down in points.
+            if (y > foot - 6 && chance(Math.floor((x + i) / 4), t, seed) * 6 < y - foot + 6) continue;
+            const lit = 0.75 - k * 0.55 - (i / wide) * 0.35 + (chance(Math.floor(i / 3), Math.floor((y + i * 0.5) / 3), t + seed) - 0.5) * 0.5;
+            dot(ctx, PINE[Math.max(0, Math.min(4, Math.floor(lit * 5)))]!, x + i, y);
+          }
+        }
+      }
+    },
+  },
+  deadTree: {
+    wide: 2.1,
+    draw(ctx, w, h, seed) {
+      const branch = (x: number, y: number, turn: number, long: number, thick: number, n: number) => {
+        const [ex, ey] = [x + Math.cos(turn) * long, y + Math.sin(turn) * long];
+        line(ctx, '#4d4036', x, y, ex, ey, thick, thick * 0.65);
+        line(ctx, '#857261', x - thick * 0.2, y - thick * 0.1, ex - thick * 0.15, ey, thick * 0.35, thick * 0.25);
+        if (n > 0) for (const side of [-1, 1]) branch(ex, ey, turn + side * (0.35 + chance(seed, n, side + 2, long) * 0.4), long * (0.62 + chance(long, seed, side + 3) * 0.16), thick * 0.62, n - 1);
+      };
+      branch(w / 2, h - 1, -Math.PI / 2 + (chance(seed, 5) - 0.5) * 0.25, h * 0.36, 11, 4);
+      line(ctx, '#4d4036', w / 2, h - 2, w / 2 - 10, h - 1, 4, 2);
+      line(ctx, '#4d4036', w / 2, h - 2, w / 2 + 10, h - 1, 4, 2);
+    },
+  },
+  bush: {
+    wide: 1.15,
+    draw(ctx, w, h, seed) {
+      leaves(ctx, w / 2, h * 0.58, w * 0.42, h * 0.38, 5.5, 46, BUSH, seed);
+      dot(ctx, BUSH[0]!, w * 0.16, h - 4, w * 0.68, 3);
+      if (seed === 1) for (let i = 0; i < 9; i++) oval(ctx, '#c23b3b', w * (0.2 + chance(i, 3) * 0.6), h * (0.3 + chance(i, 4) * 0.5), 1.5);
+    },
+  },
+  rock: { wide: 0.9, draw: (ctx, w, h, seed) => stone(ctx, w / 2, h * 0.6, w * 0.48, h * 0.56, GREYS, seed + 2, 0.66) },
+  boulder: {
+    wide: 1.35,
+    draw(ctx, w, h, seed) {
+      stone(ctx, w * 0.52, h * 0.55, w * 0.48, h * 0.56, GREYS, seed + 11, 0.78);
+      stone(ctx, w * 0.2, h * 0.86, w * 0.17, h * 0.17, GREYS, seed + 5, 0.7);
+      for (let i = 0; i < 26; i++) dot(ctx, i % 2 ? '#5b7a3a' : '#48642e', w * (0.3 + chance(i, seed) * 0.4), h * (0.13 + chance(i, seed, 2) * 0.12), 3, 1);
+    },
+  },
+  grass: {
+    wide: 1.1,
+    draw(ctx, w, h, seed) {
+      for (let i = 0; i < 46; i++) {
+        const [x, tall] = [w * (0.12 + chance(i, seed) * 0.76), h * (0.45 + chance(i, seed, 2) * 0.52)];
+        line(ctx, ['#4d6b27', '#67862f', '#86a03d', '#a8b554', '#c2c06a'][i % 5]!, x, h - 1, x + (chance(i, seed, 3) - 0.5) * 14, h - tall, 2, 1);
+      }
+    },
+  },
+  stump: {
+    wide: 0.75,
+    draw(ctx, w, h) {
+      dot(ctx, WOOD[1]!, w * 0.16, h * 0.32, w * 0.68, h * 0.68);
+      dot(ctx, WOOD[2]!, w * 0.2, h * 0.32, w * 0.22, h * 0.68);
+      dot(ctx, WOOD[1]!, w * 0.06, h * 0.82, w * 0.88, h * 0.18);
+      for (let i = 0; i < 6; i++) dot(ctx, WOOD[0]!, w * (0.22 + i * 0.1), h * 0.5, 1, h * 0.45);
+      oval(ctx, '#c79a62', w / 2, h * 0.3, w * 0.34, h * 0.24);
+      oval(ctx, '#a87b48', w / 2, h * 0.3, w * 0.22, h * 0.15);
+      oval(ctx, '#c79a62', w / 2, h * 0.3, w * 0.13, h * 0.08);
+    },
+  },
+  campfire: {
+    wide: 0.95,
+    draw(ctx, w, h) {
+      line(ctx, WOOD[1]!, w * 0.2, h * 0.75, w * 0.75, h * 0.3, 5);
+      line(ctx, WOOD[2]!, w * 0.8, h * 0.75, w * 0.25, h * 0.3, 5);
+      oval(ctx, '#ff8a2a', w / 2, h * 0.55, w * 0.16, h * 0.15);
+      for (let i = 0; i < 5; i++) stone(ctx, w * (0.12 + i * 0.19), h * 0.82, 4.5, 3.6, GREYS, i + 3, 0.7);
+    },
+  },
+  chair: {
+    wide: 0.6,
+    draw(ctx, w, h) {
+      for (const x of [0.14, 0.74]) { dot(ctx, WOOD[2]!, w * x, 1, 4, h - 1); dot(ctx, WOOD[3]!, w * x, 1, 1, h - 1); }
+      for (const y of [0.08, 0.24]) dot(ctx, WOOD[3]!, w * 0.14, h * y, w * 0.74, 3);
+      dot(ctx, WOOD[4]!, w * 0.06, h * 0.5, w * 0.88, 3);
+      dot(ctx, WOOD[2]!, w * 0.06, h * 0.5 + 3, w * 0.88, 2);
+    },
+  },
+  barrel: {
+    wide: 0.66,
+    draw(ctx, w, h) {
+      for (let y = 0; y < h; y++) {
+        const half = w * (0.36 + 0.11 * Math.sin((y / h) * Math.PI));
+        for (let i = -Math.round(half); i < half; i++) {
+          const k = i / half;
+          dot(ctx, WOOD[k < -0.55 ? 2 : k < -0.05 ? 4 : k < 0.45 ? 3 : 1]!, w / 2 + i, y);
+          if (Math.round(i + 100) % 5 === 0) dot(ctx, WOOD[0]!, w / 2 + i, y);
+        }
+        if (Math.abs(y / h - 0.2) < 0.05 || Math.abs(y / h - 0.78) < 0.05) { dot(ctx, '#55585e', w / 2 - half, y, half * 2, 1); dot(ctx, '#9a9ea6', w / 2 - half * 0.6, y, half * 0.4, 1); }
+      }
+      dot(ctx, WOOD[4]!, w * 0.16, 0, w * 0.68, 2);
+    },
+  },
+  chest: {
+    wide: 0.8,
+    draw(ctx, w, h) {
+      dot(ctx, WOOD[2]!, 1, h * 0.42, w - 2, h * 0.58 - 1);
+      dot(ctx, WOOD[1]!, 1, h * 0.72, w - 2, 1);
+      for (let y = 0; y < h * 0.4; y++) dot(ctx, WOOD[y < h * 0.12 ? 4 : y < h * 0.26 ? 3 : 2]!, 1 + Math.max(0, 4 - y), 1 + y, w - 2 - 2 * Math.max(0, 4 - y), 1);
+      for (const x of [0.04, 0.47, 0.88]) dot(ctx, '#c9a13b', w * x, 2, w * 0.09, h - 3);
+      dot(ctx, '#7d6120', 1, h * 0.4, w - 2, 2);
+      dot(ctx, '#e6c35a', w * 0.42, h * 0.36, w * 0.18, h * 0.22);
+      dot(ctx, '#2b2115', w * 0.49, h * 0.43, 2, 3);
+    },
+  },
+  statue: {
+    wide: 1,
+    draw(ctx, w, h) {
+      const g = GREYS;
+      dot(ctx, g[1]!, w * 0.12, h * 0.8, w * 0.76, h * 0.2); dot(ctx, g[3]!, w * 0.12, h * 0.8, w * 0.76, 3); dot(ctx, g[2]!, w * 0.12, h * 0.8, w * 0.2, h * 0.2);
+      dot(ctx, g[1]!, w * 0.36, h * 0.52, w * 0.12, h * 0.28); dot(ctx, g[2]!, w * 0.53, h * 0.52, w * 0.12, h * 0.28);
+      for (let y = 0; y < h * 0.36; y++) { const half = w * (0.13 + (y / h) * 0.24); dot(ctx, g[3]!, w * 0.5 - half, h * 0.24 + y, half, 1); dot(ctx, g[2]!, w * 0.5, h * 0.24 + y, half, 1); }
+      dot(ctx, g[4]!, w * 0.28, h * 0.25, w * 0.42, 5);
+      dot(ctx, g[3]!, w * 0.24, h * 0.26, w * 0.09, h * 0.24); dot(ctx, g[2]!, w * 0.68, h * 0.26, w * 0.09, h * 0.2);
+      oval(ctx, g[3]!, w * 0.5, h * 0.15, w * 0.12, h * 0.085); oval(ctx, g[5]!, w * 0.46, h * 0.13, w * 0.06, h * 0.045); dot(ctx, g[1]!, w * 0.41, h * 0.155, w * 0.18, 1);
+      // Both hands on a sword that stands before them.
+      dot(ctx, g[5]!, w * 0.48, h * 0.42, 3, h * 0.37); dot(ctx, g[4]!, w * 0.36, h * 0.42, w * 0.3, 3);
+    },
+  },
+  brazier: {
+    wide: 0.75,
+    draw(ctx, w, h) {
+      line(ctx, '#3a3d43', w * 0.5, h * 0.4, w * 0.15, h - 1, 3);
+      line(ctx, '#3a3d43', w * 0.5, h * 0.4, w * 0.85, h - 1, 3);
+      line(ctx, '#575b63', w * 0.5, h * 0.4, w * 0.5, h - 1, 3);
+      for (let y = 0; y < h * 0.24; y++) { const half = w * (0.42 - (y / h) * 0.9); dot(ctx, y < 2 ? '#8d929b' : '#4a4e55', w * 0.5 - half, h * 0.2 + y, half * 2, 1); dot(ctx, '#6d727b', w * 0.5 - half, h * 0.2 + y, half * 0.6, 1); }
+      for (let i = 0; i < 8; i++) oval(ctx, i % 2 ? '#ff7a22' : '#ffc14a', w * (0.18 + i * 0.09), h * 0.17, 3, 2);
+    },
+  },
+};
+
+/** Upright, as it stands in 3D; null for what is no picture but raised from the ground, or joins. `wide` and `tall` in squares. */
+export function frontOf(thing: Thing, shape: number): { picture: HTMLCanvasElement; wide: number; tall: number } | null {
+  const [front, { stands }] = [FRONTS[thing], THINGS[thing]];
+  if (!front || !('tall' in stands)) return null;
+  const which = shape % shapesOf(thing);
+  return {
+    wide: front.wide,
+    tall: stands.tall,
+    picture: once(`${thing} ${which}`, () => {
+      const [c, ctx] = blank(front.wide * FRONT, stands.tall * FRONT);
+      front.draw(ctx, c.width, c.height, which);
+      return outlined(c);
+    }),
+  };
+}
+export const shapeOf = (thing: Thing, x: number, y: number) => shapeAt(x, y, shapesOf(thing));
+
+/** What a raised thing's sides are made of; it goes on over its edges. */
+const SIDE_ART: Record<Side, { picture(): HTMLCanvasElement; long: number; tall: number }> = {
+  brick: { picture: brickPicture, long: 1.6, tall: 1.6 },
+  books: { picture: booksPicture, long: 1, tall: 1.7 / 3 },
+  planks: { picture: planksPicture, long: 1, tall: 0.6 },
+  rock: { picture: rockPicture, long: 1.6, tall: 1.6 },
+  timber: { picture: timberPicture, long: 1, tall: 2.6 },
+  ashlar: { picture: ashlarPicture, long: 1.6, tall: 1.6 },
+};
+export const sidePicture = (side: Side) => once(`side of ${side}`, SIDE_ART[side].picture);
+/** How long and how high, in squares, one of those pictures is. */
+export const sideSize = (side: Side): { long: number; tall: number } => SIDE_ART[side];
+
+/** Of a wall's side, and of a way's jambs in it. */
+export const sideOfWall = (wall: Wall): Side => { const { stands } = THINGS[wall]; return ('block' in stands && stands.side) || 'brick'; };
+
+export function brickPicture(): HTMLCanvasElement {
+  const [c, ctx] = blank(64, 64);
+  ctx.fillStyle = '#6d675f';
+  ctx.fillRect(0, 0, 64, 64);
+  for (let row = 0; row < 4; row++) for (let k = -1; k < 3; k++) {
+    const x = k * 32 + (row % 2) * 16;
+    const v = 150 + Math.floor(chance(row, (k + 2) % 2) * 50);
+    ctx.fillStyle = `rgb(${v},${v - 6},${v - 14})`;
+    ctx.fillRect(x + 1, row * 16 + 1, 30, 14);
+    ctx.fillStyle = 'rgba(255,255,255,.18)';
+    ctx.fillRect(x + 1, row * 16 + 1, 30, 2);
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ctx.fillRect(x + 1, row * 16 + 13, 30, 2);
+    for (let s = 0; s < 9; s++) {
+      ctx.fillStyle = s % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.1)';
+      ctx.fillRect(x + 3 + Math.floor(chance(row, k, s) * 25), row * 16 + 3 + Math.floor(chance(s, row, k) * 9), 2, 2);
+    }
+  }
+  return c;
+}
+function booksPicture(): HTMLCanvasElement {
+  const [c, ctx] = blank(40, 23);
+  dot(ctx, '#2a1b10', 0, 0, 40, 23);
+  const spines = ['#8c2f2a', '#2f5d7c', '#3f6b3a', '#b08a3a', '#5b3a6e', '#7a5230', '#a3a094'];
+  for (let x = 0, i = 0; x < 40; i++) {
+    const [w, h] = [3 + Math.floor(chance(i, 1) * 3), 13 + Math.floor(chance(i, 2) * 5)];
+    const color = spines[Math.floor(chance(i, 3) * spines.length)]!;
+    dot(ctx, color, x, 19 - h, Math.min(w, 40 - x), h);
+    dot(ctx, 'rgba(255,255,255,.25)', x, 19 - h, 1, h);
+    dot(ctx, 'rgba(255,230,150,.6)', x + 1, 22 - h, Math.min(w - 1, 2), 1);
+    x += w;
+  }
+  dot(ctx, WOOD[3]!, 0, 19, 40, 4);
+  dot(ctx, WOOD[4]!, 0, 19, 40, 1);
+  return c;
+}
+function planksPicture(): HTMLCanvasElement {
+  const [c, ctx] = blank(40, 24);
+  for (let k = 0; k < 4; k++) { dot(ctx, WOOD[k % 2 ? 3 : 2]!, 0, k * 6, 40, 6); dot(ctx, WOOD[0]!, 0, k * 6 + 5, 40, 1); }
+  line(ctx, WOOD[4]!, 6, 20, 34, 4, 4);
+  for (const [x, y, w, h] of [[0, 0, 40, 4], [0, 20, 40, 4], [3, 0, 5, 24], [32, 0, 5, 24]] as const) { dot(ctx, WOOD[4]!, x, y, w, h); dot(ctx, WOOD[1]!, x, y + h - 1, w, 1); }
+  return c;
+}
+/** A leaf of a door: one square wide, two high. */
+export const doorPicture = () => once('door', () => {
+  const [c, ctx] = blank(36, 84);
+  for (let k = 0; k < 6; k++) { dot(ctx, WOOD[k % 2 ? 2 : 3]!, k * 6, 0, 6, 84); dot(ctx, WOOD[0]!, k * 6 + 5, 0, 1, 84); }
+  for (const y of [10, 66]) { dot(ctx, '#3f4247', 0, y, 36, 6); dot(ctx, '#777c85', 0, y, 36, 1); }
+  oval(ctx, '#c9a13b', 29, 44, 3);
+  return c;
+});
+/** Half a square of what joins from square to square without being a wall. */
+export const railingOf = (thing: Thing) => (thing === 'fence' ? fencePicture() : thing === 'bars' ? barsPicture() : null);
+/** Half a square of fence: its post at the left. */
+const fencePicture = () => once('fence', () => {
+  const [c, ctx] = blank(20, 30);
+  for (const y of [8, 19]) { dot(ctx, WOOD[3]!, 0, y, 20, 4); dot(ctx, WOOD[1]!, 0, y + 3, 20, 1); }
+  dot(ctx, WOOD[2]!, 0, 1, 3, 29);
+  dot(ctx, WOOD[4]!, 0, 1, 1, 29);
+  return c;
+});
+export const postPicture = () => once('post', () => {
+  const [c, ctx] = blank(6, 30);
+  dot(ctx, WOOD[2]!, 0, 0, 6, 30); dot(ctx, WOOD[4]!, 0, 0, 2, 30); dot(ctx, WOOD[4]!, 0, 0, 6, 2);
+  return c;
+});
+
+// ---------- the ground ----------
+
+/** Four by four squares that go on into each other. */
+const GROUND_TILES: Partial<Record<Ground, (ctx: Ctx) => void>> = {
+  ...PIECE_GROUNDS,
+  ...PLACE_GROUNDS,
+  grass: (ctx) => speckled(ctx, '#55793a', [['#496b31', 420, 3, 2], ['#61873f', 380, 2, 2], ['#77994a', 170, 1, 3], ['#3f5e2b', 130, 1, 2]]),
+  dirt: (ctx) => speckled(ctx, '#7f6343', [['#72573a', 420, 4, 2], ['#8d7050', 340, 3, 2], ['#a08564', 70, 2, 2], ['#5f4830', 90, 2, 1]]),
+  sand: (ctx) => {
+    speckled(ctx, '#cdb27c', [['#c2a670', 340, 5, 1], ['#dac191', 300, 5, 1], ['#b3965f', 60, 2, 1]]);
+    for (let y = 6; y < TILE; y += 16) for (let x = 0; x < TILE; x += 2) dot(ctx, '#bda06a', x, y + Math.round(Math.sin(((x + y * 3) / TILE) * Math.PI * 4) * 3), 2, 1);
+  },
+  snow: (ctx) => speckled(ctx, '#dfe7ee', [['#d0dbe6', 320, 5, 2], ['#eef4f9', 320, 4, 2], ['#bccbd9', 60, 3, 1]]),
+  stone: (ctx) => {
+    dot(ctx, '#4b4843', 0, 0, TILE, TILE);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
+      const v = 112 + Math.floor(chance(x, y, 7) * 26);
+      const [left, top] = [x * 32 + (y % 2) * 16, y * 16];
+      for (const over of [0, -TILE]) {
+        dot(ctx, `rgb(${v},${v - 4},${v - 11})`, left + over + 1, top + 1, 30, 14);
+        dot(ctx, 'rgba(255,255,255,.12)', left + over + 1, top + 1, 30, 1);
+        for (let k = 0; k < 7; k++) dot(ctx, k % 2 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.08)', left + over + 3 + chance(x, y, k) * 25, top + 3 + chance(k, x, y) * 9, 3, 1);
+      }
+    }
+  },
+  wood: (ctx) => {
+    for (let k = 0; k < 16; k++) {
+      dot(ctx, ['#80592f', '#8a6136', '#765128', '#92693d'][Math.floor(chance(k, 3) * 4)]!, 0, k * 8, TILE, 8);
+      for (let i = 0; i < 12; i++) dot(ctx, i % 2 ? 'rgba(0,0,0,.13)' : 'rgba(255,230,180,.1)', chance(k, i) * TILE, k * 8 + 1 + chance(i, k) * 5, 14, 1);
+      dot(ctx, '#4b3219', 0, k * 8 + 7, TILE, 1);
+      dot(ctx, '#4b3219', Math.floor(chance(k, 8) * TILE), k * 8, 1, 8);
+    }
+  },
+  water: (ctx) => {
+    speckled(ctx, '#2f6690', [['#2a5c84', 260, 9, 3], ['#37729d', 220, 8, 2]]);
+    for (let i = 0; i < 46; i++) { const [x, y, w] = [chance(i, 1) * TILE, chance(i, 2) * TILE, 5 + chance(i, 3) * 9]; for (const over of [0, -TILE]) { dot(ctx, '#6fa8cb', x + over, y, w, 1); dot(ctx, '#a9d2e6', x + over + 2, y, w * 0.4, 1); } }
+  },
+  lava: (ctx) => {
+    speckled(ctx, '#e2571b', [['#f27d24', 240, 6, 3], ['#ffb23c', 120, 5, 2], ['#ffe07a', 40, 3, 1]]);
+    for (let i = 0; i < 34; i++) { const [x, y, r] = [chance(i, 5) * TILE, chance(i, 6) * TILE, 5 + chance(i, 7) * 7]; for (const dx of [0, -TILE, TILE]) for (const dy of [0, -TILE, TILE]) { oval(ctx, '#2c1a17', x + dx, y + dy, r, r * 0.7); oval(ctx, '#43261f', x + dx - 1, y + dy - 1, r * 0.7, r * 0.4); } }
+  },
+};
+const groundTile = (g: Ground) => once(`ground ${g}`, () => {
+  const [c, ctx] = blank(TILE, TILE);
+  GROUND_TILES[g]?.(ctx);
+  return c;
+});
+/** What grows or lies loose goes a little over its neighbour's edge, the later over the earlier; what was laid ends straight. */
+const LOOSE: readonly Ground[] = ['water', 'lava', 'cave', 'dirt', 'gravel', 'sand', 'snow', 'moss', 'straw', 'grass'];
+/** Laid on the floor, with a border round all of it. */
+const LAID: readonly Ground[] = ['rug', 'carpet'];
+
+/** The side of a hill or of a pit: two squares of it, going on into the next. */
+export const earthPicture = () => once('earth', () => {
+  const [c, ctx] = blank(TILE, TILE);
+  speckled(ctx, '#6b4f35', [['#5d432c', 420, 5, 2], ['#7a5c40', 340, 4, 2], ['#4d3724', 120, 3, 2]]);
+  for (let y = 10; y < TILE; y += 21) for (let x = 0; x < TILE; x += 2) dot(ctx, 'rgba(0,0,0,.2)', x, y + Math.round(Math.sin((x / TILE) * Math.PI * 4 + y) * 2), 2, 2);
+  for (let i = 0; i < 22; i++) stone(ctx, 8 + chance(i, 1) * (TILE - 16), 6 + chance(i, 2) * (TILE - 12), 3 + chance(i, 3) * 4, 2 + chance(i, 4) * 3, GREYS, i);
+  return c;
+});
+
+/** Difficult ground, over whatever lies there: four by four squares that go on into each other. */
+const ROUGH_TILES: Record<Rough, (ctx: Ctx) => void> = {
+  roots: (ctx) => {
+    for (let i = 0; i < 15; i++) {
+      let [x, y, turn] = [chance(i, 1) * TILE, chance(i, 2) * TILE, chance(i, 3) * 6.3];
+      for (let n = 0; n < 15; n++) {
+        turn += (chance(i, n, 4) - 0.5) * 1.1;
+        const [nx, ny, thick] = [x + Math.cos(turn) * 5, y + Math.sin(turn) * 5, 5 - n * 0.27];
+        for (const dx of [0, -TILE, TILE]) for (const dy of [0, -TILE, TILE]) { line(ctx, '#2f1f12', x + dx + 1, y + dy + 1, nx + dx + 1, ny + dy + 1, thick + 1); line(ctx, WOOD[2]!, x + dx, y + dy, nx + dx, ny + dy, thick); line(ctx, WOOD[4]!, x + dx - 1, y + dy - 1, nx + dx - 1, ny + dy - 1, thick / 3); }
+        [x, y] = [nx, ny];
+      }
+    }
+  },
+  mud: (ctx) => {
+    speckled(ctx, '#4a3a28', [['#3d2f20', 420, 6, 3], ['#594733', 300, 5, 2]]);
+    scattered(26, (x, y, i) => { const r = 4 + chance(i, 7) * 7; oval(ctx, '#2f241a', x, y, r, r * 0.55); oval(ctx, '#6f6250', x - 1, y - 1, r * 0.6, r * 0.22); });
+  },
+  rubble: (ctx) => {
+    scattered(150, (x, y, i) => dot(ctx, i % 2 ? 'rgba(40,36,32,.6)' : 'rgba(150,144,134,.7)', x, y, 2, 2));
+    scattered(62, (x, y, i) => { const r = 3 + chance(i, 7) * 5; oval(ctx, 'rgba(0,0,0,.45)', x + 1, y + 2, r, r * 0.8); stone(ctx, x, y, r, r * 0.8, GREYS, i); });
+  },
+  undergrowth: (ctx) => scattered(120, (x, y, i) => {
+    for (let k = 0; k < 6; k++) line(ctx, BUSH[(i + k) % 4]!, x, y, x + Math.cos(k + i) * 7, y - 2 + Math.sin(k + i) * 5, 3, 1);
+    oval(ctx, BUSH[3]!, x - 1, y - 2, 2);
+  }),
+  shallows: (ctx) => {
+    dot(ctx, 'rgba(74,140,176,.68)', 0, 0, TILE, TILE);
+    scattered(70, (x, y, i) => { const w = 6 + chance(i, 7) * 10; dot(ctx, 'rgba(190,228,240,.75)', x, y, w, 1); dot(ctx, 'rgba(30,80,110,.4)', x + 2, y + 2, w, 1); });
+    scattered(16, (x, y, i) => stone(ctx, x, y, 3, 2, GREYS, i));
+  },
+  ice: (ctx) => {
+    dot(ctx, 'rgba(176,216,236,.86)', 0, 0, TILE, TILE);
+    scattered(40, (x, y, i) => dot(ctx, 'rgba(240,250,255,.8)', x, y, 5 + chance(i, 7) * 12, 1));
+    for (let i = 0; i < 9; i++) {
+      let [x, y] = [chance(i, 1) * TILE, chance(i, 2) * TILE];
+      const way = chance(i, 3) * 6.3;
+      for (let n = 0; n < 6; n++) {
+        const turn = way + (chance(i, n, 5) - 0.5) * 1.6;
+        const [nx, ny] = [x + Math.cos(turn) * 8, y + Math.sin(turn) * 8];
+        for (const dx of [0, -TILE, TILE]) for (const dy of [0, -TILE, TILE]) line(ctx, '#6f9fb8', x + dx, y + dy, nx + dx, ny + dy, 1);
+        [x, y] = [nx, ny];
+      }
+    }
+  },
+  deepSnow: (ctx) => {
+    speckled(ctx, '#e8eff5', [['#dbe5ee', 260, 6, 3], ['#f7fafc', 260, 5, 2]]);
+    scattered(30, (x, y, i) => { const r = 7 + chance(i, 7) * 9; oval(ctx, '#b4c5d6', x + 1, y + 2, r, r * 0.45); oval(ctx, '#f7fafc', x, y, r, r * 0.45); });
+  },
+};
+/** So many over a tile, those at its edge also at the other. */
+function scattered(n: number, draw: (x: number, y: number, i: number) => void) {
+  for (let i = 0; i < n; i++) {
+    const [x, y] = [chance(i, 21) * TILE, chance(i, 22) * TILE];
+    for (const dx of [0, -TILE, TILE]) for (const dy of [0, -TILE, TILE]) if (x + dx > -20 && x + dx < TILE + 20 && y + dy > -20 && y + dy < TILE + 20) draw(x + dx, y + dy, i);
+  }
+}
+const roughTile = (r: Rough) => once(`rough ${r}`, () => {
+  const [c, ctx] = blank(TILE, TILE);
+  ROUGH_TILES[r](ctx);
+  return c;
+});
+
+/** Lines over a square of it, light and dark, to be seen on mud and on snow. */
+const hatching = () => once('hatching', () => {
+  const [c, ctx] = blank(DOTS, DOTS);
+  for (let j = 0; j < DOTS; j++) for (const i of [0, 16]) { dot(ctx, 'rgba(255,236,170,.5)', (i + DOTS - j) % DOTS, j); dot(ctx, 'rgba(40,28,14,.4)', (i + 1 + DOTS - j) % DOTS, j); }
+  return c;
+});
+
+// ---------- from above ----------
+
+/** The neighbours of a square that its thing goes on into, as bits: left, right, up, down. */
+const SIDES4 = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
+const JOINS: Partial<Record<Thing, readonly Thing[]>> = {
+  ...Object.fromEntries(WALLS.map((w) => [w, [...WALLS, ...WAYS]])), ...Object.fromEntries(WAYS.map((w) => [w, [...WALLS, ...WAYS, 'pillar']])),
+  fence: ['fence', ...WALLS, ...WAYS, 'pillar'], battlement: ['battlement', ...WALLS], table: ['table'], shelf: ['shelf'], counter: ['counter'], altar: ['altar'], alchemy: ['alchemy'], desk: ['desk'],
+  bars: ['bars', ...WALLS, ...WAYS, 'pillar'],
+};
+export const joinsOf = (s: Scenery, cols: number, x: number, y: number, thing: Thing) =>
+  SIDES4.map(([dx, dy]) => { const other = thingAt(s, cols, x + dx, y + dy); return !!other && !!JOINS[thing]?.includes(other); }) as [boolean, boolean, boolean, boolean];
+/** Whether a doorway or a lone shelf goes across the map: along what it joins. */
+export const goesAcross = ([left, right, up, down]: readonly boolean[]) => !!(left || right || !(up || down));
+
+/** A wall from above where it goes on over a way, one square of it. */
+export const topOfWall = (wall: Wall, across: boolean) => once(`top ${wall} ${across}`, () => {
+  const [c, ctx] = blank(DOTS, DOTS);
+  ctx.drawImage(aboveOf(wall, 0, [across, across, !across, !across]), -DOTS, -DOTS);
+  return c;
+});
+/** The two ends of a wall at each side of a way: dark, light. */
+const JAMBS: Record<Wall, readonly [string, string]> = { wall: ['#37322c', '#a39c8f'], caveWall: ['#25221e', '#6e6960'], timberWall: [WOOD[0]!, WOOD[4]!], castleWall: ['#3a3732', '#cfc9bc'] };
+
+/** The same dots, so many eighths round with the clock: each full or not there, for the line that goes round them after. */
+function turnedDots(c: HTMLCanvasElement, eighths: number): HTMLCanvasElement {
+  const { width: n } = c;
+  const from = c.getContext('2d')!.getImageData(0, 0, n, n).data;
+  const [to, ctx] = blank(n, n);
+  const picture = ctx.createImageData(n, n);
+  const [cos, sin, m] = [Math.cos((eighths * Math.PI) / 4), Math.sin((eighths * Math.PI) / 4), n / 2];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const [dx, dy] = [x + 0.5 - m, y + 0.5 - m];
+    const [fx, fy] = [Math.floor(m + dx * cos + dy * sin + 1e-6), Math.floor(m - dx * sin + dy * cos + 1e-6)];
+    if (fx < 0 || fy < 0 || fx >= n || fy >= n) continue;
+    const [i, o] = [(fy * n + fx) * 4, (y * n + x) * 4];
+    if (from[i + 3]! < 128) continue;
+    picture.data.set([from[i]!, from[i + 1]!, from[i + 2]!, 255], o);
+  }
+  ctx.putImageData(picture, 0, 0);
+  return to;
+}
+
+/** Drawn round the middle of a square, on three by three. `wall`: what a way goes through; `turn`: so many eighths round. */
+function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], wall: Wall = 'wall', turn = 0): HTMLCanvasElement {
+  const [left, right, up, down] = joins as [boolean, boolean, boolean, boolean];
+  return once(`above ${thing} ${shape} ${joins.map(Number).join('')} ${wall} ${turn}`, () => {
+    const S = DOTS;
+    const [c, ctx] = blank(S * 3, S * 3);
+    ctx.translate(S, S);
+    const m = S / 2;
+    const box = (color: string, inset: number, lit?: string) => {
+      const [x0, y0, x1, y1] = [left ? 0 : inset, up ? 0 : inset, right ? S : S - inset, down ? S : S - inset];
+      dot(ctx, color, x0, y0, x1 - x0, y1 - y0);
+      if (lit) { if (!up) dot(ctx, lit, x0, y0, x1 - x0, 1); if (!left) dot(ctx, lit, x0, y0, 1, y1 - y0); }
+    };
+    PIECE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
+    MOVING_ABOVES[thing]?.(ctx, shape);
+    PLACE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
+    switch (thing) {
+      case 'tree': leaves(ctx, m, m, S * (0.72 + shape * 0.05), S * (0.7 + shape * 0.04), 6.5, 90, LEAF, shape); break;
+      case 'pine': {
+        const n = 11;
+        for (let ring = 0; ring < 4; ring++) for (let k = 0; k < n; k++) {
+          const turn = ((k + ring * 0.5) / n) * Math.PI * 2 + shape;
+          const far = S * (0.68 - ring * 0.16);
+          line(ctx, PINE[Math.min(4, ring + (Math.cos(turn + 2.3) > 0 ? 1 : 0))]!, m, m, m + Math.cos(turn) * far, m + Math.sin(turn) * far, 8 - ring, 2);
+        }
+        oval(ctx, PINE[4]!, m - 1, m - 1, 2.5);
+        break;
+      }
+      case 'deadTree':
+        for (let k = 0; k < 7; k++) {
+          const turn = (k / 7) * Math.PI * 2 + shape + chance(k, shape) * 0.5;
+          const [x, y] = [m + Math.cos(turn) * S * 0.36, m + Math.sin(turn) * S * 0.36];
+          line(ctx, '#6b5a4b', m, m, x, y, 4, 2);
+          for (const side of [-0.5, 0.5]) line(ctx, '#857261', x, y, x + Math.cos(turn + side) * S * 0.24, y + Math.sin(turn + side) * S * 0.24, 2, 1);
+        }
+        oval(ctx, '#4d4036', m, m, 5); oval(ctx, '#857261', m - 1, m - 1, 3);
+        break;
+      case 'bush':
+        leaves(ctx, m, m, S * 0.42, S * 0.4, 4.5, 40, BUSH, shape);
+        if (shape === 1) for (let i = 0; i < 7; i++) oval(ctx, '#c23b3b', S * (0.2 + chance(i, 3) * 0.6), S * (0.2 + chance(i, 4) * 0.6), 1.3);
+        break;
+      case 'rock': stone(ctx, m, m, S * 0.36, S * 0.31, GREYS, shape + 2); break;
+      case 'boulder': stone(ctx, m, m, S * 0.56, S * 0.5, GREYS, shape + 11); stone(ctx, S * 0.05, S * 0.86, 5, 4, GREYS, shape); break;
+      case 'grass':
+        for (let i = 0; i < 40; i++) {
+          const [x, y] = [S * (0.12 + chance(i, shape) * 0.76), S * (0.2 + chance(i, shape, 2) * 0.72)];
+          line(ctx, ['#4d6b27', '#67862f', '#86a03d', '#a8b554', '#c2c06a'][i % 5]!, x, y, x + (chance(i, shape, 3) - 0.5) * 9, y - 7, 2, 1);
+        }
+        break;
+      case 'stump': oval(ctx, WOOD[1]!, m, m, 10); oval(ctx, '#c79a62', m, m, 8); oval(ctx, '#a87b48', m, m, 5.5); oval(ctx, '#c79a62', m, m, 3.5); break;
+      case 'campfire':
+        oval(ctx, '#2b2320', m, m, 9);
+        for (let k = 0; k < 9; k++) stone(ctx, m + Math.cos((k / 9) * 6.283) * 11, m + Math.sin((k / 9) * 6.283) * 11, 3.6, 3.2, GREYS, k);
+        line(ctx, WOOD[2]!, 9, 21, 23, 11, 3); line(ctx, WOOD[3]!, 10, 10, 22, 22, 3);
+        oval(ctx, '#f0541e', m, m, 5.5); oval(ctx, '#ffb52e', m, m, 3.5); oval(ctx, '#fff6c0', m, m, 1.7);
+        break;
+      case 'wall':
+        dot(ctx, '#8b8478', 0, 0, S, S);
+        for (let k = 0; k < 4; k++) for (let i = -1; i < 2; i++) {
+          const v = 128 + Math.floor(chance(k, i + 1, 4) * 26);
+          const x = i * 16 + (k % 2) * 8;
+          dot(ctx, `rgb(${v},${v - 6},${v - 15})`, Math.max(0, x + 1), k * 8 + 1, Math.min(S, x + 16) - Math.max(0, x + 1), 7);
+        }
+        for (const [on, x, y, w, h] of [[left, 0, 0, 3, S], [right, S - 3, 0, 3, S], [up, 0, 0, S, 3], [down, 0, S - 3, S, 3]] as const) if (!on) dot(ctx, '#37322c', x, y, w, h);
+        break;
+      case 'door':
+      case 'portcullis':
+      case 'doorway':
+      case 'openDoor':
+      case 'lockedDoor':
+      case 'openPortcullis':
+        // A worn sill between two jambs, and the leaf: standing open, or shut.
+        dot(ctx, '#5f5a51', 0, 0, S, S);
+        for (let i = 0; i < 30; i++) dot(ctx, i % 2 ? '#6d675d' : '#524d45', chance(i, 1) * 28, chance(i, 2) * 30, 4, 2);
+        for (const at of [0, S - 4]) {
+          const [dark, light] = JAMBS[wall];
+          if (goesAcross(joins)) { dot(ctx, dark, at, 0, 4, S); dot(ctx, light, at + 1, 0, 2, S); } else { dot(ctx, dark, 0, at, S, 4); dot(ctx, light, 0, at + 1, S, 2); }
+        }
+        if (leafOf(thing) === 'shut' || leafOf(thing) === 'bars') {
+          shutFromAbove(ctx, thing === 'portcullis', goesAcross(joins));
+          // Its keyhole: only the game master's map has one.
+          if (thing === 'lockedDoor') { dot(ctx, '#15110e', 11, 11, 10, 10); dot(ctx, '#e6c35a', 12, 12, 8, 8); dot(ctx, '#15110e', 15, 14, 2, 4); }
+        } else if (leafOf(thing) !== 'open') break;
+        else if (goesAcross(joins)) { dot(ctx, WOOD[0]!, 4, 2, 7, 28); dot(ctx, WOOD[3]!, 5, 3, 5, 26); dot(ctx, '#e6c35a', 7, 24, 2, 2); }
+        else { dot(ctx, WOOD[0]!, 2, 4, 28, 7); dot(ctx, WOOD[3]!, 3, 5, 26, 5); dot(ctx, '#e6c35a', 24, 7, 2, 2); }
+        break;
+      case 'pillar': oval(ctx, '#37322c', m, m, 11.5); oval(ctx, '#8b8478', m, m, 9.5); oval(ctx, '#a8a195', m - 1, m - 1, 7); oval(ctx, '#8b8478', m, m, 4); break;
+      case 'fence': {
+        const go = joins.some(Boolean) ? joins : [true, true, false, false];
+        SIDES4.forEach(([dx, dy], k) => {
+          if (!go[k]) return;
+          for (const off of [-2, 2]) line(ctx, WOOD[off < 0 ? 4 : 2]!, m + (dy ? off : 0), m + (dx ? off : 0), m + dx * m + (dy ? off : 0), m + dy * m + (dx ? off : 0), 2);
+        });
+        dot(ctx, WOOD[0]!, m - 4, m - 4, 8, 8); dot(ctx, WOOD[4]!, m - 3, m - 3, 6, 6);
+        break;
+      }
+      case 'table':
+        box('#2e1d10', 2);
+        for (let k = 0; k < 4; k++) dot(ctx, k % 2 ? '#ae814d' : '#bd915c', left ? 0 : 4, Math.max(k * 8, up ? 0 : 4), S - (left ? 0 : 4) - (right ? 0 : 4), Math.min(k * 8 + 7, down ? S : S - 4) - Math.max(k * 8, up ? 0 : 4));
+        break;
+      case 'chair': dot(ctx, WOOD[1]!, 8, 7, 16, 18); dot(ctx, WOOD[4]!, 9, 12, 14, 12); dot(ctx, WOOD[3]!, 9, 17, 14, 1); dot(ctx, WOOD[2]!, 8, 7, 16, 4); break;
+      case 'barrel': oval(ctx, '#3f4247', m, m, 11.5); oval(ctx, WOOD[3]!, m, m, 9.5); for (const x of [-5, 0, 5]) dot(ctx, WOOD[1]!, m + x, m - 8, 1, 16); oval(ctx, WOOD[0]!, m + 3, m + 3, 1.5); break;
+      case 'crate':
+        dot(ctx, WOOD[0]!, 3, 3, 26, 26);
+        for (let k = 0; k < 4; k++) dot(ctx, WOOD[k % 2 ? 3 : 2]!, 4, 4 + k * 6, 24, 5);
+        line(ctx, WOOD[4]!, 6, 25, 25, 6, 3);
+        for (const [x, y, w, h] of [[4, 4, 24, 3], [4, 25, 24, 3], [4, 4, 3, 24], [25, 4, 3, 24]] as const) dot(ctx, WOOD[4]!, x, y, w, h);
+        break;
+      case 'chest': dot(ctx, WOOD[0]!, 3, 7, 26, 18); dot(ctx, WOOD[3]!, 4, 8, 24, 15); dot(ctx, WOOD[4]!, 4, 9, 24, 4); for (const x of [5, 14, 24]) dot(ctx, '#c9a13b', x, 8, 3, 16); dot(ctx, '#e6c35a', 13, 21, 5, 4); break;
+      case 'shelf':
+        box(WOOD[1]!, 0, WOOD[4]);
+        if (goesAcross(joins)) for (let x = 2, i = 0; x < S - 3; i++, x += 4) dot(ctx, ['#8c2f2a', '#2f5d7c', '#3f6b3a', '#b08a3a', '#5b3a6e'][Math.floor(chance(i, 4) * 5)]!, x, 6, 3, 20);
+        else for (let y = 2, i = 0; y < S - 3; i++, y += 4) dot(ctx, ['#8c2f2a', '#2f5d7c', '#3f6b3a', '#b08a3a', '#5b3a6e'][Math.floor(chance(i, 4) * 5)]!, 6, y, 20, 3);
+        break;
+      case 'statue': dot(ctx, GREYS[1]!, 3, 3, 26, 26); dot(ctx, GREYS[3]!, 5, 5, 22, 22); oval(ctx, GREYS[2]!, m, m, 10, 5.5); oval(ctx, GREYS[4]!, m, m, 4.5); oval(ctx, GREYS[5]!, m - 1, m - 1, 2.5); break;
+      case 'brazier': oval(ctx, '#2c2f34', m, m, 10); oval(ctx, '#6d727b', m, m, 8.5); oval(ctx, '#c4431a', m, m, 6.5); for (let i = 0; i < 9; i++) oval(ctx, i % 2 ? '#ffc14a' : '#ff7a22', m + Math.cos(i * 2.4) * 4, m + Math.sin(i * 2.4) * 4, 1.8); break;
+    }
+    // What is raised in 3D keeps its edges: there its sides begin.
+    return 'block' in THINGS[thing].stands || 'joins' in THINGS[thing].stands ? c : outlined(turn ? turnedDots(c, turn) : c);
+  });
+}
+const ALONE = [false, false, false, false] as const;
+/** How far round its picture from above goes, to look as it does there. */
+const roundOn = (s: Scenery, cols: number, x: number, y: number, thing: Thing): number => {
+  const [drawn, look] = [drawnLook(thing, x, y), lookOf(s, cols, x, y)];
+  return drawn === null || look === null ? 0 : (look - drawn + 8) % 8;
+};
+/** A thing in the hand that looks that way, on three by three squares. */
+export function turnedUrl(thing: Thing, look: number): string {
+  const key = `turned ${thing} ${look}`;
+  if (!signs.has(key)) signs.set(key, aboveOf(thing, 0, ALONE, undefined, (look - (LOOKS[thing] ?? 0) + 8) % 8).toDataURL());
+  return signs.get(key)!;
+}
+
+/** What lies on the ground under something that stands up in 3D. */
+const shade = () => once('shade', () => {
+  const [c, ctx] = blank(DOTS * 3, DOTS * 3);
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if ((x + y) % 2 && Math.hypot(x - c.width / 2, y - c.height / 2) < DOTS * 0.9) dot(ctx, 'rgba(0,0,0,.5)', x, y);
+  return c;
+});
+
+/**
+ * Draws a part of the map, its corner at 0,0 and each square `size` wide. What grows over the edge of its square is drawn
+ * from the squares around too, so that parts fit together. `raised`: the ground of the 3D view, where things stand up by
+ * themselves and leave only their shade. `hatched`: difficult ground has lines over it, where it counts for a rule.
+ */
+export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number; rows: number }, part: { x: number; y: number; w: number; h: number }, size: number, { raised = false, hatched = false } = {}) {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.beginPath();
+  ctx.rect(0, 0, part.w * size, part.h * size);
+  ctx.clip();
+  // Whole dots, also where a square isn't a whole number of them wide.
+  const [px, py] = [(x: number) => Math.round((x - part.x) * size), (y: number) => Math.round((y - part.y) * size)];
+  const k = size / DOTS;
+  for (let y = part.y; y < Math.min(rows, part.y + part.h); y++) for (let x = part.x; x < Math.min(cols, part.x + part.w); x++) {
+    const g = groundAt(s, cols, x, y);
+    if (!g) continue;
+    const [left, top] = [px(x), py(y)];
+    const [sx, sy] = [(x % 4) * DOTS, (y % 4) * DOTS];
+    ctx.drawImage(groundTile(g), sx, sy, DOTS, DOTS, left, top, px(x + 1) - left, py(y + 1) - top);
+    if (LAID.includes(g)) for (const [dx, dy] of SIDES4) {
+      if (groundAt(s, cols, x + dx, y + dy) === g) continue;
+      for (const [color, from, thick] of [['#3a0c10', 0, 1], ['#c9a13b', 1, 3], ['#5e4615', 4, 1]] as const) {
+        ctx.fillStyle = color;
+        const at = (dx || dy) < 0 ? from : DOTS - from - thick;
+        if (dx) ctx.fillRect(left + at * k, top, thick * k, DOTS * k);
+        else ctx.fillRect(left, top + at * k, DOTS * k, thick * k);
+      }
+    }
+    if (!LOOSE.includes(g)) continue;
+    for (const [dx, dy] of SIDES4) {
+      const over = groundAt(s, cols, x + dx, y + dy);
+      if (!over || LOOSE.indexOf(over) <= LOOSE.indexOf(g)) continue;
+      for (let i = 0; i < DOTS; i += 2) {
+        const deep = 2 + Math.round(chance(Math.floor((dx ? y : x) * DOTS + i) >> 2, dx ? x + Math.max(0, dx) : y + Math.max(0, dy), dx ? 1 : 2) * 4);
+        const [ox, oy, w, h] = dx ? [dx < 0 ? 0 : DOTS - deep, i, deep, 2] : [i, dy < 0 ? 0 : DOTS - deep, 2, deep];
+        ctx.drawImage(groundTile(over), sx + ox, sy + oy, w, h, left + ox * k, top + oy * k, w * k, h * k);
+      }
+    }
+  }
+  if (s.rough) {
+    const [one, pen] = blank(DOTS, DOTS);
+    for (let y = part.y; y < Math.min(rows, part.y + part.h); y++) for (let x = part.x; x < Math.min(cols, part.x + part.w); x++) {
+      const r = roughAt(s, cols, x, y);
+      if (!r) continue;
+      pen.clearRect(0, 0, DOTS, DOTS);
+      pen.drawImage(roughTile(r), -(x % 4) * DOTS, -(y % 4) * DOTS);
+      if (hatched) pen.drawImage(hatching(), 0, 0);
+      // It ends unevenly.
+      for (const [dx, dy] of SIDES4) {
+        if (roughAt(s, cols, x + dx, y + dy) === r) continue;
+        for (let i = 0; i < DOTS; i += 2) {
+          const deep = Math.round(chance(Math.floor((dx ? y : x) * DOTS + i) >> 2, dx ? x : y, dx ? 3 + dx : 7 + dy) * 5);
+          if (dx) pen.clearRect(dx < 0 ? 0 : DOTS - deep, i, deep, 2);
+          else pen.clearRect(i, dy < 0 ? 0 : DOTS - deep, 2, deep);
+        }
+      }
+      ctx.drawImage(one, px(x), py(y), px(x + 1) - px(x), py(y + 1) - py(y));
+    }
+  }
+  // In 3D it is high itself.
+  if (s.heights && !raised) for (let y = part.y; y < Math.min(rows, part.y + part.h); y++) for (let x = part.x; x < Math.min(cols, part.x + part.w); x++) {
+    const [feet, left, top] = [heightAt(s, cols, x, y), px(x), py(y)];
+    const [w, h] = [px(x + 1) - left, py(y + 1) - top];
+    if (feet) {
+      ctx.fillStyle = feet > 0 ? `rgba(255,240,205,${0.08 + Math.min(30, feet) * 0.007})` : `rgba(8,10,24,${0.2 + Math.min(20, -feet) * 0.015})`;
+      ctx.fillRect(left, top, w, h);
+    }
+    for (const [dx, dy] of SIDES4) {
+      const [nx, ny] = [x + dx, y + dy];
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      const other = heightAt(s, cols, nx, ny);
+      if (other === feet) continue;
+      /** Along the edge from `i`, so many dots, from so far in to so far in. */
+      const band = (color: string, i: number, long: number, from: number, to: number) => {
+        ctx.fillStyle = color;
+        const at = (dx || dy) < 0 ? from : DOTS - to;
+        if (dx) ctx.fillRect(left + at * k, top + i * k, (to - from) * k, long * k);
+        else ctx.fillRect(left + i * k, top + at * k, long * k, (to - from) * k);
+      };
+      if (feet > other) {
+        band('rgba(20,14,8,.85)', 0, DOTS, 0, 1.5);
+        band('rgba(255,245,215,.5)', 0, DOTS, 1.5, 3);
+      } else {
+        // Its shade, longer on the side away from the light, and strokes that point down.
+        const long = (dx || dy) < 0 ? 9 : 5;
+        for (let n = 0; n < 3; n++) band('rgba(0,0,0,.17)', 0, DOTS, 0, long * (1 - n / 3));
+        for (let i = 2; i < DOTS; i += 5) band('rgba(20,14,8,.7)', i, 1.5, 0, 4 + (i % 2) * 3);
+      }
+    }
+  }
+  for (const l of largesOf(s, cols)) {
+    const { piece } = l;
+    // A picture that has to be fetched first: the flat map lays it over this one, and the 3D scene has it by itself.
+    if (isOwn(piece)) continue;
+    if (l.x >= part.x + part.w || l.y >= part.y + part.h || l.x + l.w <= part.x || l.y + l.h <= part.y) continue;
+    const [left, top] = [px(l.x), py(l.y)];
+    const [w, h] = [px(l.x + l.w) - left, py(l.y + l.h) - top];
+    // In 3D a bridge is over the ground and leaves its shade there.
+    if (raised && isDeck(piece)) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(left, top, w, h); }
+    else ctx.drawImage(largeAbove(piece, l.turn, raised), left, top, w, h);
+  }
+  const crown = (t: Thing) => t === 'tree' || t === 'pine' || t === 'deadTree';
+  const over = (test: (t: Thing) => boolean) => {
+    for (let y = Math.max(0, part.y - 1); y < Math.min(rows, part.y + part.h + 1); y++) for (let x = Math.max(0, part.x - 1); x < Math.min(cols, part.x + part.w + 1); x++) {
+      const thing = thingAt(s, cols, x, y);
+      if (!thing || !test(thing)) continue;
+      // The sill of a way is on the ground in 3D too.
+      const stands = raised && 'tall' in THINGS[thing].stands && !isWay(thing);
+      // Under a crown the shade is as wide as it; small things have less, or it would look like the foot of them from above.
+      const reach = stands ? Math.min(1, (frontOf(thing, 0)?.wide ?? 0) * (crown(thing) ? 0.5 : 0.36)) : 1;
+      if (!reach) continue;
+      const [at, big] = [(px(x) + px(x + 1)) / 2, size * 3 * reach];
+      ctx.drawImage(stands ? shade() : aboveOf(thing, shapeOf(thing, x, y), joinsOf(s, cols, x, y, thing), isWay(thing) ? wallBeside(s, cols, x, y) : undefined, roundOn(s, cols, x, y, thing)), at - big / 2, (py(y) + py(y + 1)) / 2 - big / 2, big, big);
+    }
+  };
+  // The crowns of trees over everything else.
+  over((t) => !crown(t));
+  over(crown);
+  // For the game master alone, the only one who has them.
+  if (s.secret && !raised) for (let y = part.y; y < Math.min(rows, part.y + part.h); y++) for (let x = part.x; x < Math.min(cols, part.x + part.w); x++) if (secretAt(s, cols, x, y)) secretMark(ctx, px(x), py(y), px(x + 1) - px(x));
+  ctx.restore();
+}
+
+/** A door drawn in dashes over its wall. */
+function secretMark(ctx: Ctx, x: number, y: number, size: number) {
+  ctx.save();
+  const [left, top, w, h] = [x + size * 0.24, y + size * 0.12, size * 0.52, size * 0.76];
+  ctx.fillStyle = 'rgba(12,10,20,.55)';
+  ctx.fillRect(left, top, w, h);
+  ctx.strokeStyle = '#ffd34a';
+  ctx.lineWidth = Math.max(1, size / 16);
+  ctx.setLineDash([size / 8, size / 12]);
+  ctx.strokeRect(left, top, w, h);
+  ctx.fillStyle = '#ffd34a';
+  ctx.fillRect(left + w * 0.7, top + h * 0.48, size / 12, size / 12);
+  ctx.restore();
+}
+
+/** Ground that goes up to a step, or down into a pit; level for 0. */
+const heightPicture = (feet: number) => once(`height ${feet}`, () => {
+  const [c, ctx] = blank(64, 64);
+  const [level, step] = [feet < 0 ? 22 : 50, Math.round((Math.abs(feet) / (feet < 0 ? 20 : 30)) * 26 + (feet ? 8 : 0))];
+  const land = (x: number, y: number, w: number) => { ctx.drawImage(earthPicture(), 0, 0, w, 64 - y, x, y, w, 64 - y); dot(ctx, '#55793a', x, y, w, 5); dot(ctx, '#77994a', x, y, w, 2); };
+  land(0, level, 64);
+  if (feet > 0) land(18, level - step, 46);
+  if (feet < 0) { ctx.clearRect(16, level, 32, step); land(16, level + step, 32); }
+  return c;
+});
+
+export function secretSign(): string {
+  let url = signs.get('secret');
+  if (!url) {
+    const [c, ctx] = blank(64, 64);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pictureFor('wall'), 0, 0, 64, 64);
+    secretMark(ctx, 0, 0, 64);
+    signs.set('secret', (url = c.toDataURL()));
+  }
+  return url;
+}
+/** A small picture for the Build palette. */
+export function signOf(what: Thing | Ground | Rough | Large | number, kind: 'thing' | 'ground' | 'rough' | 'height' | 'large'): string {
+  const key = `${kind} ${what}`;
+  let url = signs.get(key);
+  if (!url) {
+    const picture = kind === 'ground' ? groundTile(what as Ground) : kind === 'rough' ? roughTile(what as Rough) : kind === 'height' ? heightPicture(what as number) : kind === 'large' ? largeAbove(what as Large, 0) : pictureFor(what as Thing);
+    const [c, ctx] = blank(64, 64);
+    ctx.imageSmoothingEnabled = false;
+    if (kind === 'ground') ctx.drawImage(picture, 0, 0, 32, 32, 0, 0, 64, 64);
+    else if (kind === 'rough') ctx.drawImage(picture, 0, 0, 64, 64, 0, 0, 64, 64);
+    else {
+      const k = Math.min(64 / picture.width, 64 / picture.height, 2);
+      ctx.drawImage(picture, (64 - picture.width * k) / 2, 64 - picture.height * k - (64 - picture.height * k) / 2, picture.width * k, picture.height * k);
+    }
+    signs.set(key, (url = c.toDataURL()));
+  }
+  return url;
+}
+const signs = new Map<string, string>();
+function pictureFor(thing: Thing): HTMLCanvasElement {
+  const front = frontOf(thing, 0);
+  if (front) return front.picture;
+  const { stands } = THINGS[thing];
+  if ('block' in stands && stands.side && (stands.block > 1 || thing === 'crate') && thing !== 'pillar') {
+    // As wide as it is high, by going on to the side.
+    const side = sidePicture(stands.side);
+    if (side.height <= side.width) return side;
+    const [c, ctx] = blank(side.height, side.height);
+    for (let x = 0; x < side.height; x += side.width) ctx.drawImage(side, x, 0);
+    return c;
+  }
+  if (isWay(thing)) return wayPicture(thing);
+  if (thing === 'fence') {
+    const [c, ctx] = blank(43, 30);
+    ctx.drawImage(fencePicture(), 0, 0);
+    ctx.drawImage(fencePicture(), 20, 0);
+    ctx.drawImage(postPicture(), 0, 0, 3, 30, 40, 0, 3, 30);
+    return c;
+  }
+  if (thing === 'bars') {
+    const [c, ctx] = blank(41, 84);
+    for (const x of [0, 20]) ctx.drawImage(barsPicture(), x, 0);
+    return c;
+  }
+  const [c, ctx] = blank(DOTS, DOTS);
+  ctx.drawImage(aboveOf(thing, 0, ALONE), -DOTS, -DOTS);
+  return c;
+}
+/** What is in the gap of a way: a door standing open or shut, bars, or nothing. */
+export const leafOf = (way: Way): 'open' | 'shut' | 'bars' | null =>
+  way === 'doorway' || way === 'openDoor' ? 'open' : way === 'portcullis' ? 'bars' : way === 'openPortcullis' ? null : 'shut';
+/** A gap in a wall, and what shuts it. */
+function wayPicture(way: Way): HTMLCanvasElement {
+  const [c, ctx] = blank(64, 64);
+  ctx.drawImage(brickPicture(), 0, 0);
+  dot(ctx, '#15110e', 14, 10, 36, 54);
+  const leaf = leafOf(way);
+  if (leaf === 'shut' || leaf === 'bars') ctx.drawImage(leaf === 'shut' ? doorPicture() : portcullisPicture(), 0, 0, 36, 54, 14, 10, 36, 54);
+  return c;
+}

@@ -1,0 +1,60 @@
+/** How someone is drawn in the 3D fights, as far as race and class say it. Pure: the portrait's colours are the browser's to add. */
+export const HEADS = ['person', 'elf', 'dragon', 'orc', 'horned', 'beast', 'skull'] as const;
+export const WEARS = ['nothing', 'hood', 'hat', 'helmet', 'mask'] as const;
+export const HAIRS = ['short', 'long', 'bald'] as const;
+export const BEARDS = ['none', 'short', 'long'] as const;
+export const BUILDS = ['small', 'stout', 'slim', 'average', 'strong', 'huge'] as const;
+export const OUTFITS = ['plate', 'mail', 'leather', 'robe', 'fur'] as const;
+
+
+/** What the table says of someone. */
+export interface Known {
+  race: string;
+  /** "Cleric 5", "Warrior · Mystic"; for a monster its built-in art. */
+  kind: string;
+}
+
+/** What race and class say; the colours are null where they don't. */
+export interface Guess {
+  build: (typeof BUILDS)[number];
+  head: (typeof HEADS)[number];
+  wears: (typeof WEARS)[number];
+  beard: (typeof BEARDS)[number];
+  outfit: (typeof OUTFITS)[number];
+  skin: string | null;
+  hairColor: string | null;
+}
+
+const first = <T>(text: string, rules: [RegExp, T][], other: T): T => rules.find(([words]) => words.test(text))?.[1] ?? other;
+
+const SKINS: [RegExp, string][] = [
+  [/dragonborn.*(red|gold|copper|brass|bronze)|\bred dragon/i, '#b8301f'],
+  [/dragonborn.*(blue|silver|white)/i, '#4a78b8'],
+  [/dragonborn.*(green|black)/i, '#4b8a43'],
+  [/dragonborn|lizard|kobold/i, '#a8562c'],
+  [/tiefling|devil|demon/i, '#c2473c'],
+  [/orc|goblin|troll/i, '#7d9b52'],
+  [/drow/i, '#6a6580'],
+];
+
+export function guessOf({ race, kind }: Known): Guess {
+  const wizard = /wizard/i.test(kind);
+  return {
+    head: first<Guess['head']>(race || kind, [
+      [/dragonborn|lizard|kobold|dragon/i, 'dragon'], [/orc|goblin|troll|ogre/i, 'orc'], [/tiefling|devil/i, 'horned'],
+      [/elf|gnome|drow|eladrin|firbolg|shifter/i, 'elf'], [/tabaxi|leonin|gnoll|minotaur|were/i, 'beast'], [/skeleton|skull|lich/i, 'skull'],
+    ], 'person'),
+    build: first<Guess['build']>(race || kind, [
+      [/gnome|halfling|goblin(?!oid)|kobold|fairy/i, 'small'], [/dwarf|duergar/i, 'stout'], [/dragonborn|goliath|firbolg|minotaur|loxodon|bugbear|ogre|troll/i, 'huge'],
+      [/orc|leonin|gnoll|shifter|warforged/i, 'strong'], [/elf|elves|drow|eladrin/i, 'slim'],
+    ], 'average'),
+    outfit: first<Guess['outfit']>(kind, [
+      [/paladin|fighter|barbarian|warrior|knight|helm|guard|soldier|captain/i, 'plate'], [/cleric|priest|holy/i, 'mail'],
+      [/wizard|sorcerer|warlock|mystic|mage|cult|lich/i, 'robe'], [/druid|ranger|shaman|leaf/i, 'fur'],
+    ], 'leather'),
+    wears: first<Guess['wears']>(kind, [[/assassin/i, 'mask'], [/wizard/i, 'hat'], [/father|priest/i, 'nothing'], [/captain/i, 'helmet'], [/cleric|priest|warlock|cowl|cult|hood/i, 'hood'], [/helm|guard|soldier|knight/i, 'helmet']], 'nothing'),
+    beard: /dwarf/i.test(race) || (/gnome/i.test(race) && wizard) ? 'long' : 'none',
+    skin: first<string | null>(race || kind, SKINS, null),
+    hairColor: /dwarf|gnome/i.test(race) && wizard ? '#dcd8cf' : null,
+  };
+}

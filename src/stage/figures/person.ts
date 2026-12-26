@@ -1,0 +1,298 @@
+/** Somebody on two legs, from their look, in every pose of the scene: what is here is a person, or nearly one. */
+import * as THREE from 'three';
+import { BUILD, type Look, type Rgb } from '../looks.js';
+import { blend, GOLD, rgbOf, shade, STEEL, type Weapon } from '../people.js';
+import { BELOW, holdShield, holdWeapon, quiver } from './arms.js';
+import { buildHead, type Gear } from './head.js';
+import { add, joint, type Kit, type V } from './kit.js';
+
+export const STANCES = ['idle', 'step1', 'step2', 'windup', 'strike', 'cast', 'hurt', 'down', 'dodge', 'kneel', 'use'] as const;
+export type Stance = (typeof STANCES)[number];
+/** The blow of a bow or a crossbow is a pose of its own. */
+export type Pose = Stance | 'shoot';
+
+export interface Somebody {
+  look: Look;
+  /** The token's colour: cape and trim. */
+  accent: Rgb;
+  weapon: Weapon;
+  shield: boolean;
+  cape?: boolean;
+  gear?: Gear;
+}
+
+/** Where the hands go, from the hips, for a body of a human's size; `d`: which way the weapon points. */
+export interface Hold { right: V; left: V; d: V; edge?: V; both?: number; elbow?: V }
+export type Holds = Partial<Record<Pose, Hold>> & { idle: Hold };
+
+const FREE: Record<Pose, V> = {
+  idle: [2, 1, -15], step1: [9, 5, -14], step2: [-9, 3, -14], windup: [14, 16, -14], strike: [-10, 8, -16], cast: [17, 33, -12],
+  hurt: [2, 12, -21], down: [2, 14, -24], shoot: [12, 14, -13], dodge: [10, 20, -14], kneel: [12, 6, -11], use: [8, 4, -14],
+};
+
+const ONE_HAND: Holds = {
+  idle: { right: [9, 5, 15], left: FREE.idle, d: [0.8, 0.6, 0.15] },
+  step1: { right: [-3, 4, 15], left: FREE.step1, d: [0.8, 0.55, 0.2] },
+  step2: { right: [13, 7, 13], left: FREE.step2, d: [0.75, 0.65, 0] },
+  windup: { right: [-9, 38, 13], left: FREE.windup, d: [-0.7, 0.68, -0.15] },
+  strike: { right: [24, 18, 3], left: FREE.strike, d: [1, -0.12, -0.12] },
+  cast: { right: [10, 8, 15], left: FREE.cast, d: [0.5, 0.85, 0.1] },
+  hurt: { right: [-6, 10, 19], left: FREE.hurt, d: [-0.4, 0.9, 0.2] },
+  down: { right: [-4, 12, 20], left: FREE.down, d: [0.25, 0.95, 0.35] },
+  dodge: { right: [2, 12, 18], left: FREE.dodge, d: [0.35, 0.95, 0.15] },
+  kneel: { right: [14, 10, 13], left: FREE.kneel, d: [0.35, 0.95, 0.05] },
+  use: { right: [13, 29, 7], left: FREE.use, d: [0, 1, 0] },
+};
+/** Held with both hands: `both` is where the other one grips, along the shaft. */
+export const HEAVY: Holds = {
+  // Over the right shoulder: before the body, such a blade hides the face.
+  idle: { right: [12, 9, 9], left: FREE.idle, d: [-0.42, 0.85, 0.32], both: -12 },
+  step1: { right: [11, 10, 9], left: FREE.step1, d: [-0.45, 0.84, 0.32], both: -12 },
+  step2: { right: [13, 9, 9], left: FREE.step2, d: [-0.4, 0.86, 0.32], both: -12 },
+  windup: { right: [-3, 37, 10], left: FREE.windup, d: [-0.62, 0.72, 0.1], both: -12 },
+  strike: { right: [21, 17, 4], left: FREE.strike, d: [0.97, -0.2, -0.1], both: -13 },
+  cast: { right: [9, 8, 14], left: FREE.cast, d: [0.3, 0.95, 0.05] },
+  hurt: { right: [-2, 10, 17], left: FREE.hurt, d: [-0.25, 0.95, 0.2] },
+  down: { right: [-4, 12, 20], left: FREE.down, d: [0.2, 0.95, 0.35] },
+  dodge: { right: [12, 14, 9], left: FREE.dodge, d: [0.2, 0.7, -0.7], both: 14 },
+  kneel: { right: [13, 28, 12], left: FREE.kneel, d: [0.05, 1, 0.12] },
+  use: { right: [8, 10, 17], left: [14, 30, -4], d: [-0.12, 1, 0.22] },
+};
+/** Walked with. */
+export const POLE: Holds = {
+  idle: { right: [12, 14, 13], left: FREE.idle, d: [0.05, 1, 0.03] },
+  step1: { right: [7, 14, 14], left: FREE.step1, d: [-0.12, 1, 0.03] },
+  step2: { right: [16, 15, 12], left: FREE.step2, d: [0.12, 1, 0] },
+  windup: { right: [-3, 36, 10], left: FREE.windup, d: [-0.6, 0.75, 0.1], both: -13 },
+  strike: { right: [21, 17, 4], left: FREE.strike, d: [0.97, -0.2, -0.1], both: -13 },
+  cast: { right: [14, 24, 12], left: FREE.cast, d: [0.22, 0.97, 0.03] },
+  hurt: { right: [2, 14, 18], left: FREE.hurt, d: [-0.3, 0.95, 0.12] },
+  down: { right: [-4, 12, 20], left: FREE.down, d: [0.15, 0.95, 0.35] },
+  dodge: { right: [6, 16, 15], left: FREE.dodge, d: [-0.12, 0.98, -0.2], both: 14 },
+  kneel: { right: [14, 29, 12], left: FREE.kneel, d: [0, 1, 0] },
+  use: { right: [10, 14, 15], left: [14, 30, -4], d: [0.05, 1, 0.03] },
+};
+const SPEAR: Holds = {
+  ...POLE,
+  windup: { right: [-9, 20, 14], left: FREE.windup, d: [0.98, 0.12, -0.14], both: 22 },
+  strike: { right: [19, 20, 6], left: FREE.strike, d: [1, -0.02, -0.08] },
+};
+const BOW: Holds = {
+  idle: { right: [0, 1, 15], left: [10, 3, -14], d: [0.45, 0.9, 0] },
+  step1: { right: [-9, 3, 14], left: [13, 5, -13], d: [0.45, 0.9, 0] },
+  step2: { right: [10, 5, 13], left: [5, 3, -15], d: [0.45, 0.9, 0] },
+  windup: { right: [2, 25, 2], left: [25, 24, -4], d: [0, 1, 0], elbow: [-1, 0.25, 0.7] },
+  shoot: { right: [-6, 26, 6], left: [25, 24, -4], d: [0, 1, 0], elbow: [-1, 0.25, 0.7] },
+  cast: { right: [17, 32, 12], left: [9, 4, -14], d: [0.45, 0.9, 0] },
+  hurt: { right: [-6, 10, 19], left: [8, 8, -17], d: [0.5, 0.85, 0.1] },
+  down: { right: [-4, 12, 22], left: [4, 12, -20], d: [0.15, 0.95, -0.3] },
+  dodge: { right: [6, 18, 13], left: [12, 10, -15], d: [0.3, 0.95, 0] },
+  kneel: { right: [12, 8, 12], left: [14, 12, -12], d: [0.15, 1, 0] },
+  use: { right: [13, 29, 7], left: [10, 3, -14], d: [0.45, 0.9, 0] },
+};
+const CROSSBOW: Holds = {
+  idle: { right: [6, 5, 12], left: FREE.idle, d: [0.8, -0.35, -0.5], edge: [0, 1, 0], both: 15 },
+  step1: { right: [4, 6, 12], left: FREE.step1, d: [0.8, -0.35, -0.5], edge: [0, 1, 0], both: 15 },
+  step2: { right: [8, 6, 12], left: FREE.step2, d: [0.8, -0.35, -0.5], edge: [0, 1, 0], both: 15 },
+  windup: { right: [10, 23, 7], left: FREE.windup, d: [1, 0, -0.1], edge: [0, 1, 0], both: 13 },
+  shoot: { right: [7, 24, 7], left: FREE.shoot, d: [1, 0.12, -0.1], edge: [0, 1, 0], both: 13 },
+  cast: { right: [8, 5, 13], left: FREE.cast, d: [0.75, -0.6, 0.1], edge: [0, 1, 0] },
+  hurt: { right: [0, 8, 17], left: FREE.hurt, d: [0.6, 0.5, 0.4], edge: [0, 1, 0] },
+  down: { right: [-4, 12, 20], left: FREE.down, d: [0.3, 0.8, 0.5], edge: [1, 0, 0] },
+  dodge: { right: [6, 12, 12], left: FREE.dodge, d: [0.7, 0.5, -0.5], edge: [0, 1, 0], both: 13 },
+  kneel: { right: [10, 12, 9], left: FREE.kneel, d: [0.95, 0.2, -0.1], edge: [0, 1, 0], both: 13 },
+  use: { right: [8, 5, 13], left: [14, 30, -4], d: [0.75, -0.6, 0.1], edge: [0, 1, 0] },
+};
+const EMPTY: Holds = {
+  ...ONE_HAND,
+  idle: { right: [4, 2, 15], left: FREE.idle, d: [1, 0, 0] },
+  step1: { right: [-9, 3, 14], left: FREE.step1, d: [1, 0, 0] },
+  step2: { right: [9, 5, 14], left: FREE.step2, d: [1, 0, 0] },
+};
+export const HOLDS: Record<Weapon, Holds> = {
+  axe: ONE_HAND, sword: ONE_HAND, rapier: ONE_HAND, mace: ONE_HAND, dagger: ONE_HAND, sickle: ONE_HAND, club: ONE_HAND,
+  greataxe: HEAVY, greatsword: HEAVY, halberd: HEAVY, staff: POLE, crook: POLE, skullStaff: POLE, spear: SPEAR, bow: BOW, crossbow: CROSSBOW, none: EMPTY,
+};
+const SHIELD: Record<Pose, V> = {
+  idle: [11, 11, -13], step1: [13, 11, -12], step2: [9, 11, -14], windup: [15, 16, -11], strike: [4, 12, -16], cast: [15, 33, -13],
+  hurt: [8, 13, -16], down: [6, 14, -19], shoot: [11, 11, -13], dodge: [17, 20, -5], kneel: [15, 13, -7], use: [9, 11, -14],
+};
+
+/** Feet from the hips, left and right of them, a step's height above the ground. */
+export const FEET: Record<Pose, [right: V, left: V]> = {
+  idle: [[-4, 3, 7], [4, 3, -6]], step1: [[11, 4, 5], [-12, 6, -5]], step2: [[-11, 6, 5], [11, 4, -5]], windup: [[-10, 3, 8], [9, 3, -6]],
+  strike: [[-15, 4, 7], [17, 3, -5]], cast: [[-6, 3, 7], [7, 3, -6]], hurt: [[-10, 3, 7], [6, 4, -7]], down: [[-7, 3, 8], [6, 5, -8]],
+  shoot: [[-10, 3, 8], [9, 3, -6]], dodge: [[-9, 3, 9], [13, 3, -8]], kneel: [[-13, 4, 6], [11, 3, -6]], use: [[-4, 3, 7], [4, 3, -6]],
+};
+
+/** What this pose has, or none of it. */
+export const at: { (p: Partial<Record<Pose, number>>, pose: Pose, other?: number): number; <T>(p: Partial<Record<Pose, T>>, pose: Pose, other: T): T } = (p: Partial<Record<Pose, unknown>>, pose: Pose, other: unknown = 0) => (p[pose] ?? other) as never;
+
+export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = true, gear }: Somebody, stance: Stance) {
+  const { wide, body, head } = BUILD[look.build];
+  const { outfit } = look;
+  const [skin, cloth] = [rgbOf(look.skin), rgbOf(look.cloth)];
+  const metal = outfit === 'plate' ? blend(cloth, STEEL, 0.4) : blend(cloth, STEEL, 0.6);
+  const armoured = outfit === 'plate' || outfit === 'mail';
+  const robe = outfit === 'robe';
+  const shoots = weapon === 'bow' || weapon === 'crossbow';
+  const pose: Pose = stance === 'strike' && shoots ? 'shoot' : stance;
+  const aims = shoots && (pose === 'windup' || pose === 'shoot');
+
+  // A human is 94 high, hair and all; the other builds are as high in the picture, and the scene makes them short or tall.
+  const size = 94 / ((30 + 27) * body + 29 * head + 1);
+  const [leg, trunk, shoulder, thick] = [30 * body, 27 * body, 12.5 * wide, 1 + (wide - 1) * 0.75];
+  const whole = new THREE.Matrix4();
+  // Lying: on the back, the head away, a little turned so that the face is seen.
+  if (pose === 'down') whole.makeRotationZ(Math.PI / 2 - 0.05).setPosition(42, 11 * thick, 0);
+  whole.multiply(new THREE.Matrix4().makeScale(size, size, size));
+
+  kit.within(whole, () => {
+    const lean = at({ idle: 0.03, step1: 0.1, step2: 0.1, windup: aims ? 0 : -0.14, strike: 0.36, cast: -0.06, hurt: -0.35, down: -0.1, shoot: -0.04, dodge: -0.24, kneel: 0.16, use: -0.04 }, pose);
+    const twist = -at({ idle: weapon === 'bow' ? 0.25 : -0.2, step1: 0.2, step2: -0.2, windup: weapon === 'bow' ? 1.05 : aims ? 0.5 : -0.75, shoot: weapon === 'bow' ? 1.05 : 0.5, strike: 0.7, cast: 0.3, dodge: 0.55, use: 0.15 }, pose);
+    const hips: V = [at({ strike: 5, hurt: -4, dodge: -5 }, pose), leg + at({ step1: -1, strike: -4, dodge: -5, kneel: -13 * body }, pose), 0];
+    /** A place on the trunk, `up` above the hips: it leans and turns with it. */
+    const on = (p: V, turned = true): V => {
+      const q = new THREE.Vector3(...p);
+      if (turned) q.applyAxisAngle(new THREE.Vector3(0, 1, 0), twist);
+      return add(q.applyAxisAngle(new THREE.Vector3(0, 0, 1), -lean).toArray() as V, hips);
+    };
+
+    // ---- legs ----
+    const trousers = outfit === 'plate' ? shade(metal, 0.84) : outfit === 'fur' ? ([104, 72, 46] as Rgb) : shade(cloth, 0.62);
+    for (const [i, side] of [[0, 1], [1, -1]] as const) {
+      const hip = add(hips, [0, 0, side * 5.2 * thick]);
+      const foot = FEET[pose][i]!;
+      const half = leg / 2 - 0.4;
+      const [knee, end] = joint(hip, [hips[0] * 0.3 + foot[0] * body, foot[1], foot[2] * thick], half, half, [1, 0, side * 0.25]);
+      kit.next();
+      kit.bone(trousers, hip, knee, 6 * thick, 4.7 * thick);
+      kit.bone(shade(trousers, 0.92), knee, end, 4.7 * thick, 3.7 * thick);
+      if (outfit === 'plate') kit.next().ball(shade(metal, 1.15), add(knee, [1.6, 0, 0]), 4.7 * thick);
+      kit.next().limb([92, 66, 46], add(end, [0, 7, 0]), add(end, [0, -1, 0]), 4.6 * thick, 4.3 * thick);
+      kit.ball([78, 54, 38], add(end, [3, -1, 0]), [7.4 * thick, 2.6, 4.3 * thick]);
+    }
+
+    // ---- trunk ----
+    const chest = armoured ? metal : cloth;
+    const tube = (c: Rgb, y1: number, y2: number, r1: number, r2: number) => kit.limb(c, on([0, y1, 0]), on([0, y2, 0]), r1, r2, 0.7, twist);
+    kit.next();
+    tube(chest, 0, trunk * 0.3, shoulder * 0.78, shoulder * 0.76);
+    tube(chest, trunk * 0.28, trunk * 0.84, shoulder * 0.76, shoulder * 0.98);
+    kit.ball(chest, on([0, trunk * 0.84, 0]), [shoulder * 0.68, trunk * 0.17, shoulder * 0.96]);
+    kit.ball(robe ? cloth : trousers, hips, [6.8 * thick, 5, 8.8 * thick]);
+    if (outfit === 'plate') kit.next().ball(shade(metal, 1.2), on([shoulder * 0.26, trunk * 0.68, 0]), [shoulder * 0.54, trunk * 0.22, shoulder * 0.74]);
+
+    // A skirt: to the floor for a robe, over the thighs for mail and fur.
+    if (robe || outfit === 'mail' || outfit === 'fur') {
+      const [r, l] = FEET[pose];
+      const low = robe ? (pose === 'down' ? leg * 0.18 : 3) : hips[1] - 11 * body;
+      const round = robe ? 13 * thick : 11 * thick;
+      const ring = (y: number, k: number, wideX: number, wideZ: number): V[] => Array.from({ length: 15 }, (_, n) => {
+        const t = (n / 14) * Math.PI * 2;
+        const pleat = 1 + (n % 2 ? 0.05 : -0.05) * k;
+        return [hips[0] * (1 - k * 0.6) + Math.cos(t) * wideX * pleat + ((r[0] + l[0]) / 2) * k * 0.6, y, Math.sin(t) * wideZ * pleat];
+      });
+      const spread = Math.abs(r[0] - l[0]) * 0.42;
+      const top = hips[1] + 4;
+      const lower = (k: number) => top + (low - top) * k;
+      const rows = [0, 0.35, 0.7, 1].map((k) => ring(lower(k), k, 7.2 * thick + (round - 7.2 * thick + (robe ? spread : spread * 0.4)) * k, 9.4 * thick + (round * 1.05 - 9.4 * thick) * k));
+      const c = outfit === 'mail' ? shade(metal, 0.9) : outfit === 'fur' ? ([128, 94, 60] as Rgb) : cloth;
+      kit.next().sheet(c, rows);
+      if (robe) kit.next().sheet(accent, [ring(lower(0.93), 0.95, round + spread + 0.4, round * 1.05 + 0.6), ring(low, 1, round + spread + 0.9, round * 1.05 + 1)]);
+    }
+    const strip = (c: Rgb, points: [number, number][], half: number) => kit.next().sheet(c, points.map(([y, x]) => [-half, 0, half].map((z) => on([x - (z ? 0.9 : 0), y, z]))));
+    if (outfit === 'plate') strip(accent, [[trunk * 0.84, shoulder * 0.7], [trunk * 0.5, shoulder * 0.78], [6, 9 * thick], [-10, 10 * thick]], 4 * thick);
+    if (outfit === 'mail') {
+      strip(accent, [[trunk * 0.9, shoulder * 0.66], [trunk * 0.5, shoulder * 0.76], [5, 9 * thick], [-12, 11.4 * thick]], 6 * thick);
+      kit.next();
+      kit.box([240, 228, 190], on([shoulder * 0.78 + 0.6, trunk * 0.58, 0]), [1.4, 13, 3], [0, twist, -lean]);
+      kit.box([240, 228, 190], on([shoulder * 0.78 + 0.7, trunk * 0.66, 0]), [1.4, 3, 9], [0, twist, -lean]);
+    }
+    if (robe) strip(accent, [[trunk * 0.9, shoulder * 0.66], [trunk * 0.5, shoulder * 0.72], [5, 8.4 * thick], [-4, 9.4 * thick]], 2.6 * thick);
+    if (outfit === 'leather') {
+      kit.next().limb(accent, on([0, trunk * 0.88, 0]), on([0, trunk * 1.02, 0]), shoulder * 0.8, 6 * thick, 0.86, twist);
+      kit.next().rod([88, 58, 38], Array.from({ length: 9 }, (_, k): V => { const t = (k / 8) * Math.PI; return on([Math.sin(t) * shoulder * 0.74, trunk * (0.92 - (k / 8) * 0.74), shoulder * (0.66 - (k / 8) * 1.3)]); }), 1.9);
+      if (!cape) kit.rod([88, 58, 38], Array.from({ length: 9 }, (_, k): V => { const t = (k / 8) * Math.PI; return on([-Math.sin(t) * shoulder * 0.74, trunk * (0.92 - (k / 8) * 0.74), shoulder * (0.66 - (k / 8) * 1.3)]); }), 1.9);
+    }
+    if (outfit === 'fur') for (let k = 0; k < 14; k++) {
+      const t = (k / 14) * Math.PI * 2;
+      if (k % 2 === 0) kit.next();
+      const [x, z] = [Math.cos(t), Math.sin(t)];
+      kit.spike(k % 2 ? [160, 122, 80] : [134, 98, 62], on([x * shoulder * 0.62, trunk * 1.02, z * shoulder * 0.86]), on([x * shoulder * 0.98, trunk * (0.6 - (k % 3) * 0.06), z * shoulder * 1.22]), 5.4 * thick);
+    }
+    kit.next();
+    for (let k = 0; k < 16; k++) {
+      const t = (k / 16) * Math.PI * 2;
+      kit.box(k ? [84, 56, 37] : GOLD, on([Math.cos(t) * 7.6 * thick, 3.5, Math.sin(t) * 10 * thick]), [2.4, 4.2, 4.4 * thick], [0, -t + twist, 0]);
+    }
+
+    if (cape) {
+      const blow = at({ step1: 7, step2: 5, windup: 1, strike: 13, cast: 3, hurt: -4, dodge: 9, shoot: 2 }, pose);
+      const low = pose === 'down' ? hips[1] - leg * 0.6 : 6;
+      const rows = [[0, 0.74], [0.35, 0.92], [0.7, 1.08], [1, 1.16]].map(([q, w]) => [-1, -0.5, 0, 0.5, 1].map((z): V => {
+        const top = on([-shoulder * 0.82 - (outfit === 'plate' ? 1 : 0), trunk * 0.98, z * shoulder * 0.86]);
+        return [top[0] - Math.min(1, q! * 3) * (outfit === 'fur' ? 3 : 1.5) - q! * (4 + blow) - (z % 1 ? 1.5 : 0) * q!, top[1] + (low - top[1]) * q!, z * shoulder * w!];
+      }));
+      kit.next().sheet(shade(accent, 0.82), rows);
+      kit.next().rod(accent, [on([shoulder * 0.62, trunk * 0.92, shoulder * 0.5]), on([-shoulder * 0.55, trunk * 1.02, shoulder * 0.7]), on([-shoulder * 0.62, trunk * 1.02, -shoulder * 0.7]), on([shoulder * 0.62, trunk * 0.92, -shoulder * 0.5])], 1.7);
+    }
+
+    // ---- the head looks ahead, whatever the body does ----
+    const neck = on([0, trunk, 0]);
+    kit.next().limb(shade(skin, 0.86), neck, add(neck, [1.5, 7, 0]), 4.6 * thick, 4.3 * thick);
+    const nod = at({ hurt: 0.35, strike: -0.1, down: 0.12, dodge: 0.1, kneel: -0.12, use: 0.18 }, pose);
+    const headAt = new THREE.Matrix4().makeTranslation(neck[0] + 2, neck[1] + 3 + 10.5 * head, 0)
+      .multiply(new THREE.Matrix4().makeRotationZ(nod)).multiply(new THREE.Matrix4().makeScale(head, head, head));
+    kit.next().within(headAt, () => buildHead(kit, look, pose === 'hurt' || pose === 'down', gear));
+
+    // ---- arms ----
+    const holds = HOLDS[weapon];
+    const hold = holds[pose] ?? holds.idle;
+    const sleeve = armoured ? shade(metal, 0.94) : outfit === 'fur' ? shade(cloth, 0.95) : shade(cloth, 1.04);
+    const reach = 12.6 * (0.5 + body / 2) * (0.85 + thick * 0.15);
+    const hand = (p: V): V => on([p[0] * (0.4 + thick * 0.6), p[1] * body, p[2] * wide], false);
+    const arm = (side: 1 | -1, to: V, pole: V): V => {
+      const from = on([0, trunk * 0.87, side * shoulder]);
+      const [elbow, end] = joint(from, to, reach, reach, pole);
+      kit.next().bone(sleeve, from, elbow, 5 * thick, 4.3 * thick);
+      kit.next();
+      if (robe) kit.limb(sleeve, elbow, add(end, add(end, elbow, -1), -0.06), 4.2 * thick, 7 * thick);
+      kit.bone(outfit === 'leather' ? [104, 70, 46] : sleeve, elbow, end, 4.3 * thick, 3.6 * thick);
+      if (outfit === 'fur') kit.next().ball([150, 112, 72], add(elbow, add(end, elbow, -1), 0.55), 5.2 * thick);
+      if (outfit === 'plate') {
+        kit.next().ball(shade(metal, 1.12), add(from, [0, 1.8, side * 1.4]), [7.4 * thick, 6 * thick, 6.8 * thick]);
+        kit.limb(GOLD, add(from, [0, -2.4, side * 1.6]), add(from, [0, -1, side * 1.6]), 7.4 * thick, 7.4 * thick);
+      }
+      if (outfit === 'mail') kit.next().ball(shade(metal, 1.1), add(from, [0, 1, side]), [6.2 * thick, 5 * thick, 5.8 * thick]);
+      kit.next().ball(outfit === 'plate' ? shade(metal, 0.86) : skin, end, 4.5 * (0.5 + thick / 2));
+      return end;
+    };
+    const way = hold.d;
+    const long = Math.hypot(...way);
+    const right = arm(1, hand(hold.right), hold.elbow ?? [-0.5, -1, 0.6]);
+    const grip = hold.both !== undefined && !shield ? add(right, way, hold.both / long) : undefined;
+    const left = arm(-1, grip ?? hand(shield ? SHIELD[pose] : hold.left), weapon === 'bow' ? [0, -1, -0.4] : [-0.4, -1, -0.6]);
+    const edge: V = hold.edge ?? (weapon === 'bow' ? [1, 0, 0] : [way[1] > 0.5 ? 1 : 0.2, way[1] > 0.5 ? 0 : -1, 0]);
+    if (weapon === 'bow') {
+      holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
+      quiver(kit, on([-shoulder * 0.8, trunk * 0.35, 6 * wide]), on([-shoulder * 0.86, trunk * 1.02, -5 * wide]));
+      if (pose === 'use') flask(kit, right);
+    } else if (pose === 'use' && HOLDS[weapon] !== HEAVY && HOLDS[weapon] !== POLE && (weapon !== 'spear' || shield) && weapon !== 'crossbow') {
+      // The weapon is put away: the hand has the thing.
+      flask(kit, right);
+    } else {
+      // A long shaft reaches no further down than the ground: a gnome holds it lower.
+      const deep = pose === 'down' ? 0 : (BELOW[weapon] ?? 0) * (way[1] / long) - right[1];
+      holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
+      if (pose === 'use') flask(kit, left);
+    }
+    if (shield) holdShield(kit, left, pose === 'cast' ? [0.2, 0.2, -1] : pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent);
+  });
+}
+
+export function flask(kit: Kit, hand: V) {
+  kit.next().ball([206, 58, 70], add(hand, [1, 5, 0]), [4.4, 4.8, 4.4]);
+  kit.next().limb([214, 226, 232], add(hand, [1, 8.6, 0]), add(hand, [1, 13, 0]), 1.8, 1.8);
+  kit.limb([150, 108, 66], add(hand, [1, 13, 0]), add(hand, [1, 15, 0]), 2.1, 2.1);
+}
