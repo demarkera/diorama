@@ -12,7 +12,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 | | |
 |---|---|
-| **Places** | 110 things, 12 larger pieces and 18 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
+| **Places** | 142 things, 18 larger pieces and 19 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
 | **Ready to use** | The 31 enemies and the ten starter heroes of Crit and Run, and five maps with their zones |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
@@ -31,6 +31,8 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 ![Twelve townsfolk: guard, merchant, clerk, priest, townsman, townswoman, child, farmer, blacksmith, innkeeper, noble and minstrel](docs/pictures/townsfolk.png)
 
 ![Some of the creatures: a red dragon, a troll, a minotaur, a wyvern, an ogre, an elephant, and smaller ones](docs/pictures/creatures.png)
+
+![Six places: a temple with its organ, a ship's deck, a graveyard, a camp, a mine and a sewer](docs/pictures/places.png)
 
 ![The 66 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
 

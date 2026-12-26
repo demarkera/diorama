@@ -215,7 +215,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
         const tall = tallOf(thing);
         const go = joins.some(Boolean) ? joins : [true, true, false, false];
         ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).forEach(([dx, dy], k) => go[k] && board(railing, x + 0.5, y + 0.5, x + 0.5 + dx / 2, y + 0.5 + dy / 2, z, z + tall, tint));
-        if (thing === 'fence') for (const [dx, dy] of [[0.06, 0], [0, 0.06]] as const) board(postPicture(dyeOf(thing, colors)), x + 0.5 - dx, y + 0.5 - dy, x + 0.5 + dx, y + 0.5 + dy, z, z + tall + 0.04, tint);
+        if (thing === 'fence' || thing === 'shipRail') for (const [dx, dy] of [[0.06, 0], [0, 0.06]] as const) board(postPicture(dyeOf(thing, colors)), x + 0.5 - dx, y + 0.5 - dy, x + 0.5 + dx, y + 0.5 + dy, z, z + tall + 0.04, tint);
       }
     }
     for (const l of largesOf(scenery, cols)) {

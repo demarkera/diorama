@@ -62,6 +62,13 @@ export const PARTS: Record<Thing | Large, readonly [Part, Part?]> = {
   guard: PEOPLE, merchant: PEOPLE, clerk: PEOPLE, priest: PEOPLE, townsman: PEOPLE, townswoman: PEOPLE, child: PEOPLE, farmer: [CLOTHES, part('Hat', 'worn')], blacksmith: APRON, innkeeper: APRON, noble: PEOPLE, minstrel: PEOPLE,
   bed: [WOOD, part('Blanket', 'red')], bunkBed: [WOOD, part('Blanket', 'blue')], bench: [WOOD, FRAME], stage: [WOOD, FRAME], wideStairs: [STONE], woodBridge: [WOOD], stoneBridge: [STONE], wagon: [WOOD, METAL], marketStall: [part('Awning', 'red'), WOOD],
   carriage: [part('Coach', 'green'), GOLD], brokenCart: [WOOD, part('Load', 'cloth')], fishingBoat: [WOOD, part('Trim', 'blue', 'red')],
+  font: [STONE, part('Water', 'blue')], incense: [part('Bowl', 'gold')], idol: [part('Idol', 'gold'), part('Eyes and stone', 'red')], bollard: [WOOD, part('Rope', 'cloth')], anchor: [METAL, part('Rope', 'cloth')], ropes: [part('Rope', 'cloth')],
+  shipWheel: [WOOD, GOLD], capstan: [WOOD, METAL], cannon: [part('Barrel', 'metal'), part('Carriage', 'wood')], fish: [WOOD, part('Fish', 'blue', 'metal')], shipRail: [WOOD], mast: [WOOD, part('Sail', 'pale')],
+  tombstone: [STONE, part('Moss', 'green')], graveCross: [WOOD], openGrave: [part('Earth', 'all')], graveMound: [part('Earth', 'wood'), part('Flowers', 'red')], ironFence: [METAL],
+  bedroll: [part('Blanket', 'red'), part('Pillow', 'pale')], spitRoast: [WOOD, part('Stones', 'stone')], backpack: [part('Leather', 'wood'), part('Blanket', 'red')], woodpile: [part('Bark', 'wood'), part('Cut wood', 'paleWood')],
+  rails: [METAL, part('Sleepers', 'wood')], mineProp: [WOOD, METAL], ore: [part('Stone', 'stone'), part('Ore', 'gold')], lantern: [METAL], powderKeg: [WOOD, part('Hoops', 'metal')], pickaxes: [WOOD, METAL],
+  grate: [METAL], drainPipe: [STONE, part('Water', 'green')], mushrooms: [part('Caps', 'red'), part('Stalks', 'pale')], slime: [part('Slime', 'all')], garbage: [part('Rubbish', 'all')],
+  pew: [WOOD, FRAME], organ: [WOOD, part('Pipes', 'gold')], crane: [WOOD, part('Rope', 'cloth')], gangplank: [WOOD], tent: [part('Canvas', 'cloth'), part('Poles', 'wood')], coffin: [WOOD, GOLD],
 };
 
 /** Both in one letter, none of the plain ones; '.' for none. A color never changes its number, nor a pair its letter. */

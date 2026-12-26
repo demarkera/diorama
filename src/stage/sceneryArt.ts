@@ -12,6 +12,7 @@ import { dyeOf, type Dye } from './dye.js';
 import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
+import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
 import { barsPicture, PLACE_ABOVES, PLACE_FRONTS, PLACE_GROUNDS } from './places.js';
 import { ashlarPicture, PIECE_ABOVES, PIECE_FRONTS, PIECE_GROUNDS, portcullisPicture, rockPicture, shutFromAbove, timberPicture } from './pieces.js';
 
@@ -20,7 +21,7 @@ const FRONT = 40;
 const SHAPES = 3;
 const GROWN: readonly Thing[] = ['tree', 'pine', 'deadTree', 'bush', 'rock', 'boulder', 'grass', 'stalagmites', 'caveWall', 'bones', 'counter', 'rat', 'cat', 'dog', 'chicken', 'pig', 'sheep', 'cow', 'horse', 'rabbit', 'snake',
   'guard', 'merchant', 'clerk', 'priest', 'townsman', 'townswoman', 'child', 'farmer', 'blacksmith', 'innkeeper', 'noble', 'minstrel',
-  'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers'];
+  'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers', 'tombstone', 'ore', 'mushrooms', 'slime'];
 export const shapesOf = (t: Thing) => (GROWN.includes(t) ? SHAPES : 1);
 
 // ---------- from the front ----------
@@ -29,6 +30,7 @@ const FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, w: number, h:
   ...PIECE_FRONTS,
   ...MOVING_FRONTS,
   ...PLACE_FRONTS,
+  ...MORE_FRONTS,
   ...FOLK_FRONTS,
   tree: {
     wide: 2.5,
@@ -272,7 +274,8 @@ export const doorPicture = (dye: Dye | null = null) => dyed(dye, () => once('doo
   return c;
 }));
 /** Half a square of what joins from square to square without being a wall. */
-export const railingOf = (thing: Thing, colors: Colors | null = null) => dyed(dyeOf(thing, colors), () => (thing === 'fence' ? fencePicture() : thing === 'bars' ? barsPicture() : null));
+export const railingOf = (thing: Thing, colors: Colors | null = null) => dyed(dyeOf(thing, colors), () => RAILINGS[thing]?.() ?? null);
+const RAILINGS: Partial<Record<Thing, () => HTMLCanvasElement>> = { fence: () => fencePicture(), bars: barsPicture, shipRail: shipRailPicture, ironFence: ironFencePicture };
 /** Half a square of fence: its post at the left. */
 const fencePicture = () => once('fence', () => {
   const [c, ctx] = blank(20, 30);
@@ -293,6 +296,7 @@ export const postPicture = (dye: Dye | null = null) => dyed(dye, () => once('pos
 const GROUND_TILES: Partial<Record<Ground, (ctx: Ctx) => void>> = {
   ...PIECE_GROUNDS,
   ...PLACE_GROUNDS,
+  ...MORE_GROUNDS,
   grass: (ctx) => speckled(ctx, '#55793a', [['#496b31', 420, 3, 2], ['#61873f', 380, 2, 2], ['#77994a', 170, 1, 3], ['#3f5e2b', 130, 1, 2]]),
   dirt: (ctx) => speckled(ctx, '#7f6343', [['#72573a', 420, 4, 2], ['#8d7050', 340, 3, 2], ['#a08564', 70, 2, 2], ['#5f4830', 90, 2, 1]]),
   sand: (ctx) => {
@@ -335,7 +339,7 @@ const groundTile = (g: Ground) => once(`ground ${g}`, () => {
   return c;
 });
 /** What grows or lies loose goes a little over its neighbour's edge, the later over the earlier; what was laid ends straight. */
-const LOOSE: readonly Ground[] = ['water', 'lava', 'cave', 'dirt', 'gravel', 'sand', 'snow', 'moss', 'straw', 'grass'];
+const LOOSE: readonly Ground[] = ['water', 'sewage', 'lava', 'cave', 'dirt', 'gravel', 'sand', 'snow', 'moss', 'straw', 'grass'];
 /** Laid on the floor, with a border round all of it. */
 const LAID: readonly Ground[] = ['rug', 'carpet'];
 
@@ -424,7 +428,7 @@ const SIDES4 = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
 const JOINS: Partial<Record<Thing, readonly Thing[]>> = {
   ...Object.fromEntries(WALLS.map((w) => [w, [...WALLS, ...WAYS]])), ...Object.fromEntries(WAYS.map((w) => [w, [...WALLS, ...WAYS, 'pillar']])),
   fence: ['fence', ...WALLS, ...WAYS, 'pillar'], battlement: ['battlement', ...WALLS], table: ['table'], shelf: ['shelf'], counter: ['counter'], altar: ['altar'], alchemy: ['alchemy'], desk: ['desk'],
-  bars: ['bars', ...WALLS, ...WAYS, 'pillar'],
+  bars: ['bars', ...WALLS, ...WAYS, 'pillar'], ironFence: ['ironFence', ...WALLS, ...WAYS, 'pillar'], shipRail: ['shipRail', ...WALLS, ...WAYS, 'pillar'], rails: ['rails'],
 };
 export const joinsOf = (s: Scenery, cols: number, x: number, y: number, thing: Thing) =>
   SIDES4.map(([dx, dy]) => { const other = thingAt(s, cols, x + dx, y + dy); return !!other && !!JOINS[thing]?.includes(other); }) as [boolean, boolean, boolean, boolean];
@@ -475,6 +479,7 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
     PIECE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     MOVING_ABOVES[thing]?.(ctx, shape);
     PLACE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
+    MORE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     FOLK_ABOVES[thing]?.(ctx, shape);
     switch (thing) {
       case 'tree': leaves(ctx, m, m, S * (0.72 + shape * 0.05), S * (0.7 + shape * 0.04), 6.5, 90, LEAF, shape); break;
@@ -807,9 +812,10 @@ function pictureFor(thing: Thing, colors: Colors | null = null): HTMLCanvasEleme
     ctx.drawImage(postPicture(dye), 0, 0, 3, 30, 40, 0, 3, 30);
     return c;
   }
-  if (thing === 'bars') {
-    const [c, ctx] = blank(41, 84);
-    for (const x of [0, 20]) ctx.drawImage(railingOf(thing, colors)!, x, 0);
+  const railing = railingOf(thing, colors);
+  if (railing) {
+    const [c, ctx] = blank(41, railing.height);
+    for (const x of [0, 20]) ctx.drawImage(railing, x, 0);
     return c;
   }
   const [c, ctx] = blank(DOTS, DOTS);

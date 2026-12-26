@@ -42,7 +42,7 @@ beforeAll(async () => {
     if (what in LARGES) {
       const { boxes, boards = [], roofs = [] } = LARGES[what as Large];
       const sides = [...boxes.map((b) => sidePicture(b.side, dye)), ...boards.map((b) => boardPicture(b.picture, dye)), ...roofs.map((r) => roofPicture(r.picture, dye))];
-      return { above: inkOf(largeAbove(what as Large, 0, false, dye)), front: null, sides: inkOf(...sides), built: null };
+      return { above: inkOf(largeAbove(what as Large, 0, false, dye)), front: null, sides: sides.length ? inkOf(...sides) : null, built: null };
     }
     const thing = what as Thing;
     const { side } = THINGS[thing].stands as { side?: Parameters<typeof sidePicture>[0] };
