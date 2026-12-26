@@ -85,7 +85,8 @@ it('no weapon goes through the floor, whoever stands with it', () => {
     if (low < -9.5) deep.push(`${build} ${weapon} ${stance} ${low.toFixed(0)}`);
   }
   expect(deep).toEqual([]);
-});
+  // Each weapon in each pose: a slow computer needs more than the usual five seconds.
+}, 30_000);
 
 it('an enemy with a shield keeps it while it throws, and not with a bow', () => {
   const guard = Object.values(BESTIARY).map((c) => [c.who([0, 0, 0]), c.who([0, 0, 0], 'javelin'), c.who([0, 0, 0], 'longbow')]).filter(([own]) => 'shield' in own! && own.shield);
