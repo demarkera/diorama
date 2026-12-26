@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { COLOR_IDS, COLORS, colorsLetter, colorsOf, type Colors } from '../src/core/colors.js';
+import { largeSize } from '../src/core/large.js';
 import { changeScenery, colorsAt, isPatch, largeAt, resizeScenery, sceneryFrom, seenWith, thingAt, undoOf, wallOf, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
 
 const [COLS, ROWS] = [6, 5];
@@ -62,6 +63,12 @@ it('a chair that comes back after a barrel was put over it and painted has its o
   const undo = undoOf(before, COLS, ROWS, put('barrel', 0, 0))!;
   const painted = build(put('barrel', 0, 0, RED), put('guard', 3, 0, RED));
   expect(changeScenery(painted, COLS, ROWS, undo)).toEqual(before);
+});
+
+it('a color for a second part leaves alone what has only one', () => {
+  const s = build(put('pillar', 0, 0, { primary: 'red' }), put('guard', 1, 0, RED), { do: 'large', piece: 'woodBridge', turn: 0, rect: { x: 2, y: 1, ...largeSize('woodBridge', 0) }, colors: { primary: 'red' } });
+  const after = changeScenery(s, COLS, ROWS, { do: 'color', rect: at(0, 0, COLS, ROWS), colors: { secondary: 'white' } });
+  expect([colorOf(after, 0, 0), colorOf(after, 1, 0), colorOf(after, 2, 1)]).toEqual([{ primary: 'red' }, { secondary: 'white' }, { primary: 'red' }]);
 });
 
 it('a place without colors gets none of those that were there, and the undo brings them back', () => {
