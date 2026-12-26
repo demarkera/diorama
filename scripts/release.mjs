@@ -33,6 +33,8 @@ if (open) stop(`Its pull request is open already: ${open}`);
 const dir = mkdtempSync(join(tmpdir(), 'diorama-'));
 try {
   run('gh', ['repo', 'clone', APP.repo, dir, '--', '-q', '--depth', '1']);
+  // The clone knows only this computer's name and address: GitHub refuses a private one. Those of this repo are right.
+  for (const key of ['user.name', 'user.email']) { const own = git('config', '--default', '', '--get', key); if (own) run('git', ['config', key, own], dir); }
   const to = join(dir, APP.at);
   if (!existsSync(join(to, NOTE))) stop(`${APP.repo} has no copy in ${APP.at} yet: the first one goes in by hand, with the changes of the app.`);
   const known = new Set(git('rev-list', '--objects', `${noteOf(to).commit}..HEAD`).split('\n').map((l) => l.split(' ')[0]));
