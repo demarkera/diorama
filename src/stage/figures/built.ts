@@ -1,11 +1,12 @@
 /** What the game master builds, in photos: one picture of a thing, with it from each of eight sides, taken once for the page. */
 import type { Thing } from '../../core/scenery.js';
 import { CRITTER_BUILDS } from './critters.js';
+import { FOLK_BUILDS } from './folk.js';
 import { photographRound, type Frame } from './kit.js';
 import { NATURE_BUILDS } from './nature.js';
 import { THING_BUILDS, type Build } from './things.js';
 
-export const BUILDS: Partial<Record<Thing, Build>> = { ...THING_BUILDS, ...CRITTER_BUILDS, ...NATURE_BUILDS };
+export const BUILDS: Partial<Record<Thing, Build>> = { ...THING_BUILDS, ...CRITTER_BUILDS, ...NATURE_BUILDS, ...FOLK_BUILDS };
 /** The same from everywhere: one photo is enough. */
 const ROUND: readonly Thing[] = ['barrel', 'urn', 'brazier', 'cauldron', 'stool', 'roundTable', 'candles', 'fountain', 'torch', 'campfire', 'lampPost', 'crystalBall', 'sacks', 'baskets', 'stump'];
 /** Drawn in three kinds from above, and the same animal or heap from every side. */

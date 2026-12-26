@@ -1,0 +1,149 @@
+/** The people of a town (folk.ts), as small figures: a square is 100 wide, as in things.ts. */
+import * as THREE from 'three';
+import type { Rgb } from '../looks.js';
+import { FOLK, FOLK_NAMES, type Folk, type FolkName, type Hat, type Tool } from '../folk.js';
+import { GOLD, rgbOf, shade, STEEL } from '../people.js';
+import { add, type Kit, type V } from './kit.js';
+import { buildPerson, type Hold, type Trade } from './person.js';
+import type { Build } from './things.js';
+
+const WOOD: Rgb = [122, 82, 48];
+const PAPER: Rgb = [240, 230, 204];
+const UP: V = [0, 1, 0];
+const [DOWN_LEFT, DOWN_RIGHT]: [V, V] = [[2, 1, -15], [4, 2, 15]];
+/** The right hand before the chest, with something small in it. */
+const SHOWS: Hold = { right: [18, 14, 11], left: DOWN_LEFT, d: UP };
+/** A pole on the ground beside the right foot. */
+const LEANS: Hold = { right: [12, 14, 14], left: DOWN_LEFT, d: UP };
+const HOLDS: Record<Tool, Hold | undefined> = {
+  spear: undefined, none: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, scales: SHOWS, mug: SHOWS, hammer: SHOWS, sun: LEANS, pitchfork: LEANS,
+  ledger: { right: [16, 13, 6], left: [15, 11, -7], d: UP }, basket: { right: [10, 9, 14], left: DOWN_LEFT, d: UP }, ball: { right: [15, 12, 9], left: DOWN_LEFT, d: UP },
+  lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP },
+};
+
+function carry(kit: Kit, { tool, accent, apron, wide }: Folk, { right, left, on }: Parameters<NonNullable<Trade['carry']>>[1]) {
+  const trim = rgbOf(accent);
+  const pole = (c: Rgb, top: number) => { kit.next().limb(c, [right[0], 1, right[2]], [right[0], top, right[2]], 1.9, 1.9); return [right[0], top, right[2]] as V; };
+  if (apron) {
+    const c = rgbOf(apron);
+    const [r, half] = [wide ? 15 : 12.6, wide ? 9 : 7.6];
+    kit.next().sheet(c, ([[22, r * 0.86, 0.62], [12, r * 0.92, 0.9], [3, r * 0.94, 1.1], [-8, r * 0.98, 1.14], [-17, r, 1.1]] as const).map(([y, x, k]) => [-1, -0.5, 0, 0.5, 1].map((z): V => on([x - z * z * 3.4, y, z * half * k]))));
+    kit.next().rod(shade(c, 0.72), [-1, -0.5, 0, 0.5, 1].map((z) => on([r * 0.96 - z * z * 3, 4, z * half * 1.2])), 1.2);
+  }
+  switch (tool) {
+    case 'scales': {
+      const top = add(right, [2, 3, 0]);
+      kit.next().limb(GOLD, right, add(top, [0, 5, 0]), 1.2, 1.2);
+      kit.limb(GOLD, add(top, [0, 4, -13]), add(top, [0, 4, 13]), 1.2, 1.2);
+      for (const s of [-13, 13]) {
+        const pan = add(top, [0, -9, s]);
+        kit.next().rod([150, 120, 60], [add(pan, [0, 0, -5]), add(top, [0, 4, s]), add(pan, [0, 0, 5])], 0.6);
+        kit.next().limb(GOLD, pan, add(pan, [0, 2.4, 0]), 4, 6.4);
+      }
+      // A full purse on the belt.
+      kit.next().ball([126, 84, 48], on([10, -2, -9]), [4.4, 5.6, 4.4]);
+      kit.next().limb(GOLD, on([10, 3, -9]), on([10, 4.6, -9]), 2.6, 2.6);
+      break;
+    }
+    case 'ledger': {
+      const at: V = [(right[0] + left[0]) / 2 + 3, right[1] + 4, (right[2] + left[2]) / 2];
+      kit.next().box([126, 46, 42], at, [17, 2, 28], [0, 0, 0.5]);
+      for (const s of [-1, 1]) kit.next().box(s > 0 ? PAPER : shade(PAPER, 0.92), add(at, [-0.8, 1.8, s * 6.6]), [15, 2, 12.4], [s * 0.1, 0, 0.5]);
+      kit.next().spike([246, 242, 234], add(right, [0, 4, 0]), add(right, [-5, 21, 4]), 2.4, 0.6);
+      break;
+    }
+    case 'sun': {
+      const top = pole([168, 128, 58], 92);
+      kit.next().limb(trim, add(top, [-1.6, 5, 0]), add(top, [1.6, 5, 0]), 8, 8);
+      kit.next().limb([255, 226, 140], add(top, [-2.2, 5, 0]), add(top, [2.2, 5, 0]), 5, 5);
+      kit.next();
+      for (let k = 0; k < 8; k++) { const [a, b] = [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)]; kit.spike(GOLD, add(top, [0, 5 + a * 7, b * 7]), add(top, [0, 5 + a * 14, b * 14]), 2.4); }
+      break;
+    }
+    case 'pitchfork': {
+      const top = pole(WOOD, 78);
+      kit.next().limb([110, 116, 126], add(top, [0, 0, -7]), add(top, [0, 0, 7]), 1.6, 1.6);
+      for (const z of [-7, 0, 7]) kit.spike(STEEL, add(top, [0, 0, z]), add(top, [2, 20, z]), 1.6, 1);
+      break;
+    }
+    case 'hammer':
+      kit.next().limb(WOOD, add(right, [0, -8, 0]), add(right, [0, 17, 0]), 2, 2);
+      kit.next().box([112, 118, 130], add(right, [0, 20, 0]), [20, 10, 10]);
+      kit.next().box(STEEL, add(right, [10, 20, 0]), [3, 11, 11]);
+      break;
+    case 'mug': {
+      const foot = add(right, [5, -3, 0]);
+      kit.next().limb([168, 122, 72], foot, add(foot, [0, 11, 0]), 5, 5);
+      kit.next().limb([96, 102, 112], add(foot, [0, 4, 0]), add(foot, [0, 6, 0]), 5.5, 5.5);
+      kit.next().ball([252, 247, 232], add(foot, [0, 12, 0]), [5.8, 3.4, 5.8]);
+      break;
+    }
+    case 'basket': {
+      const foot = add(right, [2, -13, 5]);
+      kit.next().limb([176, 128, 70], foot, add(foot, [0, 10, 0]), 8, 11);
+      kit.next().rod([140, 98, 52], Array.from({ length: 9 }, (_, k): V => { const t = (k / 8) * Math.PI; return add(foot, [Math.cos(t) * 10, 10 + Math.sin(t) * 12, 0]); }), 1.3);
+      for (const [x, z, c] of [[-4, -4, [196, 58, 48]], [4, -3, [226, 178, 74]], [-1, 5, [126, 158, 72]], [5, 5, [196, 58, 48]]] as const) kit.next().ball([...c], add(foot, [x, 11, z]), 4);
+      break;
+    }
+    case 'ball':
+      kit.next().ball(trim, add(right, [4, 5, -3]), 7.6);
+      kit.next().limb([246, 240, 226], add(right, [4, 4, -3]), add(right, [4, 6, -3]), 7.9, 7.9);
+      break;
+    case 'lute': {
+      const body = on([15, 6, 5]);
+      const end = add(left, [1, 3, -4]);
+      kit.next().ball([124, 74, 36], body, [5.4, 9.4, 12]);
+      kit.next().ball([212, 160, 92], add(body, [2, 0, 0]), [4.6, 8, 10.4]);
+      kit.next().ball([44, 30, 24], add(body, [6, 0.6, -1]), [1.2, 2.6, 2.6]);
+      kit.next().limb([92, 58, 34], add(body, [3, 3, -8]), end, 2, 1.7);
+      kit.next().limb([92, 58, 34], end, add(end, [-6, 3, -3]), 2, 1.6);
+      break;
+    }
+    case 'spear':
+    case 'none':
+      break;
+  }
+}
+
+function hat(kit: Kit, kind: Hat, c: Rgb) {
+  switch (kind) {
+    case 'cap':
+      kit.next().ball(c, [-1.4, 6, 0], [12, 7.6, 11.8]);
+      kit.next().limb(shade(c, 0.76), [2, 4, 0], [2, 5.8, 0], 12.6, 12);
+      break;
+    case 'coif':
+      kit.next().ball(c, [-3, 3.4, 0], [12, 11.8, 12.2]);
+      kit.next().limb(shade(c, 0.86), [-3.4, -7, 0], [-3, 4, 0], 10.4, 12.4, 0.8);
+      break;
+    case 'straw':
+      kit.next().limb([206, 168, 84], [0, 5.4, 0], [0, 7.2, 0], 21, 19.6);
+      kit.next().limb([222, 188, 104], [0, 6.6, 0], [-0.6, 16, 0], 11.4, 8.6);
+      kit.next().limb([138, 68, 54], [0, 7.2, 0], [0, 9.8, 0], 11.8, 11.3);
+      break;
+    case 'beret':
+      kit.next().limb(shade(c, 0.74), [0, 4.8, 0], [0, 7.4, 0], 11.8, 11.8);
+      kit.next().ball(c, [-2, 10, 2.4], [14, 5, 14.4]);
+      // A feather that sweeps back.
+      kit.next().sheet([244, 238, 222], [[[3, 11, 11], [1, 15, 11.6]], [[-9, 14, 14.6], [-10, 21, 14.6]], [[-21, 20, 15], [-23, 24, 15]]]);
+      break;
+    case 'kettle':
+    case 'none':
+      break;
+  }
+}
+
+const folk = (name: FolkName): Build => (kit, kind) => {
+  const f = FOLK[name][kind % 3]! as Folk;
+  const child = name === 'child';
+  const k = child ? 0.86 : 1.34;
+  const [guard, accent] = [f.tool === 'spear', rgbOf(f.accent)];
+  const hold = HOLDS[f.tool];
+  kit.within(new THREE.Matrix4().makeScale(k, k, k), () => buildPerson(kit, {
+    look: {
+      build: child ? 'small' : f.wide ? 'strong' : 'average', head: 'person', wears: 'nothing', hair: f.hair, beard: f.beard, glasses: !!f.glasses,
+      outfit: guard ? 'mail' : f.robe ? 'robe' : 'leather', skin: f.skin, hairColor: f.hairColor, cloth: f.cloth,
+    },
+    accent, weapon: guard ? 'spear' : 'none', shield: guard, cape: name === 'noble', ...(guard && { gear: 'kettle' as const }),
+  }, 'idle', { plain: true, ...(hold && { hold }), carry: (_, hands) => carry(kit, f, hands), ...(f.hat !== 'none' && { hat: () => hat(kit, f.hat, accent) }) }));
+};
+export const FOLK_BUILDS = Object.fromEntries(FOLK_NAMES.map((name) => [name, folk(name)])) as Record<FolkName, Build>;

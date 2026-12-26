@@ -9,6 +9,7 @@ import { isOwn } from '../core/large.js';
 import { isDeck, largeAbove } from './largeArt.js';
 import { blank, BUSH, chance, dot, DOTS, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
+import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { barsPicture, PLACE_ABOVES, PLACE_FRONTS, PLACE_GROUNDS } from './places.js';
 import { ashlarPicture, PIECE_ABOVES, PIECE_FRONTS, PIECE_GROUNDS, portcullisPicture, rockPicture, shutFromAbove, timberPicture } from './pieces.js';
 
@@ -16,6 +17,7 @@ const FRONT = 40;
 /** How many shapes the grown things have. */
 const SHAPES = 3;
 const GROWN: readonly Thing[] = ['tree', 'pine', 'deadTree', 'bush', 'rock', 'boulder', 'grass', 'stalagmites', 'caveWall', 'bones', 'counter', 'rat', 'cat', 'dog', 'chicken', 'pig', 'sheep', 'cow', 'horse', 'rabbit', 'snake',
+  'guard', 'merchant', 'clerk', 'priest', 'townsman', 'townswoman', 'child', 'farmer', 'blacksmith', 'innkeeper', 'noble', 'minstrel',
   'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers'];
 export const shapesOf = (t: Thing) => (GROWN.includes(t) ? SHAPES : 1);
 
@@ -25,6 +27,7 @@ const FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, w: number, h:
   ...PIECE_FRONTS,
   ...MOVING_FRONTS,
   ...PLACE_FRONTS,
+  ...FOLK_FRONTS,
   tree: {
     wide: 2.5,
     draw(ctx, w, h, seed) {
@@ -472,6 +475,7 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], wall: W
     PIECE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     MOVING_ABOVES[thing]?.(ctx, shape);
     PLACE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
+    FOLK_ABOVES[thing]?.(ctx, shape);
     switch (thing) {
       case 'tree': leaves(ctx, m, m, S * (0.72 + shape * 0.05), S * (0.7 + shape * 0.04), 6.5, 90, LEAF, shape); break;
       case 'pine': {

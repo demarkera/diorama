@@ -23,7 +23,8 @@ export function eyesOf(kit: Kit, hurt: boolean, x: number, y: number, z: number,
   }
 }
 
-export function buildHead(kit: Kit, look: Look, hurt: boolean, gear?: Gear) {
+/** `covered`: something else goes over the hair. */
+export function buildHead(kit: Kit, look: Look, hurt: boolean, gear?: Gear, covered = false) {
   const skin = rgbOf(look.skin);
   const hair = rgbOf(look.hairColor);
   const cloth = rgbOf(look.cloth);
@@ -117,7 +118,7 @@ export function buildHead(kit: Kit, look: Look, hurt: boolean, gear?: Gear) {
 
   const bare = look.head !== 'dragon' && look.head !== 'skull' && look.head !== 'beast';
   if (bare && look.hair !== 'bald' && !hooded && gear !== 'greatHelm' && (look.wears !== 'helmet' || look.hair === 'long')) {
-    const capped = look.wears !== 'nothing' || gear !== undefined;
+    const capped = covered || look.wears !== 'nothing' || gear !== undefined;
     kit.next();
     if (!capped) {
       kit.ball(hair, [-1.8, 3.6, 0], [11.4, 11.2, 11.4]);
