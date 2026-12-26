@@ -145,6 +145,7 @@ export function buildHead(kit: Kit, look: Look, hurt: boolean, gear?: Gear, cove
     kit.box(STEEL, [12.2, -0.6, 0], [1.8, 8, 2.2]);
     kit.next().sheet([186, 50, 48], [[[4, 14, 0], [4, 20, 0]], [[-4, 15, 0], [-5, 22.5, 0]], [[-11, 11, 0], [-14.5, 17, 0]], [[-14, 3, 0], [-20, 7, 0]]]);
   }
+  else if (look.wears === 'wideHat') wideHat(kit, blend(cloth, [104, 74, 48], 0.6), accent);
   else if (look.wears === 'visor') {
     kit.kept(() => kit.next().ball(accent, [3.6, 1, 0], [9.6, 2.9, 11]));
     kit.next().limb([52, 56, 66], [-0.8, 3.2, 0], [-0.8, 4.8, 0], 11.9, 11.9);
@@ -172,6 +173,15 @@ function hat(kit: Kit, felt: Rgb) {
   kit.spike(felt, [-11.6, 27.6, 0], [-20, 27, 0], 2.9);
   kit.next().limb(GOLD, [0, 6.8, 0], [-0.8, 10, 0], 11.9, 11.2);
   kit.next().ball([246, 214, 110], [9.4, 14, 0], [1.6, 3, 3]);
+}
+
+/** Its brim curls up at the sides, and its crown is pinched. */
+export function wideHat(kit: Kit, felt: Rgb, band: Rgb) {
+  const ring = (r: number, up: number): V[] => Array.from({ length: 21 }, (_, n) => { const t = (n / 20) * Math.PI * 2; const side = Math.sin(t) ** 2; return [Math.cos(t) * r * 1.06 - 0.4, 5.4 + up * (side * 6.4 - (1 - side) * 1.8), Math.sin(t) * r * (1 - up * 0.04)]; });
+  kit.next().sheet(shade(felt, 0.86), [ring(10.6, 0), ring(16, 0.34), ring(20.6, 1)]);
+  kit.next().limb(felt, [-0.4, 5, 0], [-0.8, 17, 0], 11.8, 9.6);
+  for (const s of BOTH) kit.ball(felt, [-0.6, 17, s * 4.4], [9, 3.6, 4.6]);
+  kit.next().limb(band, [-0.4, 5.8, 0], [-0.4, 8.8, 0], 12.2, 11.8);
 }
 
 function wear(kit: Kit, gear: Gear, hurt: boolean) {

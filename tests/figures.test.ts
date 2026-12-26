@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { CITY_OUTFITS } from '../src/core/recapLooks.js';
+import { CITY_OUTFITS, WEST_OUTFITS } from '../src/core/recapLooks.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { CITY_HEROES, HEROES } from '../src/stage/critAndRun.js';
+import { CITY_HEROES, HEROES, WEST_HEROES } from '../src/stage/critAndRun.js';
 import { EXTRAS, type ExtraName } from '../src/stage/figures/extras.js';
 import { buildAnyone, CREATURES, STANCES, type Creature3d, type Somebody, type Stance } from '../src/stage/figures/index.js';
 import { figureFrame, Kit } from '../src/stage/figures/kit.js';
@@ -39,7 +39,7 @@ it('no enemy, creature or hero is cut by the edge of its photo, in any pose from
   const all: [string, Somebody | Creature3d][] = [
     ...CREATURES.map((creature): [string, Creature3d] => [creature, { creature, accent: ACCENT }]),
     ...Object.entries(BESTIARY).map(([name, c]): [string, Somebody | Creature3d] => [name, c.who(ACCENT)]),
-    ...[...HEROES, ...CITY_HEROES].map((r): [string, Somebody] => [r.name, { look: r.look!, accent: ACCENT, ...r.arms! }]),
+    ...[...HEROES, ...CITY_HEROES, ...WEST_HEROES].map((r): [string, Somebody] => [r.name, { look: r.look!, accent: ACCENT, ...r.arms! }]),
   ];
   const cut = all.flatMap(([name, who]) => STANCES.flatMap((stance) => { const by = over(who, stance); return by > 0 ? [`${name} ${stance}: ${by.toFixed(1)}`] : []; }));
   expect(cut).toEqual([]);
@@ -51,7 +51,7 @@ const shapeOf = (look: Partial<Look>, extras: ExtraName[] = []) => String(corner
 it('each piece of gear, and each new thing to wear, is seen on who has it', () => {
   const bare = shapeOf({});
   expect((Object.keys(EXTRAS) as ExtraName[]).filter((name) => shapeOf({}, [name]) === bare)).toEqual([]);
-  const looks = [...CITY_OUTFITS.map((outfit) => ({ outfit })), { outfit: 'leather' as const }, { wears: 'visor' as const }, { hair: 'mohawk' as const }, { hair: 'short' as const }];
+  const looks = [...[...CITY_OUTFITS, ...WEST_OUTFITS].map((outfit) => ({ outfit })), { outfit: 'leather' as const }, { wears: 'visor' as const }, { wears: 'wideHat' as const }, { hair: 'mohawk' as const }, { hair: 'short' as const }];
   expect(new Set(looks.map((look) => shapeOf(look))).size).toBe(looks.length);
   // A cap or a helmet leaves no spikes sticking out of it.
   expect(shapeOf({ hair: 'mohawk' }, ['roundHelmet'])).toBe(shapeOf({}, ['roundHelmet']));

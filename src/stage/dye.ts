@@ -132,6 +132,7 @@ const OF_WOOD: Partial<Record<Weapon, readonly [string, string?]>> = {
   bow: ['Wood'], longbow: ['Wood'], bolas: ['Leather'], sling: ['Leather', 'Stone'], club: ['Wood', 'Studs'], staff: ['Wood', 'Fittings'], crook: ['Wood', 'Feathers'], skullStaff: ['Wood', 'Eyes'],
   crossbow: ['Wood', 'Fittings'], handCrossbow: ['Wood', 'Fittings'], heavyCrossbow: ['Wood', 'Fittings'],
   greatclub: ['Wood', 'Fittings'], quarterstaff: ['Wood', 'Fittings'], blowgun: ['Wood', 'Fittings'], whip: ['Leather'], net: ['Rope', 'Weights'],
+  cane: ['Wood', 'Handle'], slingshot: ['Wood', 'Fittings'], lasso: ['Rope'], treeTrunk: ['Wood', 'Fittings'],
 };
 /** Of steel, with lights on it in place of a grip. */
 const LIT: ReadonlySet<Weapon> = new Set<Weapon>(['switchblade', 'baton', 'shockSpear', 'powerFist', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars', 'silencedPistol', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'sniperRifle', 'railgun']);

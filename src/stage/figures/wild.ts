@@ -7,7 +7,7 @@ import { BOTH, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
 import { at, type Stance } from './person.js';
 
-type Wild = (kit: Kit, stance: Stance, accent: Rgb, hide?: DragonHide) => void;
+export type Wild = (kit: Kit, stance: Stance, accent: Rgb, hide?: DragonHide) => void;
 const TOOTH: Rgb = [248, 243, 226];
 const MOUTH: Rgb = [104, 22, 32];
 const HORN: Rgb = [232, 220, 190];
@@ -35,14 +35,13 @@ function skinWings(kit: Kit, c: Rgb, web: Rgb, from: V, span: number, deep: numb
   }
 }
 
-const bat: Wild = (kit, stance) => {
-  const fur: Rgb = [98, 78, 104];
+export const batOf = (fur: Rgb, web: Rgb): Wild => (kit, stance) => {
   const down = stance === 'down';
   const y = down ? 9 : at({ idle: 50, step1: 54, step2: 46, windup: 58, strike: 42, cast: 52, hurt: 47, dodge: 60, kneel: 30, use: 46 }, stance);
   const x = at({ windup: -6, strike: 9, hurt: -5, dodge: -8 }, stance);
   const whole = new THREE.Matrix4().makeTranslation(x, y, 0).multiply(new THREE.Matrix4().makeRotationZ(down ? 1.35 : at({ idle: -0.15, strike: -0.6, windup: 0.3, hurt: 0.35 }, stance)));
   kit.within(whole, () => {
-    skinWings(kit, fur, [70, 46, 66], [-1, 5, 6], down ? 48 : 58, 27, down ? 0 : at(BEAT, stance), 6, 2);
+    skinWings(kit, fur, web, [-1, 5, 6], down ? 48 : 58, 27, down ? 0 : at(BEAT, stance), 6, 2);
     kit.next().ball(fur, [0, 0, 0], [10, 14, 10]);
     kit.next().ball(shade(fur, 1.3), [4, -2, 0], [7, 9, 7]);
     for (const s of BOTH) { kit.next().limb(shade(fur, 0.6), [-1, -12, s * 4], [0, -18, s * 5], 1.8, 1.4); for (const n of [-1, 1]) kit.spike(HORN, [0, -18, s * 5 + n], [3, -22, s * 5 + n * 2], 0.9); }
@@ -57,9 +56,8 @@ const bat: Wild = (kit, stance) => {
   });
 };
 
-const spider: Wild = (kit, stance) => {
-  const hide: Rgb = [84, 62, 70];
-  const mark: Rgb = [206, 62, 50];
+/** `hairy`: on its legs too, in rings of the other color. */
+export const spiderOf = (hide: Rgb, mark: Rgb, hairy = false): Wild => (kit, stance) => {
   const down = stance === 'down';
   const y = at({ idle: 32, step1: 33, step2: 31, windup: 38, strike: 30, cast: 38, hurt: 24, down: 15, dodge: 26, kneel: 18, use: 28 }, stance);
   const x = at({ windup: -9, strike: 12, hurt: -7, dodge: -10 }, stance);
@@ -76,6 +74,7 @@ const spider: Wild = (kit, stance) => {
     kit.next().bone(hide, from, knee, 2.9, 2.5);
     kit.next().bone(shade(hide, 0.82), knee, end, 2.5, 1.2);
     kit.ball(shade(mark, 0.85), knee, 2.9);
+    if (hairy) { kit.limb(mark, between(knee, end, 0.42), between(knee, end, 0.58), 2.5, 2.3); for (const q of [0.25, 0.55, 0.85]) for (const o of BOTH) kit.next().spike(shade(hide, 1.3), between(from, knee, q), add(between(from, knee, q), [o * 5, 5.4, s * 2]), 1.3); }
   }
   kit.next().ball(hide, [x - 26, y + (down ? 1 : 9), 0], [25, 19, 20]);
   const top = down ? -1 : 1;
@@ -99,9 +98,9 @@ const spider: Wild = (kit, stance) => {
   }
 };
 
-const cobra: Wild = (kit, stance) => {
-  const skin: Rgb = [92, 140, 74];
-  const belly: Rgb = [222, 208, 140];
+/** With a hood behind the head, or with a rattle at the end of the tail. */
+export const snakeOf = (skin: Rgb, belly: Rgb, tail: 'plain' | 'rattle' = 'plain'): Wild => (kit, stance) => {
+  const rattle = (from: V, to: V) => { for (let n = 0; n < 5; n++) kit.next().ball(n % 2 ? [232, 214, 170] : [196, 168, 118], between(from, to, n / 4), 3.8 - n * 0.42); };
   const sway = at({ step1: 6, step2: -6 }, stance);
   const spots = (points: V[], r: number) => points.forEach((p, i) => i % 2 && kit.next().ball(shade(skin, 0.5), add(p, [0, r * 0.62, 0]), [r * 0.66, r * 0.5, r * 0.66]));
   if (stance === 'down') {
@@ -111,6 +110,7 @@ const cobra: Wild = (kit, stance) => {
     kit.next().ball(skin, [56, 5, -8], [13, 5, 9]);
     kit.next().limb([214, 50, 60], [67, 3, -10], [76, 2, -13], 0.9, 0.6);
     beastEyes(kit, true, [61, 9, 4], 1.8, DARK);
+    if (tail === 'rattle') rattle([-62, 5, 10], [-74, 5, 16]);
     return;
   }
   // Two coils with the tail out behind, and the neck up out of them.
@@ -119,17 +119,21 @@ const cobra: Wild = (kit, stance) => {
     kit.next().pipe(shade(skin, y > 10 ? 1 : 0.88), ring, thick, thick);
     spots(ring, thick);
   }
-  kit.next().pipe(shade(skin, 0.85), bend(7, [-26, 7, 14], [-44, 6, 22], [-46, 5, sway], [-62, 4, 6 + sway]), 6, 1.4);
+  if (tail === 'plain') kit.next().pipe(shade(skin, 0.85), bend(7, [-26, 7, 14], [-44, 6, 22], [-46, 5, sway], [-62, 4, 6 + sway]), 6, 1.4);
+  // Up beside the coils, to be heard.
+  else { kit.next().pipe(shade(skin, 0.85), bend(7, [-22, 8, 18], [-50, 6, 24], [-46, 20, 20], [-40 + sway * 0.5, 42, 18 + sway]), 6, 2.6); rattle([-40 + sway * 0.5, 45, 18 + sway], [-36 + sway, 62, 18 + sway * 1.6]); }
   const [hx, hy] = at<[number, number]>({ idle: [20, 66], step1: [24, 64], step2: [17, 67], windup: [-2, 76], strike: [58, 40], cast: [12, 78], hurt: [0, 52], dodge: [-14, 58], kneel: [22, 40], use: [34, 30] }, stance, [20, 66]);
   const neck = bend(9, [-8, 22, 0], [-34, 40, 0], [hx - 34, hy - 10, 0], [hx - 4, hy - 2, 0]);
   kit.next().pipe(skin, neck, 8.4, 6.6);
   kit.next().pipe(belly, neck.slice(2).map((p) => add(p, [3.4, -1.6, 0])), 5.6, 4.6);
-  // The hood.
-  const [a, b] = [neck.at(-3)!, neck.at(-1)!];
-  kit.next().ball(shade(skin, 0.88), add(between(a, b, 0.6), [-1, 0, 0]), [5, 13, 15]);
-  kit.next().ball(belly, add(between(a, b, 0.6), [2.4, -0.6, 0]), [4, 10.4, 10.6]);
-  kit.next();
-  for (const n of [-6, -1, 4]) kit.box(shade(belly, 0.7), add(between(a, b, 0.6), [5.8 - Math.abs(n) * 0.12, n - 1, 0]), [1.4, 1.3, 13]);
+  if (tail === 'plain') {
+    // The hood.
+    const [a, b] = [neck.at(-3)!, neck.at(-1)!];
+    kit.next().ball(shade(skin, 0.88), add(between(a, b, 0.6), [-1, 0, 0]), [5, 13, 15]);
+    kit.next().ball(belly, add(between(a, b, 0.6), [2.4, -0.6, 0]), [4, 10.4, 10.6]);
+    kit.next();
+    for (const n of [-6, -1, 4]) kit.box(shade(belly, 0.7), add(between(a, b, 0.6), [5.8 - Math.abs(n) * 0.12, n - 1, 0]), [1.4, 1.3, 13]);
+  } else { spots(neck, 7); for (const s of BOTH) kit.next().ball(skin, [hx - 3, hy + 0.6, s * 6.4], [7.4, 5.4, 5]); }
   const open = roars(stance);
   kit.next().ball(skin, [hx, hy + 1, 0], [10.6, 6.6, 8.6]);
   kit.limb(skin, [hx + 2, hy + 0.6, 0], [hx + 16, hy - 1, 0], 6.4, 4);
@@ -145,8 +149,8 @@ const cobra: Wild = (kit, stance) => {
   beastEyes(kit, shut(stance), [hx + 6.4, hy + 3.6, 6.2], 2, [255, 214, 60], shade(skin, 0.6));
 };
 
-/** Cloth that hangs in the air and ends in rags. */
-const spirit = (robe: Rgb, dark: boolean): Wild => (kit, stance) => {
+/** Cloth that hangs in the air and ends in rags. `more`: what a pale one wears, at the neck and on the head. */
+export const spirit = (robe: Rgb, dark: boolean, more?: { neck(kit: Kit, on: (p: V) => V): void; head(kit: Kit): void }): Wild => (kit, stance) => {
   if (stance === 'down') {
     // What is left of it: the empty cloth, and the hood.
     kit.next().sheet(robe, [0, 0.45, 0.8, 1].map((q) => Array.from({ length: 23 }, (_, n): V => { const t = (n / 22) * Math.PI * 2; const r = q * (n % 2 && q === 1 ? 0.84 : 1); return [Math.cos(t) * 46 * r - 4, 1 + (1 - q) * 9 + Math.sin(n * 1.9) * 2.4 * q, Math.sin(t) * 27 * r]; })));
@@ -185,6 +189,7 @@ const spirit = (robe: Rgb, dark: boolean): Wild => (kit, stance) => {
     const way = new THREE.Vector3(...add(end, elbow, -1)).normalize();
     for (const n of [-1, 0, 1]) kit.limb(bone, end, add(end, way.clone().addScaledVector(new THREE.Vector3(0, 0, 1), n * 0.4).normalize().toArray() as V, 11), 1.2, 0.5);
   }
+  more?.neck(kit, on);
   kit.within(new THREE.Matrix4().makeTranslation(...on([3, 17, 0])).multiply(new THREE.Matrix4().makeRotationZ(at({ hurt: 0.35, cast: 0.25, strike: -0.12, windup: 0.1 }, stance))), () => {
     if (dark) {
       // A hood with nothing in it but eyes.
@@ -214,6 +219,7 @@ const spirit = (robe: Rgb, dark: boolean): Wild => (kit, stance) => {
         });
       }
       kit.ball([28, 40, 58], [8.8, -7.4, 0], [2, stance === 'idle' ? 2.6 : 4.6, 2.8]);
+      more?.head(kit);
     }
   });
 };
@@ -379,7 +385,7 @@ const imp: Wild = (kit, stance, accent) => {
 };
 
 export const WILD = {
-  bat, spider, cobra, harpy, imp,
+  bat: batOf([98, 78, 104], [70, 46, 66]), spider: spiderOf([84, 62, 70], [206, 62, 50]), cobra: snakeOf([92, 140, 74], [222, 208, 140]), harpy, imp,
   ghost: spirit([150, 190, 206], false),
   wraith: spirit([56, 50, 72], true),
   dragon: dragon(),

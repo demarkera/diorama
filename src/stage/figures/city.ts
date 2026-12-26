@@ -11,13 +11,13 @@ import { at, type Stance } from './person.js';
 import { roars, shut } from './wild.js';
 
 type Held = Pick<Look, 'blade' | 'grip'>;
-type Build = (kit: Kit, stance: Stance, accent: Rgb, weapon?: Weapon, colors?: Held) => void;
+export type Build = (kit: Kit, stance: Stance, accent: Rgb, weapon?: Weapon, colors?: Held) => void;
 
 const GUN: Rgb = [92, 102, 114];
-const round = (n: number, each: (cos: number, sin: number, k: number) => void, from = 0) => { for (let k = 0; k < n; k++) { const t = from + (k / n) * Math.PI * 2; each(Math.cos(t), Math.sin(t), k); } };
-const hoop = (kit: Kit, c: Rgb, middle: V, r: number, thick: number, way: 'x' | 'y' = 'y', n = 14) => kit.next().rod(c, Array.from({ length: n + 1 }, (_, k): V => { const t = (k / n) * Math.PI * 2; return add(middle, way === 'y' ? [Math.cos(t) * r, 0, Math.sin(t) * r] : [0, Math.cos(t) * r, Math.sin(t) * r]); }), thick);
+export const round = (n: number, each: (cos: number, sin: number, k: number) => void, from = 0) => { for (let k = 0; k < n; k++) { const t = from + (k / n) * Math.PI * 2; each(Math.cos(t), Math.sin(t), k); } };
+export const hoop = (kit: Kit, c: Rgb, middle: V, r: number, thick: number, way: 'x' | 'y' = 'y', n = 14) => kit.next().rod(c, Array.from({ length: n + 1 }, (_, k): V => { const t = (k / n) * Math.PI * 2; return add(middle, way === 'y' ? [Math.cos(t) * r, 0, Math.sin(t) * r] : [0, Math.cos(t) * r, Math.sin(t) * r]); }), thick);
 /** The whole of it so high, leaning so much; on its back when it is broken. */
-const placed = (kit: Kit, stance: Stance, { up = 0, low = 0, lean = 1, over = 1.35 }: { up?: number; low?: number; lean?: number; over?: number }, build: () => void) => {
+export const placed = (kit: Kit, stance: Stance, { up = 0, low = 0, lean = 1, over = 1.35 }: { up?: number; low?: number; lean?: number; over?: number }, build: () => void) => {
   const down = stance === 'down';
   const y = down ? low : up + (up ? at({ step1: 4, step2: -3, windup: 7, strike: -5, hurt: -4, dodge: 9, kneel: -up * 0.12 }, stance) : 0);
   const tilt = down ? over : -lean * at({ step1: 0.08, step2: 0.08, windup: -0.18, strike: 0.26, cast: -0.1, hurt: -0.24, dodge: -0.24, kneel: 0.16 }, stance);
@@ -322,7 +322,7 @@ const cubes: Build = (kit, stance, accent) => {
 
 // ---------- on two legs ----------
 
-const calm = (skin: string, more: Partial<Look> = {}): Look => ({ build: 'average', head: 'person', wears: 'nothing', hair: 'bald', beard: 'none', glasses: false, outfit: 'leather', skin, hairColor: '#241c1c', cloth: '#ffffff', ...more });
+export const calm = (skin: string, more: Partial<Look> = {}): Look => ({ build: 'average', head: 'person', wears: 'nothing', hair: 'bald', beard: 'none', glasses: false, outfit: 'leather', skin, hairColor: '#241c1c', cloth: '#ffffff', ...more });
 
 const blocky: Monster = {
   skin: [70, 98, 146], leg: 25, trunk: 38, arm: 19, limb: 8, shoulders: 24, waist: 17, stoop: 0.05, head: 0.55, feet: 'plates', legs: [52, 72, 108], fists: [222, 228, 234], armsWide: 1.08,
@@ -441,31 +441,34 @@ const seamed: Monster = {
   },
   over(b, arms) { for (const { from, elbow, end } of arms) { b.kit.next().bone([48, 50, 60], between(elbow, end, 0.1), end, 6.4, 6); b.kit.next().ball([210, 210, 222], add(from, [0, 1.4, 0]), [8.8, 7.4, 8]); } },
 };
-const oozing: Monster = {
-  skin: [142, 182, 62], leg: 18, trunk: 38, arm: 21, limb: 4.8, shoulders: 13, waist: 15, stoop: 0.2, head: 0.95, claws: true,
+/** Somebody of what drips and runs into a pool: `slime` and what glows in it, the dress in it, and what they have on the head. */
+export const oozes = (slime: Rgb, purple: Rgb, [glow, bubble, nail]: readonly [Rgb, Rgb, Rgb], hat: (kit: Kit) => void): Monster => ({
+  skin: slime, leg: 18, trunk: 38, arm: 21, limb: 4.8, shoulders: 13, waist: 15, stoop: 0.2, head: 0.95, claws: true,
   face(kit, hurt, open) {
-    const slime: Rgb = [142, 182, 62];
     kit.next().ball(slime, [0, 0, 0], [10.6, 12.6, 10.4]);
     kit.next().ball([58, 34, 62], [9.4, -7, 0], [3, open ? 4.6 : 1.8, 5]);
-    if (!hurt) shines(kit, () => { for (const s of BOTH) kit.next().ball([240, 255, 120], [9.4, 1.4, s * 4.3], [2, 3.4, 2.8]); });
-    kit.next().limb([124, 96, 132], [-0.6, 7, 0], [-0.6, 11, 0], 10.8, 11.4);
-    round(7, (c, s, k) => { const h = 23 + (k % 2) * 7; kit.next().limb([150, 158, 166], [c * 10, 9, s * 10], [c * 12, h, s * 12], 2.5, 2.5); kit.next().limb([60, 62, 70], [c * 12, h, s * 12], [c * 12, h + 0.8, s * 12], 1.8, 1.8); });
+    if (!hurt) shines(kit, () => { for (const s of BOTH) kit.next().ball(glow, [9.4, 1.4, s * 4.3], [2, 3.4, 2.8]); });
+    hat(kit);
     for (const s of BOTH) kit.next().pipe(slime, [[-3, 5, s * 9.6], [-5, -8, s * 11.4], [-3, -22, s * 11]], 3.6, 1.8);
   },
   dress(b) {
     const { kit, on, trunk, hips, pose } = b;
-    const purple: Rgb = [112, 74, 122];
     kit.next().limb(purple, on([0, trunk * 0.3, 0]), on([0, trunk * 0.88, 0]), 14.4, 14.6, 0.8);
     // The skirt runs into a pool.
     const end = pose === 'down' ? hips[1] * 0.2 : 2.4;
-    kit.next().sheet([142, 182, 62], [0, 0.35, 0.7, 0.92, 1].map((q, i) => Array.from({ length: 19 }, (_, n): V => { const t = (n / 18) * Math.PI * 2; const r = [13, 17, 23, 32, 41][i]! * (i > 2 ? 1 + Math.sin(n * 2.1) * 0.1 : 1); return [hips[0] * (1 - q) + Math.cos(t) * r * 0.86, hips[1] + 7 + (end - hips[1] - 7) * q, Math.sin(t) * r]; })));
-    if (pose !== 'down') kit.next().limb([142, 182, 62], [0, 0, 0], [0, 2.6, 0], 41, 35);
+    kit.next().sheet(slime, [0, 0.35, 0.7, 0.92, 1].map((q, i) => Array.from({ length: 19 }, (_, n): V => { const t = (n / 18) * Math.PI * 2; const r = [13, 17, 23, 32, 41][i]! * (i > 2 ? 1 + Math.sin(n * 2.1) * 0.1 : 1); return [hips[0] * (1 - q) + Math.cos(t) * r * 0.86, hips[1] + 7 + (end - hips[1] - 7) * q, Math.sin(t) * r]; })));
+    if (pose !== 'down') kit.next().limb(slime, [0, 0, 0], [0, 2.6, 0], 41, 35);
     kit.next().rod(b.accent, [on([11, trunk * 0.9, -11]), on([15, trunk * 0.55, 0]), on([12, trunk * 0.2, 13])], 2.7);
-    shines(kit, () => { for (const [x, y, z] of [[26, 9, 9], [18, 19, -15], [-14, 15, 18], [29, 5, -13]] as const) kit.next().ball([214, 246, 96], pose === 'down' ? on([14, y * 0.5, z]) : [x, y, z], [2.4, 3.4, 2.4]); });
+    shines(kit, () => { for (const [x, y, z] of [[26, 9, 9], [18, 19, -15], [-14, 15, 18], [29, 5, -13]] as const) kit.next().ball(bubble, pose === 'down' ? on([14, y * 0.5, z]) : [x, y, z], [2.4, 3.4, 2.4]); });
   },
-  over(b, arms) { for (const { end } of arms) for (const z of [-3, 0, 3]) b.kit.kept(() => b.kit.next().spike([226, 240, 176], end, add(end, [15, -7, z * 1.7]), 1.6)); },
-};
-const upright = (m: Monster): Build => (kit, stance, accent, weapon, colors) => buildMonster(kit, m, stance, accent, weapon, colors);
+  over(b, arms) { for (const { end } of arms) for (const z of [-3, 0, 3]) b.kit.kept(() => b.kit.next().spike(nail, end, add(end, [15, -7, z * 1.7]), 1.6)); },
+});
+/** A crown of pipes. */
+const oozing = oozes([142, 182, 62], [112, 74, 122], [[240, 255, 120], [214, 246, 96], [226, 240, 176]], (kit) => {
+  kit.next().limb([124, 96, 132], [-0.6, 7, 0], [-0.6, 11, 0], 10.8, 11.4);
+  round(7, (c, s, k) => { const h = 23 + (k % 2) * 7; kit.next().limb([150, 158, 166], [c * 10, 9, s * 10], [c * 12, h, s * 12], 2.5, 2.5); kit.next().limb([60, 62, 70], [c * 12, h, s * 12], [c * 12, h + 0.8, s * 12], 1.8, 1.8); });
+});
+export const upright = (m: Monster): Build => (kit, stance, accent, weapon, colors) => buildMonster(kit, m, stance, accent, weapon, colors);
 
 export const CITY = {
   'can-rat': canRat, 'four-rotors': fourRotors, 'fin-hound': finHound, 'dome-walker': domeWalker, forks, 'crawler-arm': crawlerArm, blocky: upright(blocky), strutted: upright(strutted), plugs: upright(plugs),

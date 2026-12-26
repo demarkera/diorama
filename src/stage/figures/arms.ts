@@ -4,6 +4,7 @@ import { weaponDye } from '../dye.js';
 import type { Look, Rgb } from '../looks.js';
 import { add, cross, unit, type Kit, type V } from './kit.js';
 import { MORE_ARMS } from './moreArms.js';
+import { WEST_ARMS } from './westArms.js';
 
 export const WOOD: Rgb = [122, 82, 48];
 export const GRIP: Rgb = [92, 58, 34];
@@ -19,6 +20,8 @@ export interface Held {
 /** What a weapon is built with: `d` is the way it points, `way` the same one long; `edge` and `flat` are its other two sides. */
 export interface Tools {
   kit: Kit; hand: V; d: V; way: V; edge: V; flat: V;
+  /** It is drawn, to shoot. */
+  string?: V;
   /** So far along it, so far to the edge, so far off its flat side. */
   at(along: number, out?: number, off?: number): V;
   shaft(from: number, to: number, r?: number, c?: Rgb): void;
@@ -27,7 +30,7 @@ export interface Tools {
 }
 
 /** How far a shaft goes on under the hand. */
-export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29, quarterstaff: 43, glaive: 37, pike: 37, trident: 35, lance: 22, maul: 31, shockSpear: 35, arcGlaive: 37 };
+export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29, quarterstaff: 43, glaive: 37, pike: 37, trident: 35, lance: 22, maul: 31, shockSpear: 35, arcGlaive: 37, pitchfork: 35, scythe: 37, shovel: 31 };
 
 /** `colors`: those that were chosen for it. */
 export const holdWeapon = (kit: Kit, weapon: Weapon, held: Held, colors: Pick<Look, 'blade' | 'grip'> = {}) => kit.kept(() => kit.recolored(weaponDye(weapon, colors), () => buildWeapon(kit, weapon, held)));
@@ -261,7 +264,7 @@ function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string 
     case 'none':
       break;
     default:
-      MORE_ARMS[weapon]({ kit, hand, d, way, edge, flat, at, shaft, blade, hilt });
+      (weapon in WEST_ARMS ? WEST_ARMS[weapon as keyof typeof WEST_ARMS] : MORE_ARMS[weapon as keyof typeof MORE_ARMS])({ kit, hand, d, way, edge, flat, at, shaft, blade, hilt, ...(string && { string }) });
   }
 }
 
@@ -288,6 +291,23 @@ export function holdRiotShield(kit: Kit, hand: V, out: V, color: Rgb) {
   layer([112, 146, 162], round(11.6, -22.6, 22.6), 6.2);
   layer(color, [[-11.6, -5], [11.6, -5], [11.6, 1], [-11.6, 1]], 7.2);
   layer([176, 206, 218], [[-8.4, 8], [-5, 8], [-1, 18], [-4.4, 18]], 7);
+  kit.next().limb(GRIP, add(hand, up, -7), add(hand, up, 7), 1.6, 1.6);
+}
+
+/** What there is to stop a bullet in a town of the Wild West: the lid of a stove. */
+export function holdStoveLid(kit: Kit, hand: V, out: V, color: Rgb) {
+  const front = unit(out);
+  const across = cross([0, 1, 0], front);
+  const up = cross(front, across);
+  const iron: Rgb = [86, 88, 98];
+  const round = (r: number): [number, number][] => Array.from({ length: 18 }, (_, n) => { const t = (n / 18) * Math.PI * 2; return [Math.cos(t) * r, Math.sin(t) * r]; });
+  const layer = (c: Rgb, r: number, off: number) => kit.next().plate(c, round(r), add(hand, front, off), up, across, 1.8);
+  layer(iron, 17, 4.6);
+  layer(shade(iron, 1.3), 13.4, 6);
+  layer(color, 9.6, 7.2);
+  layer(iron, 4, 8.6);
+  kit.next();
+  for (const [a, b] of round(15.2).filter((_, n) => n % 3 === 0)) kit.ball(STEEL, add(add(add(hand, front, 6), across, a), up, b), 1.2);
   kit.next().limb(GRIP, add(hand, up, -7), add(hand, up, 7), 1.6, 1.6);
 }
 

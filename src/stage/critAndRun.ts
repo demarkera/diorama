@@ -18,8 +18,8 @@ export interface Ready {
   look?: Look;
   arms?: Arms;
 }
-/** The game has two settings, each with a cast of its own. */
-export type Setting = 'medieval' | 'cyberpunk';
+/** Each setting of the game has a cast of its own. */
+export type Setting = 'medieval' | 'cyberpunk' | 'wild-west';
 
 const enemies = (color: string, all: [name: string, art: string][]): Ready[] => all.map(([name, art]) => ({ name, color, art: `enemies/${art}` }));
 /** In the order of the book: beasts, people, undead, monsters, bosses. */
@@ -37,6 +37,15 @@ export const CITY_ENEMIES: readonly Ready[] = [
   ...enemies('#8f8fa8', [['Broken synth', 'cracked-mask'], ['Reboot synth', 'power-button'], ['Power leech', 'plug'], ['Living hologram', 'holosphere'], ['Nano swarm', 'artificial-hive']]),
   ...enemies('#5a8a4a', [['Street punk', 'bully-minion'], ['Street medic', 'nurse-male'], ['Chromed brute', 'chainsaw'], ['Siren drone', 'megaphone'], ['Vat giant', 'muscle-up'], ['Combat synth', 'cyborg-face'], ['Charger mech', 'charging-bull']]),
   ...enemies('#a03a5a', [['Gang boss', 'crowned-skull'], ['Botmaster', 'puppet'], ['Dragon mech', 'sea-dragon'], ['Sludge queen', 'goo-skull']]),
+];
+
+/** In the order of the book: critters, people, the undead, tall tales, bosses. */
+export const WEST_ENEMIES: readonly Ready[] = [
+  ...enemies('#8a7a5a', [['Prairie rat', 'seated-mouse'], ['Mine bat', 'evil-bat'], ['Coyote', 'wolf-howl'], ['Giant tarantula', 'spider-face'], ['Angry longhorn', 'bull-horns'], ['Giant rattlesnake', 'rattlesnake'], ['Grizzly', 'bear-head']]),
+  ...enemies('#a0523a', [['Outlaw', 'western-hat'], ['Firebug', 'molotov'], ['Deputy', 'police-badge'], ['Sharpshooter', 'winchester-rifle'], ['Crooked conjurer', 'magic-hat'], ['Hired muscle', 'scythe'], ['Bounty hunter', 'wanted-reward'], ['Ironclad outlaw', 'trench-body-armor']]),
+  ...enemies('#8f8fa8', [['Skeleton cowpoke', 'animal-skull'], ['Buried miner', 'miner'], ['Dust ghoul', 'desert-skull'], ['Saloon ghost', 'floating-ghost'], ['Phantom rider', 'cloaked-figure-on-horseback']]),
+  ...enemies('#5a8a4a', [['Jackalope', 'rabbit-head'], ['Jackalope elder', 'rabbit'], ['Wild prospector', 'gold-nuggets'], ['Singing buzzard', 'vulture'], ['Giant lumberjack', 'axe-in-log'], ['Walking cactus', 'cactus'], ['Steam bull', 'bull']]),
+  ...enemies('#a03a5a', [['Outlaw Queen', 'gun-rose'], ['Crooked undertaker', 'coffin'], ['Possessed locomotive', 'steam-locomotive'], ['Tar pit witch', 'cauldron']]),
 ];
 
 const PLAIN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
@@ -68,10 +77,23 @@ export const CITY_HEROES: readonly Ready[] = [
   hero('Professor Null', 'Master Hacker', '#4a5ae6', { build: 'slim', outfit: 'suit', hair: 'bald', beard: 'long', hairColor: '#e0ddd4', cloth: '#252c5c', skin: '#7a4a30' }, 'steelPipe', false, ['headCables', 'smallScreens']),
 ];
 
-/** By the name in the book, whatever the letters' case. A mercenary is in both settings, and in each somebody else. */
+export const WEST_HEROES: readonly Ready[] = [
+  hero('Big Dolores', 'Brawler', '#c8452f', { build: 'huge', outfit: 'waistcoat', hair: 'long', hairColor: '#7a3a1e', cloth: '#7a3a30', skin: '#d9a47a' }, 'saber', true, ['suspenders']),
+  hero('Dusty Malone', 'Gunslinger', '#d8a03a', { build: 'slim', outfit: 'duster', wears: 'wideHat', beard: 'short', hairColor: '#8a5a30', cloth: '#a08458', skin: '#c98f66' }, 'throwingKnives', false, ['bandolier']),
+  hero('Madame Zuzu', 'Conjurer', '#a050c8', { outfit: 'suit', hair: 'long', hairColor: '#1b1820', cloth: '#5a2f70', skin: '#6b452f' }, 'cane', false, ['tallHat', 'cards']),
+  hero('Amos Bell', 'Sheriff', '#3f78b8', { build: 'strong', outfit: 'waistcoat', wears: 'wideHat', hairColor: '#c9c5ba', cloth: '#34506e', skin: '#5a3826' }, 'pitchfork', true, ['star', 'mustache']),
+  hero('Cricket Whitlock', 'Inventor', '#d87f2c', { build: 'slim', outfit: 'waistcoat', hair: 'short', hairColor: '#c8642a', cloth: '#6e5a34', skin: '#f0cdb0' }, 'carbine', false, ['goggles', 'suspenders']),
+  hero('Whip Calloway', 'Duelist', '#3f9a7a', { build: 'slim', outfit: 'waistcoat', wears: 'wideHat', hair: 'long', hairColor: '#241a14', cloth: '#28584a', skin: '#a06a48' }, 'whip'),
+  hero('Doc Barrow', 'Frontier Doctor', '#4aa8a0', { build: 'stout', outfit: 'suit', beard: 'long', glasses: true, hairColor: '#9a9a96', cloth: '#5a5650', skin: '#e0b090' }, 'pickaxe', false, ['derby', 'doctorBag']),
+  hero('Quiet June', 'Hunter', '#8aa63a', { build: 'slim', outfit: 'poncho', wears: 'wideHat', hair: 'long', hairColor: '#1f1a18', cloth: '#5e6a3c', skin: '#b07a50' }, 'longRifle'),
+  hero('Granny Thunder', 'Champion', '#6a78b0', { build: 'strong', outfit: 'waistcoat', hair: 'long', glasses: true, hairColor: '#e6e2da', cloth: '#5a5a80', skin: '#e6bc98' }, 'twoManSaw', false, ['bonnet', 'shawl']),
+  hero('The Great Fandango', 'Master Conjurer', '#4a5ae0', { outfit: 'suit', hair: 'short', hairColor: '#2a2430', cloth: '#26306e', skin: '#c08a62' }, 'cane', false, ['tallHat', 'mustache', 'cards']),
+];
+
+const CASTS: Record<Setting, readonly Ready[]> = { medieval: [...HEROES, ...ENEMIES], cyberpunk: [...CITY_HEROES, ...CITY_ENEMIES], 'wild-west': [...WEST_HEROES, ...WEST_ENEMIES] };
+/** By the name in the book, whatever the letters' case, first in this setting. A mercenary is in two of them, and in each somebody else. */
 export function readyNamed(name: string, setting: Setting = 'medieval'): Ready | undefined {
-  const casts = [[...HEROES, ...ENEMIES], [...CITY_HEROES, ...CITY_ENEMIES]];
-  return (setting === 'cyberpunk' ? casts.reverse() : casts).flat().find((r) => r.name.toLowerCase() === name.toLowerCase());
+  return [CASTS[setting], ...Object.values(CASTS)].flat().find((r) => r.name.toLowerCase() === name.toLowerCase());
 }
 
 /** One of them on a square, for a stage's cast. Its picture: `spriteOf(actor, [], null, ready.look, null, undefined, ready.arms)`. */

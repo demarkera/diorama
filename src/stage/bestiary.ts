@@ -110,17 +110,38 @@ const CITY_PEOPLE: Record<string, Creature> = {
   puppet: person({ build: 'slim', outfit: 'suit', cloth: '#6a3f86', skin: '#dcc0b0', hair: 'long', hairColor: '#2a2030' }, { weapon: 'baton', cape: false, extras: ['fourArms', 'tallHat'] }, 1.15),
 };
 /** The machines and the changed: only as small 3D figures. */
-const machine = (creature: CreatureName, tall: number): Creature => ({ tall, who: (accent, weapon) => ({ creature, accent, ...(weapon && { weapon }) }) });
+const machine = (creature: CreatureName, tall: number, flies = 0): Creature => ({ tall, flies, who: (accent, weapon) => ({ creature, accent, ...(weapon && { weapon }) }) });
 const MACHINES: Record<string, Creature> = {
-  mouse: machine('can-rat', 0.6), 'delivery-drone': machine('four-rotors', 0.62), hound: machine('fin-hound', 0.95), 'angular-spider': machine('dome-walker', 0.8), forklift: machine('forks', 1.15), 'robot-grab': machine('crawler-arm', 1),
-  megabot: machine('blocky', 1.4), 'robot-helmet': machine('strutted', 1.18), plug: machine('plugs', 0.98), holosphere: machine('bands', 1.05), 'artificial-hive': machine('cubes', 1.25), chainsaw: machine('chromed', 1.36),
-  megaphone: machine('horn-drop', 1.15), 'muscle-up': machine('vat-grown', 1.5), 'cyborg-face': machine('seamed', 1.22), 'charging-bull': machine('ram', 1.3), 'sea-dragon': machine('forge', 1.7), 'goo-skull': machine('oozing', 1.35),
+  mouse: machine('can-rat', 0.6), 'delivery-drone': machine('four-rotors', 0.62, 0.5), hound: machine('fin-hound', 0.95), 'angular-spider': machine('dome-walker', 0.8), forklift: machine('forks', 1.15), 'robot-grab': machine('crawler-arm', 1),
+  megabot: machine('blocky', 1.4), 'robot-helmet': machine('strutted', 1.18), plug: machine('plugs', 0.98), holosphere: machine('bands', 1.05, 0.12), 'artificial-hive': machine('cubes', 1.25, 0.15), chainsaw: machine('chromed', 1.36),
+  megaphone: machine('horn-drop', 1.15, 0.4), 'muscle-up': machine('vat-grown', 1.5), 'cyborg-face': machine('seamed', 1.22), 'charging-bull': machine('ram', 1.3), 'sea-dragon': machine('forge', 1.7), 'goo-skull': machine('oozing', 1.35),
+};
+/** Those of the Wild West. */
+const WEST_PEOPLE: Record<string, Creature> = {
+  'western-hat': person({ outfit: 'duster', wears: 'wideHat', cloth: '#7c6248', skin: '#c98f66', hairColor: '#2c1e18' }, { weapon: 'magnum', extras: ['faceScarf'] }),
+  molotov: person({ build: 'slim', outfit: 'waistcoat', cloth: '#6a3a34', skin: '#e2b592', hairColor: '#b0522a' }, { weapon: 'dagger', extras: ['derby', 'bottleBelt', 'mustache'] }),
+  'police-badge': person({ build: 'strong', outfit: 'waistcoat', wears: 'wideHat', cloth: '#3f5670', skin: '#d9a47a', hairColor: '#4a2f20' }, { weapon: 'magnum', extras: ['star', 'mustache'] }, 1.05),
+  'winchester-rifle': person({ build: 'slim', outfit: 'poncho', wears: 'wideHat', cloth: '#6f7d4c', skin: '#a06a48', beard: 'short', hairColor: '#221a18' }, { weapon: 'repeater' }),
+  'magic-hat': person({ build: 'slim', outfit: 'suit', cloth: '#5a3a70', skin: '#e6c0a4', hairColor: '#1b181e' }, { weapon: 'cane', extras: ['tallHat', 'cards', 'mustache'] }),
+  scythe: person({ build: 'huge', outfit: 'waistcoat', cloth: '#80705c', skin: '#d99a74', hair: 'bald', hairColor: '#3a2418' }, { weapon: 'scythe', extras: ['suspenders', 'mustache'] }, 1.1),
+  'wanted-reward': person({ outfit: 'duster', wears: 'wideHat', cloth: '#3c3a44', skin: '#8a5a3c', beard: 'short', hairColor: '#1b181e' }, { weapon: 'dagger', extras: ['bandolier'] }),
+  'trench-body-armor': person({ build: 'strong', outfit: 'duster', cloth: '#5c5348', hair: 'bald' }, { weapon: 'saber', extras: ['boilerPlate', 'bucketHelmet'] }, 1.12),
+  'gold-nuggets': person({ build: 'stout', outfit: 'waistcoat', wears: 'wideHat', cloth: '#8a6a3c', skin: '#d9a47a', beard: 'long', hairColor: '#dcd6c8' }, { weapon: 'maul', extras: ['prospectorPack', 'suspenders'] }),
+  'gun-rose': person({ build: 'slim', outfit: 'duster', wears: 'wideHat', cloth: '#a8303a', skin: '#c08a62', hair: 'long', hairColor: '#241a14' }, { weapon: 'whip', extras: ['hatRose', 'bandolier'] }, 1.12),
+  coffin: person({ build: 'slim', outfit: 'suit', cloth: '#34323c', skin: '#dcd0c0', hair: 'long', hairColor: '#8a8a88' }, { weapon: 'shovel', extras: ['tallHat', 'coffin'] }, 1.16),
+};
+const TALES: Record<string, Creature> = {
+  'seated-mouse': machine('sand-rat', 0.58), 'evil-bat': machine('dust-bat', 0.62, 0.5), 'wolf-howl': machine('lean-dog', 0.86), 'spider-face': machine('hairy-spider', 0.8), 'bull-horns': machine('longhorn', 1.2), rattlesnake: machine('rattler', 0.9), 'bear-head': machine('humped-bear', 1.3),
+  'animal-skull': machine('hat-bones', 1.05), miner: machine('lamp-miner', 1.02), 'desert-skull': machine('dust-ghoul', 1.05), 'floating-ghost': machine('feathered-ghost', 1.12, 0.2), 'cloaked-figure-on-horseback': machine('cloaked-rider', 1.45, 0.12),
+  'rabbit-head': machine('horned-hare', 0.66), rabbit: machine('old-hare', 0.72), vulture: machine('bald-bird', 1.05, 0.5), 'axe-in-log': machine('plaid-giant', 1.5), cactus: machine('flowered-cactus', 1.3), bull: machine('boiler-bull', 1.35), 'steam-locomotive': machine('lamp-engine', 1.6), cauldron: machine('tar-witch', 1.35),
 };
 
 export const BESTIARY: Record<string, Creature> = {
   ...PEOPLE,
   ...CITY_PEOPLE,
   ...MACHINES,
+  ...WEST_PEOPLE,
+  ...TALES,
   ...Object.fromEntries(Object.entries(FIGURES).map(([art, [tall, spec]]) => [art, figure(tall, spec, art as CreatureName)])),
   ...Object.fromEntries(Object.entries(BEASTS).map(([art, beast]) => [art, { ...beast, who: (accent: Rgb) => ({ creature: BEAST_OF[art] ?? (art as CreatureName), accent }) }])),
 };
