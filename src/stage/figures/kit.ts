@@ -1,0 +1,279 @@
+/**
+ * Small 3D figures, put together from simple parts and photographed from eight sides: the pictures are what the scene shows.
+ * A figure looks along x, its right hand is on the side of z, and it stands on y = 0; a person is about 94 high.
+ */
+import * as THREE from 'three';
+import { finish } from '../people.js';
+import type { Rgb } from '../looks.js';
+
+export type V = [number, number, number];
+
+/** A photo, in dots: with room round the figure for a raised blade. `HIGH` is what counts as the figure's height. */
+export const [PHOTO_W, PHOTO_H, HIGH] = [224, 158, 104];
+/** So much of a photo is below the middle of the square they stand on. */
+export const under = (lying: boolean) => (lying ? 52 : 14);
+
+const sphere = new THREE.SphereGeometry(1, 14, 10);
+const cube = new THREE.BoxGeometry(1, 1, 1);
+const cone = new THREE.ConeGeometry(1, 1, 10);
+const tubes = new Map<string, THREE.CylinderGeometry>();
+/** As wide as 1 below and as `top` above. */
+function tube(top: number): THREE.CylinderGeometry {
+  const key = top.toFixed(1);
+  if (!tubes.has(key)) tubes.set(key, new THREE.CylinderGeometry(Number(key), 1, 1, 10));
+  return tubes.get(key)!;
+}
+const UP = new THREE.Vector3(0, 1, 0);
+const vec = (p: V) => new THREE.Vector3(...p);
+export const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const between = (a: V, b: V, k: number): V => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+export const unit = (a: V): V => vec(a).normalize().toArray() as V;
+export const cross = (a: V, b: V): V => vec(a).cross(vec(b)).normalize().toArray() as V;
+
+export class Kit {
+  private places: number[] = [];
+  private normals: number[] = [];
+  private colors: number[] = [];
+  private parts: number[] = [];
+  private corners: number[] = [];
+  /** Where the next parts stand. */
+  at = new THREE.Matrix4();
+  private part = 0;
+
+  /** What comes from here on is a thing of its own: a line goes round it. */
+  next(): this {
+    this.part++;
+    return this;
+  }
+  /** Parts of `build` in a place and a turn of their own. */
+  within(m: THREE.Matrix4, build: () => void) {
+    const was = this.at;
+    this.at = was.clone().multiply(m);
+    build();
+    this.at = was;
+  }
+  put(shape: THREE.BufferGeometry, color: Rgb, at: V, size: V, turn = new THREE.Quaternion()) {
+    const place = new THREE.Matrix4().compose(vec(at), turn, vec(size)).premultiply(this.at);
+    const lean = new THREE.Matrix3().getNormalMatrix(place);
+    const [points, normals, index] = [shape.getAttribute('position'), shape.getAttribute('normal'), shape.getIndex()];
+    const first = this.places.length / 3;
+    const p = new THREE.Vector3();
+    for (let i = 0; i < points.count; i++) {
+      p.fromBufferAttribute(points, i).applyMatrix4(place);
+      this.places.push(p.x, p.y, p.z);
+      p.fromBufferAttribute(normals, i).applyMatrix3(lean).normalize();
+      this.normals.push(p.x, p.y, p.z);
+      this.colors.push(color[0] / 255, color[1] / 255, color[2] / 255);
+      this.parts.push((((this.part * 37) % 251) + 4) / 255, 0, 0);
+    }
+    const count = index ? index.count : points.count;
+    for (let i = 0; i < count; i++) this.corners.push(first + (index ? index.getX(i) : i));
+  }
+  /** All of it as one shape, twice: in its colours, and each part in a colour of its own. One shape is drawn much faster than a hundred. */
+  shapes(): { figure: THREE.BufferGeometry; parts: THREE.BufferGeometry } {
+    const [figure, parts] = [new THREE.BufferGeometry(), new THREE.BufferGeometry()];
+    const places = new THREE.Float32BufferAttribute(this.places, 3);
+    for (const g of [figure, parts]) g.setAttribute('position', places).setIndex(this.corners);
+    figure.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
+    figure.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
+    parts.setAttribute('color', new THREE.Float32BufferAttribute(this.parts, 3));
+    return { figure, parts };
+  }
+  ball(c: Rgb, at: V, r: number | V) {
+    this.put(sphere, c, at, typeof r === 'number' ? [r, r, r] : r);
+  }
+  box(c: Rgb, at: V, size: V, turn: V = [0, 0, 0]) {
+    this.put(cube, c, at, size, new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)));
+  }
+  /** How far it goes to a side, up and down from the middle of its square, for who looks at it from `pitch` above and goes round it. */
+  extent(pitch: number): { out: number; over: number; under: number } {
+    const [up, off] = [Math.cos(pitch), Math.sin(pitch)];
+    const most = { out: 0, over: 0, under: 0 };
+    for (let i = 0; i < this.places.length; i += 3) {
+      const [out, y] = [Math.hypot(this.places[i]!, this.places[i + 2]!), this.places[i + 1]!];
+      most.out = Math.max(most.out, out);
+      most.over = Math.max(most.over, y * up + out * off);
+      most.under = Math.max(most.under, out * off - y * up);
+    }
+    return most;
+  }
+  /** From a to b, `r1` wide at a and `r2` at b; `flat` squeezes it along x, after `spin` round itself. */
+  limb(c: Rgb, a: V, b: V, r1: number, r2: number, flat = 1, spin = 0) {
+    const way = vec(b).sub(vec(a));
+    const long = way.length() || 0.01;
+    const turn = new THREE.Quaternion().setFromUnitVectors(UP, way.normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(UP, spin));
+    this.put(tube(r2 / Math.max(r1, 0.01)), c, between(a, b, 0.5), [r1 * flat, long, r1], turn);
+  }
+  bone(c: Rgb, a: V, b: V, r1: number, r2: number) {
+    this.limb(c, a, b, r1, r2);
+    this.ball(c, a, r1);
+    this.ball(c, b, r2);
+  }
+  /** Pointed at b. */
+  spike(c: Rgb, a: V, b: V, r: number, flat = 1) {
+    const way = vec(b).sub(vec(a));
+    const long = way.length() || 0.01;
+    this.put(cone, c, between(a, b, 0.5), [r, long, r * flat], new THREE.Quaternion().setFromUnitVectors(UP, way.normalize()));
+  }
+  /** Along these points, one after the other. */
+  rod(c: Rgb, points: V[], r: number) {
+    for (let i = 1; i < points.length; i++) this.limb(c, points[i - 1]!, points[i]!, r, r);
+  }
+  /** Round and bent, along these points: `r1` wide at the first, `r2` at the last. */
+  pipe(c: Rgb, points: V[], r1: number, r2: number) {
+    const r = (i: number) => r1 + ((r2 - r1) * i) / (points.length - 1);
+    points.forEach((p, i) => {
+      this.ball(c, p, r(i));
+      if (i) this.limb(c, points[i - 1]!, p, r(i - 1), r(i));
+    });
+  }
+  /** A cloth over a grid of points, row by row. */
+  sheet(c: Rgb, rows: V[][]) {
+    const [cols, at] = [rows[0]!.length, [] as number[]];
+    for (let r = 0; r < rows.length - 1; r++) for (let k = 0; k < cols - 1; k++) {
+      const i = r * cols + k;
+      at.push(i, i + 1, i + cols, i + 1, i + cols + 1, i + cols);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(rows.flat(2), 3));
+    g.setIndex(at);
+    g.computeVertexNormals();
+    this.put(g, c, [0, 0, 0], [1, 1, 1]);
+  }
+  /** A flat outline, `deep` thick. It lies in the plane of `up` and `across`, from `at` on. */
+  plate(c: Rgb, outline: [across: number, up: number][], at: V, up: V, across: V, deep: number) {
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b))), { depth: deep, bevelEnabled: false });
+    g.translate(0, 0, -deep / 2);
+    const [x, y] = [vec(across).normalize(), vec(up).normalize()];
+    this.put(g, c, at, [1, 1, 1], new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))));
+  }
+}
+
+/** The joint between a and b, two bones of `l1` and `l2`, bent towards `pole`; and the end, as far as it gets. */
+export function joint(a: V, b: V, l1: number, l2: number, pole: V): [joint: V, end: V] {
+  const [from, way] = [vec(a), vec(b).sub(vec(a))];
+  const long = Math.min(way.length(), l1 + l2 - 0.05);
+  way.normalize();
+  const k = (l1 * l1 - l2 * l2 + long * long) / (2 * long || 1);
+  const off = vec(pole);
+  off.addScaledVector(way, -off.dot(way)).normalize();
+  return [
+    from.clone().addScaledVector(way, k).addScaledVector(off, Math.sqrt(Math.max(0, l1 * l1 - k * k))).toArray() as V,
+    from.clone().addScaledVector(way, long).toArray() as V,
+  ];
+}
+
+/** How far from above it is seen: a little, as at the table; who lies on the floor from higher up, or there would only be their edge. */
+const [STANDING, LYING] = [0.2, 0.75];
+
+/** Colours as they are written, not as light: what comes out is what was asked for. */
+const plain = (c: Rgb) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.LinearSRGBColorSpace);
+
+/** What a photo shows: its size in dots, how much of it is below the middle of the square, how wide a dot is, and from how far above. */
+export interface Frame { w: number; h: number; under: number; dot: number; pitch: number }
+const figureFrame = (lying: boolean): Frame => ({ w: PHOTO_W, h: PHOTO_H, under: under(lying), dot: 100 / HIGH, pitch: lying ? LYING : STANDING });
+
+function studio() {
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.setPixelRatio(1);
+  renderer.setClearColor(0, 0);
+  renderer.autoClear = false;
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, 0, -400, 400);
+  const scene = new THREE.Scene();
+  const light = new THREE.DirectionalLight(plain([255, 242, 220]), 2.1);
+  scene.add(new THREE.AmbientLight(plain([255, 255, 255]), 1.75), light, light.target);
+  const [coloured, lined] = [new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })];
+  const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>();
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  const lost = () => renderer.getContext().isContextLost();
+  return {
+    lost,
+    close: () => renderer.dispose(),
+    /** Beside each other, one from each of these sides, an empty dot round each. All of it is taken and read at once: that is what costs time. */
+    shoot(kit: Kit, sides: readonly number[], { w, h, under, dot: k, pitch }: Frame): HTMLCanvasElement | null {
+      const wide = w * sides.length;
+      const { width, height } = renderer.domElement;
+      if (width < wide || height < h * 2) renderer.setSize(Math.max(width, wide), Math.max(height, h * 2), false);
+      [camera.left, camera.right, camera.top, camera.bottom] = [(-w / 2) * k, (w / 2) * k, (h - under) * k, -under * k];
+      camera.updateProjectionMatrix();
+      const { figure, parts } = kit.shapes();
+      renderer.clear();
+      sides.forEach((side, i) => {
+        const turn = (side / 8) * Math.PI * 2;
+        const from = new THREE.Vector3(Math.cos(turn) * Math.cos(pitch), Math.sin(pitch), Math.sin(turn) * Math.cos(pitch));
+        camera.position.copy(from).multiplyScalar(100);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+        light.position.copy(from).multiplyScalar(0.9).addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), 0.8).add(new THREE.Vector3(0, 1.1, 0));
+        // Twice, the second time over the first and each part in a colour of its own: a line goes where one meets the other.
+        for (const [at, shape, material] of [[0, figure, coloured], [h, parts, lined]] as const) {
+          [mesh.geometry, mesh.material] = [shape, material as THREE.Material];
+          renderer.setViewport(i * w, at, w, h);
+          renderer.render(scene, camera);
+        }
+      });
+      figure.dispose();
+      parts.dispose();
+      const gl = renderer.getContext();
+      const dots = new Uint8Array(wide * h * 2 * 4);
+      gl.readPixels(0, 0, wide, h * 2, gl.RGBA, gl.UNSIGNED_BYTE, dots);
+      // A browser may take the drawing context away at any time: then this is no photo.
+      if (lost()) return null;
+      const all = Object.assign(document.createElement('canvas'), { width: wide, height: h });
+      sides.forEach((_, i) => {
+        const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+        const ctx = c.getContext('2d', { willReadFrequently: true })!;
+        const photo = ctx.createImageData(w, h);
+        const d = photo.data;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          // The first row is the lowest there.
+          const from = ((h - 1 - y) * wide + i * w + x) * 4;
+          if (!dots[from + 3]) continue;
+          const [part, right, below] = [from, from + 4, from - wide * 4].map((o) => (o < 0 ? 0 : dots[o + h * wide * 4]!));
+          const lit = (x < w - 1 && right && right !== part) || (y < h - 1 && below && below !== part) ? 0.52 : 1;
+          const to = (y * w + x) * 4;
+          for (let q = 0; q < 3; q++) d[to + q] = dots[from + q]! * lit;
+          d[to + 3] = 255;
+        }
+        ctx.putImageData(photo, 0, 0);
+        all.getContext('2d', { willReadFrequently: true })!.drawImage(finish(c, 0.45), i * w, 0);
+      });
+      return all;
+    },
+  };
+}
+
+let open: ReturnType<typeof studio> | undefined;
+function take(kit: Kit, sides: readonly number[], frame: Frame): HTMLCanvasElement | null {
+  try {
+    if (open?.lost()) {
+      open.close();
+      open = undefined;
+    }
+    return (open ??= studio()).shoot(kit, sides, frame);
+  } catch {
+    return null;
+  }
+}
+const built = (build: (kit: Kit) => void) => {
+  const kit = new Kit();
+  build(kit);
+  return kit;
+};
+/** What is built, seen from one of eight sides: 0 from the front, then round by its right hand, 4 from behind. Null where the browser can't. */
+export const photograph = (build: (kit: Kit) => void, side: number, lying = false): HTMLCanvasElement | null => take(built(build), [side], figureFrame(lying));
+/** These sides beside each other, each as large as any side needs to be: `dot` wide a dot, from `pitch` above. */
+export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[]): { picture: HTMLCanvasElement; frame: Frame } | null {
+  const kit = built(build);
+  const { out, over, under } = kit.extent(pitch);
+  const [low, room] = [Math.ceil(under / dot) + 2, 2];
+  const frame = { w: Math.ceil((out * 2) / dot) + room * 2, h: Math.ceil(over / dot) + room + low, under: low, dot, pitch };
+  const picture = take(kit, sides, frame);
+  return picture && { picture, frame };
+}
+
+/** `n` + 1 points of the bend from a to d that b and c pull at. */
+export const bend = (n: number, a: V, b: V, c: V, d: V): V[] =>
+  new THREE.CubicBezierCurve3(vec(a), vec(b), vec(c), vec(d)).getPoints(n).map((p) => p.toArray() as V);

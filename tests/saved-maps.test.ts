@@ -1,0 +1,33 @@
+import { expect, it } from 'vitest';
+import { LARGE_IDS, LARGES } from '../src/core/large.js';
+import { changeScenery, GROUNDS, sceneryFrom, SEEN, THINGS } from '../src/core/scenery.js';
+
+
+
+const SAVED = {
+  things: { tree: 't', pine: 'p', deadTree: 'd', bush: 'b', rock: 'r', boulder: 'o', grass: 'g', stump: 's', campfire: 'f', wall: 'W', doorway: 'D', pillar: 'P', fence: 'F', table: 'T', chair: 'C', barrel: 'B', crate: 'X', chest: 'H', shelf: 'K', statue: 'S', brazier: 'R', caveWall: 'w', timberWall: 'm', castleWall: 'c', battlement: 'n', door: 'O', portcullis: 'G', stairs: 'u', trapdoor: 'v', bones: 'x', stalagmites: 'a', torch: 'i', cage: 'E', sarcophagus: 'Q', altar: 'A', counter: 'U', roundTable: 'q', stool: 'e', kegs: 'k', hearth: 'h', wardrobe: 'j', candles: 'l', throne: 'N', banner: 'z', armor: 'M', weaponRack: 'Y', fountain: 'y', candelabra: 'J', handcart: '1', wheelbarrow: '2', mineCart: '3', rowboat: '4', sled: '5', rat: '6', cat: '7', dog: '8', chicken: '9', pig: '0', sheep: 'I', rabbit: 'À', cow: 'L', horse: 'V', crow: 'Z', frog: '+', snake: '~', spider: '*', alchemy: 'Á', desk: 'Â', fruit: 'Ã', cauldron: 'Ä', magicCircle: 'Å', crystalBall: 'Æ', telescope: 'Ç', globe: 'È', crystals: 'É', lectern: 'Ê', books: 'Ë', armchair: 'Ì', ladder: 'Í', plant: 'Î', urn: 'Ï', dummy: 'Ð', target: 'Ñ', bell: 'Ò', bars: 'Ó', blood: 'Ô', spikes: 'Õ', spectators: 'Ö', reeds: 'Ø', log: 'Ù', lilies: 'Ú', signpost: 'Û', sacks: 'Ü', well: 'Ý', baskets: 'Þ', lampPost: 'ß', flowers: 'à', hay: 'á', openDoor: 'â', lockedDoor: 'ã', openPortcullis: 'ä' },
+  grounds: { grass: 'g', dirt: 'd', stone: 's', wood: 'w', sand: 'a', snow: 'n', water: 'u', lava: 'l', cobbles: 'c', cave: 'v', moss: 'm', flagstones: 'f', marble: 'b', tiles: 't', straw: 'h', gravel: 'e', rug: 'r', carpet: 'p' },
+  larges: { bed: 0, bench: 1, stage: 2, wideStairs: 3, woodBridge: 4, wagon: 5, bunkBed: 6, stoneBridge: 7, marketStall: 8, carriage: 9, brokenCart: 10, fishingBoat: 11 },
+};
+
+// Maps that people built are stored with these letters and numbers. A new piece gets a new one; those in use never change.
+it('the letters and numbers of saved maps stay what they are', () => {
+  for (const kinds of [{ ...THINGS, ...SEEN }, GROUNDS]) {
+    const letters = Object.values(kinds).map((k) => k.letter);
+    expect(new Set(letters).size).toBe(letters.length);
+    expect(letters.join('')).not.toMatch(/[. ]/);
+  }
+  expect({
+    things: Object.fromEntries(Object.entries(THINGS).map(([id, t]) => [id, t.letter])),
+    grounds: Object.fromEntries(Object.entries(GROUNDS).map(([id, g]) => [id, g.letter])),
+    larges: Object.fromEntries(LARGE_IDS.map((id) => [id, LARGES[id].number])),
+  }).toMatchObject(SAVED);
+});
+
+it('a map is read as it was stored, also with a letter of a newer version', () => {
+  const s = changeScenery(null, 4, 2, { do: 'put', thing: 'rock', rect: { x: 1, y: 0, w: 1, h: 1 } })!;
+  expect(sceneryFrom(JSON.stringify(s), 8)).toEqual(s);
+  const newer = { ...s, things: `§${s.things.slice(1)}` };
+  expect(sceneryFrom(JSON.stringify(newer), 8)!.things[0]).toBe('§');
+  expect(sceneryFrom('{', 8)).toBeNull();
+});
