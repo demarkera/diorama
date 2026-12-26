@@ -36,7 +36,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 ![Six places of a city: a street with cars, a night market, a neon bar, a research lab, a server room and a rooftop with an air taxi](docs/pictures/city-places.png)
 
-![The 66 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
+![66 of the 84 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
 
 ## Colors to choose
 

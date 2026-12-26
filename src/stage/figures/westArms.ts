@@ -100,7 +100,7 @@ export const WEST_ARMS = {
     kit.next().limb(BRASS, at(3), at(5.4), 2.7, 2.7);
     const pouch = string ? at(-15, 15) : at(-3, 9);
     kit.next();
-    for (const s of BOTH) kit.rod([150, 98, 62], [at(1.4, 17, s * 6.4), add(pouch, [0, 0, 0])], 0.8);
+    for (const s of BOTH) kit.rod([150, 98, 62], [at(1.4, 17, s * 6.4), pouch], 0.8);
     kit.next().ball(GRIP, pouch, [2.4, 2.6, 3]);
   },
   derringer({ kit, at }) {

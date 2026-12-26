@@ -34,6 +34,7 @@ it('names of D&D, and in Portuguese, find theirs too; claws and what is not know
     ['Off-hand axe', 'slash', 'axe'], ['Hand-axe', 'slash', 'handaxe'], ['Two hand crossbow', 'arrow', 'crossbow'], ['Flailing arms', 'claw', 'none'],
     ['Tridente', 'pierce', 'trident'], ['Chicote', 'slash', 'whip'], ['Lança', 'pierce', 'spear'], ['Martelo de guerra', 'blunt', 'warhammer'], ['Cimitarra', 'slash', 'scimitar'],
     ['Blow gun', 'arrow', 'blowgun'], ['Rail-gun', 'arrow', 'railgun'], ['Power-fist', 'blunt', 'powerFist'], ['Silenced sniper rifle', 'arrow', 'sniperRifle'], ['Net gun', 'arrow', 'snareGun'], ['Lances', 'pierce', 'lance'], ['Lança-chamas', 'fire', 'none'], ['Lança de montaria', 'pierce', 'lance'], ['Maça-estrela', 'pierce', 'morningstar'], ['Machado grande', 'slash', 'greataxe'], ['Espada grande', 'slash', 'greatsword'],
+    ['Repeater crossbow', 'arrow', 'crossbow'], ['Heavy crossbow repeater', 'arrow', 'heavyCrossbow'], ['Laser saber', 'slash', 'plasmaBlade'],
     ['Claws', 'claw', 'none'], ['Fists', 'blunt', 'none'], ['Unknown thing', 'arrow', 'bow'],
   ];
   expect(others.map(([label, style]) => [label, holds(label, style).split(' ')[0]])).toEqual(others.map(([label, , drawn]) => [label, drawn]));

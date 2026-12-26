@@ -10,7 +10,7 @@ import { buildMonster, type Body, type Monster } from './monster.js';
 import { at, type Stance } from './person.js';
 import { roars, shut } from './wild.js';
 
-export type Held = Pick<Look, 'blade' | 'grip'>;
+type Held = Pick<Look, 'blade' | 'grip'>;
 export type Build = (kit: Kit, stance: Stance, accent: Rgb, weapon?: Weapon, colors?: Held) => void;
 
 const GUN: Rgb = [92, 102, 114];
@@ -24,7 +24,7 @@ export const placed = (kit: Kit, stance: Stance, { up = 0, low = 0, lean = 1, ov
   kit.within(new THREE.Matrix4().makeTranslation(at({ windup: -6, strike: 9, hurt: -6, dodge: -8 }, stance), y, 0).multiply(new THREE.Matrix4().makeRotationZ(tilt)), build);
 };
 /** A wheel on its axle: its rubber stays black, whatever the machine is painted with. */
-export const tyre = (kit: Kit, p: V, r: number, wide: number, hub: Rgb) => { kit.kept(() => kit.next().limb([38, 38, 44], add(p, [0, 0, -wide / 2]), add(p, [0, 0, wide / 2]), r, r)); kit.next().limb(hub, add(p, [0, 0, -wide / 2 - 0.8]), add(p, [0, 0, wide / 2 + 0.8]), r * 0.5, r * 0.5); };
+const tyre = (kit: Kit, p: V, r: number, wide: number, hub: Rgb) => { kit.kept(() => kit.next().limb([38, 38, 44], add(p, [0, 0, -wide / 2]), add(p, [0, 0, wide / 2]), r, r)); kit.next().limb(hub, add(p, [0, 0, -wide / 2 - 0.8]), add(p, [0, 0, wide / 2 + 0.8]), r * 0.5, r * 0.5); };
 
 // ---------- on four legs ----------
 

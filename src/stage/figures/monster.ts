@@ -193,7 +193,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
 // ---------- what they wear ----------
 
 /** A belt, and a rag from it before and behind; `long` of it. */
-export function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
+function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
   const low = pose === 'down' ? hips[1] - long : Math.max(3, hips[1] - long);
   const sway = at({ step1: 3, step2: -3, strike: -4, hurt: 3 }, pose);
   for (const s of BOTH) kit.next().sheet(shade(c, s > 0 ? 1 : 0.8), [[0, 0.9], [0.5, 1], [1, 0.7]].map(([q, w]) => [-1, -0.5, 0, 0.5, 1].map((z): V => [hips[0] + s * (r * 0.82 + q! * 2) * Math.sqrt(1 - z * z * 0.5) - sway * q!, hips[1] + 3 + (low - hips[1] - 3) * q! * (1 - Math.abs(z % 1) * 0.3), z * r * w!])));

@@ -264,7 +264,7 @@ function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string 
     case 'none':
       break;
     default:
-      ({ ...MORE_ARMS, ...WEST_ARMS })[weapon]({ kit, hand, d, way, edge, flat, at, shaft, blade, hilt, ...(string && { string }) });
+      (weapon in WEST_ARMS ? WEST_ARMS[weapon as keyof typeof WEST_ARMS] : MORE_ARMS[weapon as keyof typeof MORE_ARMS])({ kit, hand, d, way, edge, flat, at, shaft, blade, hilt, ...(string && { string }) });
   }
 }
 

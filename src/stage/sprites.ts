@@ -227,11 +227,11 @@ const BY_NATURE = /\b(claws?|bite|slam|(?<!power[ -]?)fists?|talons?|tail|horns?
 const NAMED: readonly [RegExp, Weapon][] = [
   // A city of tomorrow, before the plain ones: a shock spear before a spear.
   [/switchblade|canivete/i, 'switchblade'], [/\bbaton\b|cassetete/i, 'baton'], [/machete|fac[aã]o/i, 'machete'], [/katana/i, 'katana'], [/\bfire[ -]?axe\b/i, 'fireAxe'], [/shock[ -]?spear/i, 'shockSpear'], [/steel[ -]?pipe/i, 'steelPipe'],
-  [/power[ -]?fist/i, 'powerFist'], [/chain[ -]?saw|motosserra/i, 'chainsaw'], [/plasma[ -]?(blade|sword)|light[ -]?saber|sabre de luz/i, 'plasmaBlade'], [/arc[ -]glaive/i, 'arcGlaive'], [/mono[ -]?wire/i, 'monowire'], [/shock[ -]?hammer/i, 'shockHammer'],
+  [/power[ -]?fist/i, 'powerFist'], [/chain[ -]?saw|motosserra/i, 'chainsaw'], [/plasma[ -]?(blade|sword)|(light|laser|energy)[ -]?sab(er|re)|sabre de luz/i, 'plasmaBlade'], [/arc[ -]glaive/i, 'arcGlaive'], [/mono[ -]?wire/i, 'monowire'], [/shock[ -]?hammer/i, 'shockHammer'],
   [/blow[ -]?gun|\bdart[ -]?gun\b|zarabatana/i, 'blowgun'], [/throwing[ -]stars?|shuriken/i, 'throwingStars'], [/\b(snare|net)[ -]?gun\b/i, 'snareGun'], [/silenced (pistol|handgun)/i, 'silencedPistol'], [/\b(magnum|pistols?|revolver|handgun|pistola)\b/i, 'magnum'], [/\b(smg|submachine gun|submetralhadora)\b/i, 'smg'],
   // The Wild West, before the plain ones too.
   [/\bbowie\b/i, 'bowieKnife'], [/\bsab(er|re)\b(?![ -]?tooth)/i, 'saber'], [/\bwood(cutter'?s)?[ -]?axe\b|felling axe/i, 'woodAxe'], [/pitch[ -]?fork|forcado/i, 'pitchfork'], [/\bcane\b|bengala/i, 'cane'], [/branding[ -]?iron/i, 'brandingIron'],
-  [/\btwo[ -]man[ -]saw\b/i, 'twoManSaw'], [/scythe/i, 'scythe'], [/sling[ -]?shot|estilingue/i, 'slingshot'], [/derringer/i, 'derringer'], [/\brepeater\b|repeating rifle/i, 'repeater'], [/\blong rifle\b/i, 'longRifle'], [/buffalo rifle/i, 'buffaloRifle'],
+  [/\btwo[ -]man[ -]saw\b/i, 'twoManSaw'], [/scythe/i, 'scythe'], [/sling[ -]?shot|estilingue/i, 'slingshot'], [/derringer/i, 'derringer'], [/\brepeater\b(?!.*crossbow)(?<!crossbow.*)|repeating rifle/i, 'repeater'], [/\blong rifle\b/i, 'longRifle'], [/buffalo rifle/i, 'buffaloRifle'],
   [/\blasso\b|\blariat\b/i, 'lasso'], [/\b(shovel|spade)\b/i, 'shovel'], [/tree[ -]?trunk/i, 'treeTrunk'],
   [/rail[ -]?carbine/i, 'railCarbine'], [/\bcarbine\b|carabina/i, 'carbine'], [/\brail[ -]?gun\b/i, 'railgun'], [/sniper/i, 'sniperRifle'], [/\b(rifle|fuzil|machine gun|metralhadora)\b/i, 'assaultRifle'], [/shot[ -]?gun|\b(musket|mosquete|gun|espingarda|blunderbuss)\b/i, 'shotgun'],
   [/(?<!\b(off|main|one|two)[ -])hand[ -]?crossbow|crossbow\W+hand\b|besta de m[aã]o/i, 'handCrossbow'], [/heavy[ -]?crossbow|crossbow\W+heavy|besta pesada/i, 'heavyCrossbow'], [/crossbow|\bbesta\b/i, 'crossbow'],

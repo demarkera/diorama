@@ -43,7 +43,7 @@ export const CITY_ENEMIES: readonly Ready[] = [
 export const WEST_ENEMIES: readonly Ready[] = [
   ...enemies('#8a7a5a', [['Prairie rat', 'seated-mouse'], ['Mine bat', 'evil-bat'], ['Coyote', 'wolf-howl'], ['Giant tarantula', 'spider-face'], ['Angry longhorn', 'bull-horns'], ['Giant rattlesnake', 'rattlesnake'], ['Grizzly', 'bear-head']]),
   ...enemies('#a0523a', [['Outlaw', 'western-hat'], ['Firebug', 'molotov'], ['Deputy', 'police-badge'], ['Sharpshooter', 'winchester-rifle'], ['Crooked conjurer', 'magic-hat'], ['Hired muscle', 'scythe'], ['Bounty hunter', 'wanted-reward'], ['Ironclad outlaw', 'trench-body-armor']]),
-  ...enemies('#8f8fa8', [['Skeleton cowpoke', 'desert-skull'], ['Buried miner', 'miner'], ['Dust ghoul', 'animal-skull'], ['Saloon ghost', 'floating-ghost'], ['Phantom rider', 'cloaked-figure-on-horseback']]),
+  ...enemies('#8f8fa8', [['Skeleton cowpoke', 'animal-skull'], ['Buried miner', 'miner'], ['Dust ghoul', 'desert-skull'], ['Saloon ghost', 'floating-ghost'], ['Phantom rider', 'cloaked-figure-on-horseback']]),
   ...enemies('#5a8a4a', [['Jackalope', 'rabbit-head'], ['Jackalope elder', 'rabbit'], ['Wild prospector', 'gold-nuggets'], ['Singing buzzard', 'vulture'], ['Giant lumberjack', 'axe-in-log'], ['Walking cactus', 'cactus'], ['Steam bull', 'bull']]),
   ...enemies('#a03a5a', [['Outlaw Queen', 'gun-rose'], ['Crooked undertaker', 'coffin'], ['Possessed locomotive', 'steam-locomotive'], ['Tar pit witch', 'cauldron']]),
 ];

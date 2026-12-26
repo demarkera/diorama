@@ -350,9 +350,10 @@ const lampEngine: Build = (kit, stance, accent) => {
   placed(kit, stance, { low: 22, lean: 0.07, over: 1.3 }, () => {
     for (const s of BOTH) {
       for (const [x, r] of [[-31, 11], [-12, 11], [8, 7.4], [24, 7.4]] as const) {
-        hoop(kit, [150, 44, 40], [x, r, s * 19], r - 1.4, 1.9, 'x', 12);
+        kit.next().limb([54, 54, 62], [x, r, s * 17], [x, r, s * 20.4], r, r); kit.next().limb([150, 44, 40], [x, r, s * 20.4], [x, r, s * 21.4], r * 0.8, r * 0.8);
+        kit.next();
+        for (const o of [0, 1, 2]) { const t = turn + (o * Math.PI) / 3; kit.limb(shade(IRON, 1.3), [x - Math.cos(t) * r * 0.8, r - Math.sin(t) * r * 0.8, s * 21.8], [x + Math.cos(t) * r * 0.8, r + Math.sin(t) * r * 0.8, s * 21.8], 0.9, 0.9); }
       }
-      for (const [x, r] of [[-31, 11], [-12, 11], [8, 7.4], [24, 7.4]] as const) { kit.next().limb([54, 54, 62], [x, r, s * 17], [x, r, s * 20.4], r, r); kit.next().limb([150, 44, 40], [x, r, s * 20.4], [x, r, s * 21.4], r * 0.8, r * 0.8); kit.next(); for (const o of [0, 1, 2]) { const t = turn + (o * Math.PI) / 3; kit.limb(shade(IRON, 1.3), [x - Math.cos(t) * r * 0.8, r - Math.sin(t) * r * 0.8, s * 21.8], [x + Math.cos(t) * r * 0.8, r + Math.sin(t) * r * 0.8, s * 21.8], 0.9, 0.9); } }
       kit.next().limb(STEEL, [-31, 11 + Math.sin(turn) * 5, s * 23.4], [10, 11 + Math.sin(turn) * 5, s * 23.4], 1.6, 1.6);
     }
     kit.next().box(shade(IRON, 0.7), [-4, 17, 0], [72, 6, 30]);

@@ -110,11 +110,11 @@ const CITY_PEOPLE: Record<string, Creature> = {
   puppet: person({ build: 'slim', outfit: 'suit', cloth: '#6a3f86', skin: '#dcc0b0', hair: 'long', hairColor: '#2a2030' }, { weapon: 'baton', cape: false, extras: ['fourArms', 'tallHat'] }, 1.15),
 };
 /** The machines and the changed: only as small 3D figures. */
-const machine = (creature: CreatureName, tall: number): Creature => ({ tall, who: (accent, weapon) => ({ creature, accent, ...(weapon && { weapon }) }) });
+const machine = (creature: CreatureName, tall: number, flies = 0): Creature => ({ tall, flies, who: (accent, weapon) => ({ creature, accent, ...(weapon && { weapon }) }) });
 const MACHINES: Record<string, Creature> = {
-  mouse: machine('can-rat', 0.6), 'delivery-drone': machine('four-rotors', 0.62), hound: machine('fin-hound', 0.95), 'angular-spider': machine('dome-walker', 0.8), forklift: machine('forks', 1.15), 'robot-grab': machine('crawler-arm', 1),
-  megabot: machine('blocky', 1.4), 'robot-helmet': machine('strutted', 1.18), plug: machine('plugs', 0.98), holosphere: machine('bands', 1.05), 'artificial-hive': machine('cubes', 1.25), chainsaw: machine('chromed', 1.36),
-  megaphone: machine('horn-drop', 1.15), 'muscle-up': machine('vat-grown', 1.5), 'cyborg-face': machine('seamed', 1.22), 'charging-bull': machine('ram', 1.3), 'sea-dragon': machine('forge', 1.7), 'goo-skull': machine('oozing', 1.35),
+  mouse: machine('can-rat', 0.6), 'delivery-drone': machine('four-rotors', 0.62, 0.5), hound: machine('fin-hound', 0.95), 'angular-spider': machine('dome-walker', 0.8), forklift: machine('forks', 1.15), 'robot-grab': machine('crawler-arm', 1),
+  megabot: machine('blocky', 1.4), 'robot-helmet': machine('strutted', 1.18), plug: machine('plugs', 0.98), holosphere: machine('bands', 1.05, 0.12), 'artificial-hive': machine('cubes', 1.25, 0.15), chainsaw: machine('chromed', 1.36),
+  megaphone: machine('horn-drop', 1.15, 0.4), 'muscle-up': machine('vat-grown', 1.5), 'cyborg-face': machine('seamed', 1.22), 'charging-bull': machine('ram', 1.3), 'sea-dragon': machine('forge', 1.7), 'goo-skull': machine('oozing', 1.35),
 };
 /** Those of the Wild West. */
 const WEST_PEOPLE: Record<string, Creature> = {
@@ -131,9 +131,9 @@ const WEST_PEOPLE: Record<string, Creature> = {
   coffin: person({ build: 'slim', outfit: 'suit', cloth: '#34323c', skin: '#dcd0c0', hair: 'long', hairColor: '#8a8a88' }, { weapon: 'shovel', extras: ['tallHat', 'coffin'] }, 1.16),
 };
 const TALES: Record<string, Creature> = {
-  'seated-mouse': machine('sand-rat', 0.58), 'evil-bat': machine('dust-bat', 0.62), 'wolf-howl': machine('lean-dog', 0.86), 'spider-face': machine('hairy-spider', 0.8), 'bull-horns': machine('longhorn', 1.2), rattlesnake: machine('rattler', 0.9), 'bear-head': machine('humped-bear', 1.3),
-  'desert-skull': machine('hat-bones', 1.05), miner: machine('lamp-miner', 1.02), 'animal-skull': machine('dust-ghoul', 1.05), 'floating-ghost': machine('feathered-ghost', 1.12), 'cloaked-figure-on-horseback': machine('cloaked-rider', 1.45),
-  'rabbit-head': machine('horned-hare', 0.66), rabbit: machine('old-hare', 0.72), vulture: machine('bald-bird', 1.05), 'axe-in-log': machine('plaid-giant', 1.5), cactus: machine('flowered-cactus', 1.3), bull: machine('boiler-bull', 1.35), 'steam-locomotive': machine('lamp-engine', 1.6), cauldron: machine('tar-witch', 1.35),
+  'seated-mouse': machine('sand-rat', 0.58), 'evil-bat': machine('dust-bat', 0.62, 0.5), 'wolf-howl': machine('lean-dog', 0.86), 'spider-face': machine('hairy-spider', 0.8), 'bull-horns': machine('longhorn', 1.2), rattlesnake: machine('rattler', 0.9), 'bear-head': machine('humped-bear', 1.3),
+  'animal-skull': machine('hat-bones', 1.05), miner: machine('lamp-miner', 1.02), 'desert-skull': machine('dust-ghoul', 1.05), 'floating-ghost': machine('feathered-ghost', 1.12, 0.2), 'cloaked-figure-on-horseback': machine('cloaked-rider', 1.45, 0.12),
+  'rabbit-head': machine('horned-hare', 0.66), rabbit: machine('old-hare', 0.72), vulture: machine('bald-bird', 1.05, 0.5), 'axe-in-log': machine('plaid-giant', 1.5), cactus: machine('flowered-cactus', 1.3), bull: machine('boiler-bull', 1.35), 'steam-locomotive': machine('lamp-engine', 1.6), cauldron: machine('tar-witch', 1.35),
 };
 
 export const BESTIARY: Record<string, Creature> = {

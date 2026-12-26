@@ -14,6 +14,11 @@ it('each enemy of the book has a body of its own: one without would stand there 
   expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES].map((e) => e.art)).size).toBe(93);
 });
 
+it('what flies in the book is in the air, in each setting', () => {
+  const flyers = ['Giant bat', 'Harpy', 'Ghost', 'Micro drone', 'Siren drone', 'Living hologram', 'Mine bat', 'Singing buzzard', 'Saloon ghost'];
+  expect(flyers.filter((name) => !BESTIARY[readyNamed(name)!.art!.replace('enemies/', '')]!.flies)).toEqual([]);
+});
+
 it('a mercenary of the city is not the one with the halberd', () => {
   expect(readyNamed('Mercenary')!.art).toBe('enemies/brutal-helm');
   expect(readyNamed('mercenary', 'cyberpunk')!.art).toBe('enemies/gas-mask');
@@ -32,7 +37,7 @@ it('a new hero of the city or of the Wild West wears the clothes of their callin
   expect(clothes('Paladin')[0]).toBe('plate');
   expect(['Brawler', 'Gunslinger', 'Conjurer', 'Sheriff', 'Inventor'].map(clothes)).toEqual([['waistcoat', 'nothing'], ['duster', 'wideHat'], ['suit', 'nothing'], ['waistcoat', 'wideHat'], ['waistcoat', 'nothing']]);
   // By name on a map of another world: a token's picture, then its name.
-  expect([' Siege engineer', ' Dog handler', 'light-helm Guard handler'].map((kind) => clothes(kind)[0])).toEqual(['leather', 'leather', 'plate']);
+  expect([' Siege engineer', ' Dog handler', 'light-helm Guard handler', ' Sheriff', ' Inventor'].map((kind) => clothes(kind)[0])).toEqual(['leather', 'leather', 'plate', 'leather', 'leather']);
 });
 
 it('a hero has their weapon before the first blow; what they strike with later wins, and both hands on it leave none for the shield', () => {
