@@ -91,8 +91,11 @@ const spider: Wild = (kit, stance) => {
   }
   kit.next();
   for (const [ex, ey, ez, r] of [[7.6, 2.4, 2.4, 2], [6, 3, 6.2, 1.6], [6.4, 5.8, 2, 1.3], [4.6, 6, 5, 1.2]] as const) for (const s of BOTH) {
-    if (shut(stance)) kit.box(DARK, add(h, [ex + 1, ey, s * ez]), [1, 0.8, r * 1.8]);
-    else { kit.ball([255, 90, 60], add(h, [ex, ey, s * ez]), r); kit.ball([255, 230, 200], add(h, [ex + r * 0.8, ey + r * 0.4, s * ez]), r * 0.35); }
+    kit.kept(() => {
+      if (shut(stance)) return kit.box(DARK, add(h, [ex + 1, ey, s * ez]), [1, 0.8, r * 1.8]);
+      kit.ball([255, 90, 60], add(h, [ex, ey, s * ez]), r);
+      kit.ball([255, 230, 200], add(h, [ex + r * 0.8, ey + r * 0.4, s * ez]), r * 0.35);
+    });
   }
 };
 
@@ -188,12 +191,14 @@ const spirit = (robe: Rgb, dark: boolean): Wild => (kit, stance) => {
       kit.next().ball(robe, [-1.5, 1, 0], [13, 14.6, 12.4]);
       kit.spike(robe, [-5, 8, 0], [-14, 20, 0], 9);
       kit.limb(robe, [-2, -6, 0], [-3, -15, 0], 12, 13);
-      kit.next().ball([16, 12, 20], [5.4, -0.6, 0], [8, 11, 8.8]);
-      kit.next();
-      for (const s of BOTH) {
-        if (shut(stance)) kit.box([255, 70, 60], [13, 1, s * 3.4], [0.8, 0.9, 4]);
-        else kit.ball([255, 70, 60], [12.6, 1.4, s * 3.4], [1.4, 1.6, 2.2]);
-      }
+      kit.kept(() => {
+        kit.next().ball([16, 12, 20], [5.4, -0.6, 0], [8, 11, 8.8]);
+        kit.next();
+        for (const s of BOTH) {
+          if (shut(stance)) kit.box([255, 70, 60], [13, 1, s * 3.4], [0.8, 0.9, 4]);
+          else kit.ball([255, 70, 60], [12.6, 1.4, s * 3.4], [1.4, 1.6, 2.2]);
+        }
+      });
     } else {
       const hair = shade(robe, 0.86);
       kit.next().ball(robe, [0, 0, 0], [10.4, 12, 10]);
@@ -202,8 +207,11 @@ const spirit = (robe: Rgb, dark: boolean): Wild => (kit, stance) => {
       for (const [z, y] of [[-9, 6], [-5, 9], [0, 10], [5, 9], [9, 6]] as const) kit.next().pipe(hair, [[-6, y, z], [-15 - wave * 0.4, y - 10, z * 1.3], [-17 - wave, y - 25, z * 1.4]], 4, 1);
       kit.next();
       for (const s of BOTH) {
-        if (shut(stance)) kit.box(DARK, [9.8, 1, s * 4], [1, 1.2, 4.6]);
-        else { kit.ball([28, 40, 58], [8.4, 1, s * 4], [2.6, 3.8, 3]); kit.ball([230, 255, 255], [10.8, 1.4, s * 4], 1); }
+        kit.kept(() => {
+          if (shut(stance)) return kit.box(DARK, [9.8, 1, s * 4], [1, 1.2, 4.6]);
+          kit.ball([28, 40, 58], [8.4, 1, s * 4], [2.6, 3.8, 3]);
+          kit.ball([230, 255, 255], [10.8, 1.4, s * 4], 1);
+        });
       }
       kit.ball([28, 40, 58], [8.8, -7.4, 0], [2, stance === 'idle' ? 2.6 : 4.6, 2.8]);
     }

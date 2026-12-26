@@ -98,7 +98,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
       } else {
         const long = m.bones ? 7 : limb * 1.7;
         kit.ball(shade(bare, 0.88), add(end, [long * 0.45, -1.2, 0]), [long, m.bones ? 1.8 : 2.6, m.bones ? 2.8 : limb * 0.9]);
-        if (m.feet === 'claws') for (const z of [-1, 0, 1]) kit.spike(TOOTH, add(end, [long * 1.2, -1.4, z * limb * 0.6]), add(end, [long * 1.4 + 4, -2.8, z * limb * 0.8]), 1.5);
+        if (m.feet === 'claws') kit.kept(() => { for (const z of [-1, 0, 1]) kit.spike(TOOTH, add(end, [long * 1.2, -1.4, z * limb * 0.6]), add(end, [long * 1.4 + 4, -2.8, z * limb * 0.8]), 1.5); });
       }
     }
 
@@ -150,7 +150,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
         const way = new THREE.Vector3(...add(end, elbow, -1)).normalize();
         for (const n of [-1, 0, 1]) {
           const to = way.clone().addScaledVector(new THREE.Vector3(0, 0, 1), n * 0.55).normalize().toArray() as V;
-          kit.spike([240, 232, 210], add(end, to, limb * 0.7), add(end, to, limb + 8), 1.9);
+          kit.kept(() => kit.spike([240, 232, 210], add(end, to, limb * 0.7), add(end, to, limb + 8), 1.9));
         }
       }
       return end;
@@ -214,7 +214,7 @@ const ears = (kit: Kit, c: Rgb, inner: Rgb | null, back: number, up: number, out
   }
 };
 const fangs = (kit: Kit, x: number, y: number, down: boolean, zs: number[], long = 4, r = 1.3) => {
-  for (const z of zs) kit.spike(TOOTH, [x, y, z], [x + 0.4, y + (down ? -long : long), z], r);
+  kit.kept(() => { for (const z of zs) kit.spike(TOOTH, [x, y, z], [x + 0.4, y + (down ? -long : long), z], r); });
 };
 /** Open wide when it roars. */
 const maw = (kit: Kit, x: number, y: number, wide: number, open: boolean) => kit.next().ball(MOUTH, [x, y, 0], [3.4, open ? 4 : 1.7, wide]);
@@ -274,8 +274,11 @@ export const MONSTERS = {
       kit.next();
       for (const s of BOTH) {
         kit.ball(shade(ROT, 0.55), [8.6, 1.6, s * 4.4], [2.6, 3.4, 3.4]);
-        if (hurt) kit.box(DARK, [11.2, 1.6, s * 4.4], [0.8, 1.2, 4.4]);
-        else { kit.ball([238, 236, 200], [9.8, 1.6, s * 4.3], 2.2); kit.ball(DARK, [11.6, 1.6, s * 4.2], 0.9); }
+        kit.kept(() => {
+          if (hurt) return kit.box(DARK, [11.2, 1.6, s * 4.4], [0.8, 1.2, 4.4]);
+          kit.ball([238, 236, 200], [9.8, 1.6, s * 4.3], 2.2);
+          kit.ball(DARK, [11.6, 1.6, s * 4.2], 0.9);
+        });
       }
       kit.next().ball([64, 56, 46], [-3, 4.4, -1], [9.6, 9.4, 10.2]);
       for (const [x, z] of [[-9, 7], [-10, 0], [-9, -7], [-4, 10], [-3, -10]] as const) kit.spike([64, 56, 46], [x, 5, z], [x - 3, -8, z * 1.15], 3.6);
@@ -306,11 +309,13 @@ export const MONSTERS = {
       if (roars) kit.next().limb([206, 70, 86], [9, -9, 0], [17, -12, 0], 2, 1.4);
       kit.next();
       for (const s of BOTH) {
-        kit.ball([70, 40, 52], [8.4, 2, s * 4.4], [2.6, 3.6, 3.4]);
-        if (hurt) kit.box(DARK, [11, 2, s * 4.4], [0.8, 1.2, 4]);
-        else kit.ball([255, 70, 50], [10.2, 2, s * 4.3], 1.9);
+        kit.kept(() => {
+          kit.ball([70, 40, 52], [8.4, 2, s * 4.4], [2.6, 3.6, 3.4]);
+          if (hurt) kit.box(DARK, [11, 2, s * 4.4], [0.8, 1.2, 4]);
+          else kit.ball([255, 70, 50], [10.2, 2, s * 4.3], 1.9);
+          kit.ball(DARK, [11.8, -1.6, s * 1.6], 0.9);
+        });
       }
-      for (const s of BOTH) kit.ball(DARK, [11.8, -1.6, s * 1.6], 0.9);
     },
     dress(b) {
       // Every rib, and the spine through the skin.

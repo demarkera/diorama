@@ -14,11 +14,11 @@ const TUSK: Rgb = [244, 238, 220];
 export function eyesOf(kit: Kit, hurt: boolean, x: number, y: number, z: number, white: Rgb, black: Rgb, brow: Rgb) {
   kit.next();
   for (const s of BOTH) {
-    if (hurt) kit.box(DARK, [x + 0.3, y - 0.2, s * z], [1.6, 1.3, 4.6]);
-    else {
+    kit.kept(() => {
+      if (hurt) return kit.box(DARK, [x + 0.3, y - 0.2, s * z], [1.6, 1.3, 4.6]);
       kit.box(white, [x, y, s * z], [1.8, 3.9, 4.5]);
       kit.box(black, [x + 0.9, y, s * (z - 0.4)], [1, 3.9, 2]);
-    }
+    });
     kit.box(brow, [x + 0.4, y + 3, s * z], [2, 1.7, 5.5], [s * -0.16, 0, 0]);
   }
 }

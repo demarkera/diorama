@@ -1,4 +1,5 @@
 /** What the engine is told: who is there, and what happens. Whoever makes one (recap.ts) decides what may be in it. */
+import type { Colors } from './colors.js';
 import type { Area } from './area.js';
 import type { Cell, TokenSize } from './cells.js';
 
@@ -51,6 +52,8 @@ export interface Actor {
   size: TokenSize;
   color: string;
   imageUrl: string;
+  /** What a monster was painted with; without, its own. */
+  colors?: Colors | null;
   art: string | null;
   hero: boolean;
   /** What a monster is called, without its number: "Goblin", "Brown Bear by Robin". By this name it finds its sprite (monsterSprite.ts). */

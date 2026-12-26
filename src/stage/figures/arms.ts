@@ -19,7 +19,7 @@ export interface Held {
 export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29 };
 
 /** `colors`: those that were chosen for it. */
-export const holdWeapon = (kit: Kit, weapon: Weapon, held: Held, colors: Pick<Look, 'blade' | 'grip'> = {}) => kit.recolored(weaponDye(weapon, colors), () => buildWeapon(kit, weapon, held));
+export const holdWeapon = (kit: Kit, weapon: Weapon, held: Held, colors: Pick<Look, 'blade' | 'grip'> = {}) => kit.kept(() => kit.recolored(weaponDye(weapon, colors), () => buildWeapon(kit, weapon, held)));
 function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string }: Held) {
   const way = unit(d);
   const flat = cross(way, towards); // out of the blade's flat side
@@ -266,9 +266,11 @@ export function holdShield(kit: Kit, hand: V, out: V, color: Rgb) {
 
 /** On the back of who shoots with a bow. */
 export function quiver(kit: Kit, foot: V, top: V) {
-  kit.next().limb([110, 69, 39], foot, top, 3.6, 4.2);
   const way = unit(add(top, foot, -1));
-  kit.next();
-  for (const z of [-1.8, 0.4, 2]) kit.limb([230, 224, 208], add(top, [0, 0, z]), add(add(top, way, 7), [0, 0, z * 1.5]), 0.8, 1.3);
+  kit.kept(() => {
+    kit.next().limb([110, 69, 39], foot, top, 3.6, 4.2);
+    kit.next();
+    for (const z of [-1.8, 0.4, 2]) kit.limb([230, 224, 208], add(top, [0, 0, z]), add(add(top, way, 7), [0, 0, z * 1.5]), 0.8, 1.3);
+  });
 }
 

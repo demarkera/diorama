@@ -18,7 +18,7 @@ export interface Dye {
   worn: { primary?: string; secondary?: string };
 }
 
-const lightOf = ([r, g, b]: Rgb) => r * 0.3 + g * 0.59 + b * 0.11;
+export const lightOf = ([r, g, b]: Rgb) => r * 0.3 + g * 0.59 + b * 0.11;
 /** What a color is made of: hue in degrees, how strong, how bright. */
 type Seen = { h: number; s: number; v: number };
 const seenAs = ([r, g, b]: Rgb): Seen => {
@@ -63,7 +63,7 @@ const burns = ({ h, s, v }: Seen) => h >= 8 && h <= 56 && ((v >= 0.93 && s >= 0.
 
 const WHITE: Rgb = [255, 255, 255];
 /** `to`, as much lighter or darker as the color was against the middle tone of its stuff. */
-const toned = (to: Rgb, c: Rgb, tone: number): Rgb => {
+export const toned = (to: Rgb, c: Rgb, tone: number): Rgb => {
   const k = lightOf(c) / tone;
   return k <= 1 ? (to.map((v) => v * k ** 0.85) as Rgb) : (to.map((v, i) => v + (WHITE[i]! - v) * Math.min(0.7, (k - 1) * 0.5)) as Rgb);
 };

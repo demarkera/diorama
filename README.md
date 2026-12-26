@@ -18,7 +18,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
 | **Figures** | 33 bodies of creatures, and people with 7 heads, 6 builds and 5 outfits |
 | **Weapons** | 27, from a sling to a heavy crossbow, among them the 24 of Crit and Run. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
-| **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. A weapon takes one or two colors of any kind |
+| **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. A weapon takes one or two colors of any kind. A monster takes two: its hide and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
 | **A story as a film** | Give it what happened in a fight: it plays it with its own camera, and the browser can save it as a video |
@@ -42,6 +42,10 @@ scenery = changeScenery(scenery, cols, rows, { do: 'put', thing: 'chest', rect, 
 // What is there already, in other colors; null gives it its own again.
 scenery = changeScenery(scenery, cols, rows, { do: 'color', rect, colors: { primary: 'blue' } });
 ```
+
+A monster has its colors in its `Actor`: `colors: { primary: 'red', secondary: 'white' }`. Its `Sprite` says in `parts` what they are called. The engine finds the two parts by itself: what covers most of the creature, and what covers most of the rest. Eyes, teeth, claws and what it holds keep their own colors. An uploaded picture takes none.
+
+![Monsters, each in its own colors, in red and white, in blue and yellow, and with only the second color changed](docs/pictures/monsters.png)
 
 A weapon has them in the look of who holds it: `{ ...look, blade: '#a82e2e', grip: '#dcb43c' }`. `weaponParts` in `stage/dye.ts` has the names of its parts.
 
