@@ -12,7 +12,7 @@ const TOOTH: Rgb = [246, 240, 222];
 const MOUTH: Rgb = [84, 20, 28];
 
 /** Where the painters of a body find it. */
-interface Body {
+export interface Body {
   kit: Kit;
   /** A place on the trunk, so high over the hips: it leans and turns with it. */
   on(p: V): V;
@@ -22,7 +22,7 @@ interface Body {
   pose: Pose;
 }
 
-interface Monster {
+export interface Monster {
   skin: Rgb;
   leg: number; trunk: number;
   /** Upper arm, and forearm. */
@@ -36,7 +36,11 @@ interface Monster {
   dress?(b: Body): void;
   weapon?: Weapon;
   claws?: true;
-  feet?: 'claws' | 'hooves' | 'boots';
+  feet?: 'claws' | 'hooves' | 'boots' | 'plates';
+  /** Of another color than the rest, and so many times as thick. */
+  arms?: Rgb; fists?: Rgb; legs?: Rgb; boots?: Rgb; armsWide?: number;
+  /** What goes over it all, when the arms are there; the right one first. */
+  over?(b: Body, arms: { from: V; elbow: V; end: V }[]): void;
   /** Bones, with air between them. */
   bones?: true;
   sleeves?: Rgb;
@@ -80,7 +84,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     const body: Body = { kit, on, hips, trunk: m.trunk, accent, pose };
 
     // ---- legs ----
-    const bare = m.sleeves && m.feet === 'boots' ? m.sleeves : skin;
+    const bare = m.legs ?? (m.sleeves && m.feet === 'boots' ? m.sleeves : skin);
     for (const [i, side] of [[0, 1], [1, -1]] as const) {
       const hip = add(hips, [0, 0, side * m.waist * 0.55]);
       const foot = FEET[pose][i]!;
@@ -92,9 +96,12 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
       if (m.bones) for (const p of [knee, end]) kit.ball(skin, p, 3);
       kit.next();
       if (m.feet === 'hooves') kit.limb([58, 44, 40], add(end, [1, -3, 0]), add(end, [0.5, 5, 0]), limb * 1.2, limb * 0.75);
-      else if (m.feet === 'boots') {
-        kit.limb([92, 66, 46], add(end, [0, 8, 0]), add(end, [0, -1, 0]), limb * 0.95, limb * 0.8);
-        kit.ball([62, 43, 32], add(end, [3, -1, 0]), [limb * 1.5, 2.8, limb * 0.85]);
+      else if (m.feet === 'plates') {
+        kit.box(shade(bare, 0.6), add(end, [2.4, -0.6, 0]), [limb * 3.4, 4.4, limb * 2.2]);
+        kit.next().ball(shade(bare, 0.6), knee, limb * 1.05);
+      } else if (m.feet === 'boots') {
+        kit.limb(m.boots ?? [92, 66, 46], add(end, [0, 8, 0]), add(end, [0, -1, 0]), limb * 0.95, limb * 0.8);
+        kit.ball(m.boots ? shade(m.boots, 0.7) : [62, 43, 32], add(end, [3, -1, 0]), [limb * 1.5, 2.8, limb * 0.85]);
       } else {
         const long = m.bones ? 7 : limb * 1.7;
         kit.ball(shade(bare, 0.88), add(end, [long * 0.45, -1.2, 0]), [long, m.bones ? 1.8 : 2.6, m.bones ? 2.8 : limb * 0.9]);
@@ -137,18 +144,21 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     const hand = (p: V): V => add(on([0, m.trunk * 0.5, 0]), [p[0] * reach, (p[1] - 13.5) * Math.max(reach, m.trunk / 27), p[2] * (m.shoulders / 12.5)]);
     /** The way the right forearm points: a glove is on it. */
     let fore: V = [0, -1, 0];
+    const its: { from: V; elbow: V; end: V }[] = [];
     const arm = (side: 1 | -1, to: V, pole: V): V => {
       const from = on([0, m.trunk * 0.88, side * m.shoulders]);
+      const limb = m.limb * (m.armsWide ?? 1);
       const [elbow, end] = joint(from, to, m.arm, m.arm, pole);
       if (side > 0) fore = add(end, elbow, -1);
+      its.push({ from, elbow, end });
       const [r1, r2, r3] = m.bones ? [1.9, 1.8, 1.6] : [limb * 1.12, limb * 0.9, limb * 0.72];
-      const c = m.sleeves ?? skin;
+      const c = m.sleeves ?? m.arms ?? skin;
       kit.next().bone(c, from, elbow, r1!, r2!);
       kit.next();
       if (m.sleeves) kit.limb(shade(c, 0.94), elbow, add(end, add(end, elbow, -1), -0.12), r2!, limb * 1.7);
       kit.bone(m.sleeves ? skin : shade(c, 0.95), elbow, end, r2!, r3!);
       if (m.bones) for (const p of [from, elbow]) kit.ball(skin, p, 2.9);
-      kit.next().ball(m.bones ? shade(BONE, 0.95) : skin, end, m.bones ? 3 : limb * 1.02);
+      kit.next().ball(m.bones ? shade(BONE, 0.95) : m.fists ?? m.arms ?? skin, end, m.bones ? 3 : limb * 1.02);
       if (m.claws) {
         const way = new THREE.Vector3(...add(end, elbow, -1)).normalize();
         for (const n of [-1, 0, 1]) {
@@ -176,20 +186,21 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
       else holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, colors);
       if (pose === 'use') flask(kit, left);
     }
+    m.over?.(body, its);
   });
 }
 
 // ---------- what they wear ----------
 
 /** A belt, and a rag from it before and behind; `long` of it. */
-function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
+export function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
   const low = pose === 'down' ? hips[1] - long : Math.max(3, hips[1] - long);
   const sway = at({ step1: 3, step2: -3, strike: -4, hurt: 3 }, pose);
   for (const s of BOTH) kit.next().sheet(shade(c, s > 0 ? 1 : 0.8), [[0, 0.9], [0.5, 1], [1, 0.7]].map(([q, w]) => [-1, -0.5, 0, 0.5, 1].map((z): V => [hips[0] + s * (r * 0.82 + q! * 2) * Math.sqrt(1 - z * z * 0.5) - sway * q!, hips[1] + 3 + (low - hips[1] - 3) * q! * (1 - Math.abs(z % 1) * 0.3), z * r * w!])));
   kit.next().limb(belt, on([0, 0, 0]), on([0, 5, 0]), r * 1.06, r * 1.04, 0.82);
 }
 /** Over the trunk, a little wider than it. */
-function vest({ kit, on, trunk }: Body, c: Rgb, waist: number, shoulders: number, from = 0, to = 0.9) {
+export function vest({ kit, on, trunk }: Body, c: Rgb, waist: number, shoulders: number, from = 0, to = 0.9) {
   const r = (q: number) => waist + (shoulders - waist) * q + 1.1;
   kit.next().limb(c, on([0, trunk * from, 0]), on([0, trunk * to, 0]), r(from), r(to), 0.78);
 }
@@ -198,7 +209,7 @@ function strap({ kit, on, trunk }: Body, r: number, wide = 2, c: Rgb = [74, 50, 
   for (const s of BOTH) kit.next().rod(c, Array.from({ length: 9 }, (_, n): V => { const t = (n / 8) * Math.PI; return on([s * Math.sin(t) * r * 0.86, trunk * (0.98 - (n / 8) * 0.8), r * (0.7 - (n / 8) * 1.45)]); }), wide);
 }
 /** To the ground, in rags. */
-function gown({ kit, hips, pose }: Body, c: Rgb, r: number, low: number) {
+export function gown({ kit, hips, pose }: Body, c: Rgb, r: number, low: number) {
   const [a, b] = FEET[pose];
   const spread = Math.abs(a[0] - b[0]) * 0.35;
   const end = pose === 'down' ? hips[1] * 0.25 : low;

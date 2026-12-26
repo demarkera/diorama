@@ -8,6 +8,7 @@ import { BEAST_SHAPES, buildBeast, type BeastName } from './beast.js';
 import { buildMonster, MONSTERS, type MonsterName } from './monster.js';
 import { bodyDye, partsOfBody, piecesOf, type BodyPart } from './body.js';
 import { buildPerson, type Somebody, type Stance } from './person.js';
+import { CITY, type CityName } from './city.js';
 import { WILD, type DragonHide, type WildName } from './wild.js';
 
 export { HIGH, PHOTO_H, PHOTO_W, under };
@@ -15,7 +16,8 @@ export { STANCES, type Somebody, type Stance } from './person.js';
 
 export { animalOf } from './beast.js';
 export type { DragonHide } from './wild.js';
-export type CreatureName = MonsterName | BeastName | WildName;
+export type { ExtraName } from './extras.js';
+export type CreatureName = MonsterName | BeastName | WildName | CityName;
 export interface Creature3d {
   creature: CreatureName;
   /** The token's colour, for what they wear. */
@@ -30,7 +32,7 @@ export interface Creature3d {
   primary?: string;
   secondary?: string;
 }
-export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD)] as CreatureName[];
+export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD), ...Object.keys(CITY)] as CreatureName[];
 
 const bodies = new Map<string, BodyPart[]>();
 /** A token's color like no hide: with their own, two goblins would have different parts. */
@@ -49,13 +51,15 @@ export function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance
 }
 function buildCreature(kit: Kit, who: Creature3d, stance: Stance) {
   const { creature, accent, weapon, hide, blade, grip } = who;
-  if (creature in MONSTERS) return buildMonster(kit, MONSTERS[creature as MonsterName], stance, accent, weapon, { ...(blade && { blade }), ...(grip && { grip }) });
+  const held = { ...(blade && { blade }), ...(grip && { grip }) };
+  if (creature in MONSTERS) return buildMonster(kit, MONSTERS[creature as MonsterName], stance, accent, weapon, held);
+  if (creature in CITY) return CITY[creature as CityName](kit, stance, accent, weapon, held);
   if (creature in WILD) return WILD[creature as WildName](kit, stance, accent, hide);
   buildBeast(kit, BEAST_SHAPES[creature as BeastName], stance);
 }
 /** Only what is seen of them: three wolves with three colours of token share their photos. */
 const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
-  if (!('creature' in who) || who.creature in MONSTERS) return who;
+  if (!('creature' in who) || who.creature in MONSTERS || who.creature in CITY) return who;
   const { creature, accent, hide, primary, secondary } = who;
   return { creature, accent: creature === 'imp' ? accent : [0, 0, 0], ...(hide && { hide }), ...(primary && { primary }), ...(secondary && { secondary }) };
 };

@@ -1,13 +1,32 @@
 import { expect, it } from 'vitest';
 import type { Beat } from '../src/core/story.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { actorOf, ENEMIES, readyNamed } from '../src/stage/critAndRun.js';
+import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, readyNamed } from '../src/stage/critAndRun.js';
+import { guessOf } from '../src/core/recapLooks.js';
 import { armsOf } from '../src/stage/sprites.js';
 
 it('each enemy of the book has a body of its own: one without would stand there as a plain person', () => {
-  expect(ENEMIES).toHaveLength(31);
-  expect(ENEMIES.filter((e) => !BESTIARY[e.art!.replace('enemies/', '')]).map((e) => e.name)).toEqual([]);
-  expect(new Set(ENEMIES.map((e) => e.art)).size).toBe(31);
+  for (const cast of [ENEMIES, CITY_ENEMIES]) {
+    expect(cast).toHaveLength(31);
+    expect(cast.filter((e) => !BESTIARY[e.art!.replace('enemies/', '')]).map((e) => e.name)).toEqual([]);
+  }
+  // No picture stands for two of them, also not one of each setting.
+  expect(new Set([...ENEMIES, ...CITY_ENEMIES].map((e) => e.art)).size).toBe(62);
+});
+
+it('a mercenary of the city is not the one with the halberd', () => {
+  expect(readyNamed('Mercenary')!.art).toBe('enemies/brutal-helm');
+  expect(readyNamed('mercenary', 'cyberpunk')!.art).toBe('enemies/gas-mask');
+  expect(readyNamed('Pixel')).toBe(CITY_HEROES[1]);
+});
+
+it('a new hero of the city wears the clothes of their calling, and a knight still wears plate', () => {
+  const clothes = (kind: string) => { const { outfit, wears } = guessOf({ race: '', kind }); return [outfit, wears]; };
+  expect(clothes('Hacker')).toEqual(['coat', 'visor']);
+  expect(clothes('Enforcer')[0]).toBe('vest');
+  expect(clothes('Infiltrator')[0]).toBe('jacket');
+  expect(clothes('Handler')[0]).toBe('suit');
+  expect(clothes('Paladin')[0]).toBe('plate');
 });
 
 it('a hero has their weapon before the first blow; what they strike with later wins, and both hands on it leave none for the shield', () => {
