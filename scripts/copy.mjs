@@ -7,6 +7,8 @@ export const NOTE = 'COPY.json';
 const PARTS = ['src', 'tsconfig.json'];
 const text = (file) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 
+export const noteOf = (dir) => JSON.parse(text(join(dir, NOTE)));
+
 /** Every file of a copy but the note itself, and nothing that is built or installed there. */
 export const filesOf = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -43,23 +45,34 @@ export function makeCopy(from, to, commit) {
 /** The files somebody changed, added or took away since the copy was made. */
 export function changedThere(dir) {
   if (!existsSync(join(dir, NOTE))) return [];
-  const { files } = JSON.parse(text(join(dir, NOTE)));
+  const { files } = noteOf(dir);
   const now = sums(dir);
   return [...new Set([...Object.keys(files), ...Object.keys(now)])].filter((f) => files[f] !== now[f]).sort();
 }
 
-/** Brings the files somebody changed in a copy into this folder, which must be at the commit the copy was made from: git merges the rest. */
+/** What makeCopy writes itself: no change there can come back as a file. */
+const WRITTEN = ['package.json', 'README.md'];
+
+/** Brings the files somebody changed in a copy into this folder, which must be at the commit the copy was made from: git merges the rest. `byHand` are those it cannot bring. */
 export function takeBack(copy, here, commit) {
-  const note = JSON.parse(text(join(copy, NOTE)));
+  const note = noteOf(copy);
   if (note.commit !== commit) throw new Error(`That copy is ${note.version}. Start a branch there first: git switch -c fix/from-the-app ${note.commit}`);
-  const files = changedThere(copy).filter((f) => f.startsWith('src/') || f === 'tsconfig.json');
-  for (const f of files) {
+  const changed = changedThere(copy);
+  const brought = changed.filter((f) => !WRITTEN.includes(f));
+  for (const f of brought) {
     if (!existsSync(join(copy, f))) rmSync(join(here, f), { force: true });
     else { mkdirSync(dirname(join(here, f)), { recursive: true }); writeFileSync(join(here, f), text(join(copy, f))); }
   }
-  return files;
+  return { brought, byHand: changed.filter((f) => WRITTEN.includes(f)) };
 }
 
-/** The changed files that a new copy would lose: those whose content Diorama never had. `had(content)` says whether it did. */
-export const lostWork = (copy, here, had) =>
-  changedThere(copy).filter((f) => (existsSync(join(copy, f)) ? !had(text(join(copy, f))) : existsSync(join(here, f))));
+const needs = (pack) => JSON.stringify({ ...pack, version: null });
+
+/** The changed files that a new copy would lose. `had(content)` says whether Diorama got that content since the copy was made: a file put back to an older version is a change too. */
+export function lostWork(copy, here, had) {
+  return changedThere(copy).filter((f) => {
+    if (!existsSync(join(copy, f))) return existsSync(join(here, f));
+    if (f === 'package.json') return needs(JSON.parse(text(join(copy, f)))) !== needs(forApp(JSON.parse(text(join(here, f)))));
+    return !had(text(join(copy, f)));
+  });
+}
