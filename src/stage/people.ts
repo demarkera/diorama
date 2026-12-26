@@ -5,7 +5,20 @@ import type { Frame } from './sprites.js';
 export const W = 168;
 export const H = 104;
 
-export type Weapon = 'axe' | 'sword' | 'greatsword' | 'rapier' | 'mace' | 'staff' | 'bow' | 'crossbow' | 'dagger' | 'sickle' | 'club' | 'spear' | 'halberd' | 'greataxe' | 'crook' | 'skullStaff' | 'none';
+export const WEAPONS = [
+  'axe', 'sword', 'greatsword', 'rapier', 'mace', 'staff', 'bow', 'crossbow', 'dagger', 'sickle', 'club', 'spear', 'halberd', 'greataxe', 'crook', 'skullStaff',
+  'handaxe', 'shortsword', 'flail', 'throwingKnives', 'sling', 'handCrossbow', 'javelin', 'throwingAxe', 'longbow', 'heavyCrossbow', 'bolas', 'none',
+] as const;
+export type Weapon = (typeof WEAPONS)[number];
+/** In the far hand, the near one on its string. */
+export const isBow = (w: Weapon) => w === 'bow' || w === 'longbow';
+/** At the shoulder, with both hands. */
+export const isCrossbow = (w: Weapon) => w === 'crossbow' || w === 'heavyCrossbow';
+/** Who shoots stands still for it; whoever throws puts their weight behind it, as with a blow. */
+export const isShot = (w: Weapon) => isBow(w) || isCrossbow(w) || w === 'handCrossbow';
+
+/** Both hands are on it, or the other one could hold no shield beside it. */
+export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'crossbow', 'heavyCrossbow', 'greataxe', 'greatsword', 'halberd']);
 
 export const css = ([r, g, b]: Rgb) => `rgb(${r | 0},${g | 0},${b | 0})`;
 export const shade = (c: Rgb, by: number): Rgb => c.map((v) => Math.min(255, Math.max(0, by <= 1 ? v * by : v + (255 - v) * (by - 1)))) as Rgb;
@@ -81,6 +94,8 @@ export function finish(c: HTMLCanvasElement, volume = 1): HTMLCanvasElement {
 export function drawWeapon(ctx: Ctx, weapon: Weapon, x: number, y: number, turn: number, nock?: Point) {
   const { box, shape, blob } = tools(ctx);
   const wood: Rgb = [112, 76, 44];
+  /** Where what hangs `long` under a place on the shaft is; swung forward it flies out straight. */
+  const hangs = (from: number, long: number): Point => (turn > 1.4 ? [0, from - long] : [Math.sin(turn) * long, from + Math.cos(turn) * long]);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(turn);
@@ -134,18 +149,99 @@ export function drawWeapon(ctx: Ctx, weapon: Weapon, x: number, y: number, turn:
       ctx.beginPath(); ctx.arc(9, -22, 13.5, Math.PI, Math.PI * 1.9); ctx.stroke();
       break;
     case 'bow':
+    case 'longbow': {
+      const [round, open, tip] = weapon === 'bow' ? [27, 1.15, 24.5] : [44, 0.88, 34];
       ctx.lineWidth = 4;
       ctx.strokeStyle = css(wood);
-      ctx.beginPath(); ctx.arc(-27, 0, 27, -1.15, 1.15); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-round, 0, round, -open, open); ctx.stroke();
+      if (weapon === 'longbow') box(-2, -5, 4, 10, [92, 58, 34]);
       ctx.lineWidth = 1.2;
       ctx.strokeStyle = '#e8e8e8';
-      ctx.beginPath(); ctx.moveTo(-STRING, -24.5); if (nock) ctx.lineTo(...nock); ctx.lineTo(-STRING, 24.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-STRING, -tip); if (nock) ctx.lineTo(...nock); ctx.lineTo(-STRING, tip); ctx.stroke();
       if (nock) {
         ctx.lineWidth = 2;
         ctx.strokeStyle = css([206, 170, 112]);
         ctx.beginPath(); ctx.moveTo(...nock); ctx.lineTo(8, 0); ctx.stroke();
         shape([226, 232, 240], 7, -3, 14, 0, 7, 3);
       }
+      break;
+    }
+    case 'heavyCrossbow':
+      box(-3.5, -34, 7, 48, wood); box(0, -34, 2, 48, [150, 108, 66]); shape(shade(wood, 0.8), -4, 4, 4, 4, 7, 18, -5, 18);
+      box(-5, 0, 10, 4, STEEL);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = css([128, 136, 148]);
+      ctx.beginPath(); ctx.arc(0, -37, 4, 0, 7); ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = css(STEEL);
+      ctx.beginPath(); ctx.arc(0, -8, 23, -Math.PI * 0.86, -Math.PI * 0.14); ctx.stroke();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#e8e8e8';
+      ctx.beginPath(); ctx.moveTo(-21, -18); ctx.lineTo(0, -6); ctx.lineTo(21, -18); ctx.stroke();
+      break;
+    case 'handCrossbow':
+      box(-2, -17, 4, 21, wood); box(0, -17, 1.5, 21, [150, 108, 66]); shape(shade(wood, 0.8), -2, -1, 2, -1, 8, 6, 4, 8);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = css(STEEL);
+      ctx.beginPath(); ctx.arc(0, -5, 11, -Math.PI * 0.86, -Math.PI * 0.14); ctx.stroke();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#e8e8e8';
+      ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(0, -5); ctx.lineTo(10, -10); ctx.stroke();
+      break;
+    case 'handaxe':
+      box(-1.5, -27, 3, 37, wood);
+      shape([150, 158, 170], 1.5, -27, 9, -30, 13, -19, 9, -9, 1.5, -14);
+      shape([232, 238, 244], 9, -30, 13, -26, 15, -19, 13, -12, 8, -9, 11, -19);
+      box(-3, -26, 5, 11, [128, 136, 148]); box(-2, 7, 5, 3, GOLD);
+      break;
+    case 'throwingAxe':
+      shape(wood, -2, 10, -5, -8, -3, -28, 1, -28, -1, -8, 2, 10);
+      shape([150, 158, 170], -1, -31, 9, -36, 15, -28, 12, -15, 5, -19, -1, -20);
+      shape([232, 238, 244], 9, -36, 15, -32, 17, -26, 13, -14, 12, -25);
+      shape([128, 136, 148], -3, -29, -11, -24, -3, -21);
+      break;
+    case 'shortsword':
+      shape([198, 206, 218], -4.5, -7, -4, -27, 0, -34, 4, -27, 4.5, -7);
+      shape([240, 245, 250], 0, -7, 0, -32, 4, -27, 4.5, -7);
+      box(-7, -9, 14, 3, GOLD); box(-2, -6, 4, 8, [92, 58, 34]); box(-3, 1, 6, 4, GOLD);
+      break;
+    case 'flail': {
+      const [bx, by] = hangs(-26, 15);
+      box(-2, -26, 4, 36, wood); box(-3, -28, 6, 4, STEEL);
+      for (const k of [0.2, 0.45, 0.7]) blob([128, 136, 148], bx * k, -26 + (by + 26) * k, 2, 2);
+      for (const [px, py] of [[0, -8], [0, 8], [-8, 0], [8, 0], [-6, -6], [6, -6], [-6, 6], [6, 6]] as const) box(bx + px - 1.5, by + py - 1.5, 3, 3, [190, 198, 210]);
+      blob([150, 158, 170], bx, by, 6.5, 6.5); blob([214, 222, 232], bx + 1.5, by - 2, 3, 3);
+      break;
+    }
+    case 'throwingKnives':
+      for (const lean of [-0.42, 0.42, 0]) {
+        ctx.save(); ctx.rotate(lean);
+        shape([228, 234, 242], -2.4, -6, -2.4, -14, 0, -23, 2.4, -14, 2.4, -6); box(-1.5, -7, 3, 9, [60, 42, 30]);
+        ctx.restore();
+      }
+      break;
+    case 'sling': {
+      const [bx, by] = hangs(0, 20);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = css([150, 108, 66]);
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(bx / 2 + (s * by) / 5, by / 2 - (s * bx) / 5, bx, by); ctx.stroke(); }
+      blob([92, 58, 34], bx, by, 6, 5); blob([168, 164, 156], bx, by - 1, 3.5, 3.5);
+      break;
+    }
+    case 'bolas':
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = css([176, 140, 92]);
+      for (const [s, long] of [[-0.45, 17], [0.45, 19], [0, 24]] as const) {
+        const [x0, y0] = hangs(0, long);
+        const [bx, by] = [x0 * Math.cos(s) - y0 * Math.sin(s), x0 * Math.sin(s) + y0 * Math.cos(s)];
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(bx, by); ctx.stroke();
+        blob([110, 74, 48], bx, by, 4.2, 4.2); blob([160, 116, 78], bx + 1, by - 1, 1.8, 1.8);
+      }
+      break;
+    case 'javelin':
+      box(-1.2, -40, 2.4, 66, wood); box(0, -40, 1, 66, [150, 108, 66]);
+      shape([176, 186, 198], -3, -39, 0, -54, 3, -39); shape([240, 245, 250], 0, -39, 0, -54, 3, -39);
+      box(-2, 0, 4, 5, [160, 60, 50]);
       break;
     case 'crossbow':
       box(-2.5, -26, 5, 38, wood); box(0, -26, 1.5, 38, [150, 108, 66]); shape(shade(wood, 0.8), -3, 4, 3, 4, 5, 15, -4, 15);
@@ -339,14 +435,14 @@ export const stringHand = (frame: Frame, [x, y]: Point, chin: number): Point | n
 const BOTH_HANDS: Partial<Record<Weapon, readonly Frame[]>> = (() => {
   const blow = ['windup', 'strike'] as const;
   const always = ['idle', 'step1', 'step2', ...blow] as const;
-  return { greataxe: always, halberd: always, greatsword: always, crossbow: always, staff: blow, crook: blow, skullStaff: blow, spear: blow };
+  return { greataxe: always, halberd: always, greatsword: always, crossbow: always, heavyCrossbow: always, staff: blow, crook: blow, skullStaff: blow, spear: blow };
 })();
 /** Raised over the shoulder with both hands, it is behind the head. */
-export const behindHead = (weapon: Weapon, frame: Frame): boolean => frame === 'windup' && weapon !== 'crossbow' && weapon !== 'spear' && Boolean(BOTH_HANDS[weapon]);
+export const behindHead = (weapon: Weapon, frame: Frame): boolean => frame === 'windup' && !isCrossbow(weapon) && weapon !== 'spear' && Boolean(BOTH_HANDS[weapon]);
 /** Where the far hand holds on: the place on the shaft it reaches best from `shoulder`, at a hand's width or more from the near `hand`. */
 export function farGrip(weapon: Weapon, frame: Frame, hand: Point, turn: number, shoulder: Point, reach: number): Point | null {
   if (!BOTH_HANDS[weapon]?.includes(frame)) return null;
-  const [up, down] = weapon === 'greatsword' ? [[], [9]] : weapon === 'crossbow' ? [[12, 9], []] : [[20, 16, 12], [12, 16]];
+  const [up, down] = weapon === 'greatsword' ? [[], [9]] : isCrossbow(weapon) ? [[12, 9], []] : [[20, 16, 12], [12, 16]];
   const at = (along: number): Point => [hand[0] + Math.sin(turn) * along, hand[1] - Math.cos(turn) * along];
   const far = (p: Point) => Math.hypot(p[0] - shoulder[0], p[1] - shoulder[1]);
   const places = [...up, ...down.map((v) => -v)].map(at);
@@ -363,20 +459,25 @@ export function elbowOf(a: Point, b: Point, part: number): { elbow: Point; hand:
   return { hand, elbow: [(a[0] + hand[0]) / 2 + nx * off * side, (a[1] + hand[1]) / 2 + ny * off * side] };
 }
 
+const SHORT = new Set<Weapon>(['dagger', 'sickle', 'throwingKnives', 'sling', 'bolas', 'none']);
 /** How the near arm and what it holds are turned. Long things are raised less, or they would leave the picture. */
 export function swingOf(weapon: Weapon, frame: Frame): { arm: number; turn: number } {
   const swing = { idle: -0.45, step1: -0.85, step2: -0.15, windup: 2.7, strike: -1.3, cast: -1.85, hurt: 0.7 };
   const arm = swing[frame];
   if (weapon === 'spear') return { arm: frame === 'windup' ? 0.8 : frame === 'strike' ? -1.45 : frame === 'cast' ? -0.9 : arm, turn: { idle: 0.45, step1: 0.6, step2: 0.5, windup: 1.45, strike: 1.55, cast: 0.1, hurt: -0.5 }[frame] };
+  // Thrown from over the shoulder.
+  if (weapon === 'javelin') return { arm: { ...swing, windup: 2.4, strike: -1.5, cast: -0.9 }[frame], turn: { idle: 0.45, step1: 0.6, step2: 0.5, windup: 1.3, strike: 1.6, cast: 0.1, hurt: -0.5 }[frame] };
+  // At arm's length to shoot, in one hand.
+  if (weapon === 'handCrossbow') return { arm: { ...swing, windup: -1.5, strike: -1.6 }[frame], turn: { idle: 1.3, step1: 1.35, step2: 1.2, windup: Math.PI / 2, strike: 1.42, cast: 0.3, hurt: 0.4 }[frame] };
   // Swung from behind the back, and carried off the shoulder: such a blade would hide the face.
   if (weapon === 'halberd' || weapon === 'greataxe' || weapon === 'greatsword') return { arm: { ...swing, idle: -0.7, step2: -0.6, windup: 2.9, cast: -0.8 }[frame], turn: { idle: 1.2, step1: 1.2, step2: 1.1, windup: -1.88, strike: 1.7, cast: 0.95, hurt: 0 }[frame] };
   if (weapon === 'club') return { arm: { ...swing, cast: -0.9 }[frame], turn: { idle: 1, step1: 1.1, step2: 0.85, windup: -1.5, strike: 1.7, cast: 0.6, hurt: -0.5 }[frame] };
   if (weapon === 'staff' || weapon === 'crook' || weapon === 'skullStaff') return { arm: { ...swing, windup: 2.9, cast: -0.8 }[frame], turn: { idle: 0.62, step1: 0.7, step2: 0.5, windup: -1.4, strike: 1.6, cast: 0.15, hurt: -0.4 }[frame] };
   // The near arm hangs free; the turn is the bow's own, in the other hand.
-  if (weapon === 'bow') return { arm: { ...swing, idle: 0.15, step1: 0.6, step2: -0.5 }[frame], turn: { idle: 0.3, step1: 0.4, step2: 0.2, windup: 0, strike: 0, cast: 0.3, hurt: 0.6 }[frame] };
+  if (isBow(weapon)) return { arm: { ...swing, idle: 0.15, step1: 0.6, step2: -0.5 }[frame], turn: { idle: 0.3, step1: 0.4, step2: 0.2, windup: 0, strike: 0, cast: 0.3, hurt: 0.6 }[frame] };
   // At the shoulder to shoot, and low when not.
-  if (weapon === 'crossbow') return { arm: { ...swing, idle: -0.35, step1: -0.45, step2: -0.25, windup: -1.2, strike: -1.15, cast: -0.5 }[frame], turn: { idle: 1.95, step1: 1.9, step2: 2, windup: Math.PI / 2, strike: 1.42, cast: 1.95, hurt: 0.9 }[frame] };
-  const long = weapon !== 'dagger' && weapon !== 'sickle' && weapon !== 'none';
+  if (isCrossbow(weapon)) return { arm: { ...swing, idle: -0.35, step1: -0.45, step2: -0.25, windup: -1.2, strike: -1.15, cast: -0.5 }[frame], turn: { idle: 1.95, step1: 1.9, step2: 2, windup: Math.PI / 2, strike: 1.42, cast: 1.95, hurt: 0.9 }[frame] };
+  const long = !SHORT.has(weapon);
   return { arm, turn: { idle: 1, step1: 1.1, step2: 0.85, windup: long ? -1.25 : -0.75, strike: 1.7, cast: long ? 1.15 : 0.15, hurt: -0.5 }[frame] };
 }
 
@@ -390,7 +491,7 @@ export function drawPerson({ look, accent, weapon, shield, gear, cape = true }: 
   const metal = outfit === 'plate' ? blend(cloth, STEEL, 0.25) : outfit === 'mail' ? blend(cloth, STEEL, 0.55) : cloth;
   const robe = outfit === 'robe';
   // Who shoots stands; who strikes throws themselves into it.
-  const shoots = weapon === 'bow' || weapon === 'crossbow';
+  const shoots = isShot(weapon);
   const lean = { idle: 0, step1: 1, step2: 1, windup: shoots ? -1 : -5, strike: shoots ? -2 : 8, cast: -1, hurt: -7 }[frame];
   const bob = frame === 'step1' || frame === 'step2' ? -1 : frame === 'strike' && !shoots ? 2 : 0;
   const cx = W / 2 - 4;
@@ -478,7 +579,7 @@ export function drawPerson({ look, accent, weapon, shield, gear, cape = true }: 
 
   // The far arm, with the shield or the bow, on a long weapon, or free.
   const back = { idle: shield ? -0.55 : 0.1, step1: 0.7, step2: -0.6, windup: -1.1, strike: 0.7, cast: -2.2, hurt: 0.9 }[frame];
-  const bow: Point | null = weapon === 'bow' ? [far[0] - Math.sin(bowArm(frame)) * 23, far[1] + Math.cos(bowArm(frame)) * 23] : null;
+  const bow: Point | null = isBow(weapon) ? [far[0] - Math.sin(bowArm(frame)) * 23, far[1] + Math.cos(bowArm(frame)) * 23] : null;
   const string = bow && stringHand(frame, bow, cx + 3 + lean);
   // At rest the body is before the bow.
   const behind = bow ? !string : behindHead(weapon, frame);
@@ -547,7 +648,7 @@ export function drawPerson({ look, accent, weapon, shield, gear, cape = true }: 
   } else {
     plain();
     if (!behind) drawWeapon(ctx, weapon, ...on(...nearHand), turn);
-    if (weapon === 'crossbow' && grip) blob(shade(outfit === 'plate' ? metal : skin, 0.8), grip[0], grip[1] + 2, 4, 3.5);
+    if (isCrossbow(weapon) && grip) blob(shade(outfit === 'plate' ? metal : skin, 0.8), grip[0], grip[1] + 2, 4, 3.5);
     built();
     arm(ax, ay, front, nearSleeve);
   }

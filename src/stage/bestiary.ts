@@ -3,7 +3,7 @@
  * (/token-art/enemies): that is what the players saw. The bestiary itself is the game master's and stays on the server.
  */
 import type { Look, Rgb } from './looks.js';
-import { DARK, drawPerson, GOLD, shade, STEEL, tools, type Ctx, type Person, type Weapon } from './people.js';
+import { DARK, drawPerson, GOLD, NO_SHIELD, shade, STEEL, tools, type Ctx, type Person, type Weapon } from './people.js';
 import { drawFigure, FIGURES, type Figure } from './monsterFigures.js';
 import { BEASTS } from './monsterBeasts.js';
 import type { Shown } from './sprites.js';
@@ -18,15 +18,15 @@ export interface Creature {
   /** Has a pose of its own for `down`; the others are turned over as they fall. */
   lies?: true;
   /** `shoots`: what the fight says they shot with, whatever the book gives them. */
-  draw(frame: Shown, accent: Rgb, shoots?: 'bow' | 'crossbow'): HTMLCanvasElement;
+  draw(frame: Shown, accent: Rgb, shoots?: Weapon): HTMLCanvasElement;
   /** The small 3D figure they are where the browser can make one (figures/); `draw` is for where it can't. */
-  who(accent: Rgb, shoots?: 'bow' | 'crossbow'): Somebody | Creature3d;
+  who(accent: Rgb, shoots?: Weapon): Somebody | Creature3d;
 }
 
 const MAN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
 /** `gear`: what only they wear, as it is drawn and as the figure has it. */
 const person = (look: Partial<Look>, { gear, ...rest }: Partial<Omit<Person, 'look' | 'accent' | 'gear'>> & { gear?: [NonNullable<Person['gear']>, NonNullable<Somebody['gear']>] }, tall = 1): Creature => {
-  const who = (accent: Rgb, shoots?: 'bow' | 'crossbow') => ({ look: { ...MAN, ...look }, accent, weapon: 'none' as const, shield: false, ...rest, ...(shoots && { weapon: shoots, shield: false }) });
+  const who = (accent: Rgb, shoots?: Weapon) => ({ look: { ...MAN, ...look }, accent, weapon: 'none' as const, shield: false, ...rest, ...(shoots && { weapon: shoots, shield: !!rest.shield && !NO_SHIELD.has(shoots) }) });
   return {
     tall,
     draw: (frame, accent, shoots) => drawPerson({ ...who(accent, shoots), ...(gear && { gear: gear[0] }) }, frame === 'down' ? 'hurt' : frame),
