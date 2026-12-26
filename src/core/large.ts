@@ -11,10 +11,10 @@ export type Turn = 0 | 1 | 2 | 3;
 /** In squares from the piece's top left corner, before it is turned; tenths of a square, as fine as the 3D ground is. `z`: how high its top is. */
 export interface Box { x: number; y: number; w: number; h: number; z: number; side: Side }
 /** An upright picture that has holes, from one place to another. */
-export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
+export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
 
 /** A slope over the ground, `from` this high at its top edge `to` this high at its lower one: nobody stands on it. */
-export interface Roof { picture: 'awning' | 'cartBed'; x: number; y: number; w: number; h: number; from: number; to: number }
+export interface Roof { picture: 'awning' | 'cartBed' | 'canvas'; x: number; y: number; w: number; h: number; from: number; to: number }
 
 interface LargeInfo {
   /** For ever: maps already built are read with it. */
@@ -45,12 +45,12 @@ const pole = (x: number, y: number, high: number): Board[] => [upright('pole', x
 const list = <T extends Record<string, LargeInfo>>(pieces: T): { readonly [K in keyof T]: LargeInfo } => pieces;
 export const LARGES = list({
   bed: { number: 0, name: 'Bed', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house'], w: 1, h: 2, boxes: [box(0.1, 0.1, 0.8, 1.8, 0.35), box(0.1, 0, 0.8, 0.1, 0.8), box(0.1, 1.9, 0.8, 0.1, 0.5)] },
-  bench: { number: 1, name: 'Bench', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Arena'], w: 2, h: 1, boxes: [box(0.1, 0.3, 1.8, 0.4, 0.3)] },
+  bench: { number: 1, name: 'Bench', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Arena', 'Camp'], w: 2, h: 1, boxes: [box(0.1, 0.3, 1.8, 0.4, 0.3)] },
   stage: { number: 2, name: 'Stage', kind: 'Architecture', tags: ['Tavern', 'Town'], w: 3, h: 2, boxes: [box(0, 0, 3, 2, 0.4)] },
-  wideStairs: { number: 3, name: 'Wide stairs', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Town', 'Throne room'], w: 2, h: 2, boxes: [box(0, 0, 2, 0.5, 0.8, 'ashlar'), box(0, 0.5, 2, 0.5, 0.6, 'ashlar'), box(0, 1, 2, 0.5, 0.4, 'ashlar'), box(0, 1.5, 2, 0.5, 0.2, 'ashlar')] },
-  woodBridge: { number: 4, name: 'Wooden bridge', kind: 'Architecture', tags: ['Dungeon', 'Town', 'Wilds', 'River'], w: 2, h: 3, boxes: [], boards: [rail(0.05), rail(1.95)], deck: 0.15 },
+  wideStairs: { number: 3, name: 'Wide stairs', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Town', 'Throne room', 'Temple'], w: 2, h: 2, boxes: [box(0, 0, 2, 0.5, 0.8, 'ashlar'), box(0, 0.5, 2, 0.5, 0.6, 'ashlar'), box(0, 1, 2, 0.5, 0.4, 'ashlar'), box(0, 1.5, 2, 0.5, 0.2, 'ashlar')] },
+  woodBridge: { number: 4, name: 'Wooden bridge', kind: 'Architecture', tags: ['Dungeon', 'Town', 'Wilds', 'River', 'Mine', 'Sewer'], w: 2, h: 3, boxes: [], boards: [rail(0.05), rail(1.95)], deck: 0.15 },
   wagon: {
-    number: 5, name: 'Wagon', kind: 'Vehicles', tags: ['Town', 'Wilds', 'Market', 'River'], w: 2, h: 3,
+    number: 5, name: 'Wagon', kind: 'Vehicles', tags: ['Town', 'Wilds', 'Market', 'River', 'Camp', 'Harbor'], w: 2, h: 3,
     boxes: [box(0.4, 0.8, 1.2, 2, 0.5), box(0.4, 0.8, 0.1, 2, 0.8), box(1.5, 0.8, 0.1, 2, 0.8), box(0.4, 2.7, 1.2, 0.1, 0.8), box(0.4, 0.7, 1.2, 0.1, 0.8), box(0.9, 0, 0.2, 0.7, 0.3)],
     boards: [wheel(0.3, 1.2), wheel(1.7, 1.2), wheel(0.3, 2.4), wheel(1.7, 2.4)],
   },
@@ -74,10 +74,28 @@ export const LARGES = list({
     roofs: [{ picture: 'cartBed', x: 0.45, y: 0.25, w: 1.1, h: 1.3, from: 0.6, to: 0.05 }],
   },
   fishingBoat: {
-    number: 11, name: 'Fishing boat', kind: 'Vehicles', tags: ['Town', 'Wilds', 'River'], w: 2, h: 4,
+    number: 11, name: 'Fishing boat', kind: 'Vehicles', tags: ['Town', 'Wilds', 'River', 'Harbor'], w: 2, h: 4,
     boxes: [box(0.8, 0.1, 0.4, 0.3, 0.65), box(0.5, 0.4, 1, 0.4, 0.6), box(0.3, 0.8, 1.4, 2.7, 0.3), box(0.3, 0.8, 0.1, 2.7, 0.55), box(1.6, 0.8, 0.1, 2.7, 0.55), box(0.4, 3.5, 1.2, 0.3, 0.6), box(0.4, 2.7, 1.2, 0.2, 0.45)],
     boards: [upright('hull', 0.29, 0.8, 0.29, 3.5, 0, 0.57), upright('hull', 1.71, 0.8, 1.71, 3.5, 0, 0.57), upright('hull', 0.4, 3.81, 1.6, 3.81, 0, 0.62), upright('hull', 0.5, 0.39, 1.5, 0.39, 0, 0.62), ...pole(1, 1.4, 2.7), upright('sail', 1, 1.45, 1, 3.1, 0.95, 2.5)],
   },
+  pew: { number: 12, name: 'Pew', kind: 'Furniture', tags: ['Temple'], w: 2, h: 1, boxes: [box(0.1, 0.3, 1.8, 0.4, 0.3), box(0.1, 0.7, 1.8, 0.1, 0.7)] },
+  organ: {
+    number: 13, name: 'Pipe organ', kind: 'Decor', tags: ['Temple'], w: 3, h: 1,
+    boxes: [box(0.1, 0.1, 2.8, 0.5, 0.9), box(0.8, 0.6, 1.4, 0.2, 0.6)],
+    boards: [upright('pipes', 0.2, 0.2, 2.8, 0.2, 0.85, 2.5), upright('pipes', 0.2, 0.5, 2.8, 0.5, 0.85, 2)],
+  },
+  crane: {
+    number: 14, name: 'Harbor crane', kind: 'Vehicles', tags: ['Harbor'], w: 2, h: 2,
+    boxes: [box(0.6, 1.1, 0.8, 0.8, 0.3)],
+    boards: [...pole(1, 1.5, 2.8), upright('pole', 0.9, 1.5, 1.1, 1.5, 0, 2.8), upright('beam', 1, 1.7, 1, 0.3, 2.5, 2.7), upright('hook', 0.7, 0.4, 1.3, 0.4, 0.7, 2.55), upright('hook', 1, 0.1, 1, 0.7, 0.7, 2.55)],
+  },
+  gangplank: { number: 15, name: 'Gangplank', kind: 'Architecture', tags: ['Harbor', 'River'], w: 1, h: 3, boxes: [], deck: 0.15 },
+  tent: {
+    number: 16, name: 'Tent', kind: 'Outdoors', tags: ['Camp', 'Wilds'], w: 3, h: 2, boxes: [],
+    boards: [upright('tentEnd', 0.15, 0.05, 0.15, 1, 0, 1.6), upright('tentEnd', 0.15, 1.95, 0.15, 1, 0, 1.6), upright('tentFlap', 2.85, 0.05, 2.85, 1, 0, 1.6), upright('tentFlap', 2.85, 1.95, 2.85, 1, 0, 1.6)],
+    roofs: [{ picture: 'canvas', x: 0.1, y: 0, w: 2.8, h: 1, from: 0.02, to: 1.62 }, { picture: 'canvas', x: 0.1, y: 1, w: 2.8, h: 1, from: 1.62, to: 0.02 }],
+  },
+  coffin: { number: 17, name: 'Coffin', kind: 'Decor', tags: ['Graveyard', 'Temple', 'Dungeon'], w: 1, h: 2, boxes: [box(0.3, 0.1, 0.4, 0.2, 0.4), box(0.2, 0.3, 0.6, 0.6, 0.4), box(0.3, 0.9, 0.4, 0.9, 0.4)] },
 });
 export type Large = keyof typeof LARGES;
 export const LARGE_IDS = Object.keys(LARGES) as [Large, ...Large[]];

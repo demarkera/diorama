@@ -185,6 +185,56 @@ const DRAW: Record<Large, (pen: ReturnType<typeof penFor>, raised: boolean) => v
     if (raised) return;
     slab(['#a89b7c', '#e6dcc2', '#fffaf0'], 0.94, 1.45, 0.12, 1.65);
   },
+  pew({ fill, shade, slab, planks }) {
+    shade(0.1, 0.3, 1.8, 0.5);
+    planks(0.1, 0.3, 1.8, 0.4, 'x', 0.2);
+    for (const x of [0.06, 1.84]) slab(DARK, x, 0.26, 0.1, 0.56);
+    slab(RIM, 0.1, 0.7, 1.8, 0.1);
+    fill('rgba(0,0,0,.3)', 0.16, 0.64, 1.68, 0.06);
+  },
+  organ({ fill, shade, slab, planks, round }) {
+    shade(0.1, 0.1, 2.8, 0.7);
+    slab(DARK, 0.1, 0.1, 2.8, 0.5);
+    planks(0.14, 0.44, 2.72, 0.14, 'x', 0.14);
+    for (let k = 0; k < 13; k++) { const x = 0.24 + k * 0.21; round('#5e4615', x, 0.27, 0.1); round('#c9a13b', x, 0.27, 0.08); round('#ecd07a', x - 0.02, 0.25, 0.04); round('#241a10', x, 0.27, 0.03); }
+    slab(DARK, 0.8, 0.6, 1.4, 0.2);
+    slab(['#b9ad95', '#efe8d8', '#ffffff'], 0.88, 0.64, 1.24, 0.12);
+    for (let k = 0; k < 12; k++) fill('#1b1712', 0.95 + k * 0.1, 0.64, 0.05, 0.07);
+  },
+  crane({ shade, slab, planks, round, fill }, raised) {
+    shade(0.6, 1.1, 0.8, 0.8);
+    planks(0.6, 1.1, 0.8, 0.8, 'y', 0.2);
+    for (const y of [1.1, 1.82]) slab(RIM, 0.6, y, 0.8, 0.08);
+    round(WOOD[0]!, 1, 1.5, 0.16); round(WOOD[4]!, 0.99, 1.49, 0.12);
+    round('#6b5637', 1.28, 1.72, 0.11); round('#ab9063', 1.27, 1.71, 0.08);
+    if (raised) return;
+    fill('rgba(0,0,0,.3)', 0.98, 0.34, 0.14, 1.4);
+    slab(RIM, 0.92, 0.28, 0.16, 1.44);
+    slab(DARK, 0.72, 0.12, 0.56, 0.5);
+    for (const [x, y, w, h] of [[0.72, 0.34, 0.56, 0.06], [0.97, 0.12, 0.06, 0.5]] as const) fill('#ab9063', x, y, w, h);
+  },
+  gangplank({ planks, slab }) {
+    planks(0.12, 0, 0.76, 3, 'x', 0.3);
+    for (const x of [0.06, 0.84]) slab(RIM, x, 0, 0.1, 3);
+  },
+  tent({ fill, shade, slab }, raised) {
+    if (raised) { slab(['#5a4a30', '#8d744c', '#ab9063'], 0.15, 0.1, 2.7, 1.8); slab(['#4a3d28', '#7a6340', '#8d744c'], 0.4, 0.4, 1.6, 1.2); return; }
+    shade(0.1, 0, 2.8, 2);
+    // The side to the light, the side in the shade, and the ridge between them.
+    slab(['#8d744c', '#d2ba8c', '#e2cda4'], 0.1, 0, 2.8, 1);
+    slab(['#6b5637', '#ab9063', '#c7ad7e'], 0.1, 1, 2.8, 1);
+    for (const x of [0.8, 1.5, 2.2]) { fill('#c0a675', x, 0.04, 0.03, 0.94); fill('#94794f', x, 1.02, 0.03, 0.94); }
+    fill('#e9d9b6', 0.1, 0.96, 2.8, 0.06);
+    for (const x of [0, 2.88]) slab(DARK, x, 0.94, 0.12, 0.1);
+    fill('#2b2118', 2.72, 0.78, 0.18, 0.44);
+  },
+  coffin({ fill, shade, slab }) {
+    shade(0.2, 0.1, 0.6, 1.7);
+    for (const [x, y, w, h] of [[0.3, 0.1, 0.4, 0.2], [0.2, 0.3, 0.6, 0.6], [0.3, 0.9, 0.4, 0.9]] as const) slab([WOOD[0]!, WOOD[2]!, WOOD[4]!], x, y, w, h);
+    fill(WOOD[3]!, 0.3, 0.34, 0.4, 0.52); fill(WOOD[3]!, 0.36, 0.9, 0.28, 0.84);
+    fill('#c9a13b', 0.47, 0.3, 0.06, 0.6); fill('#c9a13b', 0.36, 0.44, 0.28, 0.06);
+    for (const [x, y] of [[0.22, 0.6], [0.72, 0.6], [0.32, 1.4], [0.62, 1.4]] as const) fill('#8c6a20', x, y, 0.06, 0.1);
+  },
 };
 
 /** One picture of the whole piece, `DOTS` a square. */
@@ -217,6 +267,14 @@ export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) =>
     ctx.globalCompositeOperation = 'source-over';
     return c;
   }
+  if (picture === 'canvas') {
+    const [c, ctx] = blank(112, 44);
+    dot(ctx, '#c7ad7e', 0, 0, 112, 44);
+    for (let i = 0; i < 40; i++) dot(ctx, i % 2 ? '#d2ba8c' : '#b79c6c', chance(i, 1) * 112, chance(i, 2) * 44, 7, 1);
+    for (const x of [28, 56, 84]) { dot(ctx, '#ab9063', x, 0, 1, 44); dot(ctx, '#dcc699', x + 1, 0, 1, 44); }
+    for (const y of [0, 42]) dot(ctx, '#94794f', 0, y, 112, 2);
+    return c;
+  }
   const [c, ctx] = blank(44, 52);
   for (let i = 0; i < 5; i++) { dot(ctx, WOOD[2 + (i % 2)]!, i * 9, 0, 9, 52); dot(ctx, WOOD[0]!, i * 9 + 8, 0, 1, 52); dot(ctx, WOOD[4]!, i * 9, 0, 1, 52); }
   for (const y of [0, 24]) { dot(ctx, WOOD[1]!, 0, y, 44, 4); dot(ctx, WOOD[4]!, 0, y, 44, 1); }
@@ -227,6 +285,33 @@ export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) =>
 
 export const boardPicture = (picture: Board['picture'], dye: Dye | null = null) => dyed(dye, () => once(`board ${picture}`, () => {
   if (picture === 'pole') { const [c, ctx] = blank(4, 60); dot(ctx, WOOD[2]!, 0, 0, 4, 60); dot(ctx, WOOD[4]!, 0, 0, 1, 60); dot(ctx, WOOD[0]!, 3, 0, 1, 60); return c; }
+  if (picture === 'beam') { const [c, ctx] = blank(56, 8); dot(ctx, WOOD[2]!, 0, 0, 56, 8); dot(ctx, WOOD[4]!, 0, 0, 56, 1); dot(ctx, WOOD[0]!, 0, 7, 56, 1); return c; }
+  if (picture === 'pipes') {
+    const [c, ctx] = blank(36, 60);
+    // Each a little shorter than the one before; the gaps between their heads stay open.
+    for (let k = 0; k < 6; k++) { const [x, y] = [k * 6, [0, 5, 10, 14, 9, 4][k]!]; dot(ctx, '#8c6a20', x, y, 6, 60 - y); dot(ctx, '#c9a13b', x, y, 4, 60 - y); dot(ctx, '#ecd07a', x + 1, y, 1, 60 - y); dot(ctx, '#5e4615', x + 5, y, 1, 60 - y); dot(ctx, '#2b1f0b', x + 1, 44, 3, 5); dot(ctx, '#ecd07a', x, y, 5, 1); }
+    return c;
+  }
+  if (picture === 'hook') {
+    const [c, ctx] = blank(24, 74);
+    dot(ctx, '#ab9063', 11, 0, 2, 44); for (let y = 0; y < 44; y += 4) dot(ctx, '#6b5637', 11, y, 2, 1);
+    for (let k = 0; k < 11; k++) { dot(ctx, '#ab9063', 11 - k, 43 + k, 1, 2); dot(ctx, '#ab9063', 12 + k, 43 + k, 1, 2); }
+    dot(ctx, WOOD[2]!, 0, 54, 24, 20); for (const y of [54, 64]) { dot(ctx, WOOD[4]!, 0, y, 24, 1); dot(ctx, WOOD[0]!, 0, y + 9, 24, 1); } for (const x of [0, 21]) dot(ctx, WOOD[3]!, x, 54, 3, 20);
+    return c;
+  }
+  if (picture === 'tentEnd' || picture === 'tentFlap') {
+    // Half of the end: it goes up from the peg at the left to the ridge at the right.
+    const [c, ctx] = blank(36, 60);
+    for (let x = 0; x < 36; x++) {
+      const y = 59 - (x / 35) * 58;
+      dot(ctx, x % 9 === 4 ? '#94794f' : '#ab9063', x, y, 1, 60 - y);
+      dot(ctx, '#dcc699', x, y, 1, 2);
+    }
+    // The way in, its cloth turned back.
+    if (picture === 'tentFlap') for (let y = 12; y < 60; y++) { const wide = ((y - 10) / 50) * 17; dot(ctx, '#1f1811', 36 - wide, y, wide, 1); dot(ctx, '#d2ba8c', 36 - wide - 3, y, 3, 1); }
+    dot(ctx, WOOD[2]!, 34, 0, 2, 60);
+    return c;
+  }
   if (picture === 'parapet') {
     const [c, ctx] = blank(40, 26);
     dot(ctx, GREYS[0]!, 0, 0, 40, 26);

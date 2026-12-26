@@ -6,12 +6,13 @@ import { CRITTER_BUILDS } from './critters.js';
 import type { BufferGeometry } from 'three';
 import { photographRound, shadowOf, type Frame } from './kit.js';
 import { NATURE_BUILDS } from './nature.js';
+import { MORE_BUILDS } from './moreThings.js';
 import { THING_BUILDS, type Build } from './things.js';
 import { FOLK_BUILDS } from './folk.js';
 
-export const BUILDS: Partial<Record<Thing, Build>> = { ...THING_BUILDS, ...CRITTER_BUILDS, ...NATURE_BUILDS, ...FOLK_BUILDS };
+export const BUILDS: Partial<Record<Thing, Build>> = { ...THING_BUILDS, ...MORE_BUILDS, ...CRITTER_BUILDS, ...NATURE_BUILDS, ...FOLK_BUILDS };
 /** The same from everywhere: one photo is enough. */
-const ROUND: readonly Thing[] = ['barrel', 'urn', 'brazier', 'cauldron', 'stool', 'roundTable', 'candles', 'fountain', 'torch', 'campfire', 'lampPost', 'crystalBall', 'sacks', 'baskets', 'stump'];
+const ROUND: readonly Thing[] = ['barrel', 'urn', 'brazier', 'cauldron', 'stool', 'roundTable', 'candles', 'fountain', 'torch', 'campfire', 'lampPost', 'crystalBall', 'sacks', 'baskets', 'stump', 'font', 'incense', 'bollard', 'ropes', 'capstan', 'lantern', 'powderKeg', 'garbage'];
 /** Drawn in three kinds from above, and the same animal or heap from every side. */
 const ONE_KIND: readonly Thing[] = ['pig', 'sheep', 'crow', 'frog', 'spider', 'hay', 'stump', 'log'];
 const ALL = [0, 1, 2, 3, 4, 5, 6, 7];

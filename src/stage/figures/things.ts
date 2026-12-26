@@ -13,26 +13,26 @@ import { buildPerson } from './person.js';
 /** `kind`: which of the looks of its kind, for what has several. */
 export type Build = (kit: Kit, kind: number) => void;
 
-const OAK: Rgb = [146, 98, 56];
-const DARK_OAK: Rgb = [104, 68, 40];
-const PALE: Rgb = [186, 140, 88];
-const IRON: Rgb = [92, 97, 108];
-const BLACK: Rgb = [52, 54, 62];
-const STONE: Rgb = [156, 152, 144];
-const RED: Rgb = [168, 40, 44];
+export const OAK: Rgb = [146, 98, 56];
+export const DARK_OAK: Rgb = [104, 68, 40];
+export const PALE: Rgb = [186, 140, 88];
+export const IRON: Rgb = [92, 97, 108];
+export const BLACK: Rgb = [52, 54, 62];
+export const STONE: Rgb = [156, 152, 144];
+export const RED: Rgb = [168, 40, 44];
 const STRAW: Rgb = [214, 180, 96];
-const PAPER: Rgb = [240, 230, 204];
+export const PAPER: Rgb = [240, 230, 204];
 const WAX: Rgb = [244, 236, 212];
 const EMBER: Rgb = [255, 128, 40];
 const COAL: Rgb = [58, 46, 42];
-const ROPE: Rgb = [196, 164, 112];
-const CLAY: Rgb = [186, 104, 66];
+export const ROPE: Rgb = [196, 164, 112];
+export const CLAY: Rgb = [186, 104, 66];
 
-const up = (kit: Kit, c: Rgb, x: number, z: number, y0: number, y1: number, r1: number, r2 = r1) => kit.next().limb(c, [x, y0, z], [x, y1, z], r1, r2);
-const slab = (kit: Kit, c: Rgb, at: V, size: V, turn?: V) => kit.next().box(c, at, size, turn);
-const turned = (y: number, at: V = [0, 0, 0], k = 1) => new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, y, 0)), new THREE.Vector3(k, k, k));
+export const up = (kit: Kit, c: Rgb, x: number, z: number, y0: number, y1: number, r1: number, r2 = r1) => kit.next().limb(c, [x, y0, z], [x, y1, z], r1, r2);
+export const slab = (kit: Kit, c: Rgb, at: V, size: V, turn?: V) => kit.next().box(c, at, size, turn);
+export const turned = (y: number, at: V = [0, 0, 0], k = 1) => new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, y, 0)), new THREE.Vector3(k, k, k));
 /** Round `at`, flat across that axis. */
-const ring = (kit: Kit, c: Rgb, at: V, r: number, axis: 'x' | 'y' | 'z', thick: number, n = 12) =>
+export const ring = (kit: Kit, c: Rgb, at: V, r: number, axis: 'x' | 'y' | 'z', thick: number, n = 12) =>
   kit.rod(c, Array.from({ length: n + 1 }, (_, i): V => {
     const [a, b] = [Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r];
     return add(at, axis === 'x' ? [0, a, b] : axis === 'y' ? [a, 0, b] : [a, b, 0]);
@@ -48,7 +48,7 @@ const boards = (kit: Kit, c: Rgb, n: number, at: V, size: V, turn?: V) => {
   for (let k = 0; k < n; k++) slab(kit, shade(c, k % 2 ? 1.08 : 0.94), add(at, [0, 0, ((k + 0.5) / n - 0.5) * size[2]]), [size[0], size[1], size[2] / n - 0.6], turn);
 };
 /** From the floor up, in slices of [height, how thick]: what a potter or a cooper makes. */
-const lathe = (kit: Kit, c: Rgb, slices: [number, number][], x = 0, z = 0) => {
+export const lathe = (kit: Kit, c: Rgb, slices: [number, number][], x = 0, z = 0) => {
   for (let i = 1; i < slices.length; i++) kit.limb(c, [x, slices[i - 1]![0], z], [x, slices[i]![0], z], slices[i - 1]![1], slices[i]![1]);
 };
 const barrel = (kit: Kit, a: V, b: V, r: number) => {
@@ -74,7 +74,7 @@ const candle = (kit: Kit, x: number, z: number, y: number, long: number, r = 3) 
   up(kit, WAX, x, z, y, y + long, r);
   kit.next().ball(shade(WAX, 0.9), [x, y + long * 0.4, z + r * 0.7], [r * 0.5, long * 0.3, r * 0.5]);
 };
-const coals = (kit: Kit, at: V, r: number) => {
+export const coals = (kit: Kit, at: V, r: number) => {
   kit.next().limb(COAL, at, add(at, [0, 2, 0]), r, r);
   for (let k = 0; k < 9; k++) kit.next().ball(k % 3 ? EMBER : k % 2 ? [255, 206, 92] : COAL, add(at, [Math.cos(k * 2.4) * r * 0.62 * ((k % 4) / 3), 3, Math.sin(k * 2.4) * r * 0.62 * ((k % 4) / 3)]), r * 0.24);
 };

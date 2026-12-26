@@ -56,7 +56,7 @@ const NAMED: Partial<Record<Thing | Large, { colors: readonly string[]; tone: nu
 /** From this bright on, leaves are the light ones. */
 const FRESH: Partial<Record<Thing | Large, number>> = { tree: 0.59, bush: 0.56, pine: 0.47, grass: 0.61 };
 /** Wood lighter than this, or darker, is a part of its own; .65 and .45 without. */
-const PALE: Partial<Record<Thing | Large, number>> = { hearth: 0.43, crate: 0.6, rowboat: 0.6, bench: 0.6, stage: 0.6 };
+const PALE: Partial<Record<Thing | Large, number>> = { hearth: 0.43, crate: 0.6, rowboat: 0.6, bench: 0.6, stage: 0.6, pew: 0.6 };
 const DARK: Partial<Record<Thing | Large, number>> = { table: 0.6, counter: 0.6 };
 /** Flames, sparks and embers. */
 const burns = ({ h, s, v }: Seen) => h >= 8 && h <= 56 && ((v >= 0.93 && s >= 0.55) || (h < 20 && s > 0.75));
