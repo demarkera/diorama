@@ -219,9 +219,9 @@ export const MORE_ARMS = {
     kit.next().rod(POLY, [at(-4, -6), at(-3, -12), at(8, -12), at(10, -6)], 1.6);
     kit.limb(POLY, at(-14), at(-5), 2.3, 2.6);
     kit.next();
-    blade([[-4.2, 13], [4.2, 13], [4.2, 54], [0, 59], [-4.2, 54]], 2, DULL);
-    for (let k = 16; k < 56; k += 5) for (const s of BOTH) kit.spike(BRIGHT, at(k, s * 3.6), at(k + 2.5, s * 8), 1.7);
-    kit.spike(BRIGHT, at(57), at(62), 1.8);
+    blade([[-4.2, 13], [4.2, 13], [4.2, 47], [0, 52], [-4.2, 47]], 2, DULL);
+    for (let k = 16; k < 49; k += 5) for (const s of BOTH) kit.spike(BRIGHT, at(k, s * 3.6), at(k + 2.5, s * 8), 1.7);
+    kit.spike(BRIGHT, at(50), at(55), 1.8);
   },
   plasmaBlade({ kit, at, blade }) {
     kit.next().limb(GUN, at(-13), at(8), 2.4, 2.6);
@@ -235,9 +235,9 @@ export const MORE_ARMS = {
     kit.next().limb(GUN, at(-36), at(42), 2, 2);
     for (const k of [-12, 8]) kit.limb(POLY, at(k), at(k + 8), 2.7, 2.7);
     kit.next();
-    blade([[-3, 38], [1, 38], [2.4, 54], [-3, 66]], 2.6, DULL);
+    blade([[-3, 38], [1, 38], [2.4, 52], [-3, 62]], 2.6, DULL);
     kit.next();
-    blade([[1.4, 40], [7, 47], [8.4, 57], [-2, 71], [2.6, 55]], 2, LIGHT);
+    blade([[1.4, 40], [7, 47], [8.4, 56], [-2, 66.5], [2.6, 54]], 2, LIGHT);
   },
   monowire(t) {
     t.kit.next().limb(GUN, t.at(-7), t.at(5), 2.2, 2.2);

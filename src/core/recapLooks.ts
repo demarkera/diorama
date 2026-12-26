@@ -40,6 +40,9 @@ const SKINS: [RegExp, string][] = [
   [/drow/i, '#6a6580'],
 ];
 
+/** A calling of a city of tomorrow, as a class line has it ("Hacker · Handler"): a siege engineer or a dog handler by name is none. */
+const calling = (names: string) => new RegExp(`(^|· )(${names})( ·|$)`, 'i');
+
 export function guessOf({ race, kind }: Known): Guess {
   const wizard = /wizard/i.test(kind);
   return {
@@ -52,11 +55,11 @@ export function guessOf({ race, kind }: Known): Guess {
       [/orc|leonin|gnoll|shifter|warforged/i, 'strong'], [/elf|elves|drow|eladrin/i, 'slim'],
     ], 'average'),
     outfit: first<Guess['outfit']>(kind, [
-      [/enforcer|engineer/i, 'vest'], [/infiltrator/i, 'jacket'], [/hacker/i, 'coat'], [/handler/i, 'suit'],
+      [calling('enforcer|engineer'), 'vest'], [calling('infiltrator'), 'jacket'], [calling('hacker'), 'coat'], [calling('handler'), 'suit'],
       [/paladin|fighter|barbarian|warrior|knight|helm|guard|soldier|captain/i, 'plate'], [/cleric|priest|holy/i, 'mail'],
       [/wizard|sorcerer|warlock|mystic|mage|cult|lich/i, 'robe'], [/druid|ranger|shaman|leaf/i, 'fur'],
     ], 'leather'),
-    wears: first<Guess['wears']>(kind, [[/hacker/i, 'visor'], [/assassin/i, 'mask'], [/wizard/i, 'hat'], [/father|priest/i, 'nothing'], [/captain/i, 'helmet'], [/cleric|priest|warlock|cowl|cult|hood/i, 'hood'], [/helm|guard|soldier|knight/i, 'helmet']], 'nothing'),
+    wears: first<Guess['wears']>(kind, [[calling('hacker'), 'visor'], [/assassin/i, 'mask'], [/wizard/i, 'hat'], [/father|priest/i, 'nothing'], [/captain/i, 'helmet'], [/cleric|priest|warlock|cowl|cult|hood/i, 'hood'], [/helm|guard|soldier|knight/i, 'helmet']], 'nothing'),
     beard: /dwarf/i.test(race) || (/gnome/i.test(race) && wizard) ? 'long' : 'none',
     skin: first<string | null>(race || kind, SKINS, null),
     hairColor: /dwarf|gnome/i.test(race) && wizard ? '#dcd8cf' : null,

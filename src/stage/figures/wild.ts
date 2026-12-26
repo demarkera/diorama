@@ -7,7 +7,7 @@ import { BOTH, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
 import { at, type Stance } from './person.js';
 
-export type Wild = (kit: Kit, stance: Stance, accent: Rgb, hide?: DragonHide) => void;
+type Wild = (kit: Kit, stance: Stance, accent: Rgb, hide?: DragonHide) => void;
 const TOOTH: Rgb = [248, 243, 226];
 const MOUTH: Rgb = [104, 22, 32];
 const HORN: Rgb = [232, 220, 190];

@@ -87,6 +87,15 @@ function draw(img: CanvasImageSource & { width: number; height: number }, side: 
   return c;
 }
 
+/** Round, as a token is. */
+function coin(img: HTMLImageElement): HTMLCanvasElement {
+  const c = canvasOf(160, 160);
+  pen(c).arc(80, 80, 79, 0, Math.PI * 2);
+  pen(c).clip();
+  pen(c).drawImage(draw(img, 160), 0, 0);
+  return c;
+}
+
 /** The body cut out of a picture whose background is one plain colour; null when it has no such background. */
 function cutOut(pic: HTMLCanvasElement): { body: HTMLCanvasElement; flat: boolean } | null {
   const n = pic.width;
@@ -406,9 +415,8 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
     const { draw: byHand } = creature;
     // Without 3D nobody has a drawing of a machine: the sign on its token stands there.
     const sign = photos || byHand ? null : await load(`${settings.art}/${slug}.svg`);
-    const signed = sign && draw(sign, 160);
     const frames = photos?.frames ?? (byHand ? (Object.fromEntries(SHOWN.map((f) => [f, byHand(f, who.accent, shoots, worn)])) as Record<Shown, HTMLCanvasElement>)
-      : same(signed ? finish(colourIn(standUp(cutOut(signed)?.body ?? signed), shade(flat, 1.1))) : drawPerson({ look: lookOf(kin, {}, actor.color), accent, weapon: 'none', shield: false }, 'idle')));
+      : same(sign ? finish(standUp(coin(sign))) : drawPerson({ look: lookOf(kin, {}, actor.color), accent, weapon: 'none', shield: false }, 'idle')));
     // The book's creatures all have medium tokens, a dragon too. On a smaller one they are smaller; a larger one makes them larger only once it has outgrown them.
     const high = tall <= SIZES.medium ? tall * creature.tall : Math.max(SIZES.medium * creature.tall, tall * Math.min(1, creature.tall));
     // Where the browser can't take photos, only a person wears the colors.

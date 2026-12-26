@@ -193,14 +193,14 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
 // ---------- what they wear ----------
 
 /** A belt, and a rag from it before and behind; `long` of it. */
-export function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
+function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
   const low = pose === 'down' ? hips[1] - long : Math.max(3, hips[1] - long);
   const sway = at({ step1: 3, step2: -3, strike: -4, hurt: 3 }, pose);
   for (const s of BOTH) kit.next().sheet(shade(c, s > 0 ? 1 : 0.8), [[0, 0.9], [0.5, 1], [1, 0.7]].map(([q, w]) => [-1, -0.5, 0, 0.5, 1].map((z): V => [hips[0] + s * (r * 0.82 + q! * 2) * Math.sqrt(1 - z * z * 0.5) - sway * q!, hips[1] + 3 + (low - hips[1] - 3) * q! * (1 - Math.abs(z % 1) * 0.3), z * r * w!])));
   kit.next().limb(belt, on([0, 0, 0]), on([0, 5, 0]), r * 1.06, r * 1.04, 0.82);
 }
 /** Over the trunk, a little wider than it. */
-export function vest({ kit, on, trunk }: Body, c: Rgb, waist: number, shoulders: number, from = 0, to = 0.9) {
+function vest({ kit, on, trunk }: Body, c: Rgb, waist: number, shoulders: number, from = 0, to = 0.9) {
   const r = (q: number) => waist + (shoulders - waist) * q + 1.1;
   kit.next().limb(c, on([0, trunk * from, 0]), on([0, trunk * to, 0]), r(from), r(to), 0.78);
 }
@@ -209,7 +209,7 @@ function strap({ kit, on, trunk }: Body, r: number, wide = 2, c: Rgb = [74, 50, 
   for (const s of BOTH) kit.next().rod(c, Array.from({ length: 9 }, (_, n): V => { const t = (n / 8) * Math.PI; return on([s * Math.sin(t) * r * 0.86, trunk * (0.98 - (n / 8) * 0.8), r * (0.7 - (n / 8) * 1.45)]); }), wide);
 }
 /** To the ground, in rags. */
-export function gown({ kit, hips, pose }: Body, c: Rgb, r: number, low: number) {
+function gown({ kit, hips, pose }: Body, c: Rgb, r: number, low: number) {
   const [a, b] = FEET[pose];
   const spread = Math.abs(a[0] - b[0]) * 0.35;
   const end = pose === 'down' ? hips[1] * 0.25 : low;

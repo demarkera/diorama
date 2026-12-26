@@ -26,7 +26,10 @@ it('a new hero of the city wears the clothes of their calling, and a knight stil
   expect(clothes('Enforcer')[0]).toBe('vest');
   expect(clothes('Infiltrator')[0]).toBe('jacket');
   expect(clothes('Handler')[0]).toBe('suit');
+  expect(clothes('Enforcer · Handler')[0]).toBe('vest');
   expect(clothes('Paladin')[0]).toBe('plate');
+  // By name on a map of another world: a token's picture, then its name.
+  expect([' Siege engineer', ' Dog handler', 'light-helm Guard handler'].map((kind) => clothes(kind)[0])).toEqual(['leather', 'leather', 'plate']);
 });
 
 it('a hero has their weapon before the first blow; what they strike with later wins, and both hands on it leave none for the shield', () => {

@@ -113,7 +113,7 @@ const CITY_PEOPLE: Record<string, Creature> = {
 const machine = (creature: CreatureName, tall: number): Creature => ({ tall, who: (accent, weapon) => ({ creature, accent, ...(weapon && { weapon }) }) });
 const MACHINES: Record<string, Creature> = {
   mouse: machine('can-rat', 0.6), 'delivery-drone': machine('four-rotors', 0.62), hound: machine('fin-hound', 0.95), 'angular-spider': machine('dome-walker', 0.8), forklift: machine('forks', 1.15), 'robot-grab': machine('crawler-arm', 1),
-  megabot: machine('blocky', 1.4), 'robot-helmet': machine('strutted', 1.18), plug: machine('plugs', 0.98), holosphere: machine('bands', 1.05), 'artificial-hive': machine('cubes', 1.25), chainsaw: machine('chromed', 1.3),
+  megabot: machine('blocky', 1.4), 'robot-helmet': machine('strutted', 1.18), plug: machine('plugs', 0.98), holosphere: machine('bands', 1.05), 'artificial-hive': machine('cubes', 1.25), chainsaw: machine('chromed', 1.36),
   megaphone: machine('horn-drop', 1.15), 'muscle-up': machine('vat-grown', 1.5), 'cyborg-face': machine('seamed', 1.22), 'charging-bull': machine('ram', 1.3), 'sea-dragon': machine('forge', 1.7), 'goo-skull': machine('oozing', 1.35),
 };
 
