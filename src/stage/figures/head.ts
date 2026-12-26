@@ -23,8 +23,8 @@ export function eyesOf(kit: Kit, hurt: boolean, x: number, y: number, z: number,
   }
 }
 
-/** `covered`: something else goes over the hair. */
-export function buildHead(kit: Kit, look: Look, hurt: boolean, gear?: Gear, covered = false) {
+/** `covered`: something else goes over the hair, over the top of it or over all. */
+export function buildHead(kit: Kit, look: Look, hurt: boolean, gear?: Gear, covered: boolean | 'all' = false, accent: Rgb = [96, 232, 250]) {
   const skin = rgbOf(look.skin);
   const hair = rgbOf(look.hairColor);
   const cloth = rgbOf(look.cloth);
@@ -117,8 +117,12 @@ export function buildHead(kit: Kit, look: Look, hurt: boolean, gear?: Gear, cove
   }
 
   const bare = look.head !== 'dragon' && look.head !== 'skull' && look.head !== 'beast';
-  if (bare && look.hair !== 'bald' && !hooded && gear !== 'greatHelm' && (look.wears !== 'helmet' || look.hair === 'long')) {
-    const capped = covered || look.wears !== 'nothing' || gear !== undefined;
+  const over = look.wears !== 'nothing' && look.wears !== 'visor';
+  if (bare && look.hair === 'mohawk' && !covered && !over && !gear) {
+    kit.next();
+    for (const [x, y, dx, dy] of [[8, 9, 4, 9], [3, 11, 1, 13], [-3, 11.4, -4, 13], [-8, 8, -8, 11], [-11, 1, -9, 5]] as const) kit.spike(hair, [x, y - 4, 0], [x + dx, y + dy, 0], 4.8, 0.62);
+  } else if (bare && look.hair !== 'bald' && look.hair !== 'mohawk' && covered !== 'all' && !hooded && gear !== 'greatHelm' && (look.wears !== 'helmet' || look.hair === 'long')) {
+    const capped = covered || over || gear !== undefined;
     kit.next();
     if (!capped) {
       kit.ball(hair, [-1.8, 3.6, 0], [11.4, 11.2, 11.4]);
@@ -140,6 +144,10 @@ export function buildHead(kit: Kit, look: Look, hurt: boolean, gear?: Gear, cove
     kit.next().limb(GOLD, [-0.6, 2.4, 0], [-0.6, 5.2, 0], 12.9, 12.9);
     kit.box(STEEL, [12.2, -0.6, 0], [1.8, 8, 2.2]);
     kit.next().sheet([186, 50, 48], [[[4, 14, 0], [4, 20, 0]], [[-4, 15, 0], [-5, 22.5, 0]], [[-11, 11, 0], [-14.5, 17, 0]], [[-14, 3, 0], [-20, 7, 0]]]);
+  }
+  else if (look.wears === 'visor') {
+    kit.kept(() => kit.next().ball(accent, [3.6, 1, 0], [9.6, 2.9, 11]));
+    kit.next().limb([52, 56, 66], [-0.8, 3.2, 0], [-0.8, 4.8, 0], 11.9, 11.9);
   }
   if (gear) wear(kit, gear, hurt);
 }

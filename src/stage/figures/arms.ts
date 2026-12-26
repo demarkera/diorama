@@ -277,6 +277,20 @@ export function holdShield(kit: Kit, hand: V, out: V, color: Rgb) {
   kit.next().limb(GRIP, add(hand, up, -7), add(hand, up, 7), 1.6, 1.6);
 }
 
+/** What stops a crowd: tall, of dark glass, with a bar of the holder's color. */
+export function holdRiotShield(kit: Kit, hand: V, out: V, color: Rgb) {
+  const front = unit(out);
+  const across = cross([0, 1, 0], front);
+  const up = cross(front, across);
+  const layer = (c: Rgb, outline: [number, number][], off: number) => kit.next().plate(c, outline, add(hand, front, off), up, across, 1.6);
+  const round = (w: number, low: number, high: number): [number, number][] => [[-w, low + 4], [-w + 4, low], [w - 4, low], [w, low + 4], [w, high - 4], [w - 4, high], [-w + 4, high], [-w, high - 4]];
+  layer([58, 66, 78], round(14, -25, 25), 5);
+  layer([112, 146, 162], round(11.6, -22.6, 22.6), 6.2);
+  layer(color, [[-11.6, -5], [11.6, -5], [11.6, 1], [-11.6, 1]], 7.2);
+  layer([176, 206, 218], [[-8.4, 8], [-5, 8], [-1, 18], [-4.4, 18]], 7);
+  kit.next().limb(GRIP, add(hand, up, -7), add(hand, up, 7), 1.6, 1.6);
+}
+
 /** On the back of who shoots with a bow. */
 export function quiver(kit: Kit, foot: V, top: V) {
   const way = unit(add(top, foot, -1));

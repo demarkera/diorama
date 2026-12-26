@@ -203,7 +203,7 @@ const plain = (c: Rgb) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] 
 
 /** What a photo shows: its size in dots, how much of it is below the middle of the square, how wide a dot is, and from how far above. */
 export interface Frame { w: number; h: number; under: number; dot: number; pitch: number }
-const figureFrame = (lying: boolean): Frame => ({ w: PHOTO_W, h: PHOTO_H, under: under(lying), dot: 100 / HIGH, pitch: lying ? LYING : STANDING });
+export const figureFrame = (lying: boolean): Frame => ({ w: PHOTO_W, h: PHOTO_H, under: under(lying), dot: 100 / HIGH, pitch: lying ? LYING : STANDING });
 
 function studio() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });

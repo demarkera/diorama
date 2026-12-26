@@ -11,8 +11,8 @@ type Wild = (kit: Kit, stance: Stance, accent: Rgb, hide?: DragonHide) => void;
 const TOOTH: Rgb = [248, 243, 226];
 const MOUTH: Rgb = [104, 22, 32];
 const HORN: Rgb = [232, 220, 190];
-const roars = (s: Stance) => s === 'windup' || s === 'strike' || s === 'cast';
-const shut = (s: Stance) => s === 'hurt' || s === 'down';
+export const roars = (s: Stance) => s === 'windup' || s === 'strike' || s === 'cast';
+export const shut = (s: Stance) => s === 'hurt' || s === 'down';
 /** Wings: 1 is raised, -1 is beaten down. */
 const BEAT: Partial<Record<Stance, number>> = { idle: 0.45, step1: 1, step2: -0.7, windup: 1, strike: 0.5, cast: 0.85, hurt: -0.8, down: -0.1, dodge: 0.9, kneel: -0.5, use: 0.3 };
 

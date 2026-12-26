@@ -18,6 +18,8 @@ export interface Ready {
   look?: Look;
   arms?: Arms;
 }
+/** The game has two settings, each with a cast of its own. */
+export type Setting = 'medieval' | 'cyberpunk';
 
 const enemies = (color: string, all: [name: string, art: string][]): Ready[] => all.map(([name, art]) => ({ name, color, art: `enemies/${art}` }));
 /** In the order of the book: beasts, people, undead, monsters, bosses. */
@@ -28,9 +30,17 @@ export const ENEMIES: readonly Ready[] = [
   ...enemies('#5a8a4a', [['Goblin', 'goblin-head'], ['Goblin shaman', 'goblin'], ['Orc warrior', 'orc-head'], ['Harpy', 'harpy'], ['Ogre', 'ogre'], ['Troll', 'troll'], ['Minotaur', 'minotaur']]),
   ...enemies('#a03a5a', [['Bandit King', 'old-king'], ['Necromancer', 'skull-staff'], ['Young dragon', 'spiked-dragon-head'], ['Swamp hag', 'witch-face']]),
 ];
+/** In the order of the book: critters and machines, people, synths and glitches, the changed, bosses. */
+export const CITY_ENEMIES: readonly Ready[] = [
+  ...enemies('#8a7a5a', [['Scrap rat', 'mouse'], ['Micro drone', 'delivery-drone'], ['Cyber hound', 'hound'], ['Spider bot', 'angular-spider'], ['Loader bot', 'forklift'], ['Grabber bot', 'robot-grab'], ['Riot mech', 'megabot']]),
+  ...enemies('#a0523a', [['Ganger', 'bandana'], ['Script kiddie', 'hoodie'], ['Corp guard', 'riot-shield'], ['Marksman', 'crosshair'], ['Rogue hacker', 'vr-headset'], ['Mercenary', 'gas-mask'], ['Corp assassin', 'ninja-mask'], ['Exo trooper', 'robot-helmet']]),
+  ...enemies('#8f8fa8', [['Broken synth', 'cracked-mask'], ['Reboot synth', 'power-button'], ['Power leech', 'plug'], ['Living hologram', 'holosphere'], ['Nano swarm', 'artificial-hive']]),
+  ...enemies('#5a8a4a', [['Street punk', 'bully-minion'], ['Street medic', 'nurse-male'], ['Chromed brute', 'chainsaw'], ['Siren drone', 'megaphone'], ['Vat giant', 'muscle-up'], ['Combat synth', 'cyborg-face'], ['Charger mech', 'charging-bull']]),
+  ...enemies('#a03a5a', [['Gang boss', 'crowned-skull'], ['Botmaster', 'puppet'], ['Dragon mech', 'sea-dragon'], ['Sludge queen', 'goo-skull']]),
+];
 
 const PLAIN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
-const hero = (name: string, title: string, color: string, look: Partial<Look>, weapon: Arms['weapon'], shield = false): Ready => ({ name, title, color, art: null, look: { ...PLAIN, ...look }, arms: { weapon, shield } });
+const hero = (name: string, title: string, color: string, look: Partial<Look>, weapon: Arms['weapon'], shield = false, extras?: Arms['extras']): Ready => ({ name, title, color, art: null, look: { ...PLAIN, ...look }, arms: { weapon, shield, ...(extras && { extras }) } });
 /** The weapon is the first of the book, and so is the shield. Clothes, faces and colours are ours. */
 export const HEROES: readonly Ready[] = [
   hero('Brunna Oakhand', 'Warrior', '#b8442f', { build: 'strong', outfit: 'mail', hair: 'long', hairColor: '#8a4a24', cloth: '#7a3426' }, 'sword', true),
@@ -45,8 +55,24 @@ export const HEROES: readonly Ready[] = [
   hero('Alaric Quill', 'Archmage', '#3f4fc0', { outfit: 'robe', wears: 'hat', beard: 'long', hairColor: '#e0ddd4', cloth: '#2e3a86' }, 'staff', true),
 ];
 
-/** By the name in the book, whatever the letters' case. */
-export const readyNamed = (name: string): Ready | undefined => [...HEROES, ...ENEMIES].find((r) => r.name.toLowerCase() === name.toLowerCase());
+export const CITY_HEROES: readonly Ready[] = [
+  hero('Tank Moreno', 'Enforcer', '#d2452f', { build: 'strong', outfit: 'vest', beard: 'short', hairColor: '#221a18', cloth: '#8a3026', skin: '#b07a50' }, 'katana', true, ['steelArm']),
+  hero('Pixel', 'Infiltrator', '#35c3d8', { build: 'small', outfit: 'jacket', wears: 'visor', hairColor: '#39c6d6', cloth: '#27375c', skin: '#e8bf9c' }, 'throwingStars'),
+  hero('Ada Static', 'Hacker', '#a05ae0', { outfit: 'coat', wears: 'visor', hair: 'long', hairColor: '#1b1820', cloth: '#4a2f70', skin: '#6b452f' }, 'steelPipe', false, ['laptop']),
+  hero('Vic Encore', 'Handler', '#e8b02c', { outfit: 'suit', beard: 'short', hairColor: '#c9c9c4', cloth: '#8a6420', skin: '#d9a47a' }, 'shockSpear', true, ['microphone']),
+  hero('Bolt Okafor', 'Engineer', '#f07f24', { build: 'stout', outfit: 'vest', hair: 'bald', glasses: true, cloth: '#a8581c', skin: '#4a2f22' }, 'railCarbine', false, ['helperArm']),
+  hero('Silk', 'Duelist', '#e0508f', { build: 'slim', outfit: 'jacket', hair: 'long', hairColor: '#e6e2ea', cloth: '#3a2030', skin: '#c99a78' }, 'monowire', false, ['glowArms']),
+  hero('Doc Marrow', 'Street Medic', '#3fae8c', { build: 'strong', outfit: 'coat', beard: 'long', glasses: true, hairColor: '#8a8a88', cloth: '#cfd4cc', skin: '#8a5a3c' }, 'shockHammer', true, ['crossLamp']),
+  hero('Longshot', 'Hunter', '#8aa63a', { build: 'slim', outfit: 'coat', hair: 'long', hairColor: '#6e3a22', cloth: '#4b5530', skin: '#f0cdb0' }, 'sniperRifle', false, ['redLens']),
+  hero('Mama Titan', 'Champion', '#5a78c8', { build: 'huge', outfit: 'vest', hair: 'mohawk', hairColor: '#dcc070', cloth: '#41557e', skin: '#a06a48' }, 'plasmaBlade', false, ['steelArms']),
+  hero('Professor Null', 'Master Hacker', '#4a5ae6', { build: 'slim', outfit: 'suit', hair: 'bald', beard: 'long', hairColor: '#e0ddd4', cloth: '#252c5c', skin: '#7a4a30' }, 'steelPipe', false, ['headCables', 'smallScreens']),
+];
+
+/** By the name in the book, whatever the letters' case. A mercenary is in both settings, and in each somebody else. */
+export function readyNamed(name: string, setting: Setting = 'medieval'): Ready | undefined {
+  const casts = [[...HEROES, ...ENEMIES], [...CITY_HEROES, ...CITY_ENEMIES]];
+  return (setting === 'cyberpunk' ? casts.reverse() : casts).flat().find((r) => r.name.toLowerCase() === name.toLowerCase());
+}
 
 /** One of them on a square, for a stage's cast. Its picture: `spriteOf(actor, [], null, ready.look, null, undefined, ready.arms)`. */
 export const actorOf = ({ name, color, art, look }: Ready, id: string, start: Cell): Actor => ({ id, name, color, art, start, size: 'medium', imageUrl: '', hero: !!look, by: null, health: 4, down: false, dead: false });

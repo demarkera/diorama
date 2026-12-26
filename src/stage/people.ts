@@ -1,4 +1,5 @@
 /** Pixel people and beasts, drawn by hand in code: turned to the right, lit from the upper right. */
+import { isCityWear } from '../core/recapLooks.js';
 import { BUILD, type Look, type Rgb } from './looks.js';
 import { weaponDye } from './dye.js';
 import type { Frame } from './sprites.js';
@@ -315,7 +316,7 @@ export function drawWeapon(ctx: Ctx, held: Weapon, x: number, y: number, turn: n
 }
 
 /** A head with its neck at (0, 0), about 30 across and 34 high, in three quarters to the right. */
-function drawHead(ctx: Ctx, look: Look, hurt: boolean) {
+function drawHead(ctx: Ctx, look: Look, hurt: boolean, accent: Rgb) {
   const { box, shape, blob } = tools(ctx);
   const skin = rgbOf(look.skin);
   const [lit, dim] = [shade(skin, 1.18), shade(skin, 0.74)];
@@ -408,6 +409,8 @@ function drawHead(ctx: Ctx, look: Look, hurt: boolean) {
     blob(STEEL, 0, -23, 14, 13, 0, Math.PI, 7); box(-14, -24, 28, 6, STEEL);
     box(-14, -20, 7, 16, shade(STEEL, 0.75)); box(4, -23, 3, 12, shade(STEEL, 1.2));
     box(-14, -25, 28, 2, GOLD); shape([176, 44, 44], -3, -35, -16, -38, -20, -26, -10, -30);
+  } else if (look.hair === 'mohawk' && look.head !== 'beast') {
+    for (const [px, py, tx, ty] of [[9, -31, 13, -42], [3, -33, 4, -47], [-4, -32, -6, -46], [-9, -27, -16, -39], [-12, -20, -22, -28]] as const) shape(hair, px - 4, py + 3, px + 4, py + 1, tx, ty);
   } else if (look.hair !== 'bald' && look.head !== 'beast') {
     // Swept back, with a few loose tufts.
     shape(hair, -13, -14, -15, -24, -12, -33, -4, -37, 5, -37, 13, -32, 14, -24, 10, -27, 3, -28, -3, -26, -7, -21, -8, -14);
@@ -416,6 +419,8 @@ function drawHead(ctx: Ctx, look: Look, hurt: boolean) {
     shape(shade(hair, 0.7), -13, -14, -14, -22, -9, -26, -7, -21, -8, -14);
     if (long) box(-15, -20, 6, 20, hair);
   }
+
+  if (look.wears === 'visor') { box(-13, -21, 13, 2, [52, 56, 66]); box(0, -21, 14, 6, accent); box(2, -20, 9, 1, [255, 255, 255]); }
 
   function hood() {
     const [out, inn] = [cloth, shade(cloth, 0.5)];
@@ -501,7 +506,7 @@ export function swingOf(weapon: Weapon, frame: Frame): { arm: number; turn: numb
   return { arm, turn: { idle: 1, step1: 1.1, step2: 0.85, windup: long ? -1.25 : -0.75, strike: 1.7, cast: long ? 1.15 : 0.15, hurt: -0.5 }[frame] };
 }
 
-export function drawPerson({ look, accent, weapon: held, shield, gear, cape = true }: Person, frame: Frame): HTMLCanvasElement {
+export function drawPerson({ look, accent, weapon: held, shield, gear, cape = !isCityWear(look.outfit) }: Person, frame: Frame): HTMLCanvasElement {
   const weapon = flatOf(held);
   const c = canvasOf();
   const ctx = penOf(c);
@@ -627,13 +632,19 @@ export function drawPerson({ look, accent, weapon: held, shield, gear, cape = tr
   } else if (outfit === 'robe') {
     shape(shade(cloth, 1.22), cx + 4 + lean, top + 2, cx + 11 + lean, top + 2, cx + 9 + lean * 0.7, 66, cx + 5 + lean * 0.7, 66);
     shape(accent, cx - 1 + lean, top, cx + 5 + lean, top, cx + 4 + lean * 0.7, 68, cx + 1 + lean * 0.7, 68);
+  } else if (isCityWear(outfit)) {
+    if (outfit === 'coat') { shape(cloth, cx - 11 + lean, 66, cx + 2 + lean, 66, cx - 1, 92, cx - 15, 92); shape(accent, cx + 2 + lean, 66, cx + 5 + lean, 66, cx + 2, 92, cx - 1, 92); }
+    if (outfit === 'suit') { shape([236, 236, 240], cx + 1 + lean, top, cx + 11 + lean, top, cx + 6 + lean, top + 16); shape(accent, cx + 5 + lean, top, cx + 8 + lean, top, cx + 6.5 + lean, top + 14); }
+    else shape(outfit === 'vest' ? shade(cloth, 1.3) : accent, cx - 8 + lean, top - 3, cx + 11 + lean, top - 3, cx + 9 + lean, top + 4, cx - 6 + lean, top + 4);
+    if (outfit === 'jacket') box(cx - 10 + lean, hip - 9, 21, 3, accent);
+    if (outfit === 'vest') { for (const k of [0, 7, 14]) box(cx - 8 + lean + k, top + 13, 6, 7, shade(cloth, 0.66)); box(cx - 12 + lean, top, 5, 7, accent); }
   } else {
     // Furs over the shoulders, a green or brown shirt beneath.
     const fur: Rgb = [150, 112, 72];
     for (let k = 0; k < 8; k++) shape(k % 2 ? fur : shade(fur, 0.8), cx - 14 + lean + k * 3.5, top - 3, cx - 8 + lean + k * 3.5, top - 3, cx - 12 + lean + k * 3.5, top + 11 + (k % 3) * 2);
   }
-  box(cx - 10 + lean / 2, hip - 5, 21, 5, [78, 52, 34]);
-  box(cx + 1 + lean / 2, hip - 5, 5, 5, GOLD);
+  box(cx - 10 + lean / 2, hip - 5, 21, 5, isCityWear(outfit) ? [46, 46, 54] : [78, 52, 34]);
+  box(cx + 1 + lean / 2, hip - 5, 5, 5, isCityWear(outfit) ? STEEL : GOLD);
 
   if (shield) {
     const at = on(...hand);
@@ -652,7 +663,7 @@ export function drawPerson({ look, accent, weapon: held, shield, gear, cape = tr
   ctx.translate(...on(cx + 1 + lean * 1.35, top + 1));
   ctx.scale(head, head);
   ctx.rotate({ idle: 0, step1: 0.03, step2: -0.03, windup: -0.1, strike: 0.14, cast: -0.16, hurt: -0.28 }[frame]);
-  drawHead(ctx, look, frame === 'hurt');
+  drawHead(ctx, look, frame === 'hurt', accent);
   gear?.(ctx, frame === 'hurt');
   ctx.restore();
 

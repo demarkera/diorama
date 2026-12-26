@@ -17,8 +17,8 @@ export interface Creature {
   flies?: number;
   /** Has a pose of its own for `down`; the others are turned over as they fall. */
   lies?: true;
-  /** `shoots`: what the fight says they shot with, whatever the book gives them. */
-  draw(frame: Shown, accent: Rgb, shoots?: Weapon, held?: Pick<Look, 'blade' | 'grip'> & { cloth?: string }): HTMLCanvasElement;
+  /** `shoots`: what the fight says they shot with, whatever the book gives them. A machine is not drawn by hand: without 3D its token's picture stands there. */
+  draw?(frame: Shown, accent: Rgb, shoots?: Weapon, held?: Pick<Look, 'blade' | 'grip'> & { cloth?: string }): HTMLCanvasElement;
   /** The small 3D figure they are where the browser can make one (figures/); `draw` is for where it can't. */
   who(accent: Rgb, shoots?: Weapon): Somebody | Creature3d;
 }
@@ -27,7 +27,7 @@ const MAN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 's
 /** Somebody with their weapon in these colors. */
 export const inHand = <T extends { look: Look }>(who: T, held: Pick<Look, 'blade' | 'grip'> & { cloth?: string } = {}): T => ({ ...who, look: { ...who.look, ...held } });
 /** `gear`: what only they wear, as it is drawn and as the figure has it. */
-const person = (look: Partial<Look>, { gear, ...rest }: Partial<Omit<Person, 'look' | 'accent' | 'gear'>> & { gear?: [NonNullable<Person['gear']>, NonNullable<Somebody['gear']>] }, tall = 1): Creature => {
+const person = (look: Partial<Look>, { gear, ...rest }: Partial<Omit<Person, 'look' | 'accent' | 'gear'>> & { gear?: [NonNullable<Person['gear']>, NonNullable<Somebody['gear']>] } & Pick<Somebody, 'extras'>, tall = 1): Creature => {
   const who = (accent: Rgb, shoots?: Weapon) => ({ look: { ...MAN, ...look }, accent, weapon: 'none' as const, shield: false, ...rest, ...(shoots && { weapon: shoots, shield: !!rest.shield && !NO_SHIELD.has(shoots) }) });
   return {
     tall,
@@ -93,8 +93,34 @@ const PEOPLE: Record<string, Creature> = {
   'skull-staff': person({ build: 'slim', wears: 'hood', head: 'skull', outfit: 'robe', cloth: '#3b2c4f' }, { weapon: 'skullStaff', gear: [(ctx, hurt) => { if (!hurt) { const { box } = tools(ctx); box(0, -19, 3, 3, [110, 250, 130]); box(9, -19, 3, 3, [110, 250, 130]); } }, 'glow'] }, 1.08),
 };
 
+/** Those of a city of tomorrow. Everyone has the name of their picture. */
+const CITY_PEOPLE: Record<string, Creature> = {
+  bandana: person({ build: 'strong', outfit: 'jacket', cloth: '#3f5878', skin: '#b9805a', beard: 'short', hairColor: '#2c1e18' }, { weapon: 'club', cape: false, extras: ['headscarf', 'steelForearm'] }),
+  hoodie: person({ build: 'small', outfit: 'jacket', wears: 'hood', cloth: '#6a4bb0', skin: '#dba880' }, { weapon: 'switchblade', cape: false, extras: ['laptop'] }),
+  'riot-shield': person({ build: 'strong', outfit: 'vest', cloth: '#4a5260', hair: 'bald' }, { weapon: 'shockSpear', shield: true, cape: false, extras: ['roundHelmet', 'shoulderPads'] }, 1.05),
+  crosshair: person({ build: 'slim', outfit: 'coat', cloth: '#a08a62', skin: '#c98f66' }, { weapon: 'assaultRifle', cape: false, extras: ['flatCap', 'redLens', 'neckScarf'] }),
+  'vr-headset': person({ build: 'slim', outfit: 'coat', cloth: '#2f6655', skin: '#e2b592', hairColor: '#2a2430' }, { weapon: 'steelPipe', cape: false, extras: ['headset', 'backTank'] }),
+  'gas-mask': person({ build: 'strong', outfit: 'vest', cloth: '#7d7450', hair: 'bald' }, { weapon: 'arcGlaive', cape: false, extras: ['gasMask', 'plateShoulder'] }, 1.1),
+  'ninja-mask': person({ build: 'slim', outfit: 'suit', cloth: '#363846', skin: '#e0b494', hairColor: '#1b181e' }, { weapon: 'switchblade', cape: false, extras: ['ponytail', 'eyeLine'] }),
+  'cracked-mask': person({ outfit: 'jacket', cloth: '#cfc3ae', skin: '#c9a58c', hair: 'bald' }, { weapon: 'lightHammer', cape: false, extras: ['cracked', 'bareRods', 'namePatch'] }),
+  'power-button': person({ outfit: 'jacket', cloth: '#8b9299', skin: '#8a5a3c', hair: 'bald' }, { cape: false, extras: ['chestRing', 'greenSeams', 'armStripes'] }),
+  'bully-minion': person({ build: 'small', outfit: 'jacket', cloth: '#4a4250', skin: '#e6bc98', hair: 'bald' }, { weapon: 'switchblade', cape: false, extras: ['crest', 'spikedShoulders'] }),
+  'nurse-male': person({ outfit: 'coat', cloth: '#e4e8e8', skin: '#a06a48', hairColor: '#241a16' }, { weapon: 'steelPipe', cape: false, extras: ['plainCap', 'medicPack'] }),
+  'crowned-skull': person({ build: 'huge', outfit: 'coat', cloth: '#ece6da', skin: '#9a6444', hair: 'bald' }, { weapon: 'katana', cape: false, extras: ['furCollar', 'goldSpikes', 'chromeJaw', 'redEye'] }, 1.1),
+  puppet: person({ build: 'slim', outfit: 'suit', cloth: '#6a3f86', skin: '#dcc0b0', hair: 'long', hairColor: '#2a2030' }, { weapon: 'baton', cape: false, extras: ['fourArms', 'tallHat'] }, 1.15),
+};
+/** The machines and the changed: only as small 3D figures. */
+const machine = (creature: CreatureName, tall: number): Creature => ({ tall, who: (accent, weapon) => ({ creature, accent, ...(weapon && { weapon }) }) });
+const MACHINES: Record<string, Creature> = {
+  mouse: machine('can-rat', 0.6), 'delivery-drone': machine('four-rotors', 0.62), hound: machine('fin-hound', 0.95), 'angular-spider': machine('dome-walker', 0.8), forklift: machine('forks', 1.15), 'robot-grab': machine('crawler-arm', 1),
+  megabot: machine('blocky', 1.4), 'robot-helmet': machine('strutted', 1.18), plug: machine('plugs', 0.98), holosphere: machine('bands', 1.05), 'artificial-hive': machine('cubes', 1.25), chainsaw: machine('chromed', 1.36),
+  megaphone: machine('horn-drop', 1.15), 'muscle-up': machine('vat-grown', 1.5), 'cyborg-face': machine('seamed', 1.22), 'charging-bull': machine('ram', 1.3), 'sea-dragon': machine('forge', 1.7), 'goo-skull': machine('oozing', 1.35),
+};
+
 export const BESTIARY: Record<string, Creature> = {
   ...PEOPLE,
+  ...CITY_PEOPLE,
+  ...MACHINES,
   ...Object.fromEntries(Object.entries(FIGURES).map(([art, [tall, spec]]) => [art, figure(tall, spec, art as CreatureName)])),
   ...Object.fromEntries(Object.entries(BEASTS).map(([art, beast]) => [art, { ...beast, who: (accent: Rgb) => ({ creature: BEAST_OF[art] ?? (art as CreatureName), accent }) }])),
 };

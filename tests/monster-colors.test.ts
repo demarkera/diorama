@@ -60,8 +60,8 @@ it('every creature there is can be painted, and all but the plainest in two colo
 });
 
 it('the same parts of a creature are painted whatever color its token has', () => {
-  // An imp is as red as its token, and a goblin wears it.
-  for (const creature of ['imp', 'goblin-head', 'ogre', 'minotaur', 'skeleton'] as const) for (const paint of [{ primary: RED }, { secondary: BLUE }]) {
+  // An imp is as red as its token, and a goblin wears it. The paint is no token's: red on red is no change to see.
+  for (const creature of ['imp', 'goblin-head', 'minotaur', 'skeleton', 'strutted', 'four-rotors', 'forks'] as const) for (const paint of [{ primary: '#9b1d4f' }, { secondary: '#1d4f9b' }]) {
     const painted = Object.values(COLORS).map(({ hex }) => {
       const [own, now] = [{}, paint].map((p) => built({ creature, accent: rgbOf(hex), ...p })) as [string[], string[]];
       return now.flatMap((c, i) => (c === own[i] ? [] : [i])).join();
@@ -69,7 +69,7 @@ it('the same parts of a creature are painted whatever color its token has', () =
     expect(painted[0]).not.toBe('');
     expect(new Set(painted).size, creature).toBe(1);
   }
-});
+}, 30_000);
 
 it('a painted wolf has photos of its own, which it shares with the next one painted so', () => {
   const wolf = (more: object, accent: Rgb = [1, 2, 3]) => figureOf({ creature: 'wolf', accent, ...more });
