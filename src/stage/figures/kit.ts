@@ -13,16 +13,24 @@ export const [PHOTO_W, PHOTO_H, HIGH] = [224, 158, 104];
 /** So much of a photo is below the middle of the square they stand on. */
 export const under = (lying: boolean) => (lying ? 52 : 14);
 
-const sphere = new THREE.SphereGeometry(1, 14, 10);
-const cube = new THREE.BoxGeometry(1, 1, 1);
-const cone = new THREE.ConeGeometry(1, 1, 10);
-const tubes = new Map<string, THREE.CylinderGeometry>();
-/** As wide as 1 below and as `top` above. */
-function tube(top: number): THREE.CylinderGeometry {
-  const key = top.toFixed(1);
-  if (!tubes.has(key)) tubes.set(key, new THREE.CylinderGeometry(Number(key), 1, 1, 10));
-  return tubes.get(key)!;
+/** The simple parts, round with so many sides. */
+function partsOf(sphere: THREE.SphereGeometry, sides: number) {
+  const tubes = new Map<string, THREE.CylinderGeometry>();
+  return {
+    sphere,
+    cone: new THREE.ConeGeometry(1, 1, sides),
+    /** As wide as 1 below and as `top` above. */
+    tube(top: number): THREE.CylinderGeometry {
+      const key = top.toFixed(1);
+      if (!tubes.has(key)) tubes.set(key, new THREE.CylinderGeometry(Number(key), 1, 1, sides));
+      return tubes.get(key)!;
+    },
+  };
 }
+const FINE = partsOf(new THREE.SphereGeometry(1, 14, 10), 10);
+/** Enough for a shadow: a tree is a hundred leaves. */
+const COARSE = partsOf(new THREE.SphereGeometry(1, 7, 5), 6);
+const cube = new THREE.BoxGeometry(1, 1, 1);
 const UP = new THREE.Vector3(0, 1, 0);
 const vec = (p: V) => new THREE.Vector3(...p);
 export const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -39,6 +47,8 @@ export class Kit {
   /** Where the next parts stand. */
   at = new THREE.Matrix4();
   private part = 0;
+
+  constructor(private readonly round = FINE) {}
 
   /** What comes from here on is a thing of its own: a line goes round it. */
   next(): this {
@@ -80,7 +90,7 @@ export class Kit {
     return { figure, parts };
   }
   ball(c: Rgb, at: V, r: number | V) {
-    this.put(sphere, c, at, typeof r === 'number' ? [r, r, r] : r);
+    this.put(this.round.sphere, c, at, typeof r === 'number' ? [r, r, r] : r);
   }
   box(c: Rgb, at: V, size: V, turn: V = [0, 0, 0]) {
     this.put(cube, c, at, size, new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)));
@@ -102,7 +112,7 @@ export class Kit {
     const way = vec(b).sub(vec(a));
     const long = way.length() || 0.01;
     const turn = new THREE.Quaternion().setFromUnitVectors(UP, way.normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(UP, spin));
-    this.put(tube(r2 / Math.max(r1, 0.01)), c, between(a, b, 0.5), [r1 * flat, long, r1], turn);
+    this.put(this.round.tube(r2 / Math.max(r1, 0.01)), c, between(a, b, 0.5), [r1 * flat, long, r1], turn);
   }
   bone(c: Rgb, a: V, b: V, r1: number, r2: number) {
     this.limb(c, a, b, r1, r2);
@@ -113,7 +123,7 @@ export class Kit {
   spike(c: Rgb, a: V, b: V, r: number, flat = 1) {
     const way = vec(b).sub(vec(a));
     const long = way.length() || 0.01;
-    this.put(cone, c, between(a, b, 0.5), [r, long, r * flat], new THREE.Quaternion().setFromUnitVectors(UP, way.normalize()));
+    this.put(this.round.cone, c, between(a, b, 0.5), [r, long, r * flat], new THREE.Quaternion().setFromUnitVectors(UP, way.normalize()));
   }
   /** Along these points, one after the other. */
   rod(c: Rgb, points: V[], r: number) {
@@ -257,11 +267,15 @@ function take(kit: Kit, sides: readonly number[], frame: Frame): HTMLCanvasEleme
     return null;
   }
 }
-const built = (build: (kit: Kit) => void) => {
-  const kit = new Kit();
+const built = (build: (kit: Kit) => void, kit = new Kit()) => {
   build(kit);
   return kit;
 };
+/** The shape itself, only good for its shadow. */
+export function shadowOf(build: (kit: Kit) => void): THREE.BufferGeometry {
+  const { figure } = built(build, new Kit(COARSE)).shapes();
+  return figure.deleteAttribute('normal').deleteAttribute('color');
+}
 /** What is built, seen from one of eight sides: 0 from the front, then round by its right hand, 4 from behind. Null where the browser can't. */
 export const photograph = (build: (kit: Kit) => void, side: number, lying = false): HTMLCanvasElement | null => take(built(build), [side], figureFrame(lying));
 /** These sides beside each other, each as large as any side needs to be: `dot` wide a dot, from `pitch` above. */

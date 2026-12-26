@@ -35,7 +35,7 @@ const [place, says] = [document.querySelector<HTMLElement>('#place')!, document.
 const sprites = new Map(await Promise.all(cast.map(async (a, i) => [a.id, await spriteOf(a, [], null, ready[i]!.look, null, undefined, ready[i]!.arms)] as const)));
 const stage = buildStage({
   recap: { cast, beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } },
-  relief: withScenery(flatRelief(cols, rows), { cols, scenery }), scenery, own: {}, map: paintMap(null, { cols, rows }, 32, scenery), cols, rows, sprites,
+  relief: withScenery(flatRelief(cols, rows), { cols, scenery }), scenery, own: {}, map: paintMap(null, { cols, rows }, 32, scenery), cols, rows, sprites, shadows: true,
 });
 place.append(stage.canvas);
 

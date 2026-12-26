@@ -1,7 +1,8 @@
 /** Somebody in photos, a person or a creature: each pose from each of eight sides, taken when it is first seen. */
+import type { BufferGeometry } from 'three';
 import type { Rgb } from '../looks.js';
 import { H, W } from '../people.js';
-import { HIGH, type Kit, photograph, PHOTO_H, PHOTO_W, under } from './kit.js';
+import { HIGH, type Kit, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from './kit.js';
 import type { Weapon } from '../people.js';
 import { BEAST_SHAPES, buildBeast, type BeastName } from './beast.js';
 import { buildMonster, MONSTERS, type MonsterName } from './monster.js';
@@ -41,6 +42,8 @@ const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
 export interface Figure {
   /** `side` as sideSeen has it; null where the browser can't take one now. */
   photo(stance: Stance, side: number): HTMLCanvasElement | null;
+  /** Its shape for the shadow it throws, as it was built: a person is about 94 high and looks along x. */
+  shadow(stance: Stance): BufferGeometry;
   /** From half in front, as wide and high as a drawing: for lists. */
   portrait(): HTMLCanvasElement | null;
   /** Where a name goes over them, in dots over the ground: a wolf is lower than a person, who is `HIGH`. */
@@ -86,8 +89,15 @@ export function figureOf(anyone: Somebody | Creature3d): Figure {
     }
     return top || HIGH;
   };
+  const shadows = new Map<Stance, BufferGeometry>();
+  const shadow: Figure['shadow'] = (stance) => {
+    const made = shadows.get(stance) ?? shadowOf((kit) => buildAnyone(kit, who, stance));
+    shadows.set(stance, made);
+    return made;
+  };
   const figure: Figure = {
     photo,
+    shadow,
     high,
     portrait: () => cut(W, H, H + 6),
     face: () => cut(56, 56, HIGH),

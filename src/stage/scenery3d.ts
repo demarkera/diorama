@@ -8,7 +8,8 @@ import { boardPicture, roofPicture, largeAbove } from './largeArt.js';
 import { ownInScene } from './ownArt.js';
 import { doorPicture, frontOf, goesAcross, joinsOf, leafOf, postPicture, railingOf, shapeOf, sideOfWall, sidePicture, sideSize, topOfWall } from './sceneryArt.js';
 import { portcullisPicture } from './pieces.js';
-import { BUILDS, photosTaken, sizeOf, takePhotos, type Photos } from './figures/built.js';
+import { BUILDS, photosTaken, shadowOfThing, sizeOf, takePhotos, type Photos } from './figures/built.js';
+import type { Casters } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
 import { lookOf } from '../core/fronts.js';
 
@@ -69,7 +70,8 @@ const pixels = (c: HTMLCanvasElement) => {
   return t;
 };
 
-export function sceneryOnStage(world: THREE.Scene) {
+/** `casters`: only where there are shadows. */
+export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = null) {
   let stands: Stand[] = [];
   let joined: THREE.Mesh[] = [];
   /** Kept from one stroke to the next. */
@@ -88,7 +90,10 @@ export function sceneryOnStage(world: THREE.Scene) {
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-    const drawn = () => { t.needsUpdate = true; };
+    const drawn = () => {
+      t.needsUpdate = true;
+      casters?.changed();
+    };
     c.addEventListener('drawn', drawn);
     uploads.set(c, drawn);
     return c;
@@ -169,6 +174,7 @@ export function sceneryOnStage(world: THREE.Scene) {
 
   const set = (scenery: Scenery | null, cols: number, rows: number, relief: Relief, own: OwnByNumber = {}) => {
     clear();
+    casters?.things([]);
     if (!scenery) return;
     light = (x, y) => (relief.dim?.(Math.floor(x), Math.floor(y)) ? 0.3 : 1);
     const groups = new Map<HTMLCanvasElement, { wide: number; tall: number; at: Spot[]; built?: { thing: Thing; shape: number } }>();
@@ -302,13 +308,18 @@ export function sceneryOnStage(world: THREE.Scene) {
       const stand = standAll(at, wide, tall, photos ?? picture);
       if (built && !photos) waiting.push({ ...built, stand });
     }
+    casters?.things([...groups.values()].flatMap(({ at, built }) => {
+      const shape = built && shadowOfThing(built.thing, built.shape);
+      return shape ? [{ shape, at: at.map(({ x, y, z, looks }) => new THREE.Matrix4().makeRotationY(-Math.atan2(looks?.y ?? 0, looks?.x ?? 1)).scale(size.setScalar(0.01)).setPosition(x, z, y)) }] : [];
+    }));
     for (const [picture, { at, uv, tint }] of faces) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
       g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: textureOf(picture), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: textureOf(picture), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, ...(casters && { bumpMap: textureOf(picture), bumpScale: 1.5 }) }));
+      m.castShadow = m.receiveShadow = !!casters;
       world.add(m);
       joined.push(m);
     }
