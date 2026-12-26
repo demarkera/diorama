@@ -21,14 +21,17 @@ export interface Creature3d {
   accent: Rgb;
   /** What the fight says they hold, whatever they have by themselves. */
   weapon?: Weapon;
+  /** The colors that were chosen for it. */
+  blade?: string;
+  grip?: string;
   hide?: DragonHide;
 }
 export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD)] as CreatureName[];
 
 function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance) {
   if (!('creature' in who)) return buildPerson(kit, who, stance);
-  const { creature, accent, weapon, hide } = who;
-  if (creature in MONSTERS) return buildMonster(kit, MONSTERS[creature as MonsterName], stance, accent, weapon);
+  const { creature, accent, weapon, hide, blade, grip } = who;
+  if (creature in MONSTERS) return buildMonster(kit, MONSTERS[creature as MonsterName], stance, accent, weapon, { ...(blade && { blade }), ...(grip && { grip }) });
   if (creature in WILD) return WILD[creature as WildName](kit, stance, accent, hide);
   buildBeast(kit, BEAST_SHAPES[creature as BeastName], stance);
 }

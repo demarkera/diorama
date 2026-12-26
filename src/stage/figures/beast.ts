@@ -229,8 +229,9 @@ const boar: BeastShape = {
   tail: cord(1.6, 15),
   coat: mane([64, 44, 36], 9, 10),
 };
-const rat: BeastShape = {
-  fur: RAT, long: 38, back: 44, rump: 20, chest: 15, legs: 4, paw: [226, 170, 160], neck: [19, 2], thick: 9.4, hangs: 25,
+/** `bare`: the skin of its tail, ears and paws, where that is no rat's own. */
+export const ratOf = (bare?: Rgb): BeastShape => ({
+  fur: RAT, long: 38, back: 44, rump: 20, chest: 15, legs: 4, paw: bare ?? [226, 170, 160], neck: [19, 2], thick: 9.4, hangs: 25,
   head(kit, f, { shut, open }) {
     kit.ball(f, [0, 0, 0], [11.4, 10, 9.6]);
     kit.spike(f, [2, -1, 0], [30, -4.6, 0], 9.4);
@@ -238,19 +239,19 @@ const rat: BeastShape = {
     if (open) kit.next().ball(MOUTH, [15, -8, 0], [7, 2.4, 3.4]);
     kit.next();
     beastTeeth(kit, 21.6, -6, 1.2, 5, 1.1);
-    roundEar(kit, f, [-5, 11.4, 8.6], 8, [222, 152, 144]);
+    roundEar(kit, f, [-5, 11.4, 8.6], 8, bare ?? [222, 152, 144]);
     beastEyes(kit, shut, [9.4, 2.6, 5.6], 2.2, [220, 40, 40]);
     kit.next();
     for (const s of BOTH) for (const y of [-2, 1]) kit.rod([220, 214, 204], [[20, -5, s * 2.6], [18, -5 + y * 2, s * 12]], 0.45);
   },
-  tail(kit, _f, [x, y, z], sway, rise) { kit.next().pipe([214, 146, 138], bend(8, [x + 6, y - 6, z], [x - 16, y - 22, z], [x - 14, y - 12 + rise / 2, z + sway * 2], [x - 30, y - 17 + rise, z + sway * 3]), 2.6, 0.9); },
-};
+  tail(kit, _f, [x, y, z], sway, rise) { kit.next().pipe(bare ?? [214, 146, 138], bend(8, [x + 6, y - 6, z], [x - 16, y - 22, z], [x - 14, y - 12 + rise / 2, z + sway * 2], [x - 30, y - 17 + rise, z + sway * 3]), 2.6, 0.9); },
+});
 
 const DEER: Rgb = [150, 104, 66];
 const ANTLER: Rgb = [214, 196, 160];
 /** By the end of their picture's name: Crit and Run's own first, then those of D&D (monsterSprite.ts, FOUR_LEGS). */
 export const BEAST_SHAPES = {
-  rat, wolf, boar, bear,
+  rat: ratOf(), wolf, boar, bear,
   hyena: { ...wolf, fur: [168, 138, 92], back: 62, chest: 18, rump: 12, tail: brush(3.6, 18, [60, 46, 38]), head: dog(17, 9, [80, 60, 44], [230, 190, 90]), coat(kit, f, top, thick) { mane([92, 70, 50], 9, 7, 0.2)(kit, f, top, thick); for (const [q, y, s] of [[0.1, 10, 1], [0.3, 14, 1], [0.5, 9, 1], [0.7, 15, 1], [0.15, 13, -1], [0.4, 8, -1], [0.6, 14, -1]] as const) kit.next().ball([96, 72, 50], add(top(q), [0, -y, s * thick(q) * 0.72]), [3, 3, 2.4]); } },
   lion: { fur: [206, 160, 92], long: 50, back: 62, rump: 15, chest: 18, legs: 5.4, paw: CLAW, neck: [24, 11], thick: 11, tail: cord(2, 36, undefined, [112, 66, 36]), head: cat((kit) => {
     for (const ring of [0, 1]) for (let k = 0; k < 14; k++) { const t = (k / 14) * Math.PI * 2; if (k % 2 === 0) kit.next(); const r = 12 - ring; kit.spike(shade([134, 78, 40], k % 2 ? 1 : 1.2), [-2 - ring * 4, Math.cos(t) * r * 0.7, Math.sin(t) * r * 0.7], [-6 - ring * 7, Math.cos(t) * (r + 10 - ring * 2), Math.sin(t) * (r + 9)], 6); }

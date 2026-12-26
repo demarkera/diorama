@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { finish } from '../people.js';
+import type { Dye } from '../dye.js';
 import type { Rgb } from '../looks.js';
 
 export type V = [number, number, number];
@@ -48,8 +49,18 @@ export class Kit {
   at = new THREE.Matrix4();
   private part = 0;
 
-  constructor(private readonly round = FINE) {}
+  /** `dye`: what it is painted with; without, it has its own colors. */
+  constructor(private readonly round = FINE, readonly dye: Dye | null = null) {}
 
+  private by: ((c: Rgb) => Rgb) | null = null;
+  /** Parts of `build` with each color changed. */
+  recolored(by: ((c: Rgb) => Rgb) | null, build: () => void) {
+    if (!by) return build();
+    const was = this.by;
+    this.by = by;
+    build();
+    this.by = was;
+  }
   /** What comes from here on is a thing of its own: a line goes round it. */
   next(): this {
     this.part++;
@@ -62,7 +73,9 @@ export class Kit {
     build();
     this.at = was;
   }
-  put(shape: THREE.BufferGeometry, color: Rgb, at: V, size: V, turn = new THREE.Quaternion()) {
+  put(shape: THREE.BufferGeometry, own: Rgb, at: V, size: V, turn = new THREE.Quaternion()) {
+    const drawn = this.by ? this.by(own) : own;
+    const color = this.dye ? this.dye.rgb(drawn) : drawn;
     const place = new THREE.Matrix4().compose(vec(at), turn, vec(size)).premultiply(this.at);
     const lean = new THREE.Matrix3().getNormalMatrix(place);
     const [points, normals, index] = [shape.getAttribute('position'), shape.getAttribute('normal'), shape.getIndex()];
@@ -279,8 +292,8 @@ export function shadowOf(build: (kit: Kit) => void): THREE.BufferGeometry {
 /** What is built, seen from one of eight sides: 0 from the front, then round by its right hand, 4 from behind. Null where the browser can't. */
 export const photograph = (build: (kit: Kit) => void, side: number, lying = false): HTMLCanvasElement | null => take(built(build), [side], figureFrame(lying));
 /** These sides beside each other, each as large as any side needs to be: `dot` wide a dot, from `pitch` above. */
-export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[]): { picture: HTMLCanvasElement; frame: Frame } | null {
-  const kit = built(build);
+export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[], dye: Dye | null = null): { picture: HTMLCanvasElement; frame: Frame } | null {
+  const kit = built(build, new Kit(FINE, dye));
   const { out, over, under } = kit.extent(pitch);
   const [low, room] = [Math.ceil(under / dot) + 2, 2];
   const frame = { w: Math.ceil((out * 2) / dot) + room * 2, h: Math.ceil(over / dot) + room + low, under: low, dot, pitch };

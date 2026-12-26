@@ -4,7 +4,8 @@ import { actorOf, readyNamed } from '../src/stage/critAndRun.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
 import { holdWeapon } from '../src/stage/figures/arms.js';
 import { Kit } from '../src/stage/figures/kit.js';
-import { WEAPONS } from '../src/stage/people.js';
+import { weaponParts } from '../src/stage/dye.js';
+import { drawWeapon, WEAPONS } from '../src/stage/people.js';
 import { armsOf } from '../src/stage/sprites.js';
 
 const actor = actorOf(readyNamed('Tomas Vale')!, 't', { x: 0, y: 0 });
@@ -48,4 +49,21 @@ it('an enemy with a shield keeps it while it throws, and not with a bow', () => 
   const guard = Object.values(BESTIARY).map((c) => [c.who([0, 0, 0]), c.who([0, 0, 0], 'javelin'), c.who([0, 0, 0], 'longbow')]).filter(([own]) => 'shield' in own! && own.shield);
   expect(guard.length).toBeGreaterThan(0);
   for (const [, throws, shoots] of guard) expect([throws, shoots]).toMatchObject([{ weapon: 'javelin', shield: true }, { weapon: 'longbow', shield: false }]);
+});
+
+it('the two colors of a weapon are seen on it, in 3D and on the flat map', () => {
+  const inks = (weapon: (typeof WEAPONS)[number], colors: { blade?: string; grip?: string }) => {
+    const kit = new Kit();
+    holdWeapon(kit, weapon, { hand: [0, 50, 0], d: [0, 1, 0], edge: [1, 0, 0] }, colors);
+    const flat: unknown[] = [];
+    const ctx = new Proxy({}, { get: () => () => {}, set: (_, key, value) => { if (/Style$/.test(String(key))) flat.push(value); return true; } });
+    drawWeapon(ctx as never, weapon, 0, 0, 0, undefined, colors);
+    return [kit.shapes().figure.getAttribute('color').array.join(), flat.join()];
+  };
+  for (const weapon of WEAPONS.filter((w) => w !== 'none')) {
+    const looks = [inks(weapon, {}), inks(weapon, { blade: '#c23a2e' }), inks(weapon, { grip: '#c23a2e' })];
+    // A bow is all of wood, and bolas of leather.
+    const seen = weaponParts(weapon)![1] ? 3 : 2;
+    for (const k of [0, 1]) expect(new Set(looks.map((l) => l[k])).size, `${weapon} ${k ? 'flat' : '3D'}`).toBe(seen);
+  }
 });

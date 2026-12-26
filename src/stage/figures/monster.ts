@@ -1,6 +1,6 @@
 /** Monsters on two legs that are no people: a body by its measures, and a head and clothes of its own. */
 import * as THREE from 'three';
-import type { Rgb } from '../looks.js';
+import type { Look, Rgb } from '../looks.js';
 import { BONE, DARK, GOLD, isBow, isCrossbow, isShot, shade, STEEL, type Weapon } from '../people.js';
 import { BELOW, holdWeapon, quiver } from './arms.js';
 import { BOTH, buildHead, eyesOf } from './head.js';
@@ -57,7 +57,7 @@ const CLAWS: Holds = {
   use: { right: [13, 29, 7], left: [10, 6, -14], d: [0, 1, 0] },
 };
 
-export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, held?: Weapon) {
+export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, held?: Weapon, colors: Pick<Look, 'blade' | 'grip'> = {}) {
   const { skin, limb } = m;
   const weapon = held ?? m.weapon ?? 'none';
   const shoots = isShot(weapon);
@@ -163,13 +163,13 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     if (weapon === 'none') {
       if (pose === 'use') flask(kit, right);
     } else if (isBow(weapon)) {
-      holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
+      holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, colors);
       quiver(kit, on([-m.shoulders * 0.8, m.trunk * 0.35, 6]), on([-m.shoulders * 0.86, m.trunk * 1.02, -5]));
       if (pose === 'use') flask(kit, right);
     } else if (pose === 'use' && holds !== HEAVY && holds !== POLE && !isCrossbow(weapon)) flask(kit, right);
     else {
       const deep = pose === 'down' ? 0 : (BELOW[weapon] ?? 0) * (way[1] / long) - right[1];
-      holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
+      holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, colors);
       if (pose === 'use') flask(kit, left);
     }
   });

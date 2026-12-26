@@ -1,5 +1,17 @@
 /** The pens the pictures of the scenery are drawn with (sceneryArt.ts, pieces.ts). Light falls from the top left. */
 
+import type { Dye } from './dye.js';
+
+/** What is drawn now is painted with this; null for its own colors. */
+let dye: Dye | null = null;
+export function dyed<T>(by: Dye | null, make: () => T): T {
+  const was = dye;
+  dye = by;
+  try { return make(); } finally { dye = was; }
+}
+/** The colors of who is drawn now, for who has theirs as data. */
+export const worn = (): Dye['worn'] => dye?.worn ?? {};
+
 /** Dots along a square, from above. */
 export const DOTS = 32;
 /** Four by four squares, which go on into each other. */
@@ -16,7 +28,7 @@ export const chance = (...n: number[]) => {
   return v - Math.floor(v);
 };
 export const dot = (ctx: Ctx, color: string, x: number, y: number, w = 1, h = 1) => {
-  ctx.fillStyle = color;
+  ctx.fillStyle = dye ? dye.css(color) : color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 };
 /** An oval in whole dots. */
@@ -81,8 +93,9 @@ export const GREYS = ['#45433f', '#5d5a55', '#76726b', '#918c83', '#aca69b', '#c
 export const WOOD = ['#3b2716', '#54381f', '#6d4a29', '#875f36', '#a27646'];
 
 const kept = new Map<string, HTMLCanvasElement>();
-/** Each picture is made once. */
-export const once = (key: string, make: () => HTMLCanvasElement) => {
+/** Each picture is made once, and once for each color it is painted with. */
+export const once = (name: string, make: () => HTMLCanvasElement) => {
+  const key = dye ? `${name} ${dye.key}` : name;
   let c = kept.get(key);
   if (!c) kept.set(key, (c = make()));
   return c;

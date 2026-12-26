@@ -305,7 +305,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
     const left = arm(-1, grip ?? hand(shield ? SHIELD[pose] : hold.left), isBow(weapon) ? [0, -1, -0.4] : [-0.4, -1, -0.6]);
     const edge: V = hold.edge ?? (isBow(weapon) ? [1, 0, 0] : [way[1] > 0.5 ? 1 : 0.2, way[1] > 0.5 ? 0 : -1, 0]);
     if (isBow(weapon)) {
-      holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
+      holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, look);
       quiver(kit, on([-shoulder * 0.8, trunk * 0.35, 6 * wide]), on([-shoulder * 0.86, trunk * 1.02, -5 * wide]));
       if (pose === 'use') flask(kit, right);
     } else if (pose === 'use' && HOLDS[weapon] !== HEAVY && HOLDS[weapon] !== POLE && (weapon !== 'spear' || shield) && !isCrossbow(weapon)) {
@@ -314,7 +314,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
     } else {
       // A long shaft reaches no further down than the ground: a gnome holds it lower.
       const deep = pose === 'down' ? 0 : (BELOW[weapon] ?? 0) * (way[1] / long) - right[1];
-      holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
+      holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, look);
       if (pose === 'use') flask(kit, left);
     }
     trade.carry?.(kit, { right, left, on });

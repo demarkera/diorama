@@ -2,7 +2,7 @@
 import type { Thing } from '../core/scenery.js';
 import type { Look } from './looks.js';
 import { css, rgbOf, shade } from './people.js';
-import { dot, DOTS, line, oval, WOOD, type Ctx } from './pens.js';
+import { dot, DOTS, line, oval, WOOD, worn, type Ctx } from './pens.js';
 
 export type Hat = 'none' | 'cap' | 'straw' | 'kettle' | 'beret' | 'coif';
 export type Tool = 'spear' | 'scales' | 'ledger' | 'sun' | 'none' | 'basket' | 'ball' | 'pitchfork' | 'hammer' | 'mug' | 'lute';
@@ -20,8 +20,12 @@ export interface Folk {
   tool: Tool;
   apron?: string;
   wide?: true;
+  /** Painted, for who has no trim to see: the straw hat, the apron, the ledger, the sun. */
+  painted?: string;
   glasses?: true;
 }
+/** With the colors they were painted with: the clothes, and the trim. */
+export const dressed = (f: Folk, { primary, secondary }: { primary?: string; secondary?: string }): Folk => ({ ...f, ...(primary && { cloth: primary }), ...(secondary && { accent: secondary, painted: secondary, ...(f.apron && { apron: secondary }) }) });
 type Three<T> = readonly [T, T, T];
 const [FAIR, TAN, BROWN, DARK] = ['#e8bd98', '#d09a6c', '#a06d47', '#6f4a32'];
 const [BLACK, CHESTNUT, STRAW, GREY, RED] = ['#2b211c', '#6b4326', '#c79a4e', '#a8a49c', '#9a4a24'];
@@ -82,15 +86,18 @@ function front(ctx: Ctx, w: number, h: number, f: Folk) {
   hatFront(ctx, x, head, f);
   toolFront(ctx, x, chin, hips, h, half, right!, f);
 }
-function hatFront(ctx: Ctx, x: number, head: number, { hat, accent }: Folk) {
+/** The straw of a hat, or as it was painted. */
+const straw = ({ painted }: Folk, own: string, by: number) => (painted ? tone(painted, by) : own);
+function hatFront(ctx: Ctx, x: number, head: number, f: Folk) {
+  const { hat, accent } = f;
   const crown = (c: string, wide: number, up: number, y: number) => { oval(ctx, tone(c, 0.8), x, y, wide, up); oval(ctx, c, x - 1, y - 1, wide - 1, up - 1); };
   if (hat === 'cap') { crown(accent, head + 1, 4.5, head - 2.5); dot(ctx, tone(accent, 0.7), x - head - 1, head - 1, head * 2 + 3, 2); }
   if (hat === 'coif') { crown(accent, head + 1.6, 5, head - 2); for (const s of [-1, 1]) dot(ctx, tone(accent, 0.9), x + s * (head + 0.5) - 1, head - 2, 2, 8); }
-  if (hat === 'straw') { crown('#d9b45c', head * 0.85, 5, head - 4); oval(ctx, '#b08a3a', x, head - 1, head + 6, 2.4); oval(ctx, '#e2c06c', x, head - 2, head + 5.6, 1.8); dot(ctx, '#8a4436', x - head * 0.8, head - 4, head * 1.6, 1); }
+  if (hat === 'straw') { crown(straw(f, '#d9b45c', 1), head * 0.85, 5, head - 4); oval(ctx, straw(f, '#b08a3a', 0.75), x, head - 1, head + 6, 2.4); oval(ctx, straw(f, '#e2c06c', 1.12), x, head - 2, head + 5.6, 1.8); dot(ctx, '#8a4436', x - head * 0.8, head - 4, head * 1.6, 1); }
   if (hat === 'kettle') { crown(STEEL, head, 5.4, head - 3); oval(ctx, IRON, x, head - 0.5, head + 3.4, 2); dot(ctx, '#e4eaf2', x - 3, head - 7, 2, 3); }
   if (hat === 'beret') { oval(ctx, tone(accent, 0.75), x + 1, head - 3, head + 2.6, 4); oval(ctx, accent, x, head - 4, head + 2, 3.2); line(ctx, '#f0ead8', x + head - 1, head - 4, x + head + 5, head - 8, 3, 1); }
 }
-function toolFront(ctx: Ctx, x: number, chin: number, hips: number, h: number, half: number, [hx, hy]: [number, number], { tool, accent }: Folk) {
+function toolFront(ctx: Ctx, x: number, chin: number, hips: number, h: number, half: number, [hx, hy]: [number, number], { tool, accent, painted }: Folk) {
   switch (tool) {
     case 'spear':
       line(ctx, WOOD[3]!, hx, h - 1, hx, 5, 2); line(ctx, STEEL, hx, 9, hx, 0, 5, 1); oval(ctx, WOOD[0]!, hx, hy, 1.6);
@@ -102,7 +109,7 @@ function toolFront(ctx: Ctx, x: number, chin: number, hips: number, h: number, h
       oval(ctx, '#7a5230', x - half * 0.6, hips + 3, 3, 3.6); dot(ctx, GOLD, x - half * 0.6 - 1, hips, 2, 1);
       break;
     case 'ledger':
-      dot(ctx, '#7a2f2a', x - 7, hips - 10, 14, 8); dot(ctx, PAPER, x - 6, hips - 11, 6, 7); dot(ctx, PAPER, x + 1, hips - 11, 5, 7); for (let k = 0; k < 3; k++) for (const at of [-5, 2]) dot(ctx, '#8a7a64', x + at, hips - 9 + k * 2, 4, 1);
+      dot(ctx, painted ?? '#7a2f2a', x - 7, hips - 10, 14, 8); dot(ctx, PAPER, x - 6, hips - 11, 6, 7); dot(ctx, PAPER, x + 1, hips - 11, 5, 7); for (let k = 0; k < 3; k++) for (const at of [-5, 2]) dot(ctx, '#8a7a64', x + at, hips - 9 + k * 2, 4, 1);
       line(ctx, '#f6f2ea', x + 5, hips - 6, x + 10, hips - 16, 1, 3);
       break;
     case 'sun':
@@ -123,7 +130,7 @@ function toolFront(ctx: Ctx, x: number, chin: number, hips: number, h: number, h
 }
 
 type Fronts = Partial<Record<Thing, { wide: number; draw(ctx: Ctx, w: number, h: number, seed: number): void }>>;
-export const FOLK_FRONTS: Fronts = Object.fromEntries(FOLK_NAMES.map((name) => [name, { wide: name === 'child' ? 0.7 : 0.95, draw: (ctx: Ctx, w: number, h: number, seed: number) => front(ctx, w, h, FOLK[name][seed % 3]!) }]));
+export const FOLK_FRONTS: Fronts = Object.fromEntries(FOLK_NAMES.map((name) => [name, { wide: name === 'child' ? 0.7 : 0.95, draw: (ctx: Ctx, w: number, h: number, seed: number) => front(ctx, w, h, dressed(FOLK[name][seed % 3]!, worn())) }]));
 
 // ---------- from above ----------
 
@@ -140,8 +147,8 @@ function above(ctx: Ctx, f: Folk, small: boolean) {
   switch (f.tool) {
     case 'spear': { const [sx, sy] = at(8, 7); dot(ctx, STEEL, sx - 5, sy, 10, 3); dot(ctx, f.accent, sx - 4, sy + 1, 8, 1); line(ctx, WOOD[3]!, hx, hy - 3, hx, hy + 1, 3); oval(ctx, STEEL, hx, hy, 1.8); break; }
     case 'scales': dot(ctx, GOLD, hx - 5, hy + 1, 10, 1); for (const s of [-1, 1]) oval(ctx, GOLD, hx + s * 5, hy + 1, 2.6); break;
-    case 'ledger': dot(ctx, '#7a2f2a', m - 6, m + 6, 12, 7); dot(ctx, PAPER, m - 5, m + 6, 5, 6); dot(ctx, PAPER, m + 1, m + 6, 4, 6); for (let i = 0; i < 2; i++) for (const x of [-4, 2]) dot(ctx, '#8a7a64', m + x, m + 8 + i * 2, 3, 1); break;
-    case 'sun': oval(ctx, GOLD, hx, hy, 3.6); oval(ctx, '#ffe08a', hx, hy, 2); break;
+    case 'ledger': dot(ctx, f.painted ?? '#7a2f2a', m - 6, m + 6, 12, 7); dot(ctx, PAPER, m - 5, m + 6, 5, 6); dot(ctx, PAPER, m + 1, m + 6, 4, 6); for (let i = 0; i < 2; i++) for (const x of [-4, 2]) dot(ctx, '#8a7a64', m + x, m + 8 + i * 2, 3, 1); break;
+    case 'sun': oval(ctx, f.painted ?? GOLD, hx, hy, 3.6); oval(ctx, '#ffe08a', hx, hy, 2); break;
     case 'basket': { const [bx, by] = at(9.5, 5); oval(ctx, '#8a6432', bx, by, 4.6); oval(ctx, '#c89a56', bx, by, 3.8); for (const [dx, dy, c] of [[-1, -1, '#c23b3b'], [1.4, 0, '#e0b04a'], [-0.6, 1.6, '#7a9a45']] as const) oval(ctx, c, bx + dx, by + dy, 1.5); break; }
     case 'ball': oval(ctx, f.accent, hx, hy + 1, 2.8); dot(ctx, '#ffffff', hx - 1, hy, 1, 1); break;
     case 'pitchfork': line(ctx, WOOD[3]!, hx, hy - 9, hx, hy, 2); dot(ctx, IRON, hx - 3, hy, 7, 1); for (const s of [-3, 0, 3]) dot(ctx, STEEL, hx + s, hy, 1, 5); break;
@@ -158,10 +165,10 @@ function above(ctx: Ctx, f: Folk, small: boolean) {
   switch (f.hat) {
     case 'cap': oval(ctx, tone(f.accent, 0.8), m, m - 0.4, r + 0.4); oval(ctx, f.accent, m - 0.6, m - 1, r - 1); dot(ctx, tone(f.accent, 0.7), m - 3, m + 3, 6, 2); break;
     case 'coif': oval(ctx, tone(f.accent, 0.85), m, m - 0.8, r + 0.4); oval(ctx, f.accent, m - 0.6, m - 1.4, r - 1); break;
-    case 'straw': oval(ctx, '#a8822f', m, m, 8); oval(ctx, '#dcb85e', m - 0.4, m - 0.4, 7.2); oval(ctx, '#8a4436', m, m, 4.6); oval(ctx, '#e8cb7e', m - 0.4, m - 0.6, 3.8); break;
+    case 'straw': oval(ctx, straw(f, '#a8822f', 0.75), m, m, 8); oval(ctx, straw(f, '#dcb85e', 1), m - 0.4, m - 0.4, 7.2); oval(ctx, '#8a4436', m, m, 4.6); oval(ctx, straw(f, '#e8cb7e', 1.15), m - 0.4, m - 0.6, 3.8); break;
     case 'kettle': oval(ctx, IRON, m, m, 6.4); oval(ctx, '#9aa2ae', m, m, 5.6); oval(ctx, STEEL, m - 0.6, m - 0.8, 3.8); oval(ctx, '#e4eaf2', m - 1.4, m - 1.6, 1.4); break;
     case 'beret': oval(ctx, tone(f.accent, 0.75), m + 0.6, m, 6); oval(ctx, f.accent, m, m - 0.6, 4.8); line(ctx, '#f0ead8', m + 3, m - 1, m + 7, m - 6, 2, 1); break;
     case 'none': break;
   }
 }
-export const FOLK_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number) => void>> = Object.fromEntries(FOLK_NAMES.map((name) => [name, (ctx: Ctx, shape: number) => above(ctx, FOLK[name][shape % 3]!, name === 'child')]));
+export const FOLK_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number) => void>> = Object.fromEntries(FOLK_NAMES.map((name) => [name, (ctx: Ctx, shape: number) => above(ctx, dressed(FOLK[name][shape % 3]!, worn()), name === 'child')]));

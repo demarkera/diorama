@@ -360,11 +360,15 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   }
 
   if (cut && !cut.flat) return { ...drawn, frames: same(finish(standUp(cut.body), 0.5)), face: pic!, still: true };
+  // Another color of the weapon makes nobody another body.
+  const { blade, grip, ...dress } = change;
+  const held = { ...(blade && { blade }), ...(grip && { grip }) };
   const creature = actor.hero || !slug?.startsWith('enemies/') ? undefined : BESTIARY[slug.slice('enemies/'.length)];
   if (creature) {
     const { weapon: struck } = weaponOf(actor, beats);
     const shoots = FROM_AFAR(struck) ? struck : shootsMost(actor, beats) ? 'bow' : undefined;
-    const photos = inPhotos(creature.who(accent, shoots));
+    const who = creature.who(accent, shoots);
+    const photos = inPhotos('creature' in who ? { ...who, ...held } : { ...who, look: { ...who.look, ...held } });
     const frames = photos?.frames ?? (Object.fromEntries(SHOWN.map((f) => [f, creature.draw(f, accent, shoots)])) as Record<Shown, HTMLCanvasElement>);
     // The book's creatures all have medium tokens, a dragon too. On a smaller one they are smaller; a larger one makes them larger only once it has outgrown them.
     const high = tall <= SIZES.medium ? tall * creature.tall : Math.max(SIZES.medium * creature.tall, tall * Math.min(1, creature.tall));
@@ -372,8 +376,8 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   }
   // Somebody may have dressed a goblin as a person before it had a body of its own: that stays.
   const portrait = pic !== null && !cut && !actor.imageUrl.includes(`${settings.art}/`);
-  const kin3d = actor.hero || !slug || Object.keys(change).length ? null : kinOf(slug, actor.name, accent, { weapon: struckWith(actor.id, beats), oneself: actor.played || portrait });
-  const itself = kin3d && inPhotos(kin3d.who);
+  const kin3d = actor.hero || !slug || Object.keys(dress).length ? null : kinOf(slug, actor.name, accent, { weapon: struckWith(actor.id, beats), oneself: actor.played || portrait });
+  const itself = kin3d && inPhotos({ ...kin3d.who, ...held });
   if (itself) return { ...drawn, ...itself, tall: (kin3d!.upright ? Math.max(tall, SIZES.medium) : tall) * kin3d!.tall, flies: FLYERS.test(slug!) ? 0.45 : 0 };
   if (!actor.hero && slug === 'imp') {
     const frames = all((f) => drawImp(accent, f));

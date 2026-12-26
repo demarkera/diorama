@@ -18,6 +18,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
 | **Figures** | 33 bodies of creatures, and people with 7 heads, 6 builds and 5 outfits |
 | **Weapons** | 27, from a sling to a heavy crossbow, among them the 24 of Crit and Run. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
+| **Colors** | Two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. A weapon takes any two colors |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
 | **A story as a film** | Give it what happened in a fight: it plays it with its own camera, and the browser can save it as a video |
@@ -28,6 +29,21 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 ![Twelve townsfolk: guard, merchant, clerk, priest, townsman, townswoman, child, farmer, blacksmith, innkeeper, noble and minstrel](docs/pictures/townsfolk.png)
 
 ![Some of the creatures: a red dragon, a troll, a minotaur, a wyvern, an ogre, an elephant, and smaller ones](docs/pictures/creatures.png)
+
+## Two colors for each
+
+![A guard, a merchant, a horse, a cat, an armchair, a chest, a wheelbarrow, a plant, a greataxe and a sword, each in its own colors and in five other pairs](docs/pictures/colors.png)
+
+```ts
+import { PARTS } from '@demarkera/diorama/core/colors';
+
+PARTS.chest.map((part) => part?.name); // ['Wood', 'Fittings']
+scenery = changeScenery(scenery, cols, rows, { do: 'put', thing: 'chest', rect, colors: { primary: 'red', secondary: 'silver' } });
+// What is there already, in other colors; null gives it its own again.
+scenery = changeScenery(scenery, cols, rows, { do: 'color', rect, colors: { primary: 'blue' } });
+```
+
+A weapon has them in the look of who holds it: `{ ...look, blade: '#a82e2e', grip: '#dcb43c' }`. `weaponParts` in `stage/dye.ts` has the names of its parts.
 
 ## A cast to begin with
 
@@ -71,7 +87,7 @@ npm install
 npm run example
 ```
 
-Open the address it prints. Choose a map, drag to turn, use the wheel, click something.
+Open the address it prints. Choose a map, drag to turn, use the wheel, click something. In the built tavern, a click on a thing lets you choose its two colors.
 
 ![The example: a tavern with two heroes, a goblin and a wolf](docs/pictures/example.png)
 

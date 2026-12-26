@@ -2,12 +2,14 @@
  * The pictures of what the game master builds (packages/tabletop scenery.ts), drawn in code: from above for the flat map
  * and the ground in 3D, from the front for what stands up in 3D and for the Build palette. Light falls from the top left.
  */
-import { FRONTS as LOOKS, groundAt, heightAt, largesOf, roughAt, secretAt, shapeAt, THINGS, thingAt, type Ground, type Rough, wallBeside, WALLS, WAYS, isWay, type Scenery, type Side, type Thing, type Wall, type Way } from '../core/scenery.js';
+import { FRONTS as LOOKS, groundAt, heightAt, largesOf, roughAt, secretAt, shapeAt, colorsAt, THINGS, thingAt, type Ground, type Rough, wallOf, WALLS, WAYS, isWay, type Scenery, type Side, type Thing, type Wall, type Way } from '../core/scenery.js';
+import type { Colors } from '../core/colors.js';
 import { drawnLook, lookOf } from '../core/fronts.js';
 import type { Large } from '../core/large.js';
 import { isOwn } from '../core/large.js';
 import { isDeck, largeAbove } from './largeArt.js';
-import { blank, BUSH, chance, dot, DOTS, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
+import { dyeOf, type Dye } from './dye.js';
+import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { barsPicture, PLACE_ABOVES, PLACE_FRONTS, PLACE_GROUNDS } from './places.js';
@@ -188,18 +190,18 @@ const FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, w: number, h:
 };
 
 /** Upright, as it stands in 3D; null for what is no picture but raised from the ground, or joins. `wide` and `tall` in squares. */
-export function frontOf(thing: Thing, shape: number): { picture: HTMLCanvasElement; wide: number; tall: number } | null {
+export function frontOf(thing: Thing, shape: number, colors: Colors | null = null): { picture: HTMLCanvasElement; wide: number; tall: number } | null {
   const [front, { stands }] = [FRONTS[thing], THINGS[thing]];
   if (!front || !('tall' in stands)) return null;
   const which = shape % shapesOf(thing);
   return {
     wide: front.wide,
     tall: stands.tall,
-    picture: once(`${thing} ${which}`, () => {
+    picture: dyed(dyeOf(thing, colors), () => once(`${thing} ${which}`, () => {
       const [c, ctx] = blank(front.wide * FRONT, stands.tall * FRONT);
       front.draw(ctx, c.width, c.height, which);
       return outlined(c);
-    }),
+    })),
   };
 }
 export const shapeOf = (thing: Thing, x: number, y: number) => shapeAt(x, y, shapesOf(thing));
@@ -213,7 +215,7 @@ const SIDE_ART: Record<Side, { picture(): HTMLCanvasElement; long: number; tall:
   timber: { picture: timberPicture, long: 1, tall: 2.6 },
   ashlar: { picture: ashlarPicture, long: 1.6, tall: 1.6 },
 };
-export const sidePicture = (side: Side) => once(`side of ${side}`, SIDE_ART[side].picture);
+export const sidePicture = (side: Side, dye: Dye | null = null) => dyed(dye, () => once(`side of ${side}`, SIDE_ART[side].picture));
 /** How long and how high, in squares, one of those pictures is. */
 export const sideSize = (side: Side): { long: number; tall: number } => SIDE_ART[side];
 
@@ -222,13 +224,11 @@ export const sideOfWall = (wall: Wall): Side => { const { stands } = THINGS[wall
 
 export function brickPicture(): HTMLCanvasElement {
   const [c, ctx] = blank(64, 64);
-  ctx.fillStyle = '#6d675f';
-  ctx.fillRect(0, 0, 64, 64);
+  dot(ctx, '#6d675f', 0, 0, 64, 64);
   for (let row = 0; row < 4; row++) for (let k = -1; k < 3; k++) {
     const x = k * 32 + (row % 2) * 16;
     const v = 150 + Math.floor(chance(row, (k + 2) % 2) * 50);
-    ctx.fillStyle = `rgb(${v},${v - 6},${v - 14})`;
-    ctx.fillRect(x + 1, row * 16 + 1, 30, 14);
+    dot(ctx, `rgb(${v},${v - 6},${v - 14})`, x + 1, row * 16 + 1, 30, 14);
     ctx.fillStyle = 'rgba(255,255,255,.18)';
     ctx.fillRect(x + 1, row * 16 + 1, 30, 2);
     ctx.fillStyle = 'rgba(0,0,0,.25)';
@@ -264,15 +264,15 @@ function planksPicture(): HTMLCanvasElement {
   return c;
 }
 /** A leaf of a door: one square wide, two high. */
-export const doorPicture = () => once('door', () => {
+export const doorPicture = (dye: Dye | null = null) => dyed(dye, () => once('door', () => {
   const [c, ctx] = blank(36, 84);
   for (let k = 0; k < 6; k++) { dot(ctx, WOOD[k % 2 ? 2 : 3]!, k * 6, 0, 6, 84); dot(ctx, WOOD[0]!, k * 6 + 5, 0, 1, 84); }
   for (const y of [10, 66]) { dot(ctx, '#3f4247', 0, y, 36, 6); dot(ctx, '#777c85', 0, y, 36, 1); }
   oval(ctx, '#c9a13b', 29, 44, 3);
   return c;
-});
+}));
 /** Half a square of what joins from square to square without being a wall. */
-export const railingOf = (thing: Thing) => (thing === 'fence' ? fencePicture() : thing === 'bars' ? barsPicture() : null);
+export const railingOf = (thing: Thing, colors: Colors | null = null) => dyed(dyeOf(thing, colors), () => (thing === 'fence' ? fencePicture() : thing === 'bars' ? barsPicture() : null));
 /** Half a square of fence: its post at the left. */
 const fencePicture = () => once('fence', () => {
   const [c, ctx] = blank(20, 30);
@@ -281,11 +281,11 @@ const fencePicture = () => once('fence', () => {
   dot(ctx, WOOD[4]!, 0, 1, 1, 29);
   return c;
 });
-export const postPicture = () => once('post', () => {
+export const postPicture = (dye: Dye | null = null) => dyed(dye, () => once('post', () => {
   const [c, ctx] = blank(6, 30);
   dot(ctx, WOOD[2]!, 0, 0, 6, 30); dot(ctx, WOOD[4]!, 0, 0, 2, 30); dot(ctx, WOOD[4]!, 0, 0, 6, 2);
   return c;
-});
+}));
 
 // ---------- the ground ----------
 
@@ -432,11 +432,11 @@ export const joinsOf = (s: Scenery, cols: number, x: number, y: number, thing: T
 export const goesAcross = ([left, right, up, down]: readonly boolean[]) => !!(left || right || !(up || down));
 
 /** A wall from above where it goes on over a way, one square of it. */
-export const topOfWall = (wall: Wall, across: boolean) => once(`top ${wall} ${across}`, () => {
+export const topOfWall = (wall: Wall, across: boolean, dye: Dye | null = null) => dyed(dye, () => once(`top ${wall} ${across}`, () => {
   const [c, ctx] = blank(DOTS, DOTS);
-  ctx.drawImage(aboveOf(wall, 0, [across, across, !across, !across]), -DOTS, -DOTS);
+  ctx.drawImage(aboveOf(wall, 0, [across, across, !across, !across], { dye }), -DOTS, -DOTS);
   return c;
-});
+}));
 /** The two ends of a wall at each side of a way: dark, light. */
 const JAMBS: Record<Wall, readonly [string, string]> = { wall: ['#37322c', '#a39c8f'], caveWall: ['#25221e', '#6e6960'], timberWall: [WOOD[0]!, WOOD[4]!], castleWall: ['#3a3732', '#cfc9bc'] };
 
@@ -459,10 +459,10 @@ function turnedDots(c: HTMLCanvasElement, eighths: number): HTMLCanvasElement {
   return to;
 }
 
-/** Drawn round the middle of a square, on three by three. `wall`: what a way goes through; `turn`: so many eighths round. */
-function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], wall: Wall = 'wall', turn = 0): HTMLCanvasElement {
+/** Drawn round the middle of a square, on three by three. `wall`: what a way goes through, and its colors; `turn`: so many eighths round. */
+function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall = 'wall', wallDye = null, turn = 0, dye = null }: { wall?: Wall; wallDye?: Dye | null; turn?: number; dye?: Dye | null } = {}): HTMLCanvasElement {
   const [left, right, up, down] = joins as [boolean, boolean, boolean, boolean];
-  return once(`above ${thing} ${shape} ${joins.map(Number).join('')} ${wall} ${turn}`, () => {
+  return dyed(dye, () => once(`above ${thing} ${shape} ${joins.map(Number).join('')} ${wall} ${turn} ${wallDye?.key ?? ''}`, () => {
     const S = DOTS;
     const [c, ctx] = blank(S * 3, S * 3);
     ctx.translate(S, S);
@@ -534,10 +534,12 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], wall: W
         // A worn sill between two jambs, and the leaf: standing open, or shut.
         dot(ctx, '#5f5a51', 0, 0, S, S);
         for (let i = 0; i < 30; i++) dot(ctx, i % 2 ? '#6d675d' : '#524d45', chance(i, 1) * 28, chance(i, 2) * 30, 4, 2);
-        for (const at of [0, S - 4]) {
-          const [dark, light] = JAMBS[wall];
-          if (goesAcross(joins)) { dot(ctx, dark, at, 0, 4, S); dot(ctx, light, at + 1, 0, 2, S); } else { dot(ctx, dark, 0, at, S, 4); dot(ctx, light, 0, at + 1, S, 2); }
-        }
+        dyed(wallDye, () => {
+          for (const at of [0, S - 4]) {
+            const [dark, light] = JAMBS[wall];
+            if (goesAcross(joins)) { dot(ctx, dark, at, 0, 4, S); dot(ctx, light, at + 1, 0, 2, S); } else { dot(ctx, dark, 0, at, S, 4); dot(ctx, light, 0, at + 1, S, 2); }
+          }
+        });
         if (leafOf(thing) === 'shut' || leafOf(thing) === 'bars') {
           shutFromAbove(ctx, thing === 'portcullis', goesAcross(joins));
           // Its keyhole: only the game master's map has one.
@@ -579,7 +581,7 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], wall: W
     }
     // What is raised in 3D keeps its edges: there its sides begin.
     return 'block' in THINGS[thing].stands || 'joins' in THINGS[thing].stands ? c : outlined(turn ? turnedDots(c, turn) : c);
-  });
+  }));
 }
 const ALONE = [false, false, false, false] as const;
 /** How far round its picture from above goes, to look as it does there. */
@@ -588,9 +590,10 @@ const roundOn = (s: Scenery, cols: number, x: number, y: number, thing: Thing): 
   return drawn === null || look === null ? 0 : (look - drawn + 8) % 8;
 };
 /** A thing in the hand that looks that way, on three by three squares. */
-export function turnedUrl(thing: Thing, look: number): string {
-  const key = `turned ${thing} ${look}`;
-  if (!signs.has(key)) signs.set(key, aboveOf(thing, 0, ALONE, undefined, (look - (LOOKS[thing] ?? 0) + 8) % 8).toDataURL());
+export function turnedUrl(thing: Thing, look: number, colors: Colors | null = null): string {
+  const dye = dyeOf(thing, colors);
+  const key = `turned ${thing} ${look} ${dye?.key ?? ''}`;
+  if (!signs.has(key)) signs.set(key, aboveOf(thing, 0, ALONE, { turn: (look - (LOOKS[thing] ?? 0) + 8) % 8, dye }).toDataURL());
   return signs.get(key)!;
 }
 
@@ -701,7 +704,7 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
     const [w, h] = [px(l.x + l.w) - left, py(l.y + l.h) - top];
     // In 3D a bridge is over the ground and leaves its shade there.
     if (raised && isDeck(piece)) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(left, top, w, h); }
-    else ctx.drawImage(largeAbove(piece, l.turn, raised), left, top, w, h);
+    else ctx.drawImage(largeAbove(piece, l.turn, raised, dyeOf(piece, colorsAt(s, cols, l.x, l.y))), left, top, w, h);
   }
   const crown = (t: Thing) => t === 'tree' || t === 'pine' || t === 'deadTree';
   const over = (test: (t: Thing) => boolean) => {
@@ -714,7 +717,9 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
       const reach = stands ? Math.min(1, (frontOf(thing, 0)?.wide ?? 0) * (crown(thing) ? 0.5 : 0.36)) : 1;
       if (!reach) continue;
       const [at, big] = [(px(x) + px(x + 1)) / 2, size * 3 * reach];
-      ctx.drawImage(stands ? shade() : aboveOf(thing, shapeOf(thing, x, y), joinsOf(s, cols, x, y, thing), isWay(thing) ? wallBeside(s, cols, x, y) : undefined, roundOn(s, cols, x, y, thing)), at - big / 2, (py(y) + py(y + 1)) / 2 - big / 2, big, big);
+      const beside = isWay(thing) ? wallOf(s, cols, x, y) : null;
+      const painted = { dye: dyeOf(thing, colorsAt(s, cols, x, y)), turn: roundOn(s, cols, x, y, thing), ...(beside && { wall: beside.wall, wallDye: dyeOf(beside.wall, beside.colors) }) };
+      ctx.drawImage(stands ? shade() : aboveOf(thing, shapeOf(thing, x, y), joinsOf(s, cols, x, y, thing), painted), at - big / 2, (py(y) + py(y + 1)) / 2 - big / 2, big, big);
     }
   };
   // The crowns of trees over everything else.
@@ -763,11 +768,12 @@ export function secretSign(): string {
   return url;
 }
 /** A small picture for the Build palette. */
-export function signOf(what: Thing | Ground | Rough | Large | number, kind: 'thing' | 'ground' | 'rough' | 'height' | 'large'): string {
-  const key = `${kind} ${what}`;
+export function signOf(what: Thing | Ground | Rough | Large | number, kind: 'thing' | 'ground' | 'rough' | 'height' | 'large', colors: Colors | null = null): string {
+  const dye = kind === 'thing' || kind === 'large' ? dyeOf(what as Thing | Large, colors) : null;
+  const key = `${kind} ${what} ${dye?.key ?? ''}`;
   let url = signs.get(key);
   if (!url) {
-    const picture = kind === 'ground' ? groundTile(what as Ground) : kind === 'rough' ? roughTile(what as Rough) : kind === 'height' ? heightPicture(what as number) : kind === 'large' ? largeAbove(what as Large, 0) : pictureFor(what as Thing);
+    const picture = kind === 'ground' ? groundTile(what as Ground) : kind === 'rough' ? roughTile(what as Rough) : kind === 'height' ? heightPicture(what as number) : kind === 'large' ? largeAbove(what as Large, 0, false, dye) : pictureFor(what as Thing, colors);
     const [c, ctx] = blank(64, 64);
     ctx.imageSmoothingEnabled = false;
     if (kind === 'ground') ctx.drawImage(picture, 0, 0, 32, 32, 0, 0, 64, 64);
@@ -781,44 +787,44 @@ export function signOf(what: Thing | Ground | Rough | Large | number, kind: 'thi
   return url;
 }
 const signs = new Map<string, string>();
-function pictureFor(thing: Thing): HTMLCanvasElement {
-  const front = frontOf(thing, 0);
+function pictureFor(thing: Thing, colors: Colors | null = null): HTMLCanvasElement {
+  const dye = dyeOf(thing, colors);
+  const front = frontOf(thing, 0, colors);
   if (front) return front.picture;
   const { stands } = THINGS[thing];
   if ('block' in stands && stands.side && (stands.block > 1 || thing === 'crate') && thing !== 'pillar') {
     // As wide as it is high, by going on to the side.
-    const side = sidePicture(stands.side);
+    const side = sidePicture(stands.side, dye);
     if (side.height <= side.width) return side;
     const [c, ctx] = blank(side.height, side.height);
     for (let x = 0; x < side.height; x += side.width) ctx.drawImage(side, x, 0);
     return c;
   }
-  if (isWay(thing)) return wayPicture(thing);
+  if (isWay(thing)) return wayPicture(thing, dye);
   if (thing === 'fence') {
     const [c, ctx] = blank(43, 30);
-    ctx.drawImage(fencePicture(), 0, 0);
-    ctx.drawImage(fencePicture(), 20, 0);
-    ctx.drawImage(postPicture(), 0, 0, 3, 30, 40, 0, 3, 30);
+    for (const x of [0, 20]) ctx.drawImage(railingOf(thing, colors)!, x, 0);
+    ctx.drawImage(postPicture(dye), 0, 0, 3, 30, 40, 0, 3, 30);
     return c;
   }
   if (thing === 'bars') {
     const [c, ctx] = blank(41, 84);
-    for (const x of [0, 20]) ctx.drawImage(barsPicture(), x, 0);
+    for (const x of [0, 20]) ctx.drawImage(railingOf(thing, colors)!, x, 0);
     return c;
   }
   const [c, ctx] = blank(DOTS, DOTS);
-  ctx.drawImage(aboveOf(thing, 0, ALONE), -DOTS, -DOTS);
+  ctx.drawImage(aboveOf(thing, 0, ALONE, { dye }), -DOTS, -DOTS);
   return c;
 }
 /** What is in the gap of a way: a door standing open or shut, bars, or nothing. */
 export const leafOf = (way: Way): 'open' | 'shut' | 'bars' | null =>
   way === 'doorway' || way === 'openDoor' ? 'open' : way === 'portcullis' ? 'bars' : way === 'openPortcullis' ? null : 'shut';
 /** A gap in a wall, and what shuts it. */
-function wayPicture(way: Way): HTMLCanvasElement {
+function wayPicture(way: Way, dye: Dye | null): HTMLCanvasElement {
   const [c, ctx] = blank(64, 64);
   ctx.drawImage(brickPicture(), 0, 0);
   dot(ctx, '#15110e', 14, 10, 36, 54);
   const leaf = leafOf(way);
-  if (leaf === 'shut' || leaf === 'bars') ctx.drawImage(leaf === 'shut' ? doorPicture() : portcullisPicture(), 0, 0, 36, 54, 14, 10, 36, 54);
+  if (leaf === 'shut' || leaf === 'bars') ctx.drawImage(leaf === 'shut' ? doorPicture(dye) : dyed(dye, portcullisPicture), 0, 0, 36, 54, 14, 10, 36, 54);
   return c;
 }

@@ -1,5 +1,7 @@
 /** What the game master builds, in photos: one picture of a thing, with it from each of eight sides, taken once for the page. */
+import type { Colors } from '../../core/colors.js';
 import type { Thing } from '../../core/scenery.js';
+import { dyeOf } from '../dye.js';
 import { CRITTER_BUILDS } from './critters.js';
 import type { BufferGeometry } from 'three';
 import { photographRound, shadowOf, type Frame } from './kit.js';
@@ -29,9 +31,10 @@ export const sizeOf = ({ frame: { w, h, under } }: Photos) => ({ wide: w / DOTS,
 
 const taken = new Map<string, Photos>();
 const nameOf = (thing: Thing, shape: number) => `${thing} ${ONE_KIND.includes(thing) ? 0 : shape}`;
-export const photosTaken = (thing: Thing, shape: number) => taken.get(nameOf(thing, shape));
+const photoOf = (thing: Thing, shape: number, colors: Colors | null) => `${nameOf(thing, shape)} ${dyeOf(thing, colors)?.key ?? ''}`;
+export const photosTaken = (thing: Thing, shape: number, colors: Colors | null = null) => taken.get(photoOf(thing, shape, colors));
 const shadows = new Map<string, BufferGeometry>();
-/** Its shape for the shadow it throws, a square of the map 100 wide and looking along x; null for what is only drawn. */
+/** Its shape for the shadow it throws, the same in all colors, a square of the map 100 wide and looking along x; null for what is only drawn. */
 export function shadowOfThing(thing: Thing, shape: number): BufferGeometry | null {
   const [build, name] = [BUILDS[thing], nameOf(thing, shape)];
   if (!build) return null;
@@ -40,13 +43,13 @@ export function shadowOfThing(thing: Thing, shape: number): BufferGeometry | nul
   return made;
 }
 /** Null where the browser can't take them now. */
-export function takePhotos(thing: Thing, shape: number): Photos | null {
-  const [build, done] = [BUILDS[thing], photosTaken(thing, shape)];
+export function takePhotos(thing: Thing, shape: number, colors: Colors | null = null): Photos | null {
+  const [build, done] = [BUILDS[thing], photosTaken(thing, shape, colors)];
   if (done || !build) return done ?? null;
   const sides = ROUND.includes(thing) ? [1] : ALL;
-  const made = photographRound((kit) => build(kit, shape), 100 / DOTS, PITCH, sides);
+  const made = photographRound((kit) => build(kit, shape), 100 / DOTS, PITCH, sides, dyeOf(thing, colors));
   if (!made) return null;
   const photos = { ...made, sides: sides.length };
-  taken.set(nameOf(thing, shape), photos);
+  taken.set(photoOf(thing, shape, colors), photos);
   return photos;
 }
