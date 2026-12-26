@@ -152,7 +152,7 @@ export const HOLDS: Record<Weapon, Holds> = {
   axe: ONE_HAND, sword: ONE_HAND, rapier: ONE_HAND, mace: ONE_HAND, dagger: ONE_HAND, sickle: ONE_HAND, club: ONE_HAND,
   greataxe: HEAVY, greatsword: HEAVY, halberd: HEAVY, staff: POLE, crook: POLE, skullStaff: POLE, spear: SPEAR, bow: BOW, longbow: BOW, crossbow: CROSSBOW, heavyCrossbow: CROSSBOW, none: EMPTY,
   handaxe: ONE_HAND, throwingAxe: ONE_HAND, shortsword: ONE_HAND, flail: ONE_HAND, throwingKnives: ONE_HAND, sling: ONE_HAND, bolas: ONE_HAND, javelin: JAVELIN, handCrossbow: HANDBOW,
-  greatclub: HEAVY, maul: HEAVY, glaive: HEAVY, pike: SPEAR, lance: SPEAR, trident: SPEAR, quarterstaff: POLE, blowgun: BLOWGUN,
+  greatclub: HEAVY, maul: { ...HEAVY, strike: { ...HEAVY.strike!, d: [0.98, -0.12, -0.1] } }, glaive: HEAVY, pike: SPEAR, lance: SPEAR, trident: SPEAR, quarterstaff: POLE, blowgun: BLOWGUN,
   lightHammer: ONE_HAND, warhammer: ONE_HAND, morningstar: ONE_HAND, warPick: ONE_HAND, scimitar: ONE_HAND, dart: ONE_HAND, whip: ONE_HAND, net: ONE_HAND,
   chainsaw: HEAVY, plasmaBlade: HEAVY, arcGlaive: HEAVY, shockSpear: SPEAR, powerFist: EMPTY,
   switchblade: ONE_HAND, baton: ONE_HAND, machete: ONE_HAND, katana: ONE_HAND, fireAxe: ONE_HAND, steelPipe: ONE_HAND, monowire: ONE_HAND, shockHammer: ONE_HAND, throwingStars: ONE_HAND,

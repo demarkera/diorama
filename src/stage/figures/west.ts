@@ -248,7 +248,7 @@ const lampMiner: Monster = {
 };
 const DUST: Rgb = [206, 172, 120];
 /** The skull of a cow on what is left of somebody, and the wind that carries them. */
-const dustGhoul: Monster = {
+const sandGhoul: Monster = {
   ...MONSTERS['fanged-skull'], skin: [190, 156, 112], head: 0.96,
   face(kit, hurt, open) {
     const bone: Rgb = [236, 226, 202];
@@ -347,7 +347,8 @@ const tarWitch = oozes(TAR, [96, 60, 108], [[255, 190, 70], [122, 108, 124], [21
 const lampEngine: Build = (kit, stance, accent) => {
   const ghost: Rgb = [120, 255, 176];
   const turn = at({ step1: 0.5, step2: 1, windup: -0.4, strike: 1.5 }, stance);
-  placed(kit, stance, { low: 22, lean: 0.07, over: 1.3 }, () => {
+  // A little smaller than it is written: its cowcatcher and its smoke touch the edges of the photo.
+  kit.within(new THREE.Matrix4().makeScale(0.97, 0.97, 0.97), () => placed(kit, stance, { low: 22, lean: 0.07, over: 1.3 }, () => {
     for (const s of BOTH) {
       for (const [x, r] of [[-31, 11], [-12, 11], [8, 7.4], [24, 7.4]] as const) {
         kit.next().limb([54, 54, 62], [x, r, s * 17], [x, r, s * 20.4], r, r); kit.next().limb([150, 44, 40], [x, r, s * 20.4], [x, r, s * 21.4], r * 0.8, r * 0.8);
@@ -384,13 +385,13 @@ const lampEngine: Build = (kit, stance, accent) => {
     for (const z of [-17, -11, -5.4, 0, 5.4, 11, 17]) kit.next().limb([170, 54, 46], [31, 18, z * 0.86], [52 - Math.abs(z) * 0.86, 3, z], 1.9, 1.7);
     kit.next().rod([170, 54, 46], [[37, 3, 17.6], [53, 3, 0], [37, 3, -17.6]], 2);
     kit.next().limb([170, 54, 46], [31, 18, -15.6], [31, 18, 15.6], 2.4, 2.4);
-  });
+  }));
 };
 
 export const WEST = {
   'sand-rat': beast(sandRat), 'dust-bat': wild(batOf([150, 122, 98], [104, 74, 62])), 'lean-dog': beast(leanDog), 'hairy-spider': wild(spiderOf([112, 72, 44], [226, 142, 62], true)), longhorn: beast(longhorn),
   rattler: wild(snakeOf([184, 146, 94], [238, 220, 172], 'rattle')), 'humped-bear': beast(humpedBear), 'horned-hare': beast(hornedHare([178, 140, 98], false)), 'old-hare': beast(hornedHare([172, 166, 160], true)),
   'boiler-bull': boilerBull, 'cloaked-rider': cloakedRider, 'bald-bird': baldBird, 'feathered-ghost': wild(featheredGhost),
-  'hat-bones': upright(hatBones), 'lamp-miner': upright(lampMiner), 'dust-ghoul': upright(dustGhoul), 'plaid-giant': upright(plaidGiant), 'flowered-cactus': upright(floweredCactus), 'tar-witch': upright(tarWitch), 'lamp-engine': lampEngine,
+  'hat-bones': upright(hatBones), 'lamp-miner': upright(lampMiner), 'sand-ghoul': upright(sandGhoul), 'plaid-giant': upright(plaidGiant), 'flowered-cactus': upright(floweredCactus), 'tar-witch': upright(tarWitch), 'lamp-engine': lampEngine,
 } satisfies Record<string, Build>;
 export type WestName = keyof typeof WEST;

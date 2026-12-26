@@ -16,11 +16,11 @@ const cornersOf = (who: Somebody | Creature3d, stance: Stance) => {
   return kit.shapes().figure.getAttribute('position').array as Float32Array;
 };
 
-/** How many dots it goes over the edge of its photo, on the worst of the eight sides. A line of one dot goes round it. */
+/** How many dots it goes over the edge of its photo, on the worst of the eight sides; less than 0: so many are free. A line of one dot goes round it. */
 function over(who: Somebody | Creature3d, stance: Stance): number {
   const { w, h, under, dot, pitch } = figureFrame(stance === 'down');
   const at = cornersOf(who, stance);
-  let worst = 0;
+  let worst = -Infinity;
   for (let side = 0; side < 8; side++) {
     // Nobody is shown lying with the head or the feet to the camera (figureOf).
     if (stance === 'down' && side % 4 === 0) continue;
@@ -41,7 +41,8 @@ it('no enemy, creature or hero is cut by the edge of its photo, in any pose from
     ...Object.entries(BESTIARY).map(([name, c]): [string, Somebody | Creature3d] => [name, c.who(ACCENT)]),
     ...[...HEROES, ...CITY_HEROES, ...WEST_HEROES].map((r): [string, Somebody] => [r.name, { look: r.look!, accent: ACCENT, ...r.arms! }]),
   ];
-  const cut = all.flatMap(([name, who]) => STANCES.flatMap((stance) => { const by = over(who, stance); return by > 0 ? [`${name} ${stance}: ${by.toFixed(1)}`] : []; }));
+  // A dot is as good as full before all of it is: a quarter of one stays free.
+  const cut = all.flatMap(([name, who]) => STANCES.flatMap((stance) => { const by = over(who, stance); return by > -0.25 ? [`${name} ${stance}: ${by.toFixed(1)}`] : []; }));
   expect(cut).toEqual([]);
 }, 120_000);
 
