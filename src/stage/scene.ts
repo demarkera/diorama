@@ -12,9 +12,9 @@ import { brickPicture, earthPicture, sidePicture, sideSize } from './sceneryArt.
 import { aboveGround, insideHall, solid, type Cam } from './viewCamera.js';
 import { marksOnStage, type Mark } from './marksOnStage.js';
 import { photosTaken } from './figures/built.js';
-import { castersIn } from './shadows.js';
+import { CASTERS_ONLY, castersIn } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
-import { HIGH as FIGURE_HIGH, PHOTO_H, PHOTO_W, under } from './figures/index.js';
+import { HIGH as FIGURE_HIGH, PHOTO_H, PHOTO_W, type Stance, under } from './figures/index.js';
 import { FRAME_SHAPE, frameOf, sideShown, SIZES, stanceOf, type Magic, type Sprite } from './sprites.js';
 
 /** Drawn this small and shown large: the look of an old 3D game, and quick on any computer. */
@@ -196,7 +196,7 @@ export interface Stage {
   dispose(): void;
 }
 
-export function buildStage({ recap, relief: first, scenery: built = null, own, map, cols, rows, sprites, grid = false, shadows = false }: { /** Everybody and everything throws a shadow, the sun is warm, fires glow and the ground is rough. A device without a graphics card is too slow for it. */ shadows?: boolean; /** What the game master built; it is in the relief and painted on the map already. */ scenery?: Scenery | null; /** The game master's own things in it. */ own?: OwnByNumber; /** The lines of the squares, on the ground and on what stands on it. */ grid?: boolean; recap: Recap; relief: Relief; map: HTMLCanvasElement; cols: number; rows: number; sprites: Map<string, Sprite> }): Stage {
+export function buildStage({ recap, relief: first, scenery: built = null, own, map, cols, rows, sprites, grid = false, shadows = false }: { /** Figures and built things throw a shadow, the sun is warm, fires glow and the ground is rough. A device without a graphics card is too slow for it. */ shadows?: boolean; /** What the game master built; it is in the relief and painted on the map already. */ scenery?: Scenery | null; /** The game master's own things in it. */ own?: OwnByNumber; /** The lines of the squares, on the ground and on what stands on it. */ grid?: boolean; recap: Recap; relief: Relief; map: HTMLCanvasElement; cols: number; rows: number; sprites: Map<string, Sprite> }): Stage {
   const renderer = new THREE.WebGLRenderer({ antialias: shadows, preserveDrawingBuffer: true });
   if (shadows) {
     renderer.shadowMap.enabled = true;
@@ -241,7 +241,6 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   /** Lit as it was painted: what is dark lies deeper. */
   const surface = (t: THREE.Texture) => keep(new THREE.MeshLambertMaterial({ map: t, vertexColors: true, side: THREE.DoubleSide, ...(shadows && { bumpMap: t, bumpScale: 1.6 }) }));
   const picture = keep(pixels(map));
-  if (shadows) picture.anisotropy = 8;
   const shown = surface(picture);
   const blank = () => pixels(Object.assign(document.createElement('canvas'), { width: 1, height: 1 }));
   const drawn: THREE.IUniform<THREE.CanvasTexture> = { value: blank() };
@@ -381,6 +380,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   raise(first);
   unseen();
   const casters = shadows ? castersIn(world) : null;
+  if (casters) renderer.domElement.addEventListener('webglcontextrestored', casters.changed);
   const things = sceneryOnStage(world, casters);
   things.set(built, cols, rows, first, own);
 
@@ -389,12 +389,14 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     world.add(new THREE.HemisphereLight('#a9b4d4', '#5a4a40', 1.75));
     const sun = keep(new THREE.DirectionalLight('#fff0d8', 3.3));
     // One light for the whole map, from so far that the farthest corner is before it.
-    const [half, off] = [Math.hypot(cols, rows) / 2 + 1, Math.hypot(cols, rows) / 2 + 12];
+    // Who stands on a cliff at the far edge is above it.
+    const [half, off, HIGHEST] = [Math.hypot(cols, rows) / 2 + 1, Math.hypot(cols, rows) / 2 + 12, 6];
     sun.target.position.set(cols / 2, 0, rows / 2);
     sun.position.set(-8, 17, 7).setLength(off).add(sun.target.position);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: off * 2 });
+    Object.assign(sun.shadow.camera, { left: -half, right: half, top: half + HIGHEST, bottom: -half, near: 1, far: off * 2 });
+    sun.shadow.camera.layers.enable(CASTERS_ONLY);
     Object.assign(sun.shadow, { bias: -0.03 / (off * 2), normalBias: 0.02, radius: 2.5 });
     world.add(sun, sun.target);
   } else {
@@ -970,14 +972,13 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       p.side = sideSeen(face, { x: camera.position.x - s.x, y: camera.position.z - s.y }, p.shot === scene.index ? p.side : undefined);
       p.shot = scene.index;
     }
+    let stance: Stance | null = null;
     if (sprite.figure) {
       const beat = scene.shot.beat;
-      const stance = a.lying ? 'down' : stanceOf(a.pose, a.part, second, beat?.kind === 'cast' ? beat.name : '');
+      stance = a.lying ? 'down' : stanceOf(a.pose, a.part, second, beat?.kind === 'cast' ? beat.name : '');
       const picture = sprite.figure.photo(stance, p.side!);
       // Where none can be taken now, the last one stays.
       if (picture) p.photo = { picture, lying: stance === 'down' };
-      // Not for who is only half there yet, nor for who is on the way out.
-      if (casters && a.shown > 0.5) casters.person(a.id, sprite.figure.shadow(stance), stood.makeRotationY(-Math.atan2(face.y, face.x)).scale(scaled.setScalar(sprite.tall / 100)).setPosition(s.x, s.z + (stance === 'down' ? 0 : sprite.flies), s.y));
     }
     const { photo } = p;
     const lies = a.lying || (sprite.lies && down > 0.5);
@@ -1019,6 +1020,8 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     mesh.position.set(px - Math.sin(yaw) * back, s.z + fly + up + mix(half * Math.cos(lean), tall * 0.18, fall) + lean * 0.05, py - Math.cos(yaw) * back);
     // A photo has its own lean and fall, and is never mirrored: the weapon stays in the right hand.
     if (photo) p.head = standPhoto(mesh, photo, tall, { x: px, y: py, z: s.z + (photo.lying ? 0 : fly + up) }, yaw, photo.lying ? Math.max(0, steep()) : leanNow(), sprite.figure?.high());
+    // Not for who is only half there yet, nor for who is on the way out. Breath and wing beats don't move it: it would be drawn for each picture.
+    if (casters && stance && a.shown > 0.5) casters.person(a.id, sprite.figure!.shadow(stance), stood.makeRotationY(-Math.atan2(face.y, face.x)).scale(scaled.setScalar(sprite.tall / 100)).setPosition(px, s.z + (stance === 'down' ? 0 : sprite.flies * (1 - down)), py));
     // Light: the torches near them, a flash of red when hurt.
     let light = 0.86;
     let warm = 0;

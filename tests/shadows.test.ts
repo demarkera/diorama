@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, InstancedMesh, Matrix4, Mesh } from 'three';
+import { BoxGeometry, DoubleSide, Group, InstancedMesh, Layers, type Material, Matrix4, Mesh, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { THINGS, type Thing } from '../src/core/scenery.js';
 import { shadowOfThing } from '../src/stage/figures/built.js';
@@ -43,6 +43,30 @@ it('draws the shadows anew when somebody moves, takes another pose, or the place
   casters.things([]);
   expect(frame(struck, 1.2)).toBe(true);
   expect(thrown(world)).toHaveLength(1);
+});
+
+it('a shadow turns with who throws it, a small one too', () => {
+  const [world, body] = [new Group(), new BoxGeometry()];
+  const casters = castersIn(world);
+  const turned = (degrees: number) => { casters.person('rat', body, new Matrix4().makeRotationY((degrees * Math.PI) / 180).scale(new Vector3(0.006, 0.006, 0.006))); return casters.settled(); };
+  expect([turned(0), turned(0), turned(2), turned(2)]).toEqual([true, false, true, false]);
+});
+
+it('only the light sees the shapes, a wing from both sides, and nothing of a closed stage stays behind', () => {
+  const [world, body] = [new Group(), new BoxGeometry()];
+  const casters = castersIn(world);
+  casters.person('bat', body, at(1));
+  let mesh!: Mesh<BoxGeometry, Material>;
+  world.traverse((o) => { if (o instanceof Mesh) mesh = o; });
+  // What the camera of the picture looks at.
+  expect(mesh.layers.test(new Layers())).toBe(false);
+  expect(mesh.material.side).toBe(DoubleSide);
+  const freed: string[] = [];
+  mesh.material.addEventListener('dispose', () => freed.push('material'));
+  body.addEventListener('dispose', () => freed.push('shape'));
+  casters.dispose();
+  expect(freed.sort()).toEqual(['material', 'shape']);
+  expect(world.children).toEqual([]);
 });
 
 it('a shadow has the size of who throws it: a wolf is lower than a person, and who fell lies on the ground', () => {

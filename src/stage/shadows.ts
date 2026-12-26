@@ -9,22 +9,28 @@ export interface Casters {
   things(kinds: readonly { shape: THREE.BufferGeometry; at: readonly THREE.Matrix4[] }[]): void;
   /** Between two calls of `settled`, once for each who is seen there. Who is not named throws no shadow: players would see where somebody hides. */
   person(id: string, shape: THREE.BufferGeometry, at: THREE.Matrix4): void;
-  /** The ground or a wall is another one. */
+  /** The ground, a wall or a picture on a board is another one, or the browser forgot the shadows. */
   changed(): void;
-  /** Everybody was named: whether the shadows must be drawn anew. The shapes are in the scene only for that. */
+  /** Everybody was named: whether the shadows must be drawn anew. */
   settled(): boolean;
   dispose(): void;
 }
 
-const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-/** Less than this nobody sees. */
+/** Only the light sees what is on it: whoever makes the light turns it on in the camera of its shadow. */
+export const CASTERS_ONLY = 1;
+/** Less than this nobody sees, in squares of the map; a turn is measured at the edge of the body. */
 const SAME = 0.002;
+const BODY = 50;
+const moved = (a: THREE.Matrix4, b: THREE.Matrix4) => a.elements.some((n, i) => Math.abs(n - b.elements[i]!) * (i < 12 ? BODY : 1) > SAME);
 
 export function castersIn(world: THREE.Object3D): Casters {
   const all = new THREE.Group();
+  // Of this stage alone: shared, it would keep every closed one in memory. A cape or a wing is a sheet with two sides.
+  const unseen = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   world.add(all);
   const add = <T extends THREE.Mesh>(m: T): T => {
     m.castShadow = true;
+    m.layers.set(CASTERS_ONLY);
     m.frustumCulled = false;
     m.matrixAutoUpdate = false;
     all.add(m);
@@ -58,7 +64,7 @@ export function castersIn(world: THREE.Object3D): Casters {
       }
       p.named = true;
       const { mesh } = p;
-      if (mesh.geometry === shape && mesh.matrix.elements.every((n, i) => Math.abs(n - at.elements[i]!) < SAME)) return;
+      if (mesh.geometry === shape && !moved(mesh.matrix, at)) return;
       used.add(shape);
       mesh.geometry = shape;
       mesh.matrix.copy(at);
@@ -76,12 +82,12 @@ export function castersIn(world: THREE.Object3D): Casters {
       }
       const now = anew;
       anew = false;
-      all.visible = now;
       return now;
     },
     dispose() {
       clear();
       world.remove(all);
+      unseen.dispose();
       used.forEach((g) => g.dispose());
     },
   };

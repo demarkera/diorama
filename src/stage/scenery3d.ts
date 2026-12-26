@@ -90,7 +90,10 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-    const drawn = () => { t.needsUpdate = true; };
+    const drawn = () => {
+      t.needsUpdate = true;
+      casters?.changed();
+    };
     c.addEventListener('drawn', drawn);
     uploads.set(c, drawn);
     return c;
