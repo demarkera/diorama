@@ -12,7 +12,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 | | |
 |---|---|
-| **Places** | 98 things, 12 larger pieces and 18 grounds: walls, doors, furniture, trees, wagons, bridges, animals. Seven heights, from a pit of 20 feet to a cliff of 30 |
+| **Places** | 110 things, 12 larger pieces and 18 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk. Seven heights, from a pit of 20 feet to a cliff of 30 |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them |
 | **Figures** | 33 bodies of creatures, and people with 7 heads, 6 builds and 5 outfits, with their weapon in the right hand |
@@ -22,6 +22,8 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Ready for a game** | It says which figure or square was clicked. It draws arrows, rings and areas, and gives you a camera to follow or to fly |
 
 ![A knight and a wolf, each from eight sides](docs/pictures/eight-sides.png)
+
+![Twelve townsfolk: guard, merchant, clerk, priest, townsman, townswoman, child, farmer, blacksmith, innkeeper, noble and minstrel](docs/pictures/townsfolk.png)
 
 ![Some of the creatures: a red dragon, a troll, a minotaur, a wyvern, an ogre, an elephant, and smaller ones](docs/pictures/creatures.png)
 
