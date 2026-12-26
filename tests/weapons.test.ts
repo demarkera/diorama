@@ -4,9 +4,10 @@ import { actorOf, readyNamed } from '../src/stage/critAndRun.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
 import { holdWeapon } from '../src/stage/figures/arms.js';
 import { Kit } from '../src/stage/figures/kit.js';
+import { buildPerson, STANCES } from '../src/stage/figures/person.js';
 import { weaponParts } from '../src/stage/dye.js';
 import { drawWeapon, WEAPONS } from '../src/stage/people.js';
-import { sound } from '../src/stage/looks.js';
+import { sound, type Look } from '../src/stage/looks.js';
 import { armsOf, bodyFor } from '../src/stage/sprites.js';
 
 const actor = actorOf(readyNamed('Tomas Vale')!, 't', { x: 0, y: 0 });
@@ -32,7 +33,7 @@ it('names of D&D, and in Portuguese, find theirs too; claws and what is not know
     ['Machadinha', 'slash', 'handaxe'], ['Espada curta', 'slash', 'shortsword'], ['Mangual', 'blunt', 'flail'], ['Funda', 'arrow', 'sling'], ['Arco longo', 'arrow', 'longbow'], ['Besta', 'arrow', 'crossbow'], ['Machado', 'slash', 'axe'],
     ['Off-hand axe', 'slash', 'axe'], ['Hand-axe', 'slash', 'handaxe'], ['Two hand crossbow', 'arrow', 'crossbow'], ['Flailing arms', 'claw', 'none'],
     ['Tridente', 'pierce', 'trident'], ['Chicote', 'slash', 'whip'], ['Lança', 'pierce', 'spear'], ['Martelo de guerra', 'blunt', 'warhammer'], ['Cimitarra', 'slash', 'scimitar'],
-    ['Blow gun', 'arrow', 'blowgun'], ['Lança de montaria', 'pierce', 'lance'], ['Maça-estrela', 'pierce', 'morningstar'], ['Machado grande', 'slash', 'greataxe'], ['Espada grande', 'slash', 'greatsword'],
+    ['Blow gun', 'arrow', 'blowgun'], ['Rail-gun', 'arrow', 'railgun'], ['Power-fist', 'blunt', 'powerFist'], ['Silenced sniper rifle', 'arrow', 'sniperRifle'], ['Net gun', 'arrow', 'snareGun'], ['Lances', 'pierce', 'lance'], ['Lança-chamas', 'fire', 'none'], ['Lança de montaria', 'pierce', 'lance'], ['Maça-estrela', 'pierce', 'morningstar'], ['Machado grande', 'slash', 'greataxe'], ['Espada grande', 'slash', 'greatsword'],
     ['Claws', 'claw', 'none'], ['Fists', 'blunt', 'none'], ['Unknown thing', 'arrow', 'bow'],
   ];
   expect(others.map(([label, style]) => [label, holds(label, style).split(' ')[0]])).toEqual(others.map(([label, , drawn]) => [label, drawn]));
@@ -69,6 +70,21 @@ it('each weapon there is has a shape in 3D, and no two the same', () => {
   });
   expect(shapes.filter((s) => s === '[]')).toHaveLength(1);
   expect(new Set(shapes).size).toBe(WEAPONS.length);
+});
+
+it('no weapon goes through the floor, whoever stands with it', () => {
+  const deep: string[] = [];
+  for (const build of ['average', 'small'] as const) for (const weapon of WEAPONS) for (const stance of STANCES) {
+    if (stance === 'down') continue;
+    const kit = new Kit();
+    buildPerson(kit, { look: { ...sound({}), build } as Look, accent: [0, 0, 0], weapon, shield: false }, stance);
+    const at = kit.shapes().figure.getAttribute('position').array;
+    let low = 0;
+    for (let i = 1; i < at.length; i += 3) low = Math.min(low, at[i]!);
+    // The end of a bow reaches a little into it, for who kneels.
+    if (low < -9.5) deep.push(`${build} ${weapon} ${stance} ${low.toFixed(0)}`);
+  }
+  expect(deep).toEqual([]);
 });
 
 it('an enemy with a shield keeps it while it throws, and not with a bow', () => {

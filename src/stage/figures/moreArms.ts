@@ -10,6 +10,8 @@ const LEATHER: Rgb = [134, 82, 44];
 const ROPE: Rgb = [168, 122, 74];
 const BOTH = [1, -1] as const;
 
+/** What hangs further down than the ground lies on it. */
+const onGround = ([x, y, z]: V): V => [x, Math.max(2, y), z];
 /** A lash from the end of its handle: it hangs in a loop, and swung forward it flies out. */
 function lash({ at, d }: Tools, from: number, long: number): V[] {
   const start = at(from);
@@ -17,7 +19,7 @@ function lash({ at, d }: Tools, from: number, long: number): V[] {
   return Array.from({ length: 17 }, (_, k): V => {
     const t = k / 16;
     // Up a little out of the hand, over, and down beside the leg with a curl at its end.
-    return add(add(start, d, 13 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.75)), [9 * t + (t > 0.7 ? Math.sin((t - 0.7) * 16) * 5 : 0), -58 * t * t * (long / 66), Math.sin(t * 5) * 4]);
+    return onGround(add(add(start, d, 13 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.75)), [9 * t + (t > 0.7 ? Math.sin((t - 0.7) * 16) * 5 : 0), -58 * t * t * (long / 60), Math.sin(t * 5) * 4]));
   });
 }
 /** Three small ones between the fingers. */
@@ -95,19 +97,19 @@ export const MORE_ARMS = {
   },
   pike({ kit, at, shaft }) {
     kit.next();
-    shaft(-36, 60, 1.8);
-    for (const s of BOTH) kit.limb(DULL, at(44, s * 1.7), at(60, s * 1.4), 0.8, 0.8);
-    kit.next().spike(BRIGHT, at(58), at(75), 3, 0.6);
-    kit.limb(GOLD, at(56), at(59), 2.7, 2.7);
+    shaft(-36, 52, 1.8);
+    for (const s of BOTH) kit.limb(DULL, at(36, s * 1.7), at(52, s * 1.4), 0.8, 0.8);
+    kit.next().spike(BRIGHT, at(50), at(67), 3, 0.6);
+    kit.limb(GOLD, at(48), at(51), 2.7, 2.7);
   },
   lance({ kit, at }) {
     kit.next().limb(WOOD, at(-22), at(-7), 3.3, 2.1);
     kit.limb(WOOD, at(-7), at(6), 2.1, 2.1);
     // The guard before the hand.
     kit.next().limb(STEEL, at(5), at(11), 9, 3.6);
-    kit.next().limb(WOOD, at(9), at(62), 3.5, 1.6);
-    for (const k of [20, 34, 48]) kit.limb(GOLD, at(k), at(k + 3), 3.6 - k * 0.018, 3.55 - k * 0.018);
-    kit.next().spike(BRIGHT, at(61), at(72), 2.7);
+    kit.next().limb(WOOD, at(9), at(58), 3.5, 1.6);
+    for (const k of [19, 32, 45]) kit.limb(GOLD, at(k), at(k + 3), 3.6 - k * 0.018, 3.55 - k * 0.018);
+    kit.next().spike(BRIGHT, at(57), at(67), 2.7);
   },
   trident({ kit, at, shaft }) {
     kit.next();
@@ -134,7 +136,7 @@ export const MORE_ARMS = {
   whip(t) {
     t.kit.next().limb(LEATHER, t.at(-9), t.at(6), 2.4, 1.9);
     t.kit.ball(shade(LEATHER, 0.8), t.at(-9), 2.9);
-    t.kit.next().pipe(shade(LEATHER, 1.15), lash(t, 5, 66), 2.4, 1.1);
+    t.kit.next().pipe(shade(LEATHER, 1.15), lash(t, 5, 60), 2.4, 1.1);
   },
   blowgun({ kit, at }) {
     kit.next().limb(WOOD, at(-6), at(50), 1.8, 1.6);
@@ -145,7 +147,7 @@ export const MORE_ARMS = {
     // Gathered in the hand; thrown, it opens towards the target.
     const to: V = way[1] < 0.2 ? way : [0, -1, 0];
     const [a, b] = Math.abs(to[1]) > 0.7 ? [[1, 0, 0] as V, [0, 0, 1] as V] : [[0, 1, 0] as V, [0, 0, 1] as V];
-    const place = (long: number, wide: number, n: number): V => { const t = (n / 9) * Math.PI * 2; return add(add(add(hand, to, long), a, Math.cos(t) * wide), b, Math.sin(t) * wide); };
+    const place = (long: number, wide: number, n: number): V => { const t = (n / 9) * Math.PI * 2; return onGround(add(add(add(hand, to, long), a, Math.cos(t) * wide), b, Math.sin(t) * wide)); };
     kit.next();
     for (let n = 0; n < 9; n++) kit.rod(ROPE, [hand, place(12, 5, n + 0.5), place(24, 10.5, n), place(33, 13, n + 0.5)], 0.75);
     for (const [long, wide] of [[12, 5], [24, 10.5], [33, 13]] as const) kit.rod(ROPE, Array.from({ length: 10 }, (_, n) => place(long, wide, n + (long === 24 ? 0 : 0.5))), 0.75);
@@ -240,7 +242,7 @@ export const MORE_ARMS = {
   monowire(t) {
     t.kit.next().limb(GUN, t.at(-7), t.at(5), 2.2, 2.2);
     t.kit.limb(DULL, t.at(4), t.at(7), 2.9, 1.5);
-    const wire = lash(t, 7, 66);
+    const wire = lash(t, 7, 59);
     t.kit.next().rod(LIGHT, wire, 0.8);
     t.kit.ball(DULL, wire.at(-1)!, 2);
   },
