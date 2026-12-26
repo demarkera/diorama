@@ -14,6 +14,12 @@ it('the core needs nothing but itself, so that a server can use it; the stage ne
   for (const f of files('src/core')) expect(readFileSync(f, 'utf8'), f).not.toMatch(/\b(document|window|localStorage|fetch)[.(]/);
 });
 
+it('nothing loads the ready cast by itself: at a table its names would tell the players what enemies there are', () => {
+  const all = files('src').filter((f) => !f.endsWith('/critAndRun.ts'));
+  expect(all.length).toBeGreaterThan(40);
+  expect(all.filter((f) => imports(f).some((to) => to.includes('critAndRun')))).toEqual([]);
+});
+
 it('the flat map is drawn without three.js: a page that never opens 3D must not load it', () => {
   const seen = new Set<string>();
   const walk = (f: string): boolean => {

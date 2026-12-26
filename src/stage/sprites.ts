@@ -221,16 +221,19 @@ function struckWith(id: string, beats: readonly Beat[]): Weapon | undefined {
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
-function weaponOf({ id, art }: Actor, beats: readonly Beat[]): { weapon: Weapon; shield: boolean } {
+/** What somebody has in the hands. */
+export interface Arms { weapon: Weapon; shield: boolean }
+
+function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms {
   // A caster who strikes with nothing known has a staff; whoever fights with claws or fists needs none.
   const magic = beats.some((b) => (b.kind === 'cast' || (b.kind === 'strike' && !BY_NATURE.test(b.label))) && b.who === id);
-  const weapon = struckWith(id, beats) ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
-  return { weapon, shield: art ? SHIELDS.has(art) && !NO_SHIELD.has(weapon) : false };
+  const weapon = struckWith(id, beats) ?? has?.weapon ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
+  return { weapon, shield: (has ? has.shield : !!art && SHIELDS.has(art)) && !NO_SHIELD.has(weapon) };
 }
 
 /** What of their blows is seen in how they are drawn: with another they are drawn again. */
-export function armsOf(actor: Actor, beats: readonly Beat[]): string {
-  const { weapon, shield } = weaponOf(actor, beats);
+export function armsOf(actor: Actor, beats: readonly Beat[], has?: Arms): string {
+  const { weapon, shield } = weaponOf(actor, beats, has);
   return `${weapon} ${shield} ${shootsMost(actor, beats)}`;
 }
 function shootsMost({ id }: Actor, beats: readonly Beat[]): boolean {
@@ -315,8 +318,8 @@ function allSides(cells: (HTMLCanvasElement | null)[], standing?: HTMLCanvasElem
   });
 }
 
-/** `guess` is what the server says of a player's character; `change` what the watcher changed of it; `own` the sprite that was uploaded, and `monster` how that stands when it is a monster's. */
-export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Guess | null = null, change: Partial<Look> = {}, own: HTMLImageElement | null = null, monster?: Pick<MonsterSprite, 'stands' | 'build'>): Promise<Sprite> {
+/** `guess` is what the server says of a player's character; `change` what the watcher changed of it; `own` the sprite that was uploaded, and `monster` how that stands when it is a monster's; `has` what a hero holds before the fight shows another weapon. */
+export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Guess | null = null, change: Partial<Look> = {}, own: HTMLImageElement | null = null, monster?: Pick<MonsterSprite, 'stands' | 'build'>, has?: Arms): Promise<Sprite> {
   const accent = rgbOf(actor.color);
   const slug = actor.art ?? creatureArt(actor.name, '');
   const picture = await load(actor.imageUrl);
@@ -380,7 +383,7 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
 
   // Only a real portrait has colours worth taking: not a sign in two colours.
   const look = { ...lookOf(kin, pic && !cut ? coloursOf(pic) : {}, actor.color), ...change };
-  const { weapon, shield } = weaponOf(actor, beats);
+  const { weapon, shield } = weaponOf(actor, beats, has);
   const photos = inPhotos({ look, accent, weapon, shield });
   const frames = photos?.frames ?? all((f) => drawPerson({ look, accent, weapon, shield }, f));
   return { ...drawn, face: faceOf(frames.idle), ...photos, frames, look, tall: heightOf(look.build) };
