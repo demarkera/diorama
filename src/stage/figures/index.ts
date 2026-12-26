@@ -6,7 +6,7 @@ import { HIGH, type Kit, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from '.
 import type { Weapon } from '../people.js';
 import { BEAST_SHAPES, buildBeast, type BeastName } from './beast.js';
 import { buildMonster, MONSTERS, type MonsterName } from './monster.js';
-import { bodyDye, partsOfBody, type BodyPart } from './body.js';
+import { bodyDye, partsOfBody, piecesOf, type BodyPart } from './body.js';
 import { buildPerson, type Somebody, type Stance } from './person.js';
 import { WILD, type DragonHide, type WildName } from './wild.js';
 
@@ -33,16 +33,18 @@ export interface Creature3d {
 export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD)] as CreatureName[];
 
 const bodies = new Map<string, BodyPart[]>();
+/** A token's color like no hide: with their own, two goblins would have different parts. */
+const NOTED: Rgb = [196, 64, 204];
 /** What of a creature has a color to choose. A part is found as it stands: in another pose something may be hidden. */
-export function bodyPartsOf({ creature, accent, hide }: Creature3d): BodyPart[] {
-  const key = [creature, hide, ...accent].join(' ');
-  const parts = bodies.get(key) ?? partsOfBody((kit) => buildCreature(kit, { creature, accent, ...(hide && { hide }) }, 'idle'));
+export function bodyPartsOf({ creature, hide }: Pick<Creature3d, 'creature' | 'hide'>): BodyPart[] {
+  const key = `${creature} ${hide}`;
+  const parts = bodies.get(key) ?? partsOfBody((kit) => buildCreature(kit, { creature, accent: NOTED, ...(hide && { hide }) }, 'idle'));
   bodies.set(key, parts);
   return parts;
 }
-function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance) {
+export function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance) {
   if (!('creature' in who)) return buildPerson(kit, who, stance);
-  if (who.primary || who.secondary) kit.body = bodyDye(bodyPartsOf(who), who);
+  if (who.primary || who.secondary) kit.body = bodyDye(bodyPartsOf(who), piecesOf((notes) => buildCreature(notes, { ...who, accent: NOTED }, stance)), who);
   buildCreature(kit, who, stance);
 }
 function buildCreature(kit: Kit, who: Creature3d, stance: Stance) {

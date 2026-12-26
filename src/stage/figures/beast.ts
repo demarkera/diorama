@@ -102,13 +102,16 @@ export const beastEyes = (kit: Kit, shut: boolean, p: V, r: number, c: Rgb, brow
   kit.next();
   for (const s of BOTH) {
     const [x, y, z] = [p[0], p[1], p[2] * s];
-    if (shut) kit.box(DARK, [x, y, z], [r * 1.7, r * 0.6, r * 1.4]);
-    else { kit.ball(c, [x, y, z], r); kit.ball(DARK, [x + r * 0.62, y, z + s * r * 0.35], r * 0.6); }
+    kit.kept(() => {
+      if (shut) return kit.box(DARK, [x, y, z], [r * 1.7, r * 0.6, r * 1.4]);
+      kit.ball(c, [x, y, z], r);
+      kit.ball(DARK, [x + r * 0.62, y, z + s * r * 0.35], r * 0.6);
+    });
     if (brow) kit.box(brow, [x + 0.2, y + r * 1.15, z], [r * 2.8, r * 0.7, r * 1.7], [0, 0, -0.35]);
   }
 };
 export const beastTeeth = (kit: Kit, x: number, y: number, z: number, long: number, r = 1.2) => {
-  for (const s of BOTH) kit.spike(TOOTH, [x, y, z * s], [x, y - long, z * s], r);
+  kit.kept(() => { for (const s of BOTH) kit.spike(TOOTH, [x, y, z * s], [x, y - long, z * s], r); });
 };
 export const ear = (kit: Kit, c: Rgb, from: V, to: V, r: number, inner: Rgb = shade(c, 0.6)) => {
   for (const s of BOTH) {

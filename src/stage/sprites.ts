@@ -395,7 +395,8 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
     const frames = photos?.frames ?? (Object.fromEntries(SHOWN.map((f) => [f, creature.draw(f, who.accent, shoots, worn)])) as Record<Shown, HTMLCanvasElement>);
     // The book's creatures all have medium tokens, a dragon too. On a smaller one they are smaller; a larger one makes them larger only once it has outgrown them.
     const high = tall <= SIZES.medium ? tall * creature.tall : Math.max(SIZES.medium * creature.tall, tall * Math.min(1, creature.tall));
-    return { ...drawn, parts, face: faceOf(frames.idle), ...photos, frames, tall: high, flies: creature.flies ?? 0, lies: creature.lies ?? false };
+    // Where the browser can't take photos, only a person wears the colors.
+    return { ...drawn, ...((photos || !('creature' in who)) && { parts }), face: faceOf(frames.idle), ...photos, frames, tall: high, flies: creature.flies ?? 0, lies: creature.lies ?? false };
   }
   // Somebody may have dressed a goblin as a person before it had a body of its own: that stays.
   const portrait = pic !== null && !cut && !actor.imageUrl.includes(`${settings.art}/`);
@@ -421,9 +422,9 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   }
 
   // Only a real portrait has colours worth taking: not a sign in two colours.
-  const look = { ...lookOf(kin, pic && !cut ? coloursOf(pic) : {}, actor.color), ...change, ...(painted.primary && { cloth: painted.primary }) };
+  const look = { ...lookOf(kin, pic && !cut ? coloursOf(pic) : {}, actor.color), ...change };
   const { weapon, shield } = weaponOf(actor, beats, has);
-  const who = { look, accent: painted.secondary ? rgbOf(painted.secondary) : accent, weapon, shield };
+  const who = { look: { ...look, ...(painted.primary && { cloth: painted.primary }) }, accent: painted.secondary ? rgbOf(painted.secondary) : accent, weapon, shield };
   const photos = inPhotos(who);
   const frames = photos?.frames ?? all((f) => drawPerson(who, f));
   return { ...drawn, ...(!actor.hero && { parts: WORN }), face: faceOf(frames.idle), ...photos, frames, look, tall: heightOf(look.build) };

@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import { COLORS } from '../src/core/colors.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { bodyDye, partsOfBody } from '../src/stage/figures/body.js';
-import { bodyPartsOf, CREATURES } from '../src/stage/figures/index.js';
+import { bodyDye, partsOfBody, piecesOf } from '../src/stage/figures/body.js';
+import { bodyPartsOf, buildAnyone, CREATURES, figureOf, type Creature3d } from '../src/stage/figures/index.js';
 import { Kit } from '../src/stage/figures/kit.js';
+import { rgbOf } from '../src/stage/people.js';
 import { paintedAs } from '../src/stage/sprites.js';
 import type { Rgb } from '../src/stage/looks.js';
 
@@ -20,15 +21,24 @@ const beast = (kit: Kit) => {
   kit.ball([111, 114, 125], [0, 20, 0], 8);
   kit.ball(MANE, [0, 60, 0], 9);
   kit.ball(EYE, [10, 60, 0], 1);
-  kit.held(() => kit.box(BLADE, [20, 40, 0], [2, 30, 2]));
+  kit.kept(() => kit.box(BLADE, [20, 40, 0], [2, 30, 2]));
 };
-/** The colors that are seen, in the order they were put, once each. */
-const inks = (paint: Parameters<typeof bodyDye>[1]) => {
-  const kit = new Kit();
-  kit.body = bodyDye(partsOfBody(beast), paint);
-  beast(kit);
+/** The color of each corner of a figure. */
+const cornersOf = (kit: Kit) => {
   const all = [...(kit.shapes().figure.getAttribute('color').array as Float32Array)];
-  return [...new Set(Array.from({ length: all.length / 3 }, (_, i) => all.slice(i * 3, i * 3 + 3).map((v) => Math.round(v * 255)).join()))];
+  return Array.from({ length: all.length / 3 }, (_, i) => all.slice(i * 3, i * 3 + 3).map((v) => Math.round(v * 255)).join());
+};
+/** Those that are seen, in the order they were put, once each. */
+const inks = (paint: Parameters<typeof bodyDye>[2]) => {
+  const kit = new Kit();
+  kit.body = bodyDye(partsOfBody(beast), piecesOf(beast), paint);
+  beast(kit);
+  return [...new Set(cornersOf(kit))];
+};
+const built = (who: Creature3d) => {
+  const kit = new Kit();
+  buildAnyone(kit, who, 'idle');
+  return cornersOf(kit);
 };
 
 it('the main color goes on the hide in light and shade, the second on the mane; the eyes and what it holds keep theirs', () => {
@@ -46,8 +56,26 @@ it('the main color goes on the hide in light and shade, the second on the mane; 
 });
 
 it('every creature there is can be painted, and all but the plainest in two colors', () => {
-  const one = CREATURES.filter((creature) => bodyPartsOf({ creature, accent: [58, 125, 68] }).length < 2);
-  expect(one.sort()).toEqual(['elephant']);
+  expect(CREATURES.filter((creature) => bodyPartsOf({ creature }).length < 2)).toEqual(['elephant']);
+});
+
+it('the same parts of a creature are painted whatever color its token has', () => {
+  // An imp is as red as its token, and a goblin wears it.
+  for (const creature of ['imp', 'goblin-head', 'ogre', 'minotaur', 'skeleton'] as const) for (const paint of [{ primary: RED }, { secondary: BLUE }]) {
+    const painted = Object.values(COLORS).map(({ hex }) => {
+      const [own, now] = [{}, paint].map((p) => built({ creature, accent: rgbOf(hex), ...p })) as [string[], string[]];
+      return now.flatMap((c, i) => (c === own[i] ? [] : [i])).join();
+    });
+    expect(painted[0]).not.toBe('');
+    expect(new Set(painted).size, creature).toBe(1);
+  }
+});
+
+it('a painted wolf has photos of its own, which it shares with the next one painted so', () => {
+  const wolf = (more: object, accent: Rgb = [1, 2, 3]) => figureOf({ creature: 'wolf', accent, ...more });
+  expect(wolf({ primary: RED })).not.toBe(wolf({}));
+  expect(wolf({ primary: RED })).not.toBe(wolf({ secondary: RED }));
+  expect(wolf({ primary: RED })).toBe(wolf({ primary: RED }, [9, 9, 9]));
 });
 
 it('an enemy of the book who is a person wears the colors, and keeps skin, hair and weapon', () => {

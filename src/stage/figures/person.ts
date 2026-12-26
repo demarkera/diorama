@@ -323,7 +323,9 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
 }
 
 export function flask(kit: Kit, hand: V) {
-  kit.next().ball([206, 58, 70], add(hand, [1, 5, 0]), [4.4, 4.8, 4.4]);
-  kit.next().limb([214, 226, 232], add(hand, [1, 8.6, 0]), add(hand, [1, 13, 0]), 1.8, 1.8);
-  kit.limb([150, 108, 66], add(hand, [1, 13, 0]), add(hand, [1, 15, 0]), 2.1, 2.1);
+  kit.kept(() => {
+    kit.next().ball([206, 58, 70], add(hand, [1, 5, 0]), [4.4, 4.8, 4.4]);
+    kit.next().limb([214, 226, 232], add(hand, [1, 8.6, 0]), add(hand, [1, 13, 0]), 1.8, 1.8);
+    kit.limb([150, 108, 66], add(hand, [1, 13, 0]), add(hand, [1, 15, 0]), 2.1, 2.1);
+  });
 }

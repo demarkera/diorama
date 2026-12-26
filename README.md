@@ -43,7 +43,7 @@ scenery = changeScenery(scenery, cols, rows, { do: 'put', thing: 'chest', rect, 
 scenery = changeScenery(scenery, cols, rows, { do: 'color', rect, colors: { primary: 'blue' } });
 ```
 
-A monster has its colors in its `Actor`: `colors: { primary: 'red', secondary: 'white' }`. Its `Sprite` says in `parts` what they are called. The engine finds the two parts by itself: what covers most of the creature, and what covers most of the rest. Eyes, claws and the weapon keep their own colors. An uploaded picture takes none.
+A monster has its colors in its `Actor`: `colors: { primary: 'red', secondary: 'white' }`. Its `Sprite` says in `parts` what they are called. The engine finds the two parts by itself: what covers most of the creature, and what covers most of the rest. Eyes, teeth, claws and what it holds keep their own colors. An uploaded picture takes none.
 
 ![Monsters, each in its own colors, in red and white, in blue and yellow, and with only the second color changed](docs/pictures/monsters.png)
 
