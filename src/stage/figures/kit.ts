@@ -60,6 +60,15 @@ export class Kit {
     this.by = by;
     try { build(); } finally { this.by = was; }
   }
+  /** What the body of a creature is painted with: all but what it holds. */
+  body: ((c: Rgb) => Rgb) | null = null;
+  protected holds = false;
+  /** Parts of `build` are in its hands. */
+  held(build: () => void) {
+    const was = this.holds;
+    this.holds = true;
+    try { build(); } finally { this.holds = was; }
+  }
   /** What comes from here on is a thing of its own: a line goes round it. */
   next(): this {
     this.part++;
@@ -73,7 +82,8 @@ export class Kit {
     this.at = was;
   }
   put(shape: THREE.BufferGeometry, own: Rgb, at: V, size: V, turn = new THREE.Quaternion()) {
-    const drawn = this.by ? this.by(own) : own;
+    const given = this.by ? this.by(own) : own;
+    const drawn = this.body && !this.holds ? this.body(given) : given;
     const color = this.dye ? this.dye.rgb(drawn) : drawn;
     const place = new THREE.Matrix4().compose(vec(at), turn, vec(size)).premultiply(this.at);
     const lean = new THREE.Matrix3().getNormalMatrix(place);

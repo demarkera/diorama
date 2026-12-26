@@ -19,7 +19,7 @@ export interface Held {
 export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29 };
 
 /** `colors`: those that were chosen for it. */
-export const holdWeapon = (kit: Kit, weapon: Weapon, held: Held, colors: Pick<Look, 'blade' | 'grip'> = {}) => kit.recolored(weaponDye(weapon, colors), () => buildWeapon(kit, weapon, held));
+export const holdWeapon = (kit: Kit, weapon: Weapon, held: Held, colors: Pick<Look, 'blade' | 'grip'> = {}) => kit.held(() => kit.recolored(weaponDye(weapon, colors), () => buildWeapon(kit, weapon, held)));
 function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string }: Held) {
   const way = unit(d);
   const flat = cross(way, towards); // out of the blade's flat side

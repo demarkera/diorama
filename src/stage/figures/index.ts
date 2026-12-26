@@ -6,6 +6,7 @@ import { HIGH, type Kit, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from '.
 import type { Weapon } from '../people.js';
 import { BEAST_SHAPES, buildBeast, type BeastName } from './beast.js';
 import { buildMonster, MONSTERS, type MonsterName } from './monster.js';
+import { bodyDye, partsOfBody, type BodyPart } from './body.js';
 import { buildPerson, type Somebody, type Stance } from './person.js';
 import { WILD, type DragonHide, type WildName } from './wild.js';
 
@@ -25,11 +26,26 @@ export interface Creature3d {
   blade?: string;
   grip?: string;
   hide?: DragonHide;
+  /** What its body was painted with: its main color and its second (body.ts). "#rrggbb" */
+  primary?: string;
+  secondary?: string;
 }
 export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD)] as CreatureName[];
 
+const bodies = new Map<string, BodyPart[]>();
+/** What of a creature has a color to choose. A part is found as it stands: in another pose something may be hidden. */
+export function bodyPartsOf({ creature, accent, hide }: Creature3d): BodyPart[] {
+  const key = [creature, hide, ...accent].join(' ');
+  const parts = bodies.get(key) ?? partsOfBody((kit) => buildCreature(kit, { creature, accent, ...(hide && { hide }) }, 'idle'));
+  bodies.set(key, parts);
+  return parts;
+}
 function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance) {
   if (!('creature' in who)) return buildPerson(kit, who, stance);
+  if (who.primary || who.secondary) kit.body = bodyDye(bodyPartsOf(who), who);
+  buildCreature(kit, who, stance);
+}
+function buildCreature(kit: Kit, who: Creature3d, stance: Stance) {
   const { creature, accent, weapon, hide, blade, grip } = who;
   if (creature in MONSTERS) return buildMonster(kit, MONSTERS[creature as MonsterName], stance, accent, weapon, { ...(blade && { blade }), ...(grip && { grip }) });
   if (creature in WILD) return WILD[creature as WildName](kit, stance, accent, hide);
@@ -38,8 +54,8 @@ function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance) {
 /** Only what is seen of them: three wolves with three colours of token share their photos. */
 const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
   if (!('creature' in who) || who.creature in MONSTERS) return who;
-  const { creature, accent, hide } = who;
-  return { creature, accent: creature === 'imp' ? accent : [0, 0, 0], ...(hide && { hide }) };
+  const { creature, accent, hide, primary, secondary } = who;
+  return { creature, accent: creature === 'imp' ? accent : [0, 0, 0], ...(hide && { hide }), ...(primary && { primary }), ...(secondary && { secondary }) };
 };
 
 export interface Figure {

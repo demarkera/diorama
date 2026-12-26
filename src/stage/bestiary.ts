@@ -18,14 +18,14 @@ export interface Creature {
   /** Has a pose of its own for `down`; the others are turned over as they fall. */
   lies?: true;
   /** `shoots`: what the fight says they shot with, whatever the book gives them. */
-  draw(frame: Shown, accent: Rgb, shoots?: Weapon, held?: Pick<Look, 'blade' | 'grip'>): HTMLCanvasElement;
+  draw(frame: Shown, accent: Rgb, shoots?: Weapon, held?: Pick<Look, 'blade' | 'grip'> & { cloth?: string }): HTMLCanvasElement;
   /** The small 3D figure they are where the browser can make one (figures/); `draw` is for where it can't. */
   who(accent: Rgb, shoots?: Weapon): Somebody | Creature3d;
 }
 
 const MAN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
 /** Somebody with their weapon in these colors. */
-export const inHand = <T extends { look: Look }>(who: T, held: Pick<Look, 'blade' | 'grip'> = {}): T => ({ ...who, look: { ...who.look, ...held } });
+export const inHand = <T extends { look: Look }>(who: T, held: Pick<Look, 'blade' | 'grip'> & { cloth?: string } = {}): T => ({ ...who, look: { ...who.look, ...held } });
 /** `gear`: what only they wear, as it is drawn and as the figure has it. */
 const person = (look: Partial<Look>, { gear, ...rest }: Partial<Omit<Person, 'look' | 'accent' | 'gear'>> & { gear?: [NonNullable<Person['gear']>, NonNullable<Somebody['gear']>] }, tall = 1): Creature => {
   const who = (accent: Rgb, shoots?: Weapon) => ({ look: { ...MAN, ...look }, accent, weapon: 'none' as const, shield: false, ...rest, ...(shoots && { weapon: shoots, shield: !!rest.shield && !NO_SHIELD.has(shoots) }) });

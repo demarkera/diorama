@@ -4,13 +4,14 @@
  * look (looks.ts), or as the creature of Crit and Run they are (bestiary.ts), unless a sprite of them was uploaded: a small portrait never made a good face, but its colours do for the skin, the hair and the clothes.
  */
 import { creatureArt } from '../core/art.js';
+import { COLORS, type Color } from '../core/colors.js';
 import { BUILDS, FLYERS, FOUR_LEGS, STANDS, type MonsterSprite } from '../core/monsterSprite.js';
 import type { Actor, Beat } from '../core/story.js';
 import type { Pose } from '../core/recapFilm.js';
 import { CELL_H, CELL_W, FLOOR, gridOf, hasSides, SIDES, SIDES_AT } from '../core/spriteSheet.js';
 import { guessOf, type Guess } from '../core/recapLooks.js';
 import { BESTIARY, inHand, kinOf } from './bestiary.js';
-import { figureOf, type Creature3d, type Figure, type Somebody, type Stance } from './figures/index.js';
+import { bodyPartsOf, figureOf, type Creature3d, type Figure, type Somebody, type Stance } from './figures/index.js';
 import { BUILD, lookOf, type Look, type Rgb } from './looks.js';
 import { css, drawBeast, drawImp, drawPerson, finish, H, isShot, NO_SHIELD, rgbOf, shade, W, type Weapon } from './people.js';
 import { settings } from './settings.js';
@@ -42,6 +43,8 @@ export interface Sprite {
   flies: number;
   /** All frames are the same picture: the scene tilts it instead. */
   still: boolean;
+  /** The parts of a monster that have a color to choose, for `actor.colors`: none where it is somebody's own picture, or a hero. */
+  parts?: readonly [string, string?];
   /** How they are drawn; null when that is their own picture, an animal or a silhouette. */
   look: Look | null;
 }
@@ -231,7 +234,13 @@ function struckWith(id: string, beats: readonly Beat[]): Weapon | undefined {
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
-/** What somebody has in the hands. */
+/** The names of what can be painted: a person's clothes, and of a creature what covers most of it, and next. */
+const [WORN, BODY] = [['Clothes', 'Trim'], ['Body', 'Details']] as const;
+/** Somebody in the colors a monster was painted with. */
+export function paintedAs<T extends Somebody | Creature3d>(who: T, { primary, secondary }: { primary?: string | undefined; secondary?: string | undefined }): { who: T; parts: readonly [string, string?] } {
+  if ('creature' in who) return { who: { ...who, ...(primary && { primary }), ...(secondary && { secondary }) }, parts: bodyPartsOf(who).length > 1 ? BODY : [BODY[0]] };
+  return { who: { ...who, look: { ...who.look, ...(primary && { cloth: primary }) }, ...(secondary && { accent: rgbOf(secondary) }) }, parts: WORN };
+}
 /** What was chosen for the weapon, apart from what was for the one who holds it. */
 function heldApart({ blade, grip, ...dress }: Partial<Look>) {
   return { held: { ...(blade && { blade }), ...(grip && { grip }) }, dress };
@@ -242,6 +251,7 @@ export function bodyFor(actor: Pick<Actor, 'hero' | 'name'>, slug: string | null
   const kin = actor.hero || !slug || Object.keys(dress).length ? null : kinOf(slug, actor.name, accent, how);
   return kin && { ...kin, who: { ...kin.who, ...held } };
 }
+/** What somebody has in the hands. */
 export interface Arms { weapon: Weapon; shield: boolean }
 
 function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms {
@@ -340,7 +350,11 @@ function allSides(cells: (HTMLCanvasElement | null)[], standing?: HTMLCanvasElem
 
 /** `guess` is what the server says of a player's character; `change` what the watcher changed of it; `own` the sprite that was uploaded, and `monster` how that stands when it is a monster's; `has` what a hero holds before the fight shows another weapon. */
 export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Guess | null = null, change: Partial<Look> = {}, own: HTMLImageElement | null = null, monster?: Pick<MonsterSprite, 'stands' | 'build'>, has?: Arms): Promise<Sprite> {
+  const hexed = (c: Color | undefined) => (c && !actor.hero ? COLORS[c].hex : undefined);
+  const painted = { primary: hexed(actor.colors?.primary), secondary: hexed(actor.colors?.secondary) };
   const accent = rgbOf(actor.color);
+  /** Of what is all of one color. */
+  const flat = painted.primary ? rgbOf(painted.primary) : accent;
   const slug = actor.art ?? creatureArt(actor.name, '');
   const picture = await load(actor.imageUrl);
   const pic = picture && draw(picture, 160);
@@ -375,41 +389,44 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   if (creature) {
     const { weapon: struck } = weaponOf(actor, beats);
     const shoots = FROM_AFAR(struck) ? struck : shootsMost(actor, beats) ? 'bow' : undefined;
-    const who = creature.who(accent, shoots);
+    const { who, parts } = paintedAs(creature.who(accent, shoots), painted);
     const photos = inPhotos('creature' in who ? { ...who, ...held } : inHand(who, held));
-    const frames = photos?.frames ?? (Object.fromEntries(SHOWN.map((f) => [f, creature.draw(f, accent, shoots, held)])) as Record<Shown, HTMLCanvasElement>);
+    const worn = 'creature' in who ? held : { ...held, cloth: who.look.cloth };
+    const frames = photos?.frames ?? (Object.fromEntries(SHOWN.map((f) => [f, creature.draw(f, who.accent, shoots, worn)])) as Record<Shown, HTMLCanvasElement>);
     // The book's creatures all have medium tokens, a dragon too. On a smaller one they are smaller; a larger one makes them larger only once it has outgrown them.
     const high = tall <= SIZES.medium ? tall * creature.tall : Math.max(SIZES.medium * creature.tall, tall * Math.min(1, creature.tall));
-    return { ...drawn, face: faceOf(frames.idle), ...photos, frames, tall: high, flies: creature.flies ?? 0, lies: creature.lies ?? false };
+    return { ...drawn, parts, face: faceOf(frames.idle), ...photos, frames, tall: high, flies: creature.flies ?? 0, lies: creature.lies ?? false };
   }
   // Somebody may have dressed a goblin as a person before it had a body of its own: that stays.
   const portrait = pic !== null && !cut && !actor.imageUrl.includes(`${settings.art}/`);
   const kin3d = bodyFor(actor, slug, accent, change, { weapon: struckWith(actor.id, beats), oneself: actor.played || portrait });
-  const itself = kin3d && inPhotos(kin3d.who);
-  if (itself) return { ...drawn, ...itself, tall: (kin3d!.upright ? Math.max(tall, SIZES.medium) : tall) * kin3d!.tall, flies: FLYERS.test(slug!) ? 0.45 : 0 };
+  const dressed = kin3d && paintedAs(kin3d.who, painted);
+  const itself = dressed && inPhotos(dressed.who);
+  if (itself) return { ...drawn, parts: dressed!.parts, ...itself, tall: (kin3d!.upright ? Math.max(tall, SIZES.medium) : tall) * kin3d!.tall, flies: FLYERS.test(slug!) ? 0.45 : 0 };
   if (!actor.hero && slug === 'imp') {
-    const frames = all((f) => drawImp(accent, f));
-    return { ...drawn, frames, face: faceOf(frames.idle), flies: 0.45 };
+    const frames = all((f) => drawImp(flat, f));
+    return { ...drawn, parts: [BODY[0]], frames, face: faceOf(frames.idle), flies: 0.45 };
   }
   const people = slug && /^(hooded-assassin|skeleton)$/.test(slug);
   if (!actor.hero && slug && BODIES.has(slug) && !people) {
     const art = cut?.flat ? cut.body : await load(`${settings.art}/${slug}.svg`).then((img) => img && draw(img, 160));
     if (art) {
-      const body = finish(colourIn(standUp(art), shade(accent, 1.1)));
-      return { ...drawn, frames: same(body), face: faceOf(body), flies: FLYERS.test(slug) ? 0.45 : 0, still: true };
+      const body = finish(colourIn(standUp(art), shade(flat, 1.1)));
+      return { ...drawn, parts: [BODY[0]], frames: same(body), face: faceOf(body), flies: FLYERS.test(slug) ? 0.45 : 0, still: true };
     }
   }
   if (!actor.hero && slug && FOUR_LEGS.has(slug)) {
-    const frames = all((f) => drawBeast(accent, f, slug));
-    return { ...drawn, frames, face: faceOf(frames.idle), tall: tall * 0.95 };
+    const frames = all((f) => drawBeast(flat, f, slug));
+    return { ...drawn, parts: [BODY[0]], frames, face: faceOf(frames.idle), tall: tall * 0.95 };
   }
 
   // Only a real portrait has colours worth taking: not a sign in two colours.
-  const look = { ...lookOf(kin, pic && !cut ? coloursOf(pic) : {}, actor.color), ...change };
+  const look = { ...lookOf(kin, pic && !cut ? coloursOf(pic) : {}, actor.color), ...change, ...(painted.primary && { cloth: painted.primary }) };
   const { weapon, shield } = weaponOf(actor, beats, has);
-  const photos = inPhotos({ look, accent, weapon, shield });
-  const frames = photos?.frames ?? all((f) => drawPerson({ look, accent, weapon, shield }, f));
-  return { ...drawn, face: faceOf(frames.idle), ...photos, frames, look, tall: heightOf(look.build) };
+  const who = { look, accent: painted.secondary ? rgbOf(painted.secondary) : accent, weapon, shield };
+  const photos = inPhotos(who);
+  const frames = photos?.frames ?? all((f) => drawPerson(who, f));
+  return { ...drawn, ...(!actor.hero && { parts: WORN }), face: faceOf(frames.idle), ...photos, frames, look, tall: heightOf(look.build) };
 }
 
 /**
