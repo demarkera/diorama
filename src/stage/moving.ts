@@ -1,6 +1,7 @@
 /** The pictures of vehicles and critters, as pieces.ts has those of rooms: from the front, 40 dots a square, and from above, 32. */
 import type { Thing } from '../core/scenery.js';
-import { dot, DOTS, GREYS, line, oval, WOOD, type Ctx } from './pens.js';
+import { tint } from './dye.js';
+import { dot, DOTS, GREYS, line, oval, WOOD, worn, type Ctx } from './pens.js';
 
 const IRON = ['#1f2226', '#34383e', '#4c5159', '#6f757f', '#9ba1ab'];
 const S = DOTS;
@@ -24,7 +25,15 @@ const COATS: Partial<Record<Thing, readonly Coat[]>> = {
   spider: [['#17130f', '#2e2620', '#51443a']],
   frog: [['#2b4a1c', '#4c7a2c', '#7fae48']],
 };
-const coatOf = (t: Thing, shape: number) => pick(COATS[t]!, shape);
+/** Whose second color is the light part of the coat; the others have it on a part of its own. */
+const LIGHT_IS_SECOND: readonly Thing[] = ['cat', 'frog', 'spider'];
+const coatOf = (t: Thing, shape: number): Coat => {
+  const [own, { primary, secondary }] = [pick(COATS[t]!, shape), worn()];
+  const [dark, mid, light] = primary ? [tint(primary, 0.6), primary, tint(primary, 1.25)] : own;
+  return [dark, mid, secondary && LIGHT_IS_SECOND.includes(t) ? secondary : light];
+};
+/** The part of another color: as it is, or as it was painted. */
+const other = (own: string, by = 1) => { const { secondary } = worn(); return secondary ? tint(secondary, by) : own; };
 
 /** On four legs, from the side: its size in parts of the picture. */
 interface Beast { body: [x: number, y: number, rx: number, ry: number]; head: [x: number, y: number, rx: number, ry: number]; leg: number; tail: [x: number, y: number]; neck?: number }
@@ -41,28 +50,28 @@ function beast(ctx: Ctx, w: number, h: number, thing: Thing, shape: number) {
   const [{ body, head, leg, tail, neck }, coat] = [BEASTS[thing]!, coatOf(thing, shape)];
   const [bx, by, rx, ry] = [body[0] * w, body[1] * h, body[2] * w, body[3] * h];
   const [hx, hy, hrx, hry] = [head[0] * w, head[1] * h, head[2] * w, head[3] * h];
-  line(ctx, thing === 'rat' ? '#b08a80' : coat[0], bx - rx * 0.85, by - ry * 0.3, tail[0] * w, tail[1] * h, thing === 'horse' ? 4 : 2, thing === 'rat' ? 1 : 2);
+  line(ctx, thing === 'rat' ? other('#b08a80') : thing === 'horse' ? other(coat[0], 0.8) : coat[0], bx - rx * 0.85, by - ry * 0.3, tail[0] * w, tail[1] * h, thing === 'horse' ? 4 : 2, thing === 'rat' ? 1 : 2);
   // The far legs, then the near ones.
   for (const [at, color] of [[-0.55, coat[0]], [0.78, coat[0]], [-0.78, coat[1]], [0.5, coat[1]]] as const) { dot(ctx, color, bx + rx * at - leg / 2, by + ry * 0.4, leg, h - by - ry * 0.4 - 1); if (leg > 3) dot(ctx, '#241d18', bx + rx * at - leg / 2, h - 3, leg, 2); }
   if (neck) line(ctx, coat[1], bx + rx * 0.7, by - ry * 0.2, hx - hrx * 0.3, hy, neck, neck * 0.65);
   oval(ctx, coat[0], bx, by, rx, ry); oval(ctx, coat[1], bx, by - 1, rx * 0.96, ry * 0.88); oval(ctx, coat[2], bx - rx * 0.1, by - ry * 0.42, rx * 0.66, ry * 0.34);
   oval(ctx, coat[1], hx, hy, hrx, hry); oval(ctx, coat[2], hx - hrx * 0.1, hy - hry * 0.4, hrx * 0.6, hry * 0.4);
   const eye = () => dot(ctx, '#17110e', hx + hrx * 0.25, hy - hry * 0.25, Math.max(1, w / 30), Math.max(1, w / 30));
-  if (thing === 'rat') { oval(ctx, '#b08a80', hx - 2, hy - hry * 0.8, 2, 2); dot(ctx, '#c79a90', w - 2, hy + 1, 1, 1); }
+  if (thing === 'rat') { oval(ctx, other('#b08a80'), hx - 2, hy - hry * 0.8, 2, 2); dot(ctx, '#c79a90', w - 2, hy + 1, 1, 1); }
   if (thing === 'cat') for (const x of [-0.7, 0.35]) { dot(ctx, coat[1], hx + hrx * x, hy - hry - 2, 2, 4); }
-  if (thing === 'dog') { oval(ctx, coat[1], hx + hrx * 0.9, hy + hry * 0.3, hrx * 0.7, hry * 0.45); dot(ctx, '#17110e', hx + hrx * 1.4, hy + hry * 0.05, 2, 2); dot(ctx, coat[0], hx - hrx * 0.8, hy - hry * 0.7, 3, 6); }
-  if (thing === 'pig') { oval(ctx, coat[2], hx + hrx * 0.9, hy + hry * 0.2, 2.5, 3); dot(ctx, coat[0], hx + hrx * 0.9 + 1, hy, 1, 2); dot(ctx, coat[0], hx - hrx * 0.5, hy - hry, 3, 4); }
+  if (thing === 'dog') { oval(ctx, coat[1], hx + hrx * 0.9, hy + hry * 0.3, hrx * 0.7, hry * 0.45); dot(ctx, '#17110e', hx + hrx * 1.4, hy + hry * 0.05, 2, 2); dot(ctx, other(coat[0]), hx - hrx * 0.8, hy - hry * 0.7, 3, 6); }
+  if (thing === 'pig') { oval(ctx, other(coat[2]), hx + hrx * 0.9, hy + hry * 0.2, 2.5, 3); dot(ctx, coat[0], hx + hrx * 0.9 + 1, hy, 1, 2); dot(ctx, other(coat[0]), hx - hrx * 0.5, hy - hry, 3, 4); }
   if (thing === 'sheep') {
     for (let i = 0; i < 16; i++) oval(ctx, i % 3 ? coat[2] : coat[1], bx + Math.cos(i * 2.4) * rx * 0.8, by + Math.sin(i * 1.7) * ry * 0.75, 3, 2.5);
-    oval(ctx, '#3b342e', hx, hy, hrx, hry); oval(ctx, coat[2], hx - 1, hy - hry * 0.8, hrx, hry * 0.45);
+    oval(ctx, other('#3b342e'), hx, hy, hrx, hry); oval(ctx, coat[2], hx - 1, hy - hry * 0.8, hrx, hry * 0.45);
   }
   if (thing === 'cow') {
-    if (shape % 2 === 0) for (const [x, y, r] of [[-0.45, -0.1, 5], [0.3, 0.25, 4], [0.65, -0.4, 3.5]] as const) oval(ctx, '#2d2826', bx + rx * x, by + ry * y, r, r * 0.8);
+    if (shape % 2 === 0 || worn().secondary) for (const [x, y, r] of [[-0.45, -0.1, 5], [0.3, 0.25, 4], [0.65, -0.4, 3.5]] as const) oval(ctx, other('#2d2826'), bx + rx * x, by + ry * y, r, r * 0.8);
     oval(ctx, '#d9a9a0', hx + hrx * 0.5, hy + hry * 0.6, hrx * 0.55, hry * 0.4); for (const x of [-0.5, 0.3]) line(ctx, '#e8e0cc', hx + hrx * x, hy - hry, hx + hrx * x + 1, hy - hry - 4, 2);
     oval(ctx, '#d9a9a0', bx - rx * 0.35, by + ry * 0.95, 4, 3);
   }
   if (thing === 'horse') {
-    line(ctx, '#1c1613', bx + rx * 0.62, by - ry * 1.1, hx - hrx * 0.9, hy - hry, 4, 3); dot(ctx, coat[0], hx - hrx * 0.5, hy - hry - 4, 2, 5);
+    line(ctx, other('#1c1613'), bx + rx * 0.62, by - ry * 1.1, hx - hrx * 0.9, hy - hry, 4, 3); dot(ctx, coat[0], hx - hrx * 0.5, hy - hry - 4, 2, 5);
     oval(ctx, coat[0], hx + hrx * 0.8, hy + hry * 0.4, hrx * 0.35, hry * 0.7);
   }
   if (thing === 'sheep') dot(ctx, '#f4f0e4', hx + 1, hy - 1, 2, 1); else eye();
@@ -88,7 +97,7 @@ export const MOVING_FRONTS: Fronts = {
     draw(ctx, w, h, seed) {
       const coat = coatOf('chicken', seed);
       for (const x of [0.42, 0.56]) dot(ctx, '#d79a2b', w * x, h * 0.72, 1, h * 0.28);
-      for (const [x, y] of [[0.06, 0.2], [0.02, 0.32], [0.08, 0.44]] as const) line(ctx, coat[0], w * 0.3, h * 0.5, w * x, h * y, 3, 2);
+      for (const [x, y] of [[0.06, 0.2], [0.02, 0.32], [0.08, 0.44]] as const) line(ctx, other(coat[0]), w * 0.3, h * 0.5, w * x, h * y, 3, 2);
       oval(ctx, coat[1], w * 0.46, h * 0.54, w * 0.3, h * 0.24); oval(ctx, coat[2], w * 0.44, h * 0.48, w * 0.2, h * 0.12); oval(ctx, coat[0], w * 0.4, h * 0.58, w * 0.15, h * 0.09);
       line(ctx, coat[1], w * 0.66, h * 0.45, w * 0.74, h * 0.22, 5, 4); oval(ctx, coat[2], w * 0.75, h * 0.2, 3, 3);
       dot(ctx, '#c23c3c', w * 0.68, h * 0.02, 4, 3); dot(ctx, '#c23c3c', w * 0.8, h * 0.32, 2, 3); dot(ctx, '#e6a52e', w * 0.89, h * 0.2, 2, 2); dot(ctx, '#17110e', w * 0.78, h * 0.17, 1, 1);
@@ -101,14 +110,14 @@ export const MOVING_FRONTS: Fronts = {
       for (const x of [0.46, 0.58]) dot(ctx, '#4c4238', w * x, h * 0.74, 1, h * 0.26);
       line(ctx, coat[0], w * 0.4, h * 0.6, w * 0.04, h * 0.84, 5, 3);
       oval(ctx, coat[1], w * 0.5, h * 0.55, w * 0.26, h * 0.22); oval(ctx, coat[2], w * 0.45, h * 0.5, w * 0.17, h * 0.08); oval(ctx, coat[1], w * 0.74, h * 0.27, 3.5, 3.5);
-      line(ctx, '#6b6458', w * 0.86, h * 0.28, w - 1, h * 0.34, 2, 1); dot(ctx, '#e8e4d2', w * 0.77, h * 0.2, 1, 1);
+      line(ctx, other('#6b6458'), w * 0.86, h * 0.28, w - 1, h * 0.34, 2, 1); dot(ctx, '#e8e4d2', w * 0.77, h * 0.2, 1, 1);
     },
   },
   rabbit: {
     wide: 0.55,
     draw(ctx, w, h, seed) {
       const coat = coatOf('rabbit', seed);
-      oval(ctx, '#f7f5ee', w * 0.13, h * 0.74, 2.4, 2.4);
+      oval(ctx, other('#f7f5ee'), w * 0.13, h * 0.74, 2.4, 2.4);
       line(ctx, coat[0], w * 0.62, h * 0.42, w * 0.5, h * 0.04, 3, 3); line(ctx, coat[1], w * 0.74, h * 0.4, w * 0.72, 1, 3, 3); line(ctx, '#d9a9a0', w * 0.74, h * 0.34, w * 0.72, h * 0.1, 1);
       oval(ctx, coat[0], w * 0.38, h * 0.7, w * 0.28, h * 0.28); oval(ctx, coat[1], w * 0.38, h * 0.67, w * 0.26, h * 0.25); oval(ctx, coat[2], w * 0.36, h * 0.56, w * 0.17, h * 0.1);
       oval(ctx, coat[0], w * 0.3, h * 0.82, w * 0.15, h * 0.13); dot(ctx, coat[2], w * 0.2, h - 3, w * 0.3, 2); dot(ctx, coat[1], w * 0.6, h * 0.76, 2, h * 0.22);
@@ -121,7 +130,7 @@ export const MOVING_FRONTS: Fronts = {
     draw(ctx, w, h) {
       const coat = coatOf('frog', 0);
       for (const x of [0.2, 0.8]) { oval(ctx, coat[0], w * x, h * 0.74, w * 0.17, h * 0.2); dot(ctx, coat[1], w * x - 3, h - 2, 6, 1); }
-      oval(ctx, coat[1], w / 2, h * 0.6, w * 0.32, h * 0.32); oval(ctx, '#d7dc9a', w / 2, h * 0.76, w * 0.22, h * 0.16);
+      oval(ctx, coat[1], w / 2, h * 0.6, w * 0.32, h * 0.32); oval(ctx, other('#d7dc9a'), w / 2, h * 0.76, w * 0.22, h * 0.16);
       for (const x of [0.3, 0.7]) { oval(ctx, coat[2], w * x, h * 0.22, 2.4, 2.4); dot(ctx, '#17110e', w * x, h * 0.2, 1, 2); }
       dot(ctx, coat[0], w * 0.33, h * 0.52, w * 0.36, 1);
     },
@@ -189,18 +198,19 @@ const beastAbove = (thing: Thing, long: number, wide: number, head: number, tail
   const way = shape === 1 ? -1 : 1;
   const x = m - way * head * 0.5;
   const nose = x + way * (long + head * 0.5);
-  line(ctx, thing === 'rat' ? '#b08a80' : coat[0], x - way * long * 0.8, m, x - way * (long + tail), m + 2, thing === 'horse' ? 3 : 2, 1);
+  line(ctx, thing === 'rat' ? other('#b08a80') : thing === 'horse' ? other(coat[0], 0.8) : coat[0], x - way * long * 0.8, m, x - way * (long + tail), m + 2, thing === 'horse' ? 3 : 2, 1);
   oval(ctx, coat[0], x, m, long, wide); oval(ctx, coat[1], x, m - 0.5, long * 0.92, wide * 0.84); oval(ctx, coat[2], x, m - wide * 0.3, long * 0.66, wide * 0.4);
-  if (thing === 'cow' && shape !== 1) for (const [dx, dy, r] of [[-5, -2, 3], [2, 2, 2.6], [5, -3, 2]] as const) oval(ctx, '#2d2826', x + dx, m + dy, r, r * 0.8);
-  const face = thing === 'sheep' ? '#3b342e' : coat[1];
+  if (thing === 'cow' && (shape !== 1 || worn().secondary)) for (const [dx, dy, r] of [[-5, -2, 3], [2, 2, 2.6], [5, -3, 2]] as const) oval(ctx, other('#2d2826'), x + dx, m + dy, r, r * 0.8);
+  const face = thing === 'sheep' ? other('#3b342e') : coat[1];
+  const ears = thing === 'cow' ? '#e8e0cc' : thing === 'dog' || thing === 'pig' ? other(coat[0]) : coat[0];
   oval(ctx, coat[0], nose, m, head * 1.05, head * 0.8); oval(ctx, face, nose, m - 0.5, head * 0.9, head * 0.64);
-  for (const s of [-1, 1]) dot(ctx, thing === 'cow' ? '#e8e0cc' : coat[0], nose - way * head * 0.5 - 1, m + s * head * 0.8 - 1, 2, 2);
-  if (thing === 'horse') line(ctx, '#1c1613', x + way * long * 0.45, m, nose, m, 2);
+  for (const s of [-1, 1]) dot(ctx, ears, nose - way * head * 0.5 - 1, m + s * head * 0.8 - 1, 2, 2);
+  if (thing === 'horse') line(ctx, other('#1c1613'), x + way * long * 0.45, m, nose, m, 2);
 };
 const birdAbove = (thing: Thing) => (ctx: Ctx, shape: number) => {
   const coat = coatOf(thing, shape);
-  line(ctx, coat[0], 12, m, 6, m, 6, 3); oval(ctx, coat[0], 15, m, 7, 5.6); oval(ctx, coat[1], 15, m - 0.5, 6, 4.6); oval(ctx, coat[2], 14, m - 1.5, 3.6, 1.8); oval(ctx, coat[1], 22, m, 3, 2.8);
-  dot(ctx, thing === 'crow' ? '#6b6458' : '#e6a52e', 25, m - 1, 2, 2); if (thing === 'chicken') dot(ctx, '#c23c3c', 20, m - 1, 4, 2);
+  line(ctx, thing === 'chicken' ? other(coat[0]) : coat[0], 12, m, 6, m, 6, 3); oval(ctx, coat[0], 15, m, 7, 5.6); oval(ctx, coat[1], 15, m - 0.5, 6, 4.6); oval(ctx, coat[2], 14, m - 1.5, 3.6, 1.8); oval(ctx, coat[1], 22, m, 3, 2.8);
+  dot(ctx, thing === 'crow' ? other('#6b6458') : '#e6a52e', 25, m - 1, 2, 2); if (thing === 'chicken') dot(ctx, '#c23c3c', 20, m - 1, 4, 2);
 };
 const wheels = (ctx: Ctx, ...at: (readonly [number, number])[]) => { for (const [x, y] of at) { dot(ctx, WOOD[0]!, x, y, 9, 3); dot(ctx, WOOD[3]!, x + 1, y + 1, 7, 1); } };
 const planksAbove = (ctx: Ctx, x: number, y: number, w: number, h: number) => { dot(ctx, WOOD[0]!, x, y, w, h); for (let k = 0; k < h - 2; k += 4) dot(ctx, WOOD[k % 8 ? 2 : 3]!, x + 1, y + 1 + k, w - 2, Math.min(3, h - 2 - k)); };
@@ -209,7 +219,8 @@ export const MOVING_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number) => v
   rat: beastAbove('rat', 6, 3.8, 3.2, 7), cat: beastAbove('cat', 7, 3.8, 3.8, 6), dog: beastAbove('dog', 8.5, 4.4, 4.2, 4), pig: beastAbove('pig', 9.5, 6.4, 4.4, 2),
   sheep: beastAbove('sheep', 9.5, 7, 3.6, 1), cow: beastAbove('cow', 11, 6.6, 4.4, 4), horse: beastAbove('horse', 11, 5.2, 4.2, 5), chicken: birdAbove('chicken'), crow: birdAbove('crow'),
   snake(ctx, shape) {
-    const [dark, mid] = pick([['#2f4a1e', '#6b8f3a'], ['#4a2a18', '#a5713a'], ['#26262c', '#5d5d68']] as const, shape);
+    const [pattern, coat] = pick([['#2f4a1e', '#6b8f3a'], ['#4a2a18', '#a5713a'], ['#26262c', '#5d5d68']] as const, shape);
+    const [dark, mid] = [other(pattern), worn().primary ?? coat];
     for (const [color, thick, up] of [[dark, 5, 1], [mid, 3, 0]] as const) for (let i = 0; i < 44; i++) { const t = i / 43; const r = thick * (0.45 + 0.55 * Math.min(1, t * 3)) * 0.5; oval(ctx, color, 5 + t * 21, m + up * 0.5 + Math.sin(t * 9.5 + shape) * 7 * (1 - t * 0.35), Math.max(1, r), Math.max(1, r)); }
     const y = m + Math.sin(9.5 + shape) * 4.6;
     oval(ctx, dark, 27, y, 3.4, 2.8); oval(ctx, mid, 27, y - 0.5, 2.4, 1.8); dot(ctx, '#17110e', 28, y - 1, 1, 1); dot(ctx, '#c23c3c', 30, y, 2, 1);
@@ -222,7 +233,7 @@ export const MOVING_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number) => v
   rabbit(ctx, shape) {
     const [coat, way] = [coatOf('rabbit', shape), shape === 1 ? -1 : 1];
     const at = (x: number) => m + way * x;
-    oval(ctx, '#f7f5ee', at(-8), m, 2.2, 2.2); oval(ctx, coat[0], at(-2), m, 6.4, 5); oval(ctx, coat[1], at(-2), m - 0.5, 5.6, 4.2); oval(ctx, coat[2], at(-3), m - 1.5, 3.6, 1.8);
+    oval(ctx, other('#f7f5ee'), at(-8), m, 2.2, 2.2); oval(ctx, coat[0], at(-2), m, 6.4, 5); oval(ctx, coat[1], at(-2), m - 0.5, 5.6, 4.2); oval(ctx, coat[2], at(-3), m - 1.5, 3.6, 1.8);
     oval(ctx, coat[0], at(6), m, 3.8, 3.4); oval(ctx, coat[1], at(6), m - 0.5, 3.2, 2.7);
     for (const s of [-1, 1]) { line(ctx, coat[0], at(5), m + s * 1.6, at(-2), m + s * 3.6, 3); line(ctx, '#d9a9a0', at(4), m + s * 1.8, at(-1), m + s * 3.4, 1); }
   },

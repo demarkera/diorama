@@ -5,7 +5,8 @@
  * costs in D&D reads `rough` (terrain.ts). Nothing here gives cover.
  */
 import type { FogMask, FogRect } from './cells.js';
-import { largeLetter, largeSize, LONGEST, pieceOf, type Piece, type Turn } from './large.js';
+import { colorsLetter, colorsOf, type Colors } from './colors.js';
+import { isOwn, largeLetter, largeSize, LONGEST, pieceOf, type Large, type Piece, type Turn } from './large.js';
 
 /** How a thing is in 3D, in squares: raised from the ground, a picture that stands up (`joins`: along what it touches), or flat on the ground. */
 type Stands = { block: number; side?: Side } | { tall: number; joins?: true } | { flat: true };
@@ -235,8 +236,10 @@ export interface Scenery {
   large?: string;
   /** Doors only the game master knows of, each in the wall on its square, which stays one. Players never get this (seenScenery). */
   secret?: string;
+  /** What is painted: two colors in one letter (colors.ts), of a larger piece on its top left square. */
+  colors?: string;
 }
-export const LAYERS = ['things', 'ground', 'heights', 'rough', 'large', 'secret'] as const;
+export const LAYERS = ['things', 'ground', 'heights', 'rough', 'large', 'secret', 'colors'] as const;
 export type Layer = (typeof LAYERS)[number];
 /** What Erase takes, in this order, the larger pieces with the things. Never the lie of the land: who clears bushes would flatten the hill under them. */
 export const ERASED = ['things', 'ground'] as const satisfies readonly Layer[];
@@ -252,7 +255,7 @@ const groundOf = new Map(GROUND_IDS.map((id) => [GROUNDS[id].letter as string, i
 const roughKinds = new Map(ROUGH_IDS.map((id) => [ROUGHS[id].letter as string, id]));
 const feetOf = new Map<string, number>(HEIGHTS.map(([feet, letter]) => [letter, feet]));
 const heightLetter = new Map<number, string>(HEIGHTS.map(([feet, letter]) => [feet, letter]));
-const LETTERS: Record<Layer, { has(letter: string): boolean }> = { things: new Map<string, unknown>([...thingOf, ...seenOf]), ground: groundOf, heights: feetOf, rough: roughKinds, large: { has: (c) => !!pieceOf(c) }, secret: new Set([SECRET]) };
+const LETTERS: Record<Layer, { has(letter: string): boolean }> = { things: new Map<string, unknown>([...thingOf, ...seenOf]), ground: groundOf, heights: feetOf, rough: roughKinds, large: { has: (c) => !!pieceOf(c) }, secret: new Set([SECRET]), colors: { has: (c) => !!colorsOf(c) } };
 
 /** A larger piece on the map: its squares, as it is turned. */
 export interface LargeOnMap extends FogRect { piece: Piece; turn: Turn }
@@ -294,15 +297,24 @@ export function groundAt(s: Scenery, cols: number, x: number, y: number): Ground
   return x < 0 || y < 0 || x >= cols ? null : (groundOf.get(s.ground[y * cols + x] ?? NONE) ?? null);
 }
 
+/** The colors of what is on a square, a thing or a part of a larger piece; null where it has its own. */
+export function colorsAt(s: Scenery | null, cols: number, x: number, y: number): Colors | null {
+  if (!s?.colors || x < 0 || y < 0 || x >= cols) return null;
+  const l = largeAt(s, cols, x, y);
+  return colorsOf(l ? s.colors[l.y * cols + l.x] : s.colors[y * cols + x]);
+}
+
 /** What a way through a wall is made of: the first wall beside it or, in a wide gate, beside the ways next to it; else bricks. */
-export function wallBeside(s: Scenery, cols: number, x: number, y: number): Wall {
+export const wallBeside = (s: Scenery, cols: number, x: number, y: number): Wall => wallOf(s, cols, x, y).wall;
+/** And how that wall is painted. */
+export function wallOf(s: Scenery, cols: number, x: number, y: number): { wall: Wall; colors: Colors | null } {
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
     let far = 1;
     let t = thingAt(s, cols, x + dx, y + dy);
     while (t && isWay(t)) t = thingAt(s, cols, x + dx * ++far, y + dy * far);
-    if (isWall(t)) return t;
+    if (isWall(t)) return { wall: t, colors: colorsAt(s, cols, x + dx * far, y + dy * far) };
   }
-  return 'wall';
+  return { wall: 'wall', colors: null };
 }
 
 /** In feet over the rest of the map, or under it. */
@@ -344,8 +356,8 @@ export function heightParts(s: Scenery, cols: number, rows: number): { x: number
 
 /** One stroke of the Build tool. */
 export type SceneryChange =
-  /** `hollow`: only round the edge, a room. `turn`: the way it looks, for what has a front. */
-  | { do: 'put'; rect: FogRect; thing: Thing; hollow?: boolean; turn?: number }
+  /** `hollow`: only round the edge, a room. `turn`: the way it looks, for what has a front. Without `colors` it has its own; but a door that is opened or locked keeps those it has. */
+  | { do: 'put'; rect: FogRect; thing: Thing; hollow?: boolean; turn?: number; colors?: Colors }
   | { do: 'seen'; rect: FogRect; seen: Seen }
   | { do: 'ground'; rect: FogRect; ground: Ground }
   /** 0 is level. */
@@ -355,7 +367,9 @@ export type SceneryChange =
   /** On the walls there; an ordinary door put on it shows it. */
   | { do: 'secret'; rect: FogRect }
   /** One, on just these squares: not if they aren't all on the map. */
-  | { do: 'large'; rect: FogRect; piece: Piece; turn: Turn }
+  | { do: 'large'; rect: FogRect; piece: Piece; turn: Turn; colors?: Colors }
+  /** Paints what is there, each larger piece with a square in it too; null: its own colors again. */
+  | { do: 'color'; rect: FogRect; colors: Colors | null }
   | { do: 'erase'; rect: FogRect }
   /**
    * Undo: these squares as they were, row by row; a space for one that stays as it is. `whole`: a place is put down there,
@@ -367,8 +381,12 @@ export type SceneryChange =
 
 const some = (cells: string | undefined): cells is string => !!cells && /[^.]/.test(cells);
 const tidy = (all: Scenery): Scenery | null => {
-  // Whatever took the wall away, its secret door is gone with it.
-  const s = some(all.secret) ? { ...all, secret: [...all.secret].map((c, i) => (isWall(thingOf.get(all.things[i]!) ?? null) ? c : NONE)).join('') } : all;
+  // Whatever took the wall away, its secret door is gone with it; and with anything its colors.
+  const s = {
+    ...all,
+    ...(some(all.secret) && { secret: [...all.secret].map((c, i) => (isWall(thingOf.get(all.things[i]!) ?? null) ? c : NONE)).join('') }),
+    ...(some(all.colors) && { colors: [...all.colors].map((c, i) => (all.things[i] !== NONE || (all.large?.[i] ?? NONE) !== NONE ? c : NONE)).join('') }),
+  };
   if (!LAYERS.some((l) => some(s[l]))) return null;
   const { things, ground } = s;
   return { things, ground, ...Object.fromEntries(LAYERS.filter((l) => mayLack(l) && some(s[l])).map((l) => [l, s[l]])) };
@@ -382,12 +400,15 @@ export function largesHit(s: Scenery | null, cols: number, change: SceneryChange
   if (change.do === 'clear') return largesOf(s, cols);
   if (change.do !== 'put' && change.do !== 'seen' && change.do !== 'erase' && change.do !== 'large' && !(change.do === 'restore' && change.whole)) return [];
   const { rect } = change;
-  const { x, y, w, h } = rect;
-  return largesOf(s, cols).filter((l) => {
-    for (let cy = Math.max(y, l.y); cy < Math.min(y + h, l.y + l.h); cy++) for (let cx = Math.max(x, l.x); cx < Math.min(x + w, l.x + l.w); cx++) if (change.do !== 'put' || !change.hollow || onEdge(rect, cx, cy)) return true;
+  return largesIn(s, cols, rect, (cx, cy) => change.do !== 'put' || !change.hollow || onEdge(rect, cx, cy));
+}
+const largesIn = (s: Scenery | null, cols: number, { x, y, w, h }: FogRect, counts = (_x: number, _y: number) => true): LargeOnMap[] =>
+  largesOf(s, cols).filter((l) => {
+    for (let cy = Math.max(y, l.y); cy < Math.min(y + h, l.y + l.h); cy++) for (let cx = Math.max(x, l.x); cx < Math.min(x + w, l.x + l.w); cx++) if (counts(cx, cy)) return true;
     return false;
   });
-}
+/** Opened, shut or locked it is the same door, and players who may not know that it was locked must see no other. */
+const sameDoor = (a: Thing | null, b: Thing) => !!a && isWay(a) && isWay(b) && /portcullis/i.test(a) === /portcullis/i.test(b);
 
 const without = (large: string, gone: readonly LargeOnMap[], cols: number): string => {
   if (!gone.length) return large;
@@ -414,7 +435,7 @@ function settled(s: Scenery, cols: number, rows: number, won: (l: 'things' | 'la
 export function changeScenery(was: Scenery | null, cols: number, rows: number, change: SceneryChange): Scenery | null {
   if (change.do === 'clear') return null;
   const none = NONE.repeat(cols * rows);
-  const s = { things: none, ground: none, heights: none, rough: none, large: none, secret: none, ...was };
+  const s = { things: none, ground: none, heights: none, rough: none, large: none, secret: none, colors: none, ...was };
   const { x, y, w, h } = change.rect;
   const [x0, y0, x1, y1] = [Math.max(0, x), Math.max(0, y), Math.min(cols, x + w), Math.min(rows, y + h)];
   if (x0 >= x1 || y0 >= y1) return was;
@@ -436,9 +457,11 @@ export function changeScenery(was: Scenery | null, cols: number, rows: number, c
     if (LAYERS.some((l) => (change[l]?.length ?? w * h) !== w * h)) return was;
     const back = (l: Layer) => { const were = change[l]; return were === undefined ? s[l] : paint(s[l], (cx, cy) => were[(cy - y) * w + cx - x]!); };
     if (change.whole) s.large = without(s.large, largesHit(was, cols, change), cols);
-    const all = { things: back('things'), ground: back('ground'), heights: back('heights'), rough: back('rough'), large: back('large'), secret: s.secret };
+    const all = { things: back('things'), ground: back('ground'), heights: back('heights'), rough: back('rough'), large: back('large'), secret: s.secret, colors: s.colors };
     // Another wall there has no secret door but its own.
     all.secret = paint(s.secret, (cx, cy) => { const i = (cy - y) * w + cx - x; return change.secret?.[i] ?? (change.things[i] === SAME ? SAME : NONE); });
+    // And another thing none of the colors that were there.
+    all.colors = paint(s.colors, (cx, cy) => { const i = (cy - y) * w + cx - x; return change.colors?.[i] ?? (change.things[i] === SAME && (change.large?.[i] ?? SAME) === SAME ? SAME : NONE); });
     const won = (l: Layer, i: number) => { const [cx, cy] = [i % cols - x, Math.floor(i / cols) - y]; return cx >= 0 && cy >= 0 && cx < w && cy < h && (change[l]?.[cy * w + cx] ?? SAME) !== SAME; };
     return tidy(settled(all, cols, rows, won));
   }
@@ -446,19 +469,28 @@ export function changeScenery(was: Scenery | null, cols: number, rows: number, c
   if (change.do === 'height') return tidy({ ...s, heights: paint(s.heights, () => heightLetter.get(change.feet) ?? NONE) });
   if (change.do === 'rough') return tidy({ ...s, rough: paint(s.rough, () => (change.rough ? ROUGHS[change.rough].letter : NONE)) });
   if (change.do === 'secret') return tidy({ ...s, secret: paint(s.secret, () => SECRET) });
+  if (change.do === 'color') {
+    const letter = (what: Thing | Large) => colorsLetter(change.colors ?? {}, what);
+    const colors = [...paint(s.colors, (cx, cy) => { const t = thingAt(s, cols, cx, cy); return t ? letter(t) : SAME; })];
+    for (const l of largesIn(was, cols, change.rect)) if (!isOwn(l.piece)) colors[l.y * cols + l.x] = letter(l.piece);
+    return tidy({ ...s, colors: colors.join('') });
+  }
   const gone = largesHit(was, cols, change);
   const large = without(s.large, gone, cols);
   if (change.do === 'large') {
     const size = largeSize(change.piece, change.turn);
     if (x < 0 || y < 0 || x + w > cols || y + h > rows || w !== size.w || h !== size.h) return was;
     const at = y * cols + x;
-    return tidy({ ...s, things: paint(s.things, () => NONE), large: large.slice(0, at) + largeLetter(change.piece, change.turn) + large.slice(at + 1) });
+    const painted = isOwn(change.piece) ? NONE : colorsLetter(change.colors ?? {}, change.piece);
+    return tidy({ ...s, things: paint(s.things, () => NONE), large: large.slice(0, at) + largeLetter(change.piece, change.turn) + large.slice(at + 1), colors: paint(s.colors, (cx, cy) => (cx === x && cy === y ? painted : NONE)) });
   }
-  if (change.do === 'seen') return tidy({ ...s, large, things: paint(s.things, () => SEEN[change.seen].letter) });
+  if (change.do === 'seen') return tidy({ ...s, large, things: paint(s.things, () => SEEN[change.seen].letter), colors: paint(s.colors, () => NONE) });
   if (change.do === 'put') {
     const letter = letterOf(change.thing, change.turn);
     const there = (put: string) => (cx: number, cy: number) => (change.hollow && !onEdge(change.rect, cx, cy) ? SAME : put);
-    return tidy({ ...s, large, things: paint(s.things, there(letter)), secret: paint(s.secret, there(NONE)) });
+    const painted = there(change.colors ? colorsLetter(change.colors, change.thing) : NONE);
+    const colors = paint(s.colors, (cx, cy) => (!change.colors && sameDoor(thingAt(s, cols, cx, cy), change.thing) ? SAME : painted(cx, cy)));
+    return tidy({ ...s, large, things: paint(s.things, there(letter)), secret: paint(s.secret, there(NONE)), colors });
   }
   for (const l of ERASED) {
     const left = paint(s[l], () => NONE);
@@ -470,8 +502,8 @@ export function changeScenery(was: Scenery | null, cols: number, rows: number, c
 /** What takes a stroke back: the squares it changes, as they are before it. Null if it changes none. */
 export function undoOf(before: Scenery | null, cols: number, rows: number, change: SceneryChange): SceneryChange | null {
   const r = change.do === 'clear' ? { x: 0, y: 0, w: cols, h: rows } : change.rect;
-  // A larger piece it takes away may begin well outside of it.
-  const more = largesHit(before, cols, change).length ? LONGEST - 1 : 0;
+  // A larger piece it takes away or paints may begin well outside of it.
+  const more = largesHit(before, cols, change).length || (change.do === 'color' && largesIn(before, cols, r).length) ? LONGEST - 1 : 0;
   const [x, y] = [Math.max(0, r.x - more), Math.max(0, r.y - more)];
   const [w, h] = [Math.min(cols, r.x + r.w + more) - x, Math.min(rows, r.y + r.h + more) - y];
   if (w <= 0 || h <= 0) return null;
@@ -484,7 +516,9 @@ export function patchTo(before: Scenery | null, after: Scenery | null, cols: num
     for (let cy = y; cy < y + h; cy++) {
       for (let i = cy * cols + x; i < cy * cols + x + w; i++) {
         const was = before?.[layer]?.[i] ?? NONE;
-        out += was === (after?.[layer]?.[i] ?? NONE) ? SAME : was;
+        // Another thing's colors say so too, or this one would get what is painted there by the time it comes back.
+        const other = layer === 'colors' && (before?.things[i] !== after?.things[i] || before?.large?.[i] !== after?.large?.[i]);
+        out += was === (after?.[layer]?.[i] ?? NONE) && !other ? SAME : was;
       }
     }
     return out;
@@ -494,8 +528,8 @@ export function patchTo(before: Scenery | null, after: Scenery | null, cols: num
   const changes = (l: Layer) => [...were[l]].some((c) => c !== SAME);
   if (!LAYERS.some(changes)) return null;
   const { things, ground } = were;
-  // The secret doors always go with it: one that a place brought in the same square would look unchanged, and go with that place's wall.
-  const goes = (l: Layer) => mayLack(l) && (changes(l) || (l === 'secret' && !!before?.secret));
+  // The secret doors and the colors always go with it: one that a place brought in the same square would look unchanged, and go with that place's wall.
+  const goes = (l: Layer) => mayLack(l) && (l === 'colors' ? !!before?.colors || !!after?.colors : changes(l) || (l === 'secret' && !!before?.secret));
   return { do: 'restore', rect: { x, y, w, h }, things, ground, ...Object.fromEntries(LAYERS.filter(goes).map((l) => [l, were[l]])) };
 }
 
@@ -513,7 +547,7 @@ export function resizeScenery(s: Scenery | null, oldCols: number, oldRows: numbe
     for (let y = 0; y < rows; y++) out += (y < oldRows ? cells.slice(y * oldCols, y * oldCols + Math.min(cols, oldCols)) : '').padEnd(cols, NONE);
     return out;
   };
-  const all = { things: fit(s.things), ground: fit(s.ground), heights: s.heights && fit(s.heights), rough: s.rough && fit(s.rough), large: s.large && fit(s.large), secret: s.secret && fit(s.secret) };
+  const all = { things: fit(s.things), ground: fit(s.ground), heights: s.heights && fit(s.heights), rough: s.rough && fit(s.rough), large: s.large && fit(s.large), secret: s.secret && fit(s.secret), colors: s.colors && fit(s.colors) };
   return tidy(settled(all, cols, rows, () => false));
 }
 
@@ -530,18 +564,20 @@ export function seenWith(now: Scenery | null, known: Scenery | null, fog: FogMas
   const none = NONE.repeat(fog.length);
   const [a, b] = [now ?? { things: none, ground: none }, known ?? { things: none, ground: none }];
   const of = (l: Layer) => (a[l] || b[l] ? pick(fog, a[l] ?? none, b[l] ?? none) : undefined);
-  const seen = tidy({ things: pick(fog, a.things, b.things), ground: pick(fog, a.ground, b.ground), heights: of('heights'), rough: of('rough') });
+  const seen = tidy({ things: pick(fog, a.things, b.things), ground: pick(fog, a.ground, b.ground), heights: of('heights'), rough: of('rough'), colors: of('colors') });
   if (!a.large && !b.large) return seen;
-  const [things, large] = [[...(seen?.things ?? none)], [...none]];
+  const [things, large, colors] = [[...(seen?.things ?? none)], [...none], [...(seen?.colors ?? none)]];
   const taken = new Set<number>();
   const clear = (i: number) => fog[i] === '1';
-  const place = (l: LargeOnMap) => {
-    large[l.y * cols + l.x] = largeLetter(l.piece, l.turn);
-    for (const i of squaresOf(l, cols)) { taken.add(i); things[i] = NONE; }
+  const place = (l: LargeOnMap, of: Scenery) => {
+    const at = l.y * cols + l.x;
+    large[at] = largeLetter(l.piece, l.turn);
+    for (const i of squaresOf(l, cols)) { taken.add(i); things[i] = colors[i] = NONE; }
+    colors[at] = of.colors?.[at] ?? NONE;
   };
-  for (const l of largesOf(a, cols)) if (squaresOf(l, cols).some(clear)) place(l);
-  for (const l of largesOf(b, cols)) if (!squaresOf(l, cols).some((i) => clear(i) || taken.has(i))) place(l);
-  return tidy({ things: things.join(''), ground: seen?.ground ?? none, heights: seen?.heights, rough: seen?.rough, large: large.join('') });
+  for (const l of largesOf(a, cols)) if (squaresOf(l, cols).some(clear)) place(l, a);
+  for (const l of largesOf(b, cols)) if (!squaresOf(l, cols).some((i) => clear(i) || taken.has(i))) place(l, b);
+  return tidy({ things: things.join(''), ground: seen?.ground ?? none, heights: seen?.heights, rough: seen?.rough, large: large.join(''), colors: colors.join('') });
 }
 
 /**

@@ -1,6 +1,8 @@
 /** The pictures of the pieces larger than a square (packages/tabletop large.ts): from above, turned as they stand, and the upright ones the 3D view needs. */
 import { LARGES, largeSize, turnedAt, turnedRect, type Board, type Large, type Roof, type Turn } from '../core/large.js';
-import { blank, chance, dot, DOTS, GREYS, line, once, oval, WOOD } from './pens.js';
+import type { Colors } from '../core/colors.js';
+import { dyeOf, type Dye } from './dye.js';
+import { blank, chance, dot, DOTS, dyed, GREYS, line, once, oval, WOOD } from './pens.js';
 
 /** Draws in the squares of the piece as it is before it is turned. The light always comes from the top left of the map. */
 function penFor(piece: Large, turn: Turn) {
@@ -186,17 +188,18 @@ const DRAW: Record<Large, (pen: ReturnType<typeof penFor>, raised: boolean) => v
 };
 
 /** One picture of the whole piece, `DOTS` a square. */
-export const largeAbove = (piece: Large, turn: Turn, raised = false) => once(`large ${piece} ${turn} ${raised}`, () => {
+export const largeAbove = (piece: Large, turn: Turn, raised = false, dye: Dye | null = null) => dyed(dye, () => once(`large ${piece} ${turn} ${raised}`, () => {
   const pen = penFor(piece, turn);
   DRAW[piece](pen, raised);
   return pen.c;
-});
+}));
 
 const urls = new Map<string, string>();
 /** The same for a page. */
-export function largeUrl(piece: Large, turn: Turn): string {
-  const key = `${piece} ${turn}`;
-  if (!urls.has(key)) urls.set(key, largeAbove(piece, turn).toDataURL());
+export function largeUrl(piece: Large, turn: Turn, colors: Colors | null = null): string {
+  const dye = dyeOf(piece, colors);
+  const key = `${piece} ${turn} ${dye?.key ?? ''}`;
+  if (!urls.has(key)) urls.set(key, largeAbove(piece, turn, false, dye).toDataURL());
   return urls.get(key)!;
 }
 
@@ -204,7 +207,7 @@ export function largeUrl(piece: Large, turn: Turn): string {
 export const isDeck = (piece: Large) => LARGES[piece].deck !== undefined;
 
 /** What a slope is made of. */
-export const roofPicture = (picture: Roof['picture']) => once(`roof ${picture}`, () => {
+export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) => dyed(dye, () => once(`roof ${picture}`, () => {
   if (picture === 'awning') {
     const [c, ctx] = blank(120, 44);
     for (let i = 0; i < 10; i++) { dot(ctx, i % 2 ? '#efe6d2' : '#b3322f', i * 12, 0, 12, 44); dot(ctx, i % 2 ? '#d3c7ab' : '#8a2325', i * 12, 36, 12, 8); }
@@ -220,9 +223,9 @@ export const roofPicture = (picture: Roof['picture']) => once(`roof ${picture}`,
   // A hole, and its broken end.
   ctx.clearRect(24, 17, 7, 16); ctx.clearRect(27, 30, 5, 8); ctx.clearRect(9, 46, 8, 6); ctx.clearRect(36, 42, 8, 10);
   return c;
-});
+}));
 
-export const boardPicture = (picture: Board['picture']) => once(`board ${picture}`, () => {
+export const boardPicture = (picture: Board['picture'], dye: Dye | null = null) => dyed(dye, () => once(`board ${picture}`, () => {
   if (picture === 'pole') { const [c, ctx] = blank(4, 60); dot(ctx, WOOD[2]!, 0, 0, 4, 60); dot(ctx, WOOD[4]!, 0, 0, 1, 60); dot(ctx, WOOD[0]!, 3, 0, 1, 60); return c; }
   if (picture === 'parapet') {
     const [c, ctx] = blank(40, 26);
@@ -277,4 +280,4 @@ export const boardPicture = (picture: Board['picture']) => once(`board ${picture
   for (const [y, tone] of [[0, 3], [11, 2]] as const) { dot(ctx, WOOD[tone]!, 0, y, 40, 4); dot(ctx, WOOD[4]!, 0, y, 40, 1); dot(ctx, WOOD[0]!, 0, y + 3, 40, 1); }
   for (const x of [0, 36]) { dot(ctx, WOOD[2]!, x, 0, 4, 26); dot(ctx, WOOD[4]!, x, 0, 1, 26); dot(ctx, WOOD[0]!, x + 3, 0, 1, 26); }
   return c;
-});
+}));

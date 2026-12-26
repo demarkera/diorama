@@ -1,10 +1,11 @@
-/** A place, a cast and what was clicked, without any app around it: a tavern built of things, or (`?map=cave`) one of the ready maps of Crit and Run with its zones. */
+/** A place, a cast and what was clicked, without any app around it: a tavern built of things, each with two colors to choose, or (`?map=cave`) one of the ready maps of Crit and Run with its zones. */
 import type { Cell } from '../src/core/cells.js';
+import { COLOR_IDS, COLORS, PARTS, type Color, type Colors } from '../src/core/colors.js';
 import { flatRelief, withScenery, type Relief } from '../src/core/mapRelief.js';
 import { isIn, READY_MAPS, zoneOn, type MapZone, type ReadyMap } from '../src/core/readyMaps.js';
-import { largeSize } from '../src/core/large.js';
+import { LARGES, largeSize, type Large } from '../src/core/large.js';
 import type { Scene } from '../src/core/recapFilm.js';
-import { changeScenery, thingAt, THINGS, type Scenery, type SceneryChange } from '../src/core/scenery.js';
+import { changeScenery, colorsAt, largeAt, thingAt, THINGS, type Scenery, type SceneryChange } from '../src/core/scenery.js';
 import { actorOf, readyNamed } from '../src/stage/critAndRun.js';
 import { fineness, guessRelief, paintMap } from '../src/stage/mapPicture.js';
 import { buildStage } from '../src/stage/scene.js';
@@ -17,14 +18,16 @@ const strokes: SceneryChange[] = chosen ? (chosen.flat ? [{ do: 'seen', seen: 'f
   { do: 'ground', ground: 'grass', rect: { x: 0, y: 0, w: cols, h: rows } },
   { do: 'ground', ground: 'wood', rect: { x: 1, y: 1, w: 12, h: 8 } },
   { do: 'put', thing: 'timberWall', hollow: true, rect: { x: 0, y: 0, w: 14, h: 10 } },
-  { do: 'put', thing: 'door', rect: { x: 6, y: 9, w: 1, h: 1 } },
+  { do: 'put', thing: 'door', rect: { x: 6, y: 9, w: 1, h: 1 }, colors: { primary: 'red' } },
   { do: 'put', thing: 'counter', rect: { x: 1, y: 3, w: 4, h: 1 } },
   { do: 'put', thing: 'barrel', rect: { x: 1, y: 1, w: 2, h: 1 } },
   { do: 'put', thing: 'table', rect: { x: 8, y: 5, w: 2, h: 2 } },
   { do: 'put', thing: 'chest', turn: 0, rect: { x: 4, y: 1, w: 1, h: 1 } },
+  { do: 'put', thing: 'innkeeper', turn: 4, rect: { x: 2, y: 2, w: 1, h: 1 }, colors: { primary: 'teal' } },
+  { do: 'put', thing: 'cat', turn: 3, rect: { x: 9, y: 7, w: 1, h: 1 }, colors: { primary: 'black', secondary: 'white' } },
   { do: 'large', piece: 'stage', turn: 0, rect: { x: 10, y: 1, ...largeSize('stage', 0) } },
 ];
-const scenery = strokes.reduce<Scenery | null>((s, c) => changeScenery(s, cols, rows, c), null);
+let scenery = strokes.reduce<Scenery | null>((s, c) => changeScenery(s, cols, rows, c), null);
 
 const places: [name: string, at: Cell, looks: Cell][] = chosen ? [
   ['Brunna Oakhand', chosen.hero, { x: 1, y: 0 }], ['Goblin', chosen.monster, { x: -1, y: 0 }],
@@ -75,6 +78,36 @@ const stage = buildStage({
 });
 place.append(stage.canvas);
 
+/** The larger piece on this square; this map has none of somebody's own. */
+const largeOn = (x: number, y: number) => scenery && (largeAt(scenery, cols, x, y)?.piece as Large | undefined);
+/** The two colors of what stands on this square: a row of them for each part that it has. */
+function choose(x: number, y: number) {
+  const box = document.querySelector('#colors')!;
+  const what = largeOn(x, y) ?? (scenery && thingAt(scenery, cols, x, y));
+  if (!what) return box.replaceChildren();
+  const now = colorsAt(scenery, cols, x, y) ?? {};
+  const paint = (colors: Colors) => {
+    scenery = changeScenery(scenery, cols, rows, { do: 'color', rect: { x, y, w: 1, h: 1 }, colors });
+    map.getContext('2d')!.drawImage(paintMap(picture, hall, fineness(hall), scenery), 0, 0);
+    stage.raise(withScenery(flatRelief(cols, rows), { cols, scenery }), scenery, true, {});
+    choose(x, y);
+  };
+  box.replaceChildren(...(['primary', 'secondary'] as const).flatMap((key, i) => {
+    const part = PARTS[what][i];
+    if (!part) return [];
+    const row = document.createElement('fieldset');
+    row.append(Object.assign(document.createElement('legend'), { textContent: part.name }));
+    for (const color of [undefined, ...COLOR_IDS] as (Color | undefined)[]) {
+      const button = Object.assign(document.createElement('button'), { title: color ? COLORS[color].name : 'Its own color', textContent: color ? '' : '×', ariaPressed: String(now[key] === color) });
+      button.ariaLabel = `${part.name}: ${button.title}`;
+      if (color) button.style.background = COLORS[color].hex;
+      button.onclick = () => paint({ ...now, [key]: color });
+      row.append(button);
+    }
+    return [row];
+  }));
+}
+
 const scene: Scene = {
   index: 0, part: 0, shot: { kind: 'scene', start: 0, seconds: 1, beat: null } as unknown as Scene['shot'],
   actors: cast.map((a, i) => ({ id: a.id, ...a.start!, here: true, lying: false, dead: false, out: false, pose: 'idle', part: 0, shown: 1, high: 0, held: null, flat: false, looks: places[i]![2] }) as Scene['actors'][number]),
@@ -107,9 +140,11 @@ stage.canvas.addEventListener('pointerup', (e) => {
   else if ('who' in met) says.textContent = `That is ${cast.find((a) => a.id === met.who)!.name}.`;
   else {
     const [x, y] = [Math.floor(met.x), Math.floor(met.y)];
+    const large = largeOn(x, y);
     const thing = scenery && thingAt(scenery, cols, x, y);
+    choose(x, y);
     const zone = chosen && zoneOn(chosen.zones, { x, y });
-    says.textContent = `Square ${x + 1}, ${y + 1}: ${zone ? [zone.name, tagsOf(zone)].filter(Boolean).join(', ') : thing ? THINGS[thing].name : 'nothing built'}.`;
+    says.textContent = `Square ${x + 1}, ${y + 1}: ${zone ? [zone.name, tagsOf(zone)].filter(Boolean).join(', ') : large ? LARGES[large].name : thing ? THINGS[thing].name : 'nothing built'}.`;
   }
 });
 stage.canvas.addEventListener('wheel', (e) => {

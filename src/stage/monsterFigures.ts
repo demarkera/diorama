@@ -1,5 +1,5 @@
 /** Monsters on two legs, each with limbs, a stoop and a head of its own: turned to the right, as everyone (people.ts). */
-import type { Rgb } from './looks.js';
+import type { Look, Rgb } from './looks.js';
 import { behindHead, blend, BONE, bowArm, canvasOf, DARK, drawWeapon, elbowOf, farGrip, finish, GOLD, isBow, isCrossbow, isShot, penOf, shade, STEEL, stringHand, swingOf, tools, W, type Ctx, type Point, type Weapon } from './people.js';
 import type { Frame } from './sprites.js';
 
@@ -30,7 +30,7 @@ export interface Figure {
 
 const FLOOR = 102;
 
-export function drawFigure(f: Figure, frame: Frame, accent: Rgb, weapon: Weapon = f.weapon ?? 'none'): HTMLCanvasElement {
+export function drawFigure(f: Figure, frame: Frame, accent: Rgb, weapon: Weapon = f.weapon ?? 'none', colors: Pick<Look, 'blade' | 'grip'> = {}): HTMLCanvasElement {
   const c = canvasOf();
   const ctx = penOf(c);
   const t = tools(ctx);
@@ -111,7 +111,7 @@ export function drawFigure(f: Figure, frame: Frame, accent: Rgb, weapon: Weapon 
   const string = bow && stringHand(frame, bow.hand, neck[0] + 3);
   const [bu, bf] = { idle: free ? [-0.25, -0.75] : [0.05, -0.4], step1: [0.55, 0.1], step2: [-0.6, -1], windup: free ? [-1.8, -2.4] : [-0.8, -1.2], strike: free ? [-1.55, -1.3] : [0.6, 0.2], cast: [-1.8, -2.3], hurt: [-0.7, -1.7] }[frame] as [number, number];
   const behind = bow ? !string : behindHead(weapon, frame);
-  if (behind) drawWeapon(ctx, weapon, ...(bow ?? held).hand, turn);
+  if (behind) drawWeapon(ctx, weapon, ...(bow ?? held).hand, turn, undefined, colors);
   arm(far, bow ?? (grip ? elbowOf(far, grip, f.arm) : reach(far, bu, bf)), shade(skin, 0.64));
 
   // Body.
@@ -140,11 +140,11 @@ export function drawFigure(f: Figure, frame: Frame, accent: Rgb, weapon: Weapon 
     arm(from, reach(from, u, l), shade(skin, 1.06));
   } else if (bow && string) {
     const [bx, by] = bow.hand;
-    drawWeapon(ctx, weapon, bx, by, turn, frame === 'windup' ? [string[0] - bx, string[1] - by] : undefined);
+    drawWeapon(ctx, weapon, bx, by, turn, frame === 'windup' ? [string[0] - bx, string[1] - by] : undefined, colors);
     blob(shade(skin, 0.64), bx, by, limb, limb);
     arm(from, { elbow: [string[0] - f.arm * 1.6, string[1] + 2], hand: string }, shade(skin, 1.06));
   } else {
-    if (!behind) drawWeapon(ctx, weapon, ...held.hand, turn);
+    if (!behind) drawWeapon(ctx, weapon, ...held.hand, turn, undefined, colors);
     if (isCrossbow(weapon) && grip) blob(shade(skin, 0.8), grip[0], grip[1] + 2, limb * 0.9, limb * 0.8);
     arm(from, held, shade(skin, 1.06));
   }

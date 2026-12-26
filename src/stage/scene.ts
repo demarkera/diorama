@@ -1,12 +1,13 @@
 /** The film's picture: the map raised into a place (mapRelief), the sprites in it, the camera and what the blows look like. */
 import * as THREE from 'three';
 import { FEET_PER_CELL, tokenCells } from '../core/cells.js';
-import { FINE, floorAt, type Relief } from '../core/mapRelief.js';
+import { FINE, floorAt, type Made, type Relief } from '../core/mapRelief.js';
 import { areaMiddle, areaPoint, edgeOf, runsOut, type Area } from '../core/area.js';
 import { withHeroes, type Actor, type Beat, type Recap, type Style } from '../core/story.js';
 import { LANDS, middle, type OnStage, type Scene } from '../core/recapFilm.js';
 import type { OwnByNumber } from '../core/ownThings.js';
-import { isWay, SIDES, thingAt, type Scenery } from '../core/scenery.js';
+import { isWay, thingAt, type Scenery } from '../core/scenery.js';
+import { dyeOf } from './dye.js';
 import { sceneryOnStage } from './scenery3d.js';
 import { brickPicture, earthPicture, sidePicture, sideSize } from './sceneryArt.js';
 import { aboveGround, insideHall, solid, type Cam } from './viewCamera.js';
@@ -272,11 +273,18 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   };
   const wall = surface(brick);
 
-  const placed = SIDES.map((side) => {
-    const t = keep(pixels(sidePicture(side)));
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    return surface(t);
-  });
+  /** The surface of a side, made for the first that has it. */
+  const surfaces = new Map<HTMLCanvasElement, ReturnType<typeof surface>>();
+  const placed = ({ side, of, colors }: Made) => {
+    const picture = sidePicture(side, of ? dyeOf(of, colors) : null);
+    let made = surfaces.get(picture);
+    if (!made) {
+      const t = keep(pixels(picture));
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      surfaces.set(picture, (made = surface(t)));
+    }
+    return made;
+  };
   const earth = keep(pixels(earthPicture()));
   earth.wrapS = earth.wrapT = THREE.RepeatWrapping;
   const cliff = surface(earth);
@@ -288,7 +296,8 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     wall.color.copy(wallTint());
     const flat = new Faces();
     const bricks = new Faces();
-    const sides = SIDES.map(() => new Faces());
+    const kinds = relief.made ?? [];
+    const sides = kinds.map(() => new Faces());
     const cliffs = new Faces();
     const floorOf = (fx: number, fy: number) => (floor ? floor[Math.floor(fy / FINE) * cols + Math.floor(fx / FINE)]! : 0);
     const sideAt = (fx: number, fy: number) => relief.sides?.[fy * rw + fx] ?? 0;
@@ -337,7 +346,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
           if (hi > lo) {
             const corners: [number, number, number][] = [[ax / FINE, lo, az / FINE], [bx / FINE, lo, bz / FINE], [bx / FINE, hi, bz / FINE], [ax / FINE, hi, az / FINE]];
             if (made) {
-              const { long, tall: high } = sideSize(SIDES[made - 1]!);
+              const { long, tall: high } = sideSize(kinds[made - 1]!.side);
               sides[made - 1]!.add(corners, [[k / FINE / long, (lo - foot) / high], [end / FINE / long, (lo - foot) / high], [end / FINE / long, (hi - foot) / high], [k / FINE / long, (hi - foot) / high]], (az === bz ? 0.85 : 0.68) * dark);
             } else if (hi - foot >= 1) {
               const u = (end - k) / FINE;
@@ -362,7 +371,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       m.geometry.dispose();
       world.remove(m);
     }
-    ground3d = [flat.mesh(shown), bricks.mesh(wall), cliffs.mesh(cliff), ...sides.map((f, i) => f.mesh(placed[i]!))];
+    ground3d = [flat.mesh(shown), bricks.mesh(wall), cliffs.mesh(cliff), ...sides.map((f, i) => f.mesh(placed(kinds[i]!)))];
     for (const m of ground3d) {
       m.geometry.computeVertexNormals();
       m.castShadow = m.receiveShadow = shadows;
@@ -408,7 +417,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   }
   const halo = shadows ? keep(new THREE.SpriteMaterial({ map: keep(new THREE.CanvasTexture(glowPicture())), opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })) : null;
   const flames = [0, 1, 2, 3].map((s) => keep(pixels(flamePicture(s))));
-  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, looks }: Relief['lights'][number], i: number) => {
+  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, looks, colors }: Relief['lights'][number], i: number) => {
     const base = ground(x, y) + z;
     const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: flames[0]!, alphaTest: 0.5, fog: true }));
     flame.scale.set(tall * 0.66, tall, 1);
@@ -424,7 +433,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       flame.add(glow);
     }
     // On something that was built, it leans back with it.
-    return { flame, power, i, x, y, way, foot, over: z ? z + tall / 2 : null, z: base + 0.9 };
+    return { flame, power, i, x, y, way, colors, foot, over: z ? z + tall / 2 : null, z: base + 0.9 };
   };
   type Fire = ReturnType<typeof fireOf>;
   let fires: Fire[] = [];
@@ -1175,7 +1184,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
         // Right before the camera it would be all there is to see.
         const seen = !relief.hidden(f.x, f.y);
         // Its drawing, until there are photos, has the fire in front whoever looks.
-        const front = !f.way || !photosTaken('hearth', 0) || [7, 0, 1].includes(sideSeen(f.way, { x: camera.position.x - f.x, y: camera.position.z - f.y }));
+        const front = !f.way || !photosTaken('hearth', 0, f.colors) || [7, 0, 1].includes(sideSeen(f.way, { x: camera.position.x - f.x, y: camera.position.z - f.y }));
         f.flame.visible = seen && front && camera.position.distanceTo(f.flame.position) > 2.2;
       }
       const lit = fires.filter((f) => !relief.hidden(f.x, f.y));

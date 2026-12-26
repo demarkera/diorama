@@ -6,8 +6,9 @@
 import type { Cell } from './cells.js';
 import { FEET_PER_CELL } from './cells.js';
 import { lookOf } from './fronts.js';
-import { boxesOf, infoOf } from './large.js';
-import { builtAt, heightAt, largeAt, largesOf, SEEN, seenAt, SIDES, THINGS, thingAt, type LargeOnMap, type Scenery, type Thing } from './scenery.js';
+import { colorsLetter, type Colors } from './colors.js';
+import { boxesOf, infoOf, type Large } from './large.js';
+import { builtAt, colorsAt, heightAt, largeAt, largesOf, SEEN, seenAt, THINGS, thingAt, type LargeOnMap, type Scenery, type Side, type Thing } from './scenery.js';
 
 /** Samples along each side of a square: the picture is given drawn at this size. */
 export const FINE = 10;
@@ -15,6 +16,9 @@ export const FINE = 10;
 export const WALL_HEIGHT = 2.6;
 const TABLE = 0.42;
 const BENCH = 0.22;
+
+/** What a side is of, and the colors that this has where it is painted. */
+export interface Made { side: Side; of?: Thing | Large; colors?: Colors }
 
 export interface Relief {
   /** Samples across and down: columns and rows × FINE. */
@@ -27,9 +31,10 @@ export interface Relief {
   /** What stands as high as a wall is green: trees round a clearing, not bricks. */
   leafy: boolean;
   /** Torches, hearths and the like, in squares; `power` 0 to 1. */
-  lights: { x: number; y: number; power: number; /** Above what it stands on. */ z?: number; /** Its flame, if not as high as its power says. */ tall?: number; /** One of eight ways, where a wall is behind it: from there it isn't seen. */ looks?: number }[];
-  /** What the sides of a placed thing are made of, by sample: 0 for none of these, else its place in SIDES, from 1. */
-  sides?: Uint8Array;
+  lights: { x: number; y: number; power: number; /** Above what it stands on. */ z?: number; /** Its flame, if not as high as its power says. */ tall?: number; /** One of eight ways, where a wall is behind it: from there it isn't seen. */ looks?: number; /** What its hearth is painted with. */ colors?: Colors }[];
+  /** What the sides of a placed thing are made of, by sample: 0 for none of these, else its place in `made`, from 1. */
+  sides?: Uint16Array;
+  made?: readonly Made[];
   /** Squares with a bridge over them, as "x,y", and how high one stands on it, in squares. */
   decks?: ReadonlyMap<string, number>;
   /** Squares with somebody on them, as "x,y": a door there is open. */
@@ -219,18 +224,28 @@ export function withScenery(base: Relief, { cols, scenery, standing = new Set() 
   if (!scenery) return base;
   const { width } = base;
   const heights = base.heights.slice();
-  const sides = new Uint8Array(heights.length);
+  const sides = new Uint16Array(heights.length);
+  const made: Made[] = [];
+  const kinds = new Map<string, number>();
+  /** The number of what a side is made of: another one for each color it is painted with. */
+  const madeOf = (side: Side, of: Thing | Large, x: number, y: number) => {
+    const colors = colorsAt(scenery, cols, x, y);
+    const key = colors ? `${side} ${of} ${colorsLetter(colors, of)}` : side;
+    if (!kinds.has(key)) kinds.set(key, made.push({ side, ...(colors && { of, colors }) }));
+    return kinds.get(key)!;
+  };
   const placed = (x: number, y: number) => builtAt(scenery, cols, x, y);
   const fires: Relief['lights'] = [];
   for (let y = 0; y * FINE < base.height; y++) for (let x = 0; x < cols; x++) {
     if (!placed(x, y)) continue;
     const thing = thingAt(scenery, cols, x, y);
     const info = thing && THINGS[thing];
-    if (info?.fire) fires.push({ x: x + 0.5, y: y + 0.5, ...info.fire, ...(thing === 'hearth' && { looks: lookOf(scenery, cols, x, y)! }) });
+    const painted = colorsAt(scenery, cols, x, y);
+    if (info?.fire) fires.push({ x: x + 0.5, y: y + 0.5, ...info.fire, ...(thing === 'hearth' && { looks: lookOf(scenery, cols, x, y)!, ...(painted && { colors: painted }) }) });
     const seen = seenAt(scenery, cols, x, y);
-    const stands: { block: number; side?: (typeof SIDES)[number] } | null = info && 'block' in info.stands ? info.stands : seen ? { block: SEEN[seen].high } : null;
+    const stands: { block: number; side?: Side } | null = info && 'block' in info.stands ? info.stands : seen ? { block: SEEN[seen].high } : null;
     const block = stands && !(stands.block >= 1 && standing.has(`${x},${y}`)) ? stands : null;
-    const side = block?.side ? SIDES.indexOf(block.side) + 1 : 0;
+    const side = block?.side ? madeOf(block.side, thing!, x, y) : 0;
     // Its edge is a little in from the square's, but not where the same goes on.
     const inset = thing && INSET.has(thing) ? 1 : 0;
     const next = (dx: number, dy: number) => !!thing && !!INSET.get(thing) && thingAt(scenery, cols, x + dx, y + dy) === thing;
@@ -267,11 +282,12 @@ export function withScenery(base: Relief, { cols, scenery, standing = new Set() 
       // All others stand on their highest square, and the ground comes up to them.
     } else if (floor) for (const [x, y] of squares) floor[y * cols + x] = under;
     for (const b of boxesOf(l.piece, l.turn)) {
+      const side = madeOf(b.side, l.piece as Large, l.x, l.y);
       const [x0, y0, x1, y1] = [l.x + b.x, l.y + b.y, l.x + b.x + b.w, l.y + b.y + b.h].map((v) => Math.round(v * FINE)) as [number, number, number, number];
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (heights[y * width + x]! < b.z) { heights[y * width + x] = b.z; sides[y * width + x] = SIDES.indexOf(b.side) + 1; }
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (heights[y * width + x]! < b.z) { heights[y * width + x] = b.z; sides[y * width + x] = side; }
     }
   }
-  return { ...base, heights, sides, standing, ...(decks.size ? { decks } : {}), ...(floor ? { floor } : {}), lights: [...fires, ...base.lights.filter((l) => !placed(Math.floor(l.x), Math.floor(l.y)) || seenAt(scenery, cols, Math.floor(l.x), Math.floor(l.y)))] };
+  return { ...base, heights, sides, made, standing, ...(decks.size ? { decks } : {}), ...(floor ? { floor } : {}), lights: [...fires, ...base.lights.filter((l) => !placed(Math.floor(l.x), Math.floor(l.y)) || seenAt(scenery, cols, Math.floor(l.x), Math.floor(l.y)))] };
 }
 
 /** Whether something as high as a wall is on this square. */

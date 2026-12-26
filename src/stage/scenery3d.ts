@@ -1,10 +1,13 @@
 /** What the game master built, standing on the stage: pictures that turn to the camera, and what joins its neighbours. */
 import * as THREE from 'three';
+import type { Colors } from '../core/colors.js';
 import { floorAt, type Relief } from '../core/mapRelief.js';
 import { boardsOf, infoOf, isOwn, roofsOf, turnedAt, type Large } from '../core/large.js';
 import type { OwnByNumber } from '../core/ownThings.js';
-import { isWay, largesOf, shapeAt, THINGS, thingAt, wallBeside, type LargeOnMap, type Scenery, type Thing, type Wall, type Way } from '../core/scenery.js';
+import { isWay, largesOf, colorsAt, shapeAt, THINGS, thingAt, wallOf, type LargeOnMap, type Scenery, type Thing, type Wall, type Way } from '../core/scenery.js';
 import { boardPicture, roofPicture, largeAbove } from './largeArt.js';
+import { dyeOf, type Dye } from './dye.js';
+import { dyed } from './pens.js';
 import { ownInScene } from './ownArt.js';
 import { doorPicture, frontOf, goesAcross, joinsOf, leafOf, postPicture, railingOf, shapeOf, sideOfWall, sidePicture, sideSize, topOfWall } from './sceneryArt.js';
 import { portcullisPicture } from './pieces.js';
@@ -110,7 +113,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
     return g;
   };
   /** Those still shown as they are drawn, until their photos are taken. */
-  let waiting: { thing: Thing; shape: number; stand: Stand }[] = [];
+  let waiting: { thing: Thing; shape: number; colors: Colors | null; stand: Stand }[] = [];
   /** Where the browser could take none: not before this, and longer each time. */
   let [again, pause] = [0, 1000];
   const [spot, turn, size, dim, euler] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Color(), new THREE.Euler()];
@@ -145,8 +148,8 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
   const develop = (all = false): boolean => {
     if (all) shown = undefined;
     while (waiting.length && (all || performance.now() >= again)) {
-      const { thing, shape, stand } = waiting[0]!;
-      const photos = takePhotos(thing, shape);
+      const { thing, shape, colors, stand } = waiting[0]!;
+      const photos = takePhotos(thing, shape, colors);
       if (!photos) {
         again = performance.now() + pause;
         pause *= 2;
@@ -177,7 +180,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
     casters?.things([]);
     if (!scenery) return;
     light = (x, y) => (relief.dim?.(Math.floor(x), Math.floor(y)) ? 0.3 : 1);
-    const groups = new Map<HTMLCanvasElement, { wide: number; tall: number; at: Spot[]; built?: { thing: Thing; shape: number } }>();
+    const groups = new Map<HTMLCanvasElement, { wide: number; tall: number; at: Spot[]; built?: { thing: Thing; shape: number; colors: Colors | null } }>();
     const faces = new Map<HTMLCanvasElement, { at: number[]; uv: number[]; tint: number[] }>();
     const face = (picture: HTMLCanvasElement, [a, b, c, d]: [Corner, Corner, Corner, Corner], [u0, v0, u1, v1]: [number, number, number, number], tint: number) => {
       const f = faces.get(picture) ?? { at: [], uv: [], tint: [] };
@@ -198,30 +201,32 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       const tint = light(x, y);
       const z = floorAt(relief, x, y);
       const shape = shapeOf(thing, x, y);
-      const front = frontOf(thing, shape);
-      const railing = railingOf(thing);
+      const colors = colorsAt(scenery, cols, x, y);
+      const front = frontOf(thing, shape, colors);
+      const railing = railingOf(thing, colors);
       if (front) {
-        const g = groups.get(front.picture) ?? { ...front, at: [], ...(BUILDS[thing] && { built: { thing, shape } }) };
+        const g = groups.get(front.picture) ?? { ...front, at: [], ...(BUILDS[thing] && { built: { thing, shape, colors } }) };
         groups.set(front.picture, g);
         // What has no front, as a tree, looks another way on each square.
         g.at.push({ x: x + 0.5, y: y + 0.5, z, looks: wayOf(lookOf(scenery, cols, x, y) ?? shapeAt(x, y, 8)) });
-      } else if (isWay(thing)) wayThrough(thing, wallBeside(scenery, cols, x, y), x, y, goesAcross(joinsOf(scenery, cols, x, y, thing)), tint, z);
+      } else if (isWay(thing)) wayThrough(thing, colors, wallOf(scenery, cols, x, y), x, y, goesAcross(joinsOf(scenery, cols, x, y, thing)), tint, z);
       else if (railing) {
         const joins = joinsOf(scenery, cols, x, y, thing);
         const tall = tallOf(thing);
         const go = joins.some(Boolean) ? joins : [true, true, false, false];
         ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).forEach(([dx, dy], k) => go[k] && board(railing, x + 0.5, y + 0.5, x + 0.5 + dx / 2, y + 0.5 + dy / 2, z, z + tall, tint));
-        if (thing === 'fence') for (const [dx, dy] of [[0.06, 0], [0, 0.06]] as const) board(postPicture(), x + 0.5 - dx, y + 0.5 - dy, x + 0.5 + dx, y + 0.5 + dy, z, z + tall + 0.04, tint);
+        if (thing === 'fence') for (const [dx, dy] of [[0.06, 0], [0, 0.06]] as const) board(postPicture(dyeOf(thing, colors)), x + 0.5 - dx, y + 0.5 - dy, x + 0.5 + dx, y + 0.5 + dy, z, z + tall + 0.04, tint);
       }
     }
     for (const l of largesOf(scenery, cols)) {
       if (isOwn(l.piece)) { ownOne(l); continue; }
       const { deck } = infoOf(l.piece);
+      const dye = dyeOf(l.piece, colorsAt(scenery, cols, l.x, l.y));
       const rest = deck === undefined ? null : (relief.decks?.get(`${l.x},${l.y}`) ?? deck) - deck;
-      if (deck !== undefined) deckOf(l, rest! + deck);
+      if (deck !== undefined) deckOf(l, rest! + deck, dye);
       for (const { picture, corners, uv } of roofsOf(l.piece, l.turn)) {
         const [mx, my] = [0, 1].map((k) => l[k ? 'y' : 'x'] + corners.reduce((sum, c) => sum + c[k]!, 0) / 4) as [number, number];
-        if (!relief.hidden(mx, my)) face(roofPicture(picture), corners.map(([x, y, z]) => [l.x + x, floorAt(relief, mx, my) + z, l.y + y]) as [Corner, Corner, Corner, Corner], uv, light(mx, my));
+        if (!relief.hidden(mx, my)) face(roofPicture(picture, dye), corners.map(([x, y, z]) => [l.x + x, floorAt(relief, mx, my) + z, l.y + y]) as [Corner, Corner, Corner, Corner], uv, light(mx, my));
       }
       for (const b of boardsOf(l.piece, l.turn)) {
         // Square by square, since a part of it may be under the fog.
@@ -231,7 +236,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
           const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
           if (relief.hidden(mx, my)) continue;
           const z = rest ?? floorAt(relief, mx, my);
-          board(boardPicture(b.picture), x0, y0, x1, y1, z + b.low, z + b.high, light(mx, my));
+          board(boardPicture(b.picture, dye), x0, y0, x1, y1, z + b.low, z + b.high, light(mx, my));
         }
       }
     }
@@ -271,20 +276,21 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       }
     }
     /** Boards from bank to bank, seen from above, from below and along their ends. */
-    function deckOf({ piece, turn, x: left, y: top, w, h }: LargeOnMap, z: number) {
+    function deckOf({ piece, turn, x: left, y: top, w, h }: LargeOnMap, z: number, dye: Dye | null) {
       const thick = 0.1;
       for (let y = top; y < top + h; y++) for (let x = left; x < left + w; x++) {
         if (relief.hidden(x, y)) continue;
         const tint = light(x, y);
         const uv = [(x - left) / w, 1 - (y + 1 - top) / h, (x + 1 - left) / w, 1 - (y - top) / h] as [number, number, number, number];
-        for (const [at, dark] of [[z, 1], [z - thick, 0.4]] as const) face(largeAbove(piece as Large, turn), [[x, at, y + 1], [x + 1, at, y + 1], [x + 1, at, y], [x, at, y]], uv, tint * dark);
-        for (const [out, x0, y0, x1, y1] of [[y === top, x, y, x + 1, y], [y === top + h - 1, x, y + 1, x + 1, y + 1], [x === left, x, y, x, y + 1], [x === left + w - 1, x + 1, y, x + 1, y + 1]] as const) if (out) board(sidePicture(infoOf(piece).edge ?? 'planks'), x0, y0, x1, y1, z - thick, z, tint, [0, 0, 1, 0.2]);
+        for (const [at, dark] of [[z, 1], [z - thick, 0.4]] as const) face(largeAbove(piece as Large, turn, false, dye), [[x, at, y + 1], [x + 1, at, y + 1], [x + 1, at, y], [x, at, y]], uv, tint * dark);
+        for (const [out, x0, y0, x1, y1] of [[y === top, x, y, x + 1, y], [y === top + h - 1, x, y + 1, x + 1, y + 1], [x === left, x, y, x, y + 1], [x === left + w - 1, x + 1, y, x + 1, y + 1]] as const) if (out) board(sidePicture(infoOf(piece).edge ?? 'planks', dye), x0, y0, x1, y1, z - thick, z, tint, [0, 0, 1, 0.2]);
       }
     }
     /** Two jambs and what is over the way through, as deep and as high as the wall; the leaf stands open inside it, or shuts it. */
-    function wayThrough(way: Way, wall: Wall, x: number, y: number, across: boolean, tint: number, floor: number) {
+    function wayThrough(way: Way, colors: Colors | null, { wall, colors: wallColors }: { wall: Wall; colors: Colors | null }, x: number, y: number, across: boolean, tint: number, floor: number) {
       const [high, low, jamb] = [tallOf(wall), 2.05, 0.1];
-      const side = sidePicture(sideOfWall(wall));
+      const [dye, wallDye] = [dyeOf(way, colors), dyeOf(wall, wallColors)];
+      const side = sidePicture(sideOfWall(wall), wallDye);
       const { long, tall } = sideSize(sideOfWall(wall));
       const at = (along: number, deep: number, z: number): Corner => (across ? [x + along, floor + z, y + deep] : [x + deep, floor + z, y + along]);
       const block = (from: number, to: number, bottom: number) => {
@@ -296,15 +302,15 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       block(0, jamb, 0);
       block(1 - jamb, 1, 0);
       block(jamb, 1 - jamb, low);
-      face(topOfWall(wall, across), [[x, floor + high, y + 1], [x + 1, floor + high, y + 1], [x + 1, floor + high, y], [x, floor + high, y]], [0, 0, 1, 1], tint);
+      face(topOfWall(wall, across, wallDye), [[x, floor + high, y + 1], [x + 1, floor + high, y + 1], [x + 1, floor + high, y], [x, floor + high, y]], [0, 0, 1, 1], tint);
       const leaf = leafOf(way);
       if (leaf === 'shut' || leaf === 'bars') {
         // It stands in the middle of the square, where it would cut through somebody.
-        if (!relief.standing?.has(`${x},${y}`)) face(leaf === 'shut' ? doorPicture() : portcullisPicture(), [at(jamb, 0.5, 0), at(1 - jamb, 0.5, 0), at(1 - jamb, 0.5, low), at(jamb, 0.5, low)], [0, 0, 1, 1], tint * 0.9);
-      } else if (leaf) face(doorPicture(), [at(jamb + 0.03, 0.05, 0), at(jamb + 0.03, 0.9, 0), at(jamb + 0.03, 0.9, low), at(jamb + 0.03, 0.05, low)], [0, 0, 1, 1], tint * 0.9);
+        if (!relief.standing?.has(`${x},${y}`)) face(leaf === 'shut' ? doorPicture(dye) : dyed(dye, portcullisPicture), [at(jamb, 0.5, 0), at(1 - jamb, 0.5, 0), at(1 - jamb, 0.5, low), at(jamb, 0.5, low)], [0, 0, 1, 1], tint * 0.9);
+      } else if (leaf) face(doorPicture(dye), [at(jamb + 0.03, 0.05, 0), at(jamb + 0.03, 0.9, 0), at(jamb + 0.03, 0.9, low), at(jamb + 0.03, 0.05, low)], [0, 0, 1, 1], tint * 0.9);
     }
     for (const [picture, { wide, tall, at, built }] of groups) {
-      const photos = built && photosTaken(built.thing, built.shape);
+      const photos = built && photosTaken(built.thing, built.shape, built.colors);
       const stand = standAll(at, wide, tall, photos ?? picture);
       if (built && !photos) waiting.push({ ...built, stand });
     }

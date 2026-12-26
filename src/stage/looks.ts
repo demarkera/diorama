@@ -28,6 +28,9 @@ export interface Look {
   skin: string;
   hairColor: string;
   cloth: string;
+  /** Of what is in the hand, where they were chosen: its main part, and its grip or its fittings (dye.ts). */
+  blade?: string;
+  grip?: string;
 }
 
 export const hexOf = (c: readonly number[]) => `#${c.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
@@ -55,7 +58,7 @@ export function sound(v: unknown): Partial<Look> {
   const out: Record<string, unknown> = {};
   const lists: Record<string, readonly string[]> = { head: HEADS, wears: WEARS, hair: HAIRS, beard: BEARDS, build: BUILDS, outfit: OUTFITS };
   for (const [key, list] of Object.entries(lists)) if (list.includes(String(o[key]))) out[key] = o[key];
-  for (const key of ['skin', 'hairColor', 'cloth']) if (isColor(o[key])) out[key] = o[key];
+  for (const key of ['skin', 'hairColor', 'cloth', 'blade', 'grip']) if (isColor(o[key])) out[key] = o[key];
   if (typeof o.glasses === 'boolean') out.glasses = o.glasses;
   return out as Partial<Look>;
 }

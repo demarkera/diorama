@@ -1,0 +1,82 @@
+/**
+ * The colors that what is built can have: one for its main part and one for its second; all else of it stays as it is.
+ * They come from a palette, so that one letter of the map holds both and an agent can say their names.
+ */
+import type { Large } from './large.js';
+import type { Thing } from './scenery.js';
+
+/** `number`: for ever, maps already built are read with it. */
+export const COLORS = {
+  white: { number: 1, name: 'White', hex: '#ece7da' },
+  silver: { number: 2, name: 'Silver', hex: '#b4bbc5' },
+  grey: { number: 3, name: 'Grey', hex: '#7f7f80' },
+  black: { number: 4, name: 'Black', hex: '#38363e' },
+  brown: { number: 5, name: 'Brown', hex: '#754a28' },
+  tan: { number: 6, name: 'Tan', hex: '#c49a62' },
+  red: { number: 7, name: 'Red', hex: '#a8302e' },
+  orange: { number: 8, name: 'Orange', hex: '#d0702a' },
+  yellow: { number: 9, name: 'Yellow', hex: '#dcb23c' },
+  lime: { number: 10, name: 'Lime', hex: '#8fae3c' },
+  green: { number: 11, name: 'Green', hex: '#3f7a3c' },
+  teal: { number: 12, name: 'Teal', hex: '#2f807c' },
+  blue: { number: 13, name: 'Blue', hex: '#3566a8' },
+  navy: { number: 14, name: 'Navy', hex: '#2b3b68' },
+  purple: { number: 15, name: 'Purple', hex: '#6a4196' },
+  pink: { number: 16, name: 'Pink', hex: '#d0809c' },
+} as const satisfies Record<string, { number: number; name: string; hex: string }>;
+export type Color = keyof typeof COLORS;
+export const COLOR_IDS = Object.keys(COLORS) as [Color, ...Color[]];
+/** What is not said has its own color. */
+export interface Colors { primary?: Color | undefined; secondary?: Color | undefined }
+
+/** What a part is made of, by which the drawing finds it (stage/dye.ts). Whoever is `worn` has the colors in their own data. */
+export type Stuff = 'wood' | 'paleWood' | 'darkWood' | 'metal' | 'gold' | 'stone' | 'named' | 'red' | 'green' | 'freshGreen' | 'blue' | 'purple' | 'pale' | 'clay' | 'cloth' | 'bright' | 'all' | 'worn';
+export interface Part { name: string; of: readonly Stuff[] }
+const part = (name: string, ...of: Stuff[]): Part => ({ name, of });
+const [WOOD, METAL, GOLD, STONE, JOINTS, LEAVES, FRESH] = [part('Wood', 'wood'), part('Metal', 'metal'), part('Fittings', 'gold'), part('Stone', 'stone'), part('Joints', 'named'), part('Leaves', 'green'), part('Light leaves', 'freshGreen')];
+const [LEGS, FRAME] = [part('Legs', 'darkWood'), part('Frame', 'paleWood')];
+const [CLOTHES, TRIM, COAT] = [part('Clothes', 'worn'), part('Trim', 'worn'), part('Coat', 'worn')];
+const coat = (second: string): [Part, Part] => [COAT, part(second, 'worn')];
+const PEOPLE: [Part, Part] = [CLOTHES, TRIM];
+const APRON: [Part, Part] = [CLOTHES, part('Apron', 'worn')];
+const DOOR: [Part, Part] = [WOOD, part('Fittings', 'metal', 'gold')];
+
+/** The main part of each and, where it has one, the second. */
+export const PARTS: Record<Thing | Large, readonly [Part, Part?]> = {
+  tree: [LEAVES, FRESH], pine: [LEAVES, FRESH], bush: [LEAVES, FRESH], deadTree: [part('Bark', 'all')], rock: [STONE], boulder: [STONE, part('Moss', 'green')], grass: [LEAVES, FRESH],
+  stump: [part('Bark', 'wood'), part('Cut wood', 'paleWood')], campfire: [WOOD, STONE],
+  wall: [STONE, JOINTS], caveWall: [STONE, JOINTS], timberWall: [WOOD, part('Plaster', 'named')], castleWall: [STONE, JOINTS], battlement: [STONE, JOINTS],
+  doorway: DOOR, door: DOOR, openDoor: DOOR, lockedDoor: DOOR, portcullis: [part('Bars', 'metal')], openPortcullis: [part('Bars', 'metal')],
+  pillar: [STONE], fence: [WOOD], stairs: [STONE], trapdoor: [WOOD, METAL], bars: [METAL], spikes: [WOOD, part('Points', 'paleWood', 'pale', 'cloth')], ladder: [WOOD, part('Rungs', 'paleWood')],
+  table: [part('Top', 'wood'), part('Edge and legs', 'darkWood')], chair: [WOOD, LEGS], stool: [WOOD, LEGS], counter: [WOOD, part('Panels', 'darkWood')], roundTable: [WOOD, part('Dishes', 'stone', 'metal', 'pale')], wardrobe: [WOOD, GOLD], shelf: [WOOD, part('Books', 'bright')],
+  desk: [WOOD, part('Cloth', 'green')], alchemy: [WOOD, part('Glass', 'bright', 'blue', 'green')], lectern: [WOOD, part('Book', 'pale')], armchair: [part('Cloth', 'green'), WOOD], throne: [part('Frame', 'gold', 'wood'), part('Cushion', 'red')],
+  barrel: [WOOD, part('Hoops', 'metal')], crate: [WOOD, FRAME], chest: [WOOD, GOLD], kegs: [WOOD, part('Hoops', 'metal')], sacks: [part('Cloth', 'cloth', 'gold', 'wood')], baskets: [part('Basket', 'gold', 'wood'), part('Fruit', 'red', 'green')], fruit: [WOOD, part('Fruit', 'bright')],
+  weaponRack: [WOOD, METAL], statue: [STONE], bones: [part('Bones', 'all')], cage: [METAL, GOLD], sarcophagus: [STONE], altar: [STONE, part('Cloth', 'red')], banner: [part('Cloth', 'red'), part('Sign', 'gold')], armor: [METAL, part('Stand', 'wood')],
+  fountain: [STONE, part('Water', 'blue')], cauldron: [METAL, part('Brew', 'green')], magicCircle: [part('Lines', 'all')], crystalBall: [part('Cloth', 'purple'), part('Ball', 'blue')], telescope: [part('Tube', 'gold'), part('Stand', 'wood')], globe: [part('Sea', 'blue'), part('Land', 'green')],
+  books: [part('Covers', 'bright'), part('Pages', 'pale')], plant: [LEAVES, part('Pot', 'clay')], urn: [part('Clay', 'clay')], dummy: [part('Straw', 'cloth', 'gold'), WOOD], target: [part('Straw', 'gold'), part('Rings', 'blue', 'red')], bell: [part('Bell', 'gold'), WOOD], blood: [part('Blood', 'all')],
+  spectators: [part('Seats', 'stone', 'wood'), part('Clothes', 'bright')],
+  brazier: [METAL], torch: [METAL, part('Handle', 'wood')], hearth: [STONE, part('Mantel', 'paleWood')], candles: [part('Wax', 'pale'), METAL], candelabra: [part('Stand', 'gold'), part('Wax', 'pale')], lampPost: [METAL],
+  stalagmites: [part('Stone', 'all')], crystals: [part('Crystal', 'purple')], reeds: [LEAVES, part('Heads', 'clay', 'wood')], log: [part('Bark', 'wood'), part('Moss', 'green')], lilies: [LEAVES, part('Flowers', 'pale', 'red')], signpost: [WOOD], well: [STONE, part('Roof', 'red')], flowers: [part('Flowers', 'bright'), LEAVES], hay: [part('Hay', 'gold')],
+  handcart: [WOOD, part('Sacks', 'cloth')], wheelbarrow: [WOOD, part('Load', 'named')], mineCart: [METAL, part('Ore', 'stone', 'gold')], rowboat: [WOOD, part('Rim and seats', 'paleWood')], sled: [WOOD, part('Load', 'named', 'cloth')],
+  rat: coat('Tail and ears'), cat: coat('Muzzle'), dog: coat('Ears'), chicken: coat('Tail'), pig: coat('Snout'), sheep: [part('Wool', 'worn'), part('Face', 'worn')], rabbit: coat('Tail'), cow: coat('Spots'), horse: coat('Mane'), crow: coat('Beak'), frog: coat('Belly'), snake: coat('Pattern'), spider: coat('Legs'),
+  guard: PEOPLE, merchant: PEOPLE, clerk: PEOPLE, priest: PEOPLE, townsman: PEOPLE, townswoman: PEOPLE, child: PEOPLE, farmer: [CLOTHES, part('Hat', 'worn')], blacksmith: APRON, innkeeper: APRON, noble: PEOPLE, minstrel: PEOPLE,
+  bed: [WOOD, part('Blanket', 'red')], bunkBed: [WOOD, part('Blanket', 'blue')], bench: [WOOD, FRAME], stage: [WOOD, FRAME], wideStairs: [STONE], woodBridge: [WOOD], stoneBridge: [STONE], wagon: [WOOD, METAL], marketStall: [part('Awning', 'red'), WOOD],
+  carriage: [part('Coach', 'green'), GOLD], brokenCart: [WOOD, part('Load', 'cloth')], fishingBoat: [WOOD, part('Trim', 'blue', 'red')],
+};
+
+/** Both in one letter, none of the plain ones; '.' for none. A color never changes its number, nor a pair its letter. */
+const [FIRST, ROOM, NONE] = [0x100, 32, '.'];
+const byNumber = new Map<number, Color>(COLOR_IDS.map((c) => [COLORS[c].number, c]));
+/** Only of the parts that it has. */
+export function colorsLetter({ primary, secondary }: Colors, what: Thing | Large): string {
+  const [one, two] = [primary ? COLORS[primary].number : 0, secondary && PARTS[what][1] ? COLORS[secondary].number : 0];
+  return one || two ? String.fromCharCode(FIRST + one * ROOM + two) : NONE;
+}
+/** Null for none, and for a letter this version doesn't know. */
+export function colorsOf(letter: string | undefined): Colors | null {
+  const n = (letter ?? NONE).charCodeAt(0) - FIRST;
+  if (!(n > 0) || n >= ROOM * ROOM) return null;
+  const [one, two] = [Math.floor(n / ROOM), n % ROOM];
+  const [primary, secondary] = [byNumber.get(one), byNumber.get(two)];
+  return (one && !primary) || (two && !secondary) ? null : { ...(primary && { primary }), ...(secondary && { secondary }) };
+}

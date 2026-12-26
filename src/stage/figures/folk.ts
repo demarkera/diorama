@@ -1,7 +1,7 @@
 /** The people of a town (folk.ts), as small figures: a square is 100 wide, as in things.ts. */
 import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
-import { FOLK, FOLK_NAMES, type Folk, type FolkName, type Hat, type Tool } from '../folk.js';
+import { dressed, FOLK, FOLK_NAMES, type Folk, type FolkName, type Hat, type Tool } from '../folk.js';
 import { GOLD, rgbOf, shade, STEEL } from '../people.js';
 import { add, type Kit, type V } from './kit.js';
 import { buildPerson, type Hold, type Trade } from './person.js';
@@ -21,7 +21,7 @@ const HOLDS: Record<Tool, Hold | undefined> = {
   lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP },
 };
 
-function carry(kit: Kit, { tool, accent, apron, wide }: Folk, { right, left, on }: Parameters<NonNullable<Trade['carry']>>[1]) {
+function carry(kit: Kit, { tool, accent, apron, wide, painted }: Folk, { right, left, on }: Parameters<NonNullable<Trade['carry']>>[1]) {
   const trim = rgbOf(accent);
   const pole = (c: Rgb, top: number) => { kit.next().limb(c, [right[0], 1, right[2]], [right[0], top, right[2]], 1.9, 1.9); return [right[0], top, right[2]] as V; };
   if (apron) {
@@ -47,7 +47,7 @@ function carry(kit: Kit, { tool, accent, apron, wide }: Folk, { right, left, on 
     }
     case 'ledger': {
       const at: V = [(right[0] + left[0]) / 2 + 3, right[1] + 4, (right[2] + left[2]) / 2];
-      kit.next().box([126, 46, 42], at, [17, 2, 28], [0, 0, 0.5]);
+      kit.next().box(painted ? rgbOf(painted) : [126, 46, 42], at, [17, 2, 28], [0, 0, 0.5]);
       for (const s of [-1, 1]) kit.next().box(s > 0 ? PAPER : shade(PAPER, 0.92), add(at, [-0.8, 1.8, s * 6.6]), [15, 2, 12.4], [s * 0.1, 0, 0.5]);
       kit.next().spike([246, 242, 234], add(right, [0, 4, 0]), add(right, [-5, 21, 4]), 2.4, 0.6);
       break;
@@ -105,7 +105,7 @@ function carry(kit: Kit, { tool, accent, apron, wide }: Folk, { right, left, on 
   }
 }
 
-function hat(kit: Kit, kind: Hat, c: Rgb) {
+function hat(kit: Kit, kind: Hat, c: Rgb, straw?: Rgb) {
   switch (kind) {
     case 'cap':
       kit.next().ball(c, [-1.4, 6, 0], [12, 7.6, 11.8]);
@@ -116,8 +116,8 @@ function hat(kit: Kit, kind: Hat, c: Rgb) {
       kit.next().limb(shade(c, 0.86), [-3.4, -7, 0], [-3, 4, 0], 10.4, 12.4, 0.8);
       break;
     case 'straw':
-      kit.next().limb([206, 168, 84], [0, 5.4, 0], [0, 7.2, 0], 21, 19.6);
-      kit.next().limb([222, 188, 104], [0, 6.6, 0], [-0.6, 16, 0], 11.4, 8.6);
+      kit.next().limb(straw ? shade(straw, 0.92) : [206, 168, 84], [0, 5.4, 0], [0, 7.2, 0], 21, 19.6);
+      kit.next().limb(straw ?? [222, 188, 104], [0, 6.6, 0], [-0.6, 16, 0], 11.4, 8.6);
       kit.next().limb([138, 68, 54], [0, 7.2, 0], [0, 9.8, 0], 11.8, 11.3);
       break;
     case 'beret':
@@ -133,7 +133,7 @@ function hat(kit: Kit, kind: Hat, c: Rgb) {
 }
 
 const folk = (name: FolkName): Build => (kit, kind) => {
-  const f = FOLK[name][kind % 3]! as Folk;
+  const f = dressed(FOLK[name][kind % 3]! as Folk, kit.dye?.worn ?? {});
   const child = name === 'child';
   const k = child ? 0.86 : 1.34;
   const [guard, accent] = [f.tool === 'spear', rgbOf(f.accent)];
@@ -144,6 +144,6 @@ const folk = (name: FolkName): Build => (kit, kind) => {
       outfit: guard ? 'mail' : f.robe ? 'robe' : 'leather', skin: f.skin, hairColor: f.hairColor, cloth: f.cloth,
     },
     accent, weapon: guard ? 'spear' : 'none', shield: guard, cape: name === 'noble', ...(guard && { gear: 'kettle' as const }),
-  }, 'idle', { plain: true, ...(hold && { hold }), carry: (_, hands) => carry(kit, f, hands), ...(f.hat !== 'none' && { hat: () => hat(kit, f.hat, accent) }) }));
+  }, 'idle', { plain: true, ...(hold && { hold }), carry: (_, hands) => carry(kit, f, hands), ...(f.hat !== 'none' && { hat: () => hat(kit, f.hat, accent, f.painted ? rgbOf(f.painted) : undefined) }) }));
 };
 export const FOLK_BUILDS = Object.fromEntries(FOLK_NAMES.map((name) => [name, folk(name)])) as Record<FolkName, Build>;

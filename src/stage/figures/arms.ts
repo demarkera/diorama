@@ -1,6 +1,7 @@
 /** What the hands hold, as small solid things: from the hand along `d`, with the blade's edge towards `edge`. */
 import { shade, STEEL, GOLD, BONE, type Weapon } from '../people.js';
-import type { Rgb } from '../looks.js';
+import { weaponDye } from '../dye.js';
+import type { Look, Rgb } from '../looks.js';
 import { add, cross, unit, type Kit, type V } from './kit.js';
 
 const WOOD: Rgb = [122, 82, 48];
@@ -17,7 +18,9 @@ export interface Held {
 /** How far a shaft goes on under the hand. */
 export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29 };
 
-export function holdWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string }: Held) {
+/** `colors`: those that were chosen for it. */
+export const holdWeapon = (kit: Kit, weapon: Weapon, held: Held, colors: Pick<Look, 'blade' | 'grip'> = {}) => kit.recolored(weaponDye(weapon, colors), () => buildWeapon(kit, weapon, held));
+function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string }: Held) {
   const way = unit(d);
   const flat = cross(way, towards); // out of the blade's flat side
   const edge = cross(flat, way);

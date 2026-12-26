@@ -81,10 +81,7 @@ const coals = (kit: Kit, at: V, r: number) => {
 /** Somebody of one material: a statue, or armour that nobody wears. */
 const figure = (kit: Kit, at: V, k: number, dye: ((c: Rgb) => Rgb) | null, who: Parameters<typeof buildPerson>[1], turn = 0) =>
   kit.within(turned(turn, at, k), () => {
-    const put = kit.put;
-    if (dye) kit.put = (shape, c, ...rest) => put.call(kit, shape, dye(c), ...rest);
-    buildPerson(kit, who, 'idle');
-    kit.put = put;
+    kit.recolored(dye, () => buildPerson(kit, who, 'idle'));
   });
 const LOOK: Look = { build: 'average', head: 'person', wears: 'helmet', hair: 'short', beard: 'none', glasses: false, outfit: 'plate', skin: '#c9a07c', hairColor: '#4a3626', cloth: '#8f98a3' };
 const grey = ([r, g, b]: Rgb) => (r * 0.3 + g * 0.5 + b * 0.2) / 255;
