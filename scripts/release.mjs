@@ -6,12 +6,12 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { changedThere, makeCopy } from './copy.mjs';
+import { lostWork, makeCopy } from './copy.mjs';
 
 const APP = { repo: 'riboniOE/myrpg', at: 'packages/diorama', label: 'for-giuliano' };
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 const git = (...args) => run('git', args);
-const stop = (why) => { console.error(why); process.exit(1); };
+const stop = (why) => { throw new Error(why); };
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const tag = `v${version}`;
@@ -32,8 +32,10 @@ const dir = mkdtempSync(join(tmpdir(), 'diorama-'));
 try {
   run('gh', ['repo', 'clone', APP.repo, dir, '--', '-q', '--depth', '1']);
   const to = join(dir, APP.at);
-  const changed = changedThere(to);
-  if (changed.length) stop(`Somebody changed the copy in ${APP.repo}. Bring it into Diorama first:\n  ${changed.join('\n  ')}`);
+  const known = new Set(git('rev-list', '--objects', 'HEAD').split('\n').map((l) => l.split(' ')[0]));
+  const had = (content) => known.has(execFileSync('git', ['hash-object', '--stdin'], { input: content, encoding: 'utf8' }).trim());
+  const lost = lostWork(to, '.', had);
+  if (lost.length) stop(`Somebody changed the copy in ${APP.repo}. Bring it into Diorama first (npm run take-back):\n  ${lost.join('\n  ')}`);
   makeCopy('.', to, commit);
   const npm = process.platform === 'win32' ? ['cmd', ['/c', 'npm']] : ['npm', []];
   run(npm[0], [...npm[1], 'install', '--package-lock-only', '--no-audit', '--no-fund'], dir);

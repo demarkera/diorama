@@ -1,7 +1,7 @@
 /** The copy of Diorama that an app keeps, as a workspace of its own: what is in it, and whether somebody changed it there. */
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 export const NOTE = 'COPY.json';
 const PARTS = ['src', 'tsconfig.json'];
@@ -47,3 +47,19 @@ export function changedThere(dir) {
   const now = sums(dir);
   return [...new Set([...Object.keys(files), ...Object.keys(now)])].filter((f) => files[f] !== now[f]).sort();
 }
+
+/** Brings the files somebody changed in a copy into this folder, which must be at the commit the copy was made from: git merges the rest. */
+export function takeBack(copy, here, commit) {
+  const note = JSON.parse(text(join(copy, NOTE)));
+  if (note.commit !== commit) throw new Error(`That copy is ${note.version}. Start a branch there first: git switch -c fix/from-the-app ${note.commit}`);
+  const files = changedThere(copy).filter((f) => f.startsWith('src/') || f === 'tsconfig.json');
+  for (const f of files) {
+    if (!existsSync(join(copy, f))) rmSync(join(here, f), { force: true });
+    else { mkdirSync(dirname(join(here, f)), { recursive: true }); writeFileSync(join(here, f), text(join(copy, f))); }
+  }
+  return files;
+}
+
+/** The changed files that a new copy would lose: those whose content Diorama never had. `had(content)` says whether it did. */
+export const lostWork = (copy, here, had) =>
+  changedThere(copy).filter((f) => (existsSync(join(copy, f)) ? !had(text(join(copy, f))) : existsSync(join(here, f))));

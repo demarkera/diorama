@@ -16,7 +16,8 @@
     "test": "vitest run",
     "example": "vite example",
     "example:build": "vite build example --outDir ../dist-example --emptyOutDir",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "take-back": "node scripts/take-back.mjs"
   },
   "dependencies": { "three": "^0.188.0" },
   "devDependencies": {
