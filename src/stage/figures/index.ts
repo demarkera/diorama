@@ -1,0 +1,97 @@
+/** Somebody in photos, a person or a creature: each pose from each of eight sides, taken when it is first seen. */
+import type { Rgb } from '../looks.js';
+import { H, W } from '../people.js';
+import { HIGH, type Kit, photograph, PHOTO_H, PHOTO_W, under } from './kit.js';
+import type { Weapon } from '../people.js';
+import { BEAST_SHAPES, buildBeast, type BeastName } from './beast.js';
+import { buildMonster, MONSTERS, type MonsterName } from './monster.js';
+import { buildPerson, type Somebody, type Stance } from './person.js';
+import { WILD, type DragonHide, type WildName } from './wild.js';
+
+export { HIGH, PHOTO_H, PHOTO_W, under };
+export { STANCES, type Somebody, type Stance } from './person.js';
+
+export { animalOf } from './beast.js';
+export type { DragonHide } from './wild.js';
+export type CreatureName = MonsterName | BeastName | WildName;
+export interface Creature3d {
+  creature: CreatureName;
+  /** The token's colour, for what they wear. */
+  accent: Rgb;
+  /** What the fight says they hold, whatever they have by themselves. */
+  weapon?: Weapon;
+  hide?: DragonHide;
+}
+export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD)] as CreatureName[];
+
+function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance) {
+  if (!('creature' in who)) return buildPerson(kit, who, stance);
+  const { creature, accent, weapon, hide } = who;
+  if (creature in MONSTERS) return buildMonster(kit, MONSTERS[creature as MonsterName], stance, accent, weapon);
+  if (creature in WILD) return WILD[creature as WildName](kit, stance, accent, hide);
+  buildBeast(kit, BEAST_SHAPES[creature as BeastName], stance);
+}
+/** Only what is seen of them: three wolves with three colours of token share their photos. */
+const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
+  if (!('creature' in who) || who.creature in MONSTERS) return who;
+  const { creature, accent, hide } = who;
+  return { creature, accent: creature === 'imp' ? accent : [0, 0, 0], ...(hide && { hide }) };
+};
+
+export interface Figure {
+  /** `side` as sideSeen has it; null where the browser can't take one now. */
+  photo(stance: Stance, side: number): HTMLCanvasElement | null;
+  /** From half in front, as wide and high as a drawing: for lists. */
+  portrait(): HTMLCanvasElement | null;
+  /** Where a name goes over them, in dots over the ground: a wolf is lower than a person, who is `HIGH`. */
+  high(): number;
+  /** Head and shoulders, for the bar with the heroes. */
+  face(): HTMLCanvasElement | null;
+}
+
+/** Two who look the same share their photos, for as long as one of them is there. */
+const known = new Map<string, WeakRef<Figure>>();
+
+export function figureOf(anyone: Somebody | Creature3d): Figure {
+  const who = seenOf(anyone);
+  const key = JSON.stringify(who);
+  const same = known.get(key)?.deref();
+  if (same) return same;
+  for (const [k, f] of known) if (!f.deref()) known.delete(k);
+  const taken = new Map<string, HTMLCanvasElement>();
+  const photo: Figure['photo'] = (stance, seen) => {
+    // Who lies with the head or the feet to the camera is a small heap: a little from the side there is a body.
+    const side = stance === 'down' && seen % 4 === 0 ? seen + 1 : seen;
+    const name = `${stance} ${side}`;
+    const made = taken.get(name) ?? photograph((kit) => buildAnyone(kit, who, stance), side, stance === 'down');
+    if (made) taken.set(name, made);
+    return made;
+  };
+  /** This much of it from half in front, from so many dots over the ground down. */
+  const cut = (wide: number, high: number, top: number) => {
+    const front = photo('idle', 1);
+    if (!front) return null;
+    const c = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+    c.getContext('2d', { willReadFrequently: true })!.drawImage(front, (wide - PHOTO_W) / 2, top + under(false) - PHOTO_H);
+    return c;
+  };
+  let top = 0;
+  const high = () => {
+    const front = top ? null : photo('idle', 1);
+    if (front) {
+      const { data } = front.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, PHOTO_W, PHOTO_H);
+      const row = Math.floor(data.findIndex((v, i) => i % 4 === 3 && v > 0) / 4 / PHOTO_W);
+      // Antlers and feathers count, a raised staff of a person doesn't.
+      top = Math.min('creature' in who ? HIGH + 14 : HIGH, PHOTO_H - under(false) - row + 10);
+    }
+    return top || HIGH;
+  };
+  const figure: Figure = {
+    photo,
+    high,
+    portrait: () => cut(W, H, H + 6),
+    face: () => cut(56, 56, HIGH),
+  };
+  known.set(key, new WeakRef(figure));
+  return figure;
+}

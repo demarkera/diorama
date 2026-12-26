@@ -1,0 +1,551 @@
+/**
+ * What the game master builds on a map: things (trees, walls, tables) and the ground under them, one of each to a square.
+ * And the lie of the land: how high it is and where it is difficult. The flat map shows it from above and the 3D view
+ * stands it up, both from this. Walls and shut doors stop the players' moves (walls.ts), and what a move
+ * costs in D&D reads `rough` (terrain.ts). Nothing here gives cover.
+ */
+import type { FogMask, FogRect } from './cells.js';
+import { largeLetter, largeSize, LONGEST, pieceOf, type Piece, type Turn } from './large.js';
+
+/** How a thing is in 3D, in squares: raised from the ground, a picture that stands up (`joins`: along what it touches), or flat on the ground. */
+type Stands = { block: number; side?: Side } | { tall: number; joins?: true } | { flat: true };
+/** The sides of what is raised; without one they have the colour of its edge. */
+export const SIDES = ['brick', 'books', 'planks', 'rock', 'timber', 'ashlar'] as const;
+export type Side = (typeof SIDES)[number];
+/** What a thing is: each a part of the Build palette. */
+export const KINDS = ['Architecture', 'Furniture', 'Storage', 'Decor', 'Lights', 'Outdoors', 'Vehicles', 'Critters'] as const;
+export type Kind = (typeof KINDS)[number];
+/** Where it is found: the palette shows only those on request. */
+export const TAGS = ['Dungeon', 'Tavern', 'Castle', 'Town', 'Wilds', "Wizard's lab", 'Library', 'Throne room', 'Guard house', 'Arena', 'River', 'Market'] as const;
+export type Tag = (typeof TAGS)[number];
+interface ThingInfo {
+  /** Its squares in `things`, where nobody turned it. */
+  letter: string;
+  name: string;
+  kind: Kind;
+  tags: readonly Tag[];
+  stands: Stands;
+  /** Gives light: how much, 0 to 1, and how high up. `tall`: its flame, in squares, where that is a small one. */
+  fire?: { power: number; z: number; tall?: number };
+}
+
+const list = <T extends Record<string, ThingInfo>>(things: T): { readonly [K in keyof T]: ThingInfo } => things;
+export const THINGS = list({
+  tree: { letter: 't', name: 'Tree', kind: 'Outdoors', tags: ['Town', 'Wilds', 'River'], stands: { tall: 3.2 } },
+  pine: { letter: 'p', name: 'Pine', kind: 'Outdoors', tags: ['Wilds'], stands: { tall: 3.6 } },
+  deadTree: { letter: 'd', name: 'Dead tree', kind: 'Outdoors', tags: ['Wilds', 'River'], stands: { tall: 2.8 } },
+  bush: { letter: 'b', name: 'Bush', kind: 'Outdoors', tags: ['Town', 'Wilds', 'River'], stands: { tall: 0.85 } },
+  rock: { letter: 'r', name: 'Rock', kind: 'Outdoors', tags: ['Dungeon', 'Wilds', 'River'], stands: { tall: 0.55 } },
+  boulder: { letter: 'o', name: 'Boulder', kind: 'Outdoors', tags: ['Dungeon', 'Wilds', 'River'], stands: { tall: 1.15 } },
+  grass: { letter: 'g', name: 'Tall grass', kind: 'Outdoors', tags: ['Wilds', 'River'], stands: { tall: 0.7 } },
+  stump: { letter: 's', name: 'Stump', kind: 'Outdoors', tags: ['Wilds', 'River'], stands: { tall: 0.45 } },
+  campfire: { letter: 'f', name: 'Campfire', kind: 'Lights', tags: ['Wilds', 'River'], stands: { tall: 0.35 }, fire: { power: 0.7, z: 0.08 } },
+  wall: { letter: 'W', name: 'Brick wall', kind: 'Architecture', tags: ['Dungeon', 'Town', 'Library', "Wizard's lab", 'Arena'], stands: { block: 2.6, side: 'brick' } },
+  doorway: { letter: 'D', name: 'Doorway', kind: 'Architecture', tags: ['Dungeon', 'Tavern', 'Castle', 'Town'], stands: { tall: 2.6, joins: true } },
+  pillar: { letter: 'P', name: 'Pillar', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Throne room', 'Library'], stands: { block: 2.6, side: 'brick' } },
+  fence: { letter: 'F', name: 'Fence', kind: 'Architecture', tags: ['Town', 'Wilds', 'Market'], stands: { tall: 0.75, joins: true } },
+  table: { letter: 'T', name: 'Table', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Library'], stands: { block: 0.42 } },
+  chair: { letter: 'C', name: 'Chair', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Library', 'Guard house'], stands: { tall: 0.8 } },
+  barrel: { letter: 'B', name: 'Barrel', kind: 'Storage', tags: ['Dungeon', 'Tavern', 'Town', 'Guard house', 'Market'], stands: { tall: 0.7 } },
+  crate: { letter: 'X', name: 'Crate', kind: 'Storage', tags: ['Dungeon', 'Tavern', 'Town', 'Market'], stands: { block: 0.6, side: 'planks' } },
+  chest: { letter: 'H', name: 'Chest', kind: 'Storage', tags: ['Dungeon', 'Tavern', 'Castle', "Wizard's lab", 'Throne room'], stands: { tall: 0.55 } },
+  shelf: { letter: 'K', name: 'Bookshelf', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', "Wizard's lab", 'Library'], stands: { block: 1.7, side: 'books' } },
+  statue: { letter: 'S', name: 'Statue', kind: 'Decor', tags: ['Dungeon', 'Castle', 'Town', 'Throne room'], stands: { tall: 1.9 } },
+  brazier: { letter: 'R', name: 'Brazier', kind: 'Lights', tags: ['Dungeon', 'Castle', 'Throne room', 'Arena'], stands: { tall: 0.95 }, fire: { power: 0.6, z: 0.8 } },
+  caveWall: { letter: 'w', name: 'Cave wall', kind: 'Architecture', tags: ['Dungeon', 'Wilds'], stands: { block: 2.6, side: 'rock' } },
+  timberWall: { letter: 'm', name: 'Timber wall', kind: 'Architecture', tags: ['Tavern', 'Town', 'Guard house', 'Market'], stands: { block: 2.6, side: 'timber' } },
+  castleWall: { letter: 'c', name: 'Castle wall', kind: 'Architecture', tags: ['Castle', 'Throne room', 'Guard house'], stands: { block: 3.2, side: 'ashlar' } },
+  battlement: { letter: 'n', name: 'Battlement', kind: 'Architecture', tags: ['Castle', 'Guard house'], stands: { block: 0.6, side: 'ashlar' } },
+  door: { letter: 'O', name: 'Door', kind: 'Architecture', tags: ['Dungeon', 'Tavern', 'Castle', 'Town', "Wizard's lab", 'Library', 'Throne room', 'Guard house'], stands: { tall: 2.6, joins: true } },
+  portcullis: { letter: 'G', name: 'Portcullis', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Guard house', 'Arena'], stands: { tall: 2.6, joins: true } },
+  stairs: { letter: 'u', name: 'Stairs', kind: 'Architecture', tags: ['Dungeon', 'Tavern', 'Castle', 'Town'], stands: { flat: true } },
+  trapdoor: { letter: 'v', name: 'Trapdoor', kind: 'Architecture', tags: ['Dungeon', 'Tavern'], stands: { flat: true } },
+  bones: { letter: 'x', name: 'Bones', kind: 'Decor', tags: ['Dungeon', 'Wilds', 'Arena', "Wizard's lab"], stands: { flat: true } },
+  stalagmites: { letter: 'a', name: 'Stalagmites', kind: 'Outdoors', tags: ['Dungeon'], stands: { tall: 1.3 } },
+  torch: { letter: 'i', name: 'Torch', kind: 'Lights', tags: ['Dungeon', 'Castle', 'Guard house', 'Arena'], stands: { tall: 1.45 }, fire: { power: 0.5, z: 1.3, tall: 0.5 } },
+  cage: { letter: 'E', name: 'Cage', kind: 'Decor', tags: ['Dungeon', 'Town', "Wizard's lab", 'Arena', 'Market'], stands: { tall: 1.5 } },
+  sarcophagus: { letter: 'Q', name: 'Sarcophagus', kind: 'Decor', tags: ['Dungeon'], stands: { block: 0.5, side: 'ashlar' } },
+  altar: { letter: 'A', name: 'Altar', kind: 'Decor', tags: ['Dungeon', 'Castle'], stands: { block: 0.6, side: 'ashlar' } },
+  counter: { letter: 'U', name: 'Counter', kind: 'Furniture', tags: ['Tavern', 'Town'], stands: { block: 0.6, side: 'planks' } },
+  roundTable: { letter: 'q', name: 'Round table', kind: 'Furniture', tags: ['Tavern'], stands: { tall: 0.6 } },
+  stool: { letter: 'e', name: 'Stool', kind: 'Furniture', tags: ['Tavern', 'Town', 'Guard house'], stands: { tall: 0.42 } },
+  kegs: { letter: 'k', name: 'Kegs', kind: 'Storage', tags: ['Tavern'], stands: { tall: 1.15 } },
+  hearth: { letter: 'h', name: 'Hearth', kind: 'Lights', tags: ['Tavern', 'Castle', 'Town'], stands: { tall: 1.9 }, fire: { power: 0.7, z: 0.12, tall: 0.55 } },
+  wardrobe: { letter: 'j', name: 'Wardrobe', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town'], stands: { tall: 1.6 } },
+  candles: { letter: 'l', name: 'Candles', kind: 'Lights', tags: ['Dungeon', 'Tavern', 'Castle', "Wizard's lab", 'Library'], stands: { tall: 0.5 }, fire: { power: 0.25, z: 0.42, tall: 0.2 } },
+  throne: { letter: 'N', name: 'Throne', kind: 'Furniture', tags: ['Castle', 'Throne room'], stands: { tall: 1.7 } },
+  banner: { letter: 'z', name: 'Banner', kind: 'Decor', tags: ['Castle', 'Town', 'Throne room', 'Arena'], stands: { tall: 2.2 } },
+  armor: { letter: 'M', name: 'Suit of armor', kind: 'Decor', tags: ['Castle', 'Throne room', 'Guard house'], stands: { tall: 1.25 } },
+  weaponRack: { letter: 'Y', name: 'Weapon rack', kind: 'Storage', tags: ['Dungeon', 'Castle', 'Town', 'Guard house', 'Arena'], stands: { tall: 1.1 } },
+  fountain: { letter: 'y', name: 'Fountain', kind: 'Decor', tags: ['Castle', 'Town', 'Market'], stands: { tall: 1.1 } },
+  candelabra: { letter: 'J', name: 'Candelabra', kind: 'Lights', tags: ['Castle', "Wizard's lab", 'Throne room'], stands: { tall: 1.35 }, fire: { power: 0.4, z: 1.22, tall: 0.24 } },
+  handcart: { letter: '1', name: 'Handcart', kind: 'Vehicles', tags: ['Town', 'Wilds', 'Market'], stands: { tall: 1 } },
+  wheelbarrow: { letter: '2', name: 'Wheelbarrow', kind: 'Vehicles', tags: ['Town'], stands: { tall: 0.7 } },
+  mineCart: { letter: '3', name: 'Mine cart', kind: 'Vehicles', tags: ['Dungeon'], stands: { tall: 0.8 } },
+  rowboat: { letter: '4', name: 'Rowing boat', kind: 'Vehicles', tags: ['Town', 'Wilds', 'River'], stands: { tall: 0.6 } },
+  sled: { letter: '5', name: 'Sled', kind: 'Vehicles', tags: ['Wilds'], stands: { tall: 0.6 } },
+  rat: { letter: '6', name: 'Rat', kind: 'Critters', tags: ['Dungeon', 'Tavern', 'Town'], stands: { tall: 0.3 } },
+  cat: { letter: '7', name: 'Cat', kind: 'Critters', tags: ['Tavern', 'Town', "Wizard's lab", 'Library', 'Market'], stands: { tall: 0.5 } },
+  dog: { letter: '8', name: 'Dog', kind: 'Critters', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Market'], stands: { tall: 0.75 } },
+  chicken: { letter: '9', name: 'Chicken', kind: 'Critters', tags: ['Tavern', 'Town', 'Market'], stands: { tall: 0.5 } },
+  pig: { letter: '0', name: 'Pig', kind: 'Critters', tags: ['Town'], stands: { tall: 0.65 } },
+  sheep: { letter: 'I', name: 'Sheep', kind: 'Critters', tags: ['Town', 'Wilds', 'Market'], stands: { tall: 0.75 } },
+  // From here on letters with accents: the plain ones are used up.
+  rabbit: { letter: 'À', name: 'Rabbit', kind: 'Critters', tags: ['Town', 'Wilds'], stands: { tall: 0.45 } },
+  cow: { letter: 'L', name: 'Cow', kind: 'Critters', tags: ['Town', 'Wilds'], stands: { tall: 1.1 } },
+  horse: { letter: 'V', name: 'Horse', kind: 'Critters', tags: ['Castle', 'Town', 'Wilds', 'Market'], stands: { tall: 1.45 } },
+  crow: { letter: 'Z', name: 'Crow', kind: 'Critters', tags: ['Castle', 'Town', 'Wilds'], stands: { tall: 0.4 } },
+  frog: { letter: '+', name: 'Frog', kind: 'Critters', tags: ['Wilds', 'River'], stands: { tall: 0.3 } },
+  snake: { letter: '~', name: 'Snake', kind: 'Critters', tags: ['Dungeon', 'Wilds'], stands: { flat: true } },
+  spider: { letter: '*', name: 'Spider', kind: 'Critters', tags: ['Dungeon', 'Wilds'], stands: { tall: 0.5 } },
+  alchemy: { letter: 'Á', name: 'Alchemy table', kind: 'Furniture', tags: ["Wizard's lab"], stands: { block: 0.42 } },
+  desk: { letter: 'Â', name: 'Desk', kind: 'Furniture', tags: ['Castle', 'Town', "Wizard's lab", 'Library'], stands: { block: 0.42 } },
+  fruit: { letter: 'Ã', name: 'Crate of fruit', kind: 'Storage', tags: ['Town', 'Market'], stands: { block: 0.45, side: 'planks' } },
+  cauldron: { letter: 'Ä', name: 'Cauldron', kind: 'Decor', tags: ['Dungeon', "Wizard's lab"], stands: { tall: 0.8 } },
+  magicCircle: { letter: 'Å', name: 'Magic circle', kind: 'Decor', tags: ['Dungeon', "Wizard's lab"], stands: { flat: true } },
+  crystalBall: { letter: 'Æ', name: 'Crystal ball', kind: 'Decor', tags: ["Wizard's lab"], stands: { tall: 1 } },
+  telescope: { letter: 'Ç', name: 'Telescope', kind: 'Decor', tags: ["Wizard's lab", 'Library'], stands: { tall: 1.4 } },
+  globe: { letter: 'È', name: 'Globe', kind: 'Decor', tags: ['Castle', "Wizard's lab", 'Library'], stands: { tall: 1 } },
+  crystals: { letter: 'É', name: 'Crystals', kind: 'Outdoors', tags: ['Dungeon', "Wizard's lab"], stands: { tall: 1.1 } },
+  lectern: { letter: 'Ê', name: 'Lectern', kind: 'Furniture', tags: ['Castle', "Wizard's lab", 'Library'], stands: { tall: 1.1 } },
+  books: { letter: 'Ë', name: 'Pile of books', kind: 'Decor', tags: ["Wizard's lab", 'Library'], stands: { tall: 0.45 } },
+  armchair: { letter: 'Ì', name: 'Armchair', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Library'], stands: { tall: 1 } },
+  ladder: { letter: 'Í', name: 'Ladder', kind: 'Architecture', tags: ['Dungeon', 'Town', 'Library'], stands: { tall: 2 } },
+  plant: { letter: 'Î', name: 'Potted plant', kind: 'Decor', tags: ['Castle', 'Town', 'Library', 'Throne room'], stands: { tall: 1 } },
+  urn: { letter: 'Ï', name: 'Urn', kind: 'Decor', tags: ['Dungeon', 'Castle', 'Throne room', 'Market'], stands: { tall: 0.85 } },
+  dummy: { letter: 'Ð', name: 'Training dummy', kind: 'Decor', tags: ['Castle', 'Guard house', 'Arena'], stands: { tall: 1.35 } },
+  target: { letter: 'Ñ', name: 'Archery target', kind: 'Decor', tags: ['Castle', 'Guard house', 'Arena'], stands: { tall: 1.15 } },
+  bell: { letter: 'Ò', name: 'Alarm bell', kind: 'Decor', tags: ['Castle', 'Town', 'Guard house'], stands: { tall: 1.7 } },
+  bars: { letter: 'Ó', name: 'Cell bars', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Guard house', 'Arena'], stands: { tall: 2.1, joins: true } },
+  blood: { letter: 'Ô', name: 'Blood', kind: 'Decor', tags: ['Dungeon', 'Arena'], stands: { flat: true } },
+  spikes: { letter: 'Õ', name: 'Spiked barricade', kind: 'Architecture', tags: ['Castle', 'Guard house', 'Arena'], stands: { tall: 0.75 } },
+  spectators: { letter: 'Ö', name: 'Spectators', kind: 'Decor', tags: ['Arena'], stands: { tall: 1.7 } },
+  reeds: { letter: 'Ø', name: 'Reeds', kind: 'Outdoors', tags: ['Wilds', 'River'], stands: { tall: 1.1 } },
+  log: { letter: 'Ù', name: 'Fallen log', kind: 'Outdoors', tags: ['Wilds', 'River'], stands: { tall: 0.5 } },
+  lilies: { letter: 'Ú', name: 'Water lilies', kind: 'Outdoors', tags: ['Wilds', 'River'], stands: { flat: true } },
+  signpost: { letter: 'Û', name: 'Signpost', kind: 'Outdoors', tags: ['Town', 'Wilds', 'River', 'Market'], stands: { tall: 1.4 } },
+  sacks: { letter: 'Ü', name: 'Sacks', kind: 'Storage', tags: ['Tavern', 'Town', 'Guard house', 'Market'], stands: { tall: 0.7 } },
+  well: { letter: 'Ý', name: 'Well', kind: 'Outdoors', tags: ['Town', 'Market'], stands: { tall: 1.45 } },
+  baskets: { letter: 'Þ', name: 'Baskets', kind: 'Storage', tags: ['Town', 'Market'], stands: { tall: 0.55 } },
+  lampPost: { letter: 'ß', name: 'Street lamp', kind: 'Lights', tags: ['Town', 'Market'], stands: { tall: 2.3 }, fire: { power: 0.5, z: 1.84, tall: 0.24 } },
+  flowers: { letter: 'à', name: 'Flowers', kind: 'Outdoors', tags: ['Town', 'Wilds', 'Market'], stands: { tall: 0.45 } },
+  hay: { letter: 'á', name: 'Haystack', kind: 'Outdoors', tags: ['Town', 'Wilds', 'Market'], stands: { tall: 0.95 } },
+  // A door as it was left. Not among what is built: a door becomes them.
+  openDoor: { letter: 'â', name: 'Open door', kind: 'Architecture', tags: [], stands: { tall: 2.6, joins: true } },
+  lockedDoor: { letter: 'ã', name: 'Locked door', kind: 'Architecture', tags: [], stands: { tall: 2.6, joins: true } },
+  openPortcullis: { letter: 'ä', name: 'Open portcullis', kind: 'Architecture', tags: [], stands: { tall: 2.6, joins: true } },
+});
+export type Thing = keyof typeof THINGS;
+/** What has a front, and which way its picture from above looks (facing.ts): T turns it. What is round, grown or joined has none. */
+export const FRONTS: { readonly [K in Thing]?: number } = {
+  chair: 4, armchair: 4, throne: 4, wardrobe: 4, lectern: 4, ladder: 4, chest: 4, kegs: 4, weaponRack: 4, hearth: 4, candelabra: 4,
+  statue: 4, armor: 4, spectators: 4, cage: 4, banner: 4, globe: 4, books: 4, dummy: 4, target: 4, bell: 4, telescope: 1,
+  spikes: 4, signpost: 4, well: 4, log: 2, handcart: 2, mineCart: 2, wheelbarrow: 6, rowboat: 6, sled: 2,
+  rat: 2, cat: 2, dog: 2, chicken: 2, pig: 2, sheep: 2, rabbit: 2, cow: 2, horse: 2, crow: 2, frog: 2, snake: 2, spider: 2,
+};
+export const canTurn = (t: Thing): boolean => FRONTS[t] !== undefined;
+export const THING_IDS = Object.keys(THINGS) as [Thing, ...Thing[]];
+/** They go on into each other, and a way through one of them is made of the same. */
+export const WALLS = ['wall', 'caveWall', 'timberWall', 'castleWall'] as const satisfies readonly Thing[];
+export type Wall = (typeof WALLS)[number];
+export const isWall = (t: Thing | null): t is Wall => (WALLS as readonly (Thing | null)[]).includes(t);
+/** What stands in a gap of a wall. */
+const DOOR_STATES = ['openDoor', 'lockedDoor', 'openPortcullis'] as const satisfies readonly Thing[];
+export const WAYS = ['doorway', 'door', 'portcullis', ...DOOR_STATES] as const satisfies readonly Thing[];
+export type Way = (typeof WAYS)[number];
+export const isWay = (t: Thing): t is Way => (WAYS as readonly Thing[]).includes(t);
+/** What the Build tool offers. */
+export const BUILD_IDS = THING_IDS.filter((t) => !(DOOR_STATES as readonly Thing[]).includes(t));
+
+export const GROUNDS = {
+  /** `kind`: laid on a floor, it is also among the things of that kind. */
+  grass: { letter: 'g', name: 'Grass', tags: ['Town', 'Wilds', 'River'] },
+  dirt: { letter: 'd', name: 'Dirt', tags: ['Dungeon', 'Town', 'Wilds', 'Arena', 'River'] },
+  stone: { letter: 's', name: 'Stone floor', tags: ['Dungeon', 'Tavern', 'Castle', 'Town', 'Guard house', 'Library'] },
+  wood: { letter: 'w', name: 'Wood floor', tags: ['Tavern', 'Town', 'Library', "Wizard's lab"] },
+  sand: { letter: 'a', name: 'Sand', tags: ['Wilds', 'Arena'] },
+  snow: { letter: 'n', name: 'Snow', tags: ['Wilds'] },
+  water: { letter: 'u', name: 'Water', tags: ['Dungeon', 'Town', 'Wilds', 'River'] },
+  lava: { letter: 'l', name: 'Lava', tags: ['Dungeon', 'Wilds'] },
+  cobbles: { letter: 'c', name: 'Cobbles', tags: ['Castle', 'Town', 'Market'] },
+  cave: { letter: 'v', name: 'Cave floor', tags: ['Dungeon'] },
+  moss: { letter: 'm', name: 'Moss', tags: ['Dungeon', 'Wilds'] },
+  flagstones: { letter: 'f', name: 'Flagstones', tags: ['Dungeon', 'Castle', "Wizard's lab", 'Guard house'] },
+  marble: { letter: 'b', name: 'Marble', tags: ['Castle', 'Throne room'] },
+  tiles: { letter: 't', name: 'Tiles', tags: ['Castle', 'Town', "Wizard's lab", 'Throne room'] },
+  straw: { letter: 'h', name: 'Straw', tags: ['Dungeon', 'Town', 'Guard house', 'Market'] },
+  gravel: { letter: 'e', name: 'Gravel', tags: ['Town', 'Wilds', 'Arena', 'River'] },
+  rug: { letter: 'r', name: 'Rug', tags: ['Tavern', 'Castle', 'Town', "Wizard's lab", 'Library'], kind: 'Decor' },
+  carpet: { letter: 'p', name: 'Red carpet', tags: ['Castle', 'Throne room'], kind: 'Decor' },
+} as const satisfies Record<string, { letter: string; name: string; tags: readonly Tag[]; kind?: Kind }>;
+export type Ground = keyof typeof GROUNDS;
+export const GROUND_IDS = Object.keys(GROUNDS) as [Ground, ...Ground[]];
+
+/** How far the ground may go up or down, in feet, and its letter. */
+const HEIGHTS = [[-20, 'B'], [-10, 'C'], [-5, 'D'], [5, 'a'], [10, 'b'], [20, 'd'], [30, 'e']] as const;
+export const HEIGHT_FEET: readonly number[] = HEIGHTS.map(([feet]) => feet);
+
+/** Difficult ground, by what it is. */
+export const ROUGHS = {
+  roots: { letter: 'r', name: 'Roots' },
+  mud: { letter: 'm', name: 'Mud' },
+  rubble: { letter: 'b', name: 'Rubble' },
+  undergrowth: { letter: 'u', name: 'Undergrowth' },
+  shallows: { letter: 'w', name: 'Shallow water' },
+  ice: { letter: 'i', name: 'Ice' },
+  deepSnow: { letter: 's', name: 'Deep snow' },
+} as const;
+export type Rough = keyof typeof ROUGHS;
+export const ROUGH_IDS = Object.keys(ROUGHS) as [Rough, ...Rough[]];
+
+/**
+ * What the map's own picture shows on a square, said by the game master: the 3D view guesses it otherwise. In squares, how
+ * high it is. Among the things, but nothing is drawn for it: the picture is seen there.
+ */
+export const SEEN = {
+  flat: { letter: '_', name: 'Flat', high: 0 },
+  low: { letter: '=', name: 'Low', high: 0.42 },
+  wall: { letter: '#', name: 'Wall', high: 2.6 },
+} as const;
+export type Seen = keyof typeof SEEN;
+export const SEEN_IDS = Object.keys(SEEN) as [Seen, ...Seen[]];
+
+/** One letter a square, row by row; '.' for none. A map with nothing at all has null instead. */
+export interface Scenery {
+  things: string;
+  ground: string;
+  /** Absent where all is level, and where nothing is difficult. */
+  heights?: string;
+  rough?: string;
+  /** Pieces larger than a square, each on its top left one (large.ts). A square has a thing or a part of one of these, never both. */
+  large?: string;
+  /** Doors only the game master knows of, each in the wall on its square, which stays one. Players never get this (seenScenery). */
+  secret?: string;
+}
+export const LAYERS = ['things', 'ground', 'heights', 'rough', 'large', 'secret'] as const;
+export type Layer = (typeof LAYERS)[number];
+/** What Erase takes, in this order, the larger pieces with the things. Never the lie of the land: who clears bushes would flatten the hill under them. */
+export const ERASED = ['things', 'ground'] as const satisfies readonly Layer[];
+const NONE = '.';
+const SAME = ' ';
+const SECRET = 's';
+/** Turned by hand, a thing has another letter: its own and the way it looks, 0 to 7. */
+const letterOf = (t: Thing, turn?: number) => (turn === undefined ? THINGS[t].letter : String.fromCharCode(0x100 + THINGS[t].letter.charCodeAt(0) * 8 + turn));
+const turnedOf = new Map(THING_IDS.filter(canTurn).flatMap((thing) => Array.from({ length: 8 }, (_, turn) => [letterOf(thing, turn), { thing, turn }] as const)));
+const thingOf = new Map([...THING_IDS.map((id) => [THINGS[id].letter, id] as const), ...[...turnedOf].map(([letter, { thing }]) => [letter, thing] as const)]);
+const seenOf = new Map(SEEN_IDS.map((id) => [SEEN[id].letter as string, id]));
+const groundOf = new Map(GROUND_IDS.map((id) => [GROUNDS[id].letter as string, id]));
+const roughKinds = new Map(ROUGH_IDS.map((id) => [ROUGHS[id].letter as string, id]));
+const feetOf = new Map<string, number>(HEIGHTS.map(([feet, letter]) => [letter, feet]));
+const heightLetter = new Map<number, string>(HEIGHTS.map(([feet, letter]) => [feet, letter]));
+const LETTERS: Record<Layer, { has(letter: string): boolean }> = { things: new Map<string, unknown>([...thingOf, ...seenOf]), ground: groundOf, heights: feetOf, rough: roughKinds, large: { has: (c) => !!pieceOf(c) }, secret: new Set([SECRET]) };
+
+/** A larger piece on the map: its squares, as it is turned. */
+export interface LargeOnMap extends FogRect { piece: Piece; turn: Turn }
+const EMPTY: ReadonlyMap<number, LargeOnMap> = new Map();
+/** By square. A scenery is never changed, only replaced. */
+const covers = new WeakMap<Scenery, { cols: number; by: ReadonlyMap<number, LargeOnMap> }>();
+function coverOf(s: Scenery | null, cols: number): ReadonlyMap<number, LargeOnMap> {
+  if (!s?.large) return EMPTY;
+  const known = covers.get(s);
+  if (known?.cols === cols) return known.by;
+  const by = new Map<number, LargeOnMap>();
+  for (const l of piecesIn(s.large, cols)) for (const i of squaresOf(l, cols)) by.set(i, l);
+  covers.set(s, { cols, by });
+  return by;
+}
+function piecesIn(cells: string, cols: number): LargeOnMap[] {
+  const out: LargeOnMap[] = [];
+  for (let i = 0; i < cells.length; i++) {
+    const is = cells[i] === NONE ? undefined : pieceOf(cells[i]!);
+    if (is) out.push({ ...is, x: i % cols, y: Math.floor(i / cols), ...largeSize(is.piece, is.turn) });
+  }
+  return out;
+}
+const squaresOf = ({ x, y, w, h }: FogRect, cols: number) => Array.from({ length: w * h }, (_, i) => (y + Math.floor(i / w)) * cols + x + (i % w));
+/** All of them, by their top left squares, row by row. */
+export const largesOf = (s: Scenery | null, cols: number): LargeOnMap[] => [...new Set(coverOf(s, cols).values())];
+/** The one that covers a square. */
+export const largeAt = (s: Scenery | null, cols: number, x: number, y: number): LargeOnMap | null => (x < 0 || y < 0 || x >= cols ? null : (coverOf(s, cols).get(y * cols + x) ?? null));
+
+export function thingAt(s: Scenery, cols: number, x: number, y: number): Thing | null {
+  return x < 0 || y < 0 || x >= cols ? null : (thingOf.get(s.things[y * cols + x] ?? NONE) ?? null);
+}
+/** The way the game master turned it, clockwise from north; null where nobody did (fronts.ts says where it looks then). */
+export const turnAt = (s: Scenery, cols: number, x: number, y: number): number | null => (x < 0 || y < 0 || x >= cols ? null : (turnedOf.get(s.things[y * cols + x] ?? NONE)?.turn ?? null));
+/** These squares when their place is turned by a quarter, with the clock. */
+export const turnedThings = (things: string): string => [...things].map((c) => { const is = turnedOf.get(c); return is ? letterOf(is.thing, (is.turn + 2) % 8) : c; }).join('');
+export const seenAt = (s: Scenery, cols: number, x: number, y: number): Seen | null => (x < 0 || y < 0 || x >= cols ? null : (seenOf.get(s.things[y * cols + x] ?? NONE) ?? null));
+export function groundAt(s: Scenery, cols: number, x: number, y: number): Ground | null {
+  return x < 0 || y < 0 || x >= cols ? null : (groundOf.get(s.ground[y * cols + x] ?? NONE) ?? null);
+}
+
+/** What a way through a wall is made of: the first wall beside it or, in a wide gate, beside the ways next to it; else bricks. */
+export function wallBeside(s: Scenery, cols: number, x: number, y: number): Wall {
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+    let far = 1;
+    let t = thingAt(s, cols, x + dx, y + dy);
+    while (t && isWay(t)) t = thingAt(s, cols, x + dx * ++far, y + dy * far);
+    if (isWall(t)) return t;
+  }
+  return 'wall';
+}
+
+/** In feet over the rest of the map, or under it. */
+export function heightAt(s: Scenery | null, cols: number, x: number, y: number): number {
+  return x < 0 || y < 0 || x >= cols ? 0 : (feetOf.get(s?.heights?.[y * cols + x] ?? NONE) ?? 0);
+}
+export function roughAt(s: Scenery | null, cols: number, x: number, y: number): Rough | null {
+  return x < 0 || y < 0 || x >= cols ? null : (roughKinds.get(s?.rough?.[y * cols + x] ?? NONE) ?? null);
+}
+
+export const secretAt = (s: Scenery | null, cols: number, x: number, y: number): boolean => x >= 0 && y >= 0 && x < cols && s?.secret?.[y * cols + x] === SECRET;
+
+/** Whether the game master made anything of this square: then nothing is guessed there from the map's picture. */
+export const builtAt = (s: Scenery, cols: number, x: number, y: number): boolean => !!(thingAt(s, cols, x, y) ?? seenAt(s, cols, x, y) ?? groundAt(s, cols, x, y) ?? roughAt(s, cols, x, y) ?? largeAt(s, cols, x, y)) || heightAt(s, cols, x, y) !== 0;
+
+/** Each joined part that is higher or lower than the map, by the first of its squares: its number goes there. */
+export function heightParts(s: Scenery, cols: number, rows: number): { x: number; y: number; feet: number }[] {
+  if (!s.heights) return [];
+  const been = new Set<number>();
+  const parts: { x: number; y: number; feet: number }[] = [];
+  for (let start = 0; start < cols * rows; start++) {
+    const feet = heightAt(s, cols, start % cols, Math.floor(start / cols));
+    if (!feet || been.has(start)) continue;
+    const part = [start];
+    been.add(start);
+    for (const i of part) {
+      const [x, y] = [i % cols, Math.floor(i / cols)];
+      for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const) {
+        const n = ny * cols + nx;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || been.has(n) || heightAt(s, cols, nx, ny) !== feet) continue;
+        been.add(n);
+        part.push(n);
+      }
+    }
+    parts.push({ x: start % cols, y: Math.floor(start / cols), feet });
+  }
+  return parts;
+}
+
+/** One stroke of the Build tool. */
+export type SceneryChange =
+  /** `hollow`: only round the edge, a room. `turn`: the way it looks, for what has a front. */
+  | { do: 'put'; rect: FogRect; thing: Thing; hollow?: boolean; turn?: number }
+  | { do: 'seen'; rect: FogRect; seen: Seen }
+  | { do: 'ground'; rect: FogRect; ground: Ground }
+  /** 0 is level. */
+  | { do: 'height'; rect: FogRect; feet: number }
+  /** Null: easy to walk on again. */
+  | { do: 'rough'; rect: FogRect; rough: Rough | null }
+  /** On the walls there; an ordinary door put on it shows it. */
+  | { do: 'secret'; rect: FogRect }
+  /** One, on just these squares: not if they aren't all on the map. */
+  | { do: 'large'; rect: FogRect; piece: Piece; turn: Turn }
+  | { do: 'erase'; rect: FogRect }
+  /**
+   * Undo: these squares as they were, row by row; a space for one that stays as it is. `whole`: a place is put down there,
+   * and every larger piece with a square in it goes first, also where the place has only floor. Never in an undo: it would
+   * take what was put there since.
+   */
+  | ({ do: 'restore'; rect: FogRect; whole?: true } & Scenery)
+  | { do: 'clear' };
+
+const some = (cells: string | undefined): cells is string => !!cells && /[^.]/.test(cells);
+const tidy = (all: Scenery): Scenery | null => {
+  // Whatever took the wall away, its secret door is gone with it.
+  const s = some(all.secret) ? { ...all, secret: [...all.secret].map((c, i) => (isWall(thingOf.get(all.things[i]!) ?? null) ? c : NONE)).join('') } : all;
+  if (!LAYERS.some((l) => some(s[l]))) return null;
+  const { things, ground } = s;
+  return { things, ground, ...Object.fromEntries(LAYERS.filter((l) => mayLack(l) && some(s[l])).map((l) => [l, s[l]])) };
+};
+
+/** Whether a square of a rectangle is on its edge: where the walls of a room go. */
+export const onEdge = ({ x, y, w, h }: FogRect, cx: number, cy: number) => cx === x || cy === y || cx === x + w - 1 || cy === y + h - 1;
+
+/** The larger pieces a stroke takes away: those with a square it writes on. */
+export function largesHit(s: Scenery | null, cols: number, change: SceneryChange): LargeOnMap[] {
+  if (change.do === 'clear') return largesOf(s, cols);
+  if (change.do !== 'put' && change.do !== 'seen' && change.do !== 'erase' && change.do !== 'large' && !(change.do === 'restore' && change.whole)) return [];
+  const { rect } = change;
+  const { x, y, w, h } = rect;
+  return largesOf(s, cols).filter((l) => {
+    for (let cy = Math.max(y, l.y); cy < Math.min(y + h, l.y + l.h); cy++) for (let cx = Math.max(x, l.x); cx < Math.min(x + w, l.x + l.w); cx++) if (change.do !== 'put' || !change.hollow || onEdge(rect, cx, cy)) return true;
+    return false;
+  });
+}
+
+const without = (large: string, gone: readonly LargeOnMap[], cols: number): string => {
+  if (!gone.length) return large;
+  const at = new Set(gone.map((l) => l.y * cols + l.x));
+  return [...large].map((c, i) => (at.has(i) ? NONE : c)).join('');
+};
+
+/** One thing to a square again, and only whole pieces: what was just put back (`won`) stays, and what is in its way goes. */
+function settled(s: Scenery, cols: number, rows: number, won: (l: 'things' | 'large', i: number) => boolean): Scenery {
+  if (!some(s.large)) return s;
+  const [things, large] = [[...s.things], [...s.large]];
+  const taken = new Set<number>();
+  const pieces = piecesIn(s.large, cols).map((l) => ({ l, at: l.y * cols + l.x })).map((p) => ({ ...p, back: won('large', p.at) }));
+  for (const { l, at, back } of pieces.sort((a, b) => Number(b.back) - Number(a.back))) {
+    const squares = squaresOf(l, cols);
+    const stays = l.x + l.w <= cols && l.y + l.h <= rows && !squares.some((i) => taken.has(i) || (!back && things[i] !== NONE && won('things', i)));
+    if (!stays) large[at] = NONE;
+    else for (const i of squares) { taken.add(i); things[i] = NONE; }
+  }
+  return { ...s, things: things.join(''), large: large.join('') };
+}
+
+/** The scenery after a stroke, cut to the map. Erasing takes the things; where there are none, the ground. */
+export function changeScenery(was: Scenery | null, cols: number, rows: number, change: SceneryChange): Scenery | null {
+  if (change.do === 'clear') return null;
+  const none = NONE.repeat(cols * rows);
+  const s = { things: none, ground: none, heights: none, rough: none, large: none, secret: none, ...was };
+  const { x, y, w, h } = change.rect;
+  const [x0, y0, x1, y1] = [Math.max(0, x), Math.max(0, y), Math.min(cols, x + w), Math.min(rows, y + h)];
+  if (x0 >= x1 || y0 >= y1) return was;
+  // Only its own rows are gone through: a replay does this for every stroke there ever was.
+  const paint = (cells: string, letterAt: (cx: number, cy: number) => string) => {
+    let out = cells.slice(0, y0 * cols);
+    for (let cy = y0; cy < y1; cy++) {
+      const row = cells.slice(cy * cols, (cy + 1) * cols);
+      out += row.slice(0, x0);
+      for (let cx = x0; cx < x1; cx++) {
+        const letter = letterAt(cx, cy);
+        out += letter === SAME ? row[cx] : letter;
+      }
+      out += row.slice(x1);
+    }
+    return out + cells.slice(y1 * cols);
+  };
+  if (change.do === 'restore') {
+    if (LAYERS.some((l) => (change[l]?.length ?? w * h) !== w * h)) return was;
+    const back = (l: Layer) => { const were = change[l]; return were === undefined ? s[l] : paint(s[l], (cx, cy) => were[(cy - y) * w + cx - x]!); };
+    if (change.whole) s.large = without(s.large, largesHit(was, cols, change), cols);
+    const all = { things: back('things'), ground: back('ground'), heights: back('heights'), rough: back('rough'), large: back('large'), secret: s.secret };
+    // Another wall there has no secret door but its own.
+    all.secret = paint(s.secret, (cx, cy) => { const i = (cy - y) * w + cx - x; return change.secret?.[i] ?? (change.things[i] === SAME ? SAME : NONE); });
+    const won = (l: Layer, i: number) => { const [cx, cy] = [i % cols - x, Math.floor(i / cols) - y]; return cx >= 0 && cy >= 0 && cx < w && cy < h && (change[l]?.[cy * w + cx] ?? SAME) !== SAME; };
+    return tidy(settled(all, cols, rows, won));
+  }
+  if (change.do === 'ground') return tidy({ ...s, ground: paint(s.ground, () => GROUNDS[change.ground].letter) });
+  if (change.do === 'height') return tidy({ ...s, heights: paint(s.heights, () => heightLetter.get(change.feet) ?? NONE) });
+  if (change.do === 'rough') return tidy({ ...s, rough: paint(s.rough, () => (change.rough ? ROUGHS[change.rough].letter : NONE)) });
+  if (change.do === 'secret') return tidy({ ...s, secret: paint(s.secret, () => SECRET) });
+  const gone = largesHit(was, cols, change);
+  const large = without(s.large, gone, cols);
+  if (change.do === 'large') {
+    const size = largeSize(change.piece, change.turn);
+    if (x < 0 || y < 0 || x + w > cols || y + h > rows || w !== size.w || h !== size.h) return was;
+    const at = y * cols + x;
+    return tidy({ ...s, things: paint(s.things, () => NONE), large: large.slice(0, at) + largeLetter(change.piece, change.turn) + large.slice(at + 1) });
+  }
+  if (change.do === 'seen') return tidy({ ...s, large, things: paint(s.things, () => SEEN[change.seen].letter) });
+  if (change.do === 'put') {
+    const letter = letterOf(change.thing, change.turn);
+    const there = (put: string) => (cx: number, cy: number) => (change.hollow && !onEdge(change.rect, cx, cy) ? SAME : put);
+    return tidy({ ...s, large, things: paint(s.things, there(letter)), secret: paint(s.secret, there(NONE)) });
+  }
+  for (const l of ERASED) {
+    const left = paint(s[l], () => NONE);
+    if (left !== s[l] || (l === 'things' && gone.length)) return tidy({ ...s, large, [l]: left });
+  }
+  return was;
+}
+
+/** What takes a stroke back: the squares it changes, as they are before it. Null if it changes none. */
+export function undoOf(before: Scenery | null, cols: number, rows: number, change: SceneryChange): SceneryChange | null {
+  const r = change.do === 'clear' ? { x: 0, y: 0, w: cols, h: rows } : change.rect;
+  // A larger piece it takes away may begin well outside of it.
+  const more = largesHit(before, cols, change).length ? LONGEST - 1 : 0;
+  const [x, y] = [Math.max(0, r.x - more), Math.max(0, r.y - more)];
+  const [w, h] = [Math.min(cols, r.x + r.w + more) - x, Math.min(rows, r.y + r.h + more) - y];
+  if (w <= 0 || h <= 0) return null;
+  return patchTo(before, changeScenery(before, cols, rows, change), cols, { x, y, w, h });
+}
+/** The one stroke that makes `before` of `after`, which differ only on these squares; null where they don't. */
+export function patchTo(before: Scenery | null, after: Scenery | null, cols: number, { x, y, w, h }: FogRect): SceneryChange | null {
+  const cut = (layer: Layer) => {
+    let out = '';
+    for (let cy = y; cy < y + h; cy++) {
+      for (let i = cy * cols + x; i < cy * cols + x + w; i++) {
+        const was = before?.[layer]?.[i] ?? NONE;
+        out += was === (after?.[layer]?.[i] ?? NONE) ? SAME : was;
+      }
+    }
+    return out;
+  };
+  const were = Object.fromEntries(LAYERS.map((l) => [l, cut(l)])) as Record<Layer, string>;
+  // Not trim(): among the letters of own things there are some that count as spaces.
+  const changes = (l: Layer) => [...were[l]].some((c) => c !== SAME);
+  if (!LAYERS.some(changes)) return null;
+  const { things, ground } = were;
+  // The secret doors always go with it: one that a place brought in the same square would look unchanged, and go with that place's wall.
+  const goes = (l: Layer) => mayLack(l) && (changes(l) || (l === 'secret' && !!before?.secret));
+  return { do: 'restore', rect: { x, y, w, h }, things, ground, ...Object.fromEntries(LAYERS.filter(goes).map((l) => [l, were[l]])) };
+}
+
+/** Whether these are the letters of so many squares. */
+const fits = (cells: unknown, squares: number, letters: { has(letter: string): boolean }): cells is string => typeof cells === 'string' && cells.length === squares && [...new Set(cells)].every((c) => c === NONE || letters.has(c));
+const mayLack = (l: Layer) => l !== 'things' && l !== 'ground';
+/** Whether an undo gives back what there can be on so many squares. */
+export const isPatch = (s: Scenery, squares: number) => LAYERS.every((l) => (s[l] === undefined && mayLack(l)) || fits(s[l]?.replaceAll(SAME, NONE), squares, LETTERS[l]));
+
+/** For a resized grid: everything stays on its square. */
+export function resizeScenery(s: Scenery | null, oldCols: number, oldRows: number, cols: number, rows: number): Scenery | null {
+  if (!s) return null;
+  const fit = (cells: string) => {
+    let out = '';
+    for (let y = 0; y < rows; y++) out += (y < oldRows ? cells.slice(y * oldCols, y * oldCols + Math.min(cols, oldCols)) : '').padEnd(cols, NONE);
+    return out;
+  };
+  const all = { things: fit(s.things), ground: fit(s.ground), heights: s.heights && fit(s.heights), rough: s.rough && fit(s.rough), large: s.large && fit(s.large), secret: s.secret && fit(s.secret) };
+  return tidy(settled(all, cols, rows, () => false));
+}
+
+/** Square by square: `a` where the mask says '1', else `b`. */
+const pick = (mask: FogMask, a: string, b: string) => [...mask].map((m, i) => (m === '1' ? a[i] : b[i])).join('');
+
+/**
+ * What somebody has of it who sees it now where `fog` is off, and elsewhere remembers `known`: only a merge, with its
+ * secrets still in it (sceneryKnown.ts). A larger piece is seen whole from the first of its squares; one remembered is gone
+ * as soon as one of its squares is seen without it.
+ */
+export function seenWith(now: Scenery | null, known: Scenery | null, fog: FogMask | null, cols: number): Scenery | null {
+  if (!fog || (!now && !known)) return now;
+  const none = NONE.repeat(fog.length);
+  const [a, b] = [now ?? { things: none, ground: none }, known ?? { things: none, ground: none }];
+  const of = (l: Layer) => (a[l] || b[l] ? pick(fog, a[l] ?? none, b[l] ?? none) : undefined);
+  const seen = tidy({ things: pick(fog, a.things, b.things), ground: pick(fog, a.ground, b.ground), heights: of('heights'), rough: of('rough') });
+  if (!a.large && !b.large) return seen;
+  const [things, large] = [[...(seen?.things ?? none)], [...none]];
+  const taken = new Set<number>();
+  const clear = (i: number) => fog[i] === '1';
+  const place = (l: LargeOnMap) => {
+    large[l.y * cols + l.x] = largeLetter(l.piece, l.turn);
+    for (const i of squaresOf(l, cols)) { taken.add(i); things[i] = NONE; }
+  };
+  for (const l of largesOf(a, cols)) if (squaresOf(l, cols).some(clear)) place(l);
+  for (const l of largesOf(b, cols)) if (!squaresOf(l, cols).some((i) => clear(i) || taken.has(i))) place(l);
+  return tidy({ things: things.join(''), ground: seen?.ground ?? none, heights: seen?.heights, rough: seen?.rough, large: large.join('') });
+}
+
+/**
+ * As it was stored; none if it can't be read or isn't for a map of this many squares. A letter this version doesn't know
+ * stays: a newer one put it there, and the next stroke saves the whole map again.
+ */
+export function sceneryFrom(stored: unknown, squares: number): Scenery | null {
+  try {
+    const s = JSON.parse(String(stored ?? 'null')) as Partial<Scenery> | null;
+    const right = (cells: unknown) => typeof cells === 'string' && cells.length === squares;
+    return s && LAYERS.every((l) => (s[l] === undefined && mayLack(l)) || right(s[l])) ? tidy(s as Scenery) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Which of its shapes a thing has: by its square, so that it is the same for everyone and stays when others are placed. */
+export function shapeAt(x: number, y: number, shapes: number): number {
+  const v = Math.sin(x * 127.1 + y * 311.7 + 0.5) * 43758.5453;
+  return Math.floor((v - Math.floor(v)) * shapes);
+}
