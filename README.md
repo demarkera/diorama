@@ -45,10 +45,21 @@ const actor = actorOf(brunna, 'brunna', { x: 4, y: 3 });
 const sprite = await spriteOf(actor, [], null, brunna.look, null, undefined, brunna.arms);
 ```
 
+And five maps to fight on, each with its zones and the places where the two sides start: arena, forest clearing, cave, tavern and old bridge. The rest is in `core/readyMaps.ts`, and the pictures are in [`maps/`](maps): the copy that a release puts in an app does not have them, so take them from there.
+
+![The old bridge and the cave, with their zones drawn on the ground](docs/pictures/maps.png)
+
+```ts
+import { READY_MAPS, zoneOn } from '@demarkera/diorama/core/readyMaps';
+
+const bridge = READY_MAPS.find((m) => m.id === 'bridge')!;
+zoneOn(bridge.zones, { x: 11, y: 12 }); // Shallows, difficult
+```
+
 ## Why it is light
 
 - **3D models that become pictures.** A figure is built from simple shapes, photographed once from each side, and shown as a picture. You get the depth of 3D for the price of a sprite.
-- **Small.** The whole example below, three.js included, is about 270 KB to download.
+- **Small.** The whole example below, three.js included, is about 290 KB to download.
 - **Only what you use.** A page that shows the flat map does not load three.js.
 - **One dependency:** three.js.
 
@@ -59,7 +70,7 @@ npm install
 npm run example
 ```
 
-Open the address it prints. Drag to turn, use the wheel, click something.
+Open the address it prints. Choose a map, drag to turn, use the wheel, click something.
 
 ![The example: a tavern with two heroes, a goblin and a wolf](docs/pictures/example.png)
 
@@ -117,7 +128,7 @@ It knows no players, no server and no rules of a game. Your app gives it a scene
 
 ## Licence
 
-[MIT](LICENSE): use the code, change it and share it, and keep the notice with it. The names of Crit and Run are not part of that: they belong to its author, riboniOE.
+[MIT](LICENSE): use the code, change it and share it, and keep the notice with it. That goes for the five maps too: we drew them. The names of Crit and Run are not part of that: they belong to its author, riboniOE.
 
 ## Good to know
 
