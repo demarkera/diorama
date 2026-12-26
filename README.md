@@ -25,6 +25,20 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 ![Some of the creatures: a red dragon, a troll, a minotaur, a wyvern, an ogre, an elephant, and smaller ones](docs/pictures/creatures.png)
 
+## A cast to begin with
+
+The 31 enemies and the ten starter heroes of **[Crit and Run](https://github.com/riboniOE/crit-and-run)** are ready to use, with their names and looks:
+
+![The ten starter heroes of Crit and Run](docs/pictures/heroes.png)
+
+![The 31 enemies of Crit and Run](docs/pictures/enemies.png)
+
+```ts
+import { actorOf, readyNamed } from '@demarkera/diorama/stage/critAndRun';
+
+const troll = actorOf(readyNamed('Troll')!, 'troll', { x: 4, y: 3 });
+```
+
 ## Why it is light
 
 - **3D models that become pictures.** A figure is built from simple shapes, photographed once from each side, and shown as a picture. You get the depth of 3D for the price of a sprite.
@@ -41,7 +55,7 @@ npm run example
 
 Open the address it prints. Drag to turn, use the wheel, click something.
 
-![The example: a tavern with a hero, a goblin and a wolf](docs/pictures/example.png)
+![The example: a tavern with two heroes, a goblin and a wolf](docs/pictures/example.png)
 
 A room with a fire takes this much:
 
@@ -97,5 +111,5 @@ It knows no players, no server and no rules of a game. Your app gives it a scene
 
 ## Good to know
 
-- Some creatures have the looks of the monsters of Crit and Run (`stage/bestiary.ts`).
+- The enemies and heroes of Crit and Run are here with the permission of its author, riboniOE. Only names and looks: no rules and no numbers. Nothing in the engine loads that list (`stage/critAndRun.ts`), so your players do not get it unless your app sends it.
 - The names of creature drawings in `core/art.ts` are those of game-icons.net (CC BY 3.0). The drawings are not in this repo: the app has them, and credits them.
