@@ -8,6 +8,8 @@ const canvas = () => {
   return { width: 0, height: 0, getContext: () => ctx, toDataURL: () => '' };
 };
 let acrossOf: (piece: Large) => string[];
+/** How far from the middle of their square the nearest corner of a pair of swing doors is. */
+let gapOf: (standing: ReadonlySet<string>) => number;
 beforeAll(async () => {
   Object.assign(globalThis, { document: { createElement: canvas } });
   const { flatRelief, withScenery } = await import('../src/core/mapRelief.js');
@@ -27,9 +29,27 @@ beforeAll(async () => {
     });
     return [...seen].sort();
   };
+  gapOf = (standing) => {
+    const put = (thing: 'plankWall' | 'swingDoors', x: number) => ({ do: 'put', thing, rect: { x, y: 0, w: 1, h: 1 } }) as const;
+    const scenery = [put('plankWall', 0), put('swingDoors', 1), put('plankWall', 2)].reduce<ReturnType<typeof changeScenery>>((s, c) => changeScenery(s, 3, 1, c), null)!;
+    const world = new Scene();
+    sceneryOnStage(world).set(scenery, 3, 1, withScenery(flatRelief(3, 1), { cols: 3, scenery, standing }));
+    let near = Infinity;
+    world.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      const at = o.geometry.getAttribute('position') as BufferAttribute;
+      for (let i = 0; i < at.count; i++) if (at.getY(i) > 0.1 && at.getX(i) > 1.05 && at.getX(i) < 1.95) near = Math.min(near, Math.hypot(at.getX(i) - 1.5, at.getZ(i) - 0.5));
+    });
+    return near;
+  };
 });
 
 it('a billboard is one picture over its three squares; the rail of a bridge begins again on each', () => {
   expect(acrossOf('billboard')).toEqual(['0.00-0.33', '0.00-1.00', '0.33-0.67', '0.67-1.00']); // Its posts are whole.
   expect(acrossOf('woodBridge')).not.toContain('0.33-0.67');
+});
+
+it('swing doors meet in the middle of their square, and leave it to whoever stands there', () => {
+  expect(gapOf(new Set())).toBeCloseTo(0);
+  expect(gapOf(new Set(['1,0']))).toBeGreaterThan(0.35);
 });

@@ -162,7 +162,7 @@ export const LARGES = list({
       upright('vanes', 0.1, 0.3, 1.9, 0.3, 1.5, 3.3), upright('vane', 1, 0.3, 1, 1.95, 2.1, 2.75),
     ],
   },
-  /** As wide as a train, which stands in the middle of it; rails of one square are for mine carts. */
+  /** As wide as a train, which brings its own under it: one square has one larger piece. Rails of one square are for mine carts. */
   trainTrack: { number: 29, name: 'Train track', kind: 'Architecture', tags: ['Railway', 'Old West'], w: 2, h: 2, boxes: [] },
 });
 export type Large = keyof typeof LARGES;

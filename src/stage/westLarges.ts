@@ -15,9 +15,17 @@ const DARK: Tones = [WOOD[0]!, WOOD[1]!, WOOD[3]!];
 const GLASS = '#1a2026';
 const LAMP = '#f6e2a0';
 
+/** The rails and sleepers under a train and beside it, for `h` squares from the top. */
+const track = ({ slab, fill }: Pen, h: number) => {
+  for (let y = 0.1; y < h; y += 0.4) { slab(DARK, 0.1, y, 1.8, 0.18); for (const x of [0.28, 1.62]) fill(IRON[1]!, x, y + 0.04, 0.1, 0.1); }
+  for (const x of [0.36, 1.54]) { fill(IRON[1]!, x, 0, 0.1, h); fill(IRON[5]!, x, 0, 0.05, h); }
+};
+
 type WestLarge = 'locomotive' | 'railCar' | 'waterTower' | 'coveredWagon' | 'windPump' | 'trainTrack';
 export const WEST_DRAW: Record<WestLarge, (pen: Pen, raised: boolean) => void> = {
-  locomotive({ fill, shade, slab, round }, raised) {
+  locomotive(pen, raised) {
+    const { fill, shade, slab, round } = pen;
+    track(pen, 4);
     shade(0.3, 0.3, 1.4, 3.6);
     slab(BLACK, 0.3, 0.5, 1.4, 3.4);
     for (const y of [0.85, 1.35, 2.1, 2.75]) for (const x of [0.22, 1.66]) slab(BLACK, x, y - 0.24, 0.12, 0.48);
@@ -32,7 +40,9 @@ export const WEST_DRAW: Record<WestLarge, (pen: Pen, raised: boolean) => void> =
     round(BRASS[0], 1, 0.6, 0.12); round(LAMP, 1, 0.58, 0.09);
     slab(PAINT, 0.24, 2.6, 1.52, 1.34); fill(PAINT[2], 0.24, 3.24, 1.52, 0.04); for (const y of [2.68, 3.8]) fill(BRASS[1], 0.3, y, 1.4, 0.04);
   },
-  railCar({ fill, shade, slab }, raised) {
+  railCar(pen, raised) {
+    const { fill, shade, slab } = pen;
+    track(pen, 4);
     shade(0.24, 0.1, 1.52, 3.8);
     slab(BLACK, 0.3, 0.1, 1.4, 3.8);
     for (const y of [0.6, 1.1, 2.9, 3.4]) for (const x of [0.22, 1.66]) slab(BLACK, x, y - 0.2, 0.12, 0.4);
@@ -70,10 +80,7 @@ export const WEST_DRAW: Record<WestLarge, (pen: Pen, raised: boolean) => void> =
     fill('rgba(0,0,0,.3)', 0.16, 0.36, 1.74, 0.1); slab(STEEL, 0.1, 0.24, 1.8, 0.12);
     slab(BLACK, 0.95, 0.3, 0.1, 1.2); slab(PAINT, 0.93, 1.45, 0.14, 0.5);
   },
-  trainTrack({ slab, fill }) {
-    for (let k = 0; k < 5; k++) { slab(DARK, 0.1, 0.1 + k * 0.4, 1.8, 0.18); for (const x of [0.28, 1.62]) fill(IRON[1]!, x, 0.14 + k * 0.4, 0.1, 0.1); }
-    for (const x of [0.36, 1.54]) { fill(IRON[1]!, x, 0, 0.1, 2); fill(IRON[5]!, x, 0, 0.05, 2); }
-  },
+  trainTrack: (pen) => track(pen, 2),
 };
 
 type WestBoard = Extract<Board['picture'], 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd'>;

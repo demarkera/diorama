@@ -239,7 +239,7 @@ export const THINGS = list({
   mineWinch: { letter: 'Ĺ', name: 'Mine winch', kind: 'Decor', tags: ['Mine', 'Old West'], stands: { tall: 0.9 } },
   goldSluice: { letter: 'ĺ', name: 'Gold sluice', kind: 'Decor', tags: ['Mine', 'River', 'Old West'], stands: { tall: 0.6 } },
   cowSkull: { letter: 'Ļ', name: 'Cow skull', kind: 'Decor', tags: ['Wilds', 'Desert'], stands: { tall: 0.4 } },
-  railSignal: { letter: 'ļ', name: 'Railway signal', kind: 'Lights', tags: ['Railway'], stands: { tall: 2.5 }, fire: { power: 0.25, z: 1.84, tall: 0.3, glow: '#ff6a4a' } },
+  railSignal: { letter: 'ļ', name: 'Railway signal', kind: 'Lights', tags: ['Railway'], stands: { tall: 2.5 }, fire: { power: 0.25, z: 1.69, tall: 0.3, glow: '#ff6a4a' } },
   cactus: { letter: 'Ľ', name: 'Cactus', kind: 'Outdoors', tags: ['Wilds', 'Old West', 'Desert'], stands: { tall: 2.2 } },
   pricklyPear: { letter: 'ľ', name: 'Prickly pear', kind: 'Outdoors', tags: ['Wilds', 'Old West', 'Desert'], stands: { tall: 0.75 } },
   tumbleweed: { letter: 'Ŀ', name: 'Tumbleweed', kind: 'Outdoors', tags: ['Wilds', 'Old West', 'Desert'], stands: { tall: 0.6 } },

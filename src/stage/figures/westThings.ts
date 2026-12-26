@@ -23,7 +23,7 @@ const DUST: Rgb = [186, 156, 108];
 const BONE: Rgb = [232, 224, 200];
 const HIDE: Rgb = [150, 86, 48];
 
-/** A round clock face that looks to the front (`s` 1) or to the back: almost noon. */
+/** A round clock face that looks to the front (`s` 1) or to the back. */
 const clockFace = (kit: Shaper, [x, y, z]: V, r: number, s = 1) => {
   kit.next().limb(BRASS, [x - s * 1.4, y, z], [x + s * 1.4, y, z], r + 2.6, r + 2.6);
   kit.next().limb(PAPER, [x, y, z], [x + s * 2.2, y, z], r, r);
@@ -234,7 +234,7 @@ const wheeledClock: Solid = (kit) => {
   wheels(kit);
   slab(kit, OAK, [0, 26, 0], [86, 8, 54]);
   for (const s of BOTH) { slab(kit, IRON, [0, 36, s * 28], [84, 14, 4]); slab(kit, IRON, [s * 42, 36, 0], [4, 14, 56]); }
-  // It was the top of a tower: its house, the face, the bell under a small roof.
+  // Its house, the face, the bell under a small roof.
   slab(kit, DARK_OAK, [0, 36, 0], [48, 12, 50]);
   slab(kit, OAK, [0, 86, 0], [40, 92, 44]);
   for (const x of [-20, 20]) for (const s of BOTH) slab(kit, PALE_OAK, [x, 86, s * 22], [5, 92, 5]);
