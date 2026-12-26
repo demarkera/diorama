@@ -1,6 +1,6 @@
 /** Monsters on two legs, each with limbs, a stoop and a head of its own: turned to the right, as everyone (people.ts). */
 import type { Rgb } from './looks.js';
-import { behindHead, blend, BONE, bowArm, canvasOf, DARK, drawWeapon, elbowOf, farGrip, finish, GOLD, penOf, shade, STEEL, stringHand, swingOf, tools, W, type Ctx, type Point, type Weapon } from './people.js';
+import { behindHead, blend, BONE, bowArm, canvasOf, DARK, drawWeapon, elbowOf, farGrip, finish, GOLD, isBow, isCrossbow, isShot, penOf, shade, STEEL, stringHand, swingOf, tools, W, type Ctx, type Point, type Weapon } from './people.js';
 import type { Frame } from './sprites.js';
 
 type Tools = ReturnType<typeof tools>;
@@ -37,7 +37,7 @@ export function drawFigure(f: Figure, frame: Frame, accent: Rgb, weapon: Weapon 
   const { box, shape, blob } = t;
   const { skin, limb } = f;
   const heavy = weapon === 'greataxe' || weapon === 'club';
-  const shoots = weapon === 'bow' || weapon === 'crossbow';
+  const shoots = isShot(weapon);
   const lean = { idle: 0, step1: 2, step2: 2, windup: heavy || shoots ? 0 : -6, strike: shoots ? -1 : 10, cast: -2, hurt: -9 }[frame];
   const bob = frame === 'step1' || frame === 'step2' ? 1 : frame === 'strike' && !shoots ? -3 : 0;
   const cx = W / 2 - 4 - f.stoop / 2;
@@ -107,7 +107,7 @@ export function drawFigure(f: Figure, frame: Frame, accent: Rgb, weapon: Weapon 
   const { arm: front, turn } = swingOf(weapon, frame);
   const held = reach(from, front + 0.15, front - 0.2);
   const grip = farGrip(weapon, frame, held.hand, turn, far, f.arm * 2);
-  const bow = weapon === 'bow' ? reach(far, bowArm(frame) + 0.15, bowArm(frame) - 0.05) : null;
+  const bow = isBow(weapon) ? reach(far, bowArm(frame) + 0.15, bowArm(frame) - 0.05) : null;
   const string = bow && stringHand(frame, bow.hand, neck[0] + 3);
   const [bu, bf] = { idle: free ? [-0.25, -0.75] : [0.05, -0.4], step1: [0.55, 0.1], step2: [-0.6, -1], windup: free ? [-1.8, -2.4] : [-0.8, -1.2], strike: free ? [-1.55, -1.3] : [0.6, 0.2], cast: [-1.8, -2.3], hurt: [-0.7, -1.7] }[frame] as [number, number];
   const behind = bow ? !string : behindHead(weapon, frame);
@@ -145,7 +145,7 @@ export function drawFigure(f: Figure, frame: Frame, accent: Rgb, weapon: Weapon 
     arm(from, { elbow: [string[0] - f.arm * 1.6, string[1] + 2], hand: string }, shade(skin, 1.06));
   } else {
     if (!behind) drawWeapon(ctx, weapon, ...held.hand, turn);
-    if (weapon === 'crossbow' && grip) blob(shade(skin, 0.8), grip[0], grip[1] + 2, limb * 0.9, limb * 0.8);
+    if (isCrossbow(weapon) && grip) blob(shade(skin, 0.8), grip[0], grip[1] + 2, limb * 0.9, limb * 0.8);
     arm(from, held, shade(skin, 1.06));
   }
   return finish(c);

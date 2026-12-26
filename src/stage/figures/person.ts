@@ -1,7 +1,7 @@
 /** Somebody on two legs, from their look, in every pose of the scene: what is here is a person, or nearly one. */
 import * as THREE from 'three';
 import { BUILD, type Look, type Rgb } from '../looks.js';
-import { blend, GOLD, rgbOf, shade, STEEL, type Weapon } from '../people.js';
+import { blend, GOLD, isBow, isCrossbow, isShot, rgbOf, shade, STEEL, type Weapon } from '../people.js';
 import { BELOW, holdShield, holdWeapon, quiver } from './arms.js';
 import { buildHead, type Gear } from './head.js';
 import { add, joint, type Kit, type V } from './kit.js';
@@ -103,6 +103,23 @@ const CROSSBOW: Holds = {
   kneel: { right: [10, 12, 9], left: FREE.kneel, d: [0.95, 0.2, -0.1], edge: [0, 1, 0], both: 13 },
   use: { right: [8, 5, 13], left: [14, 30, -4], d: [0.75, -0.6, 0.1], edge: [0, 1, 0] },
 };
+/** Thrown from over the shoulder, with one hand. */
+const JAVELIN: Holds = {
+  ...POLE,
+  windup: { right: [-9, 37, 18], left: FREE.windup, d: [0.95, 0.22, 0.1] },
+  strike: { right: [24, 22, 4], left: FREE.strike, d: [0.98, -0.18, -0.1] },
+  dodge: { right: [2, 14, 17], left: FREE.dodge, d: [-0.12, 0.98, -0.2] },
+};
+/** Shot with one hand, the arm straight. */
+const HANDBOW: Holds = {
+  ...ONE_HAND,
+  idle: { right: [9, 5, 15], left: FREE.idle, d: [0.9, 0.3, 0.1], edge: [0, 1, 0] },
+  step1: { right: [-1, 6, 15], left: FREE.step1, d: [0.9, 0.2, 0.15], edge: [0, 1, 0] },
+  step2: { right: [13, 7, 13], left: FREE.step2, d: [0.9, 0.25, 0], edge: [0, 1, 0] },
+  windup: { right: [23, 25, 8], left: FREE.windup, d: [1, 0, -0.08], edge: [0, 1, 0] },
+  shoot: { right: [21, 27, 9], left: FREE.shoot, d: [0.96, 0.28, -0.08], edge: [0, 1, 0] },
+  kneel: { right: [16, 14, 11], left: FREE.kneel, d: [0.95, 0.2, -0.1], edge: [0, 1, 0] },
+};
 const EMPTY: Holds = {
   ...ONE_HAND,
   idle: { right: [4, 2, 15], left: FREE.idle, d: [1, 0, 0] },
@@ -111,7 +128,8 @@ const EMPTY: Holds = {
 };
 export const HOLDS: Record<Weapon, Holds> = {
   axe: ONE_HAND, sword: ONE_HAND, rapier: ONE_HAND, mace: ONE_HAND, dagger: ONE_HAND, sickle: ONE_HAND, club: ONE_HAND,
-  greataxe: HEAVY, greatsword: HEAVY, halberd: HEAVY, staff: POLE, crook: POLE, skullStaff: POLE, spear: SPEAR, bow: BOW, crossbow: CROSSBOW, none: EMPTY,
+  greataxe: HEAVY, greatsword: HEAVY, halberd: HEAVY, staff: POLE, crook: POLE, skullStaff: POLE, spear: SPEAR, bow: BOW, longbow: BOW, crossbow: CROSSBOW, heavyCrossbow: CROSSBOW, none: EMPTY,
+  handaxe: ONE_HAND, throwingAxe: ONE_HAND, shortsword: ONE_HAND, flail: ONE_HAND, throwingKnives: ONE_HAND, sling: ONE_HAND, bolas: ONE_HAND, javelin: JAVELIN, handCrossbow: HANDBOW,
 };
 const SHIELD: Record<Pose, V> = {
   idle: [11, 11, -13], step1: [13, 11, -12], step2: [9, 11, -14], windup: [15, 16, -11], strike: [4, 12, -16], cast: [15, 33, -13],
@@ -146,7 +164,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
   const metal = outfit === 'plate' ? blend(cloth, STEEL, 0.4) : blend(cloth, STEEL, 0.6);
   const armoured = outfit === 'plate' || outfit === 'mail';
   const robe = outfit === 'robe';
-  const shoots = weapon === 'bow' || weapon === 'crossbow';
+  const shoots = isShot(weapon);
   const pose: Pose = stance === 'strike' && shoots ? 'shoot' : stance;
   const aims = shoots && (pose === 'windup' || pose === 'shoot');
 
@@ -160,7 +178,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
 
   kit.within(whole, () => {
     const lean = at({ idle: 0.03, step1: 0.1, step2: 0.1, windup: aims ? 0 : -0.14, strike: 0.36, cast: -0.06, hurt: -0.35, down: -0.1, shoot: -0.04, dodge: -0.24, kneel: 0.16, use: -0.04 }, pose);
-    const twist = -at({ idle: weapon === 'bow' ? 0.25 : -0.2, step1: 0.2, step2: -0.2, windup: weapon === 'bow' ? 1.05 : aims ? 0.5 : -0.75, shoot: weapon === 'bow' ? 1.05 : 0.5, strike: 0.7, cast: 0.3, dodge: 0.55, use: 0.15 }, pose);
+    const twist = -at({ idle: isBow(weapon) ? 0.25 : -0.2, step1: 0.2, step2: -0.2, windup: isBow(weapon) ? 1.05 : aims ? 0.5 : -0.75, shoot: isBow(weapon) ? 1.05 : 0.5, strike: 0.7, cast: 0.3, dodge: 0.55, use: 0.15 }, pose);
     const hips: V = [at({ strike: 5, hurt: -4, dodge: -5 }, pose), leg + at({ step1: -1, strike: -4, dodge: -5, kneel: -13 * body }, pose), 0];
     /** A place on the trunk, `up` above the hips: it leans and turns with it. */
     const on = (p: V, turned = true): V => {
@@ -283,13 +301,13 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
     const long = Math.hypot(...way);
     const right = arm(1, hand(hold.right), hold.elbow ?? [-0.5, -1, 0.6]);
     const grip = hold.both !== undefined && !shield ? add(right, way, hold.both / long) : undefined;
-    const left = arm(-1, grip ?? hand(shield ? SHIELD[pose] : hold.left), weapon === 'bow' ? [0, -1, -0.4] : [-0.4, -1, -0.6]);
-    const edge: V = hold.edge ?? (weapon === 'bow' ? [1, 0, 0] : [way[1] > 0.5 ? 1 : 0.2, way[1] > 0.5 ? 0 : -1, 0]);
-    if (weapon === 'bow') {
+    const left = arm(-1, grip ?? hand(shield ? SHIELD[pose] : hold.left), isBow(weapon) ? [0, -1, -0.4] : [-0.4, -1, -0.6]);
+    const edge: V = hold.edge ?? (isBow(weapon) ? [1, 0, 0] : [way[1] > 0.5 ? 1 : 0.2, way[1] > 0.5 ? 0 : -1, 0]);
+    if (isBow(weapon)) {
       holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
       quiver(kit, on([-shoulder * 0.8, trunk * 0.35, 6 * wide]), on([-shoulder * 0.86, trunk * 1.02, -5 * wide]));
       if (pose === 'use') flask(kit, right);
-    } else if (pose === 'use' && HOLDS[weapon] !== HEAVY && HOLDS[weapon] !== POLE && (weapon !== 'spear' || shield) && weapon !== 'crossbow') {
+    } else if (pose === 'use' && HOLDS[weapon] !== HEAVY && HOLDS[weapon] !== POLE && (weapon !== 'spear' || shield) && !isCrossbow(weapon)) {
       // The weapon is put away: the hand has the thing.
       flask(kit, right);
     } else {

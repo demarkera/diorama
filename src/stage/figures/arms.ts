@@ -15,7 +15,7 @@ export interface Held {
 }
 
 /** How far a shaft goes on under the hand. */
-export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33 };
+export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29 };
 
 export function holdWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string }: Held) {
   const way = unit(d);
@@ -30,6 +30,8 @@ export function holdWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, s
     kit.ball(GOLD, at(-long - 1), 2.4);
     kit.limb(GOLD, at(guard, -wide), at(guard, wide), 2.1, 2.1);
   };
+  /** What hangs from a place on it, `long` under it; swung forward it flies out straight. `aside`: out of its flat side. */
+  const hangs = (from: V, long: number, aside = 0): V => add(add(from, way[1] < 0.2 ? way : [0, -1, 0], long), flat, aside);
   const skull = (c: V, r: number) => {
     kit.next().ball(BONE, c, r);
     kit.ball(shade(BONE, 0.86), add(c, way, -r * 0.7), [r * 0.6, r * 0.6, r * 0.6]);
@@ -46,6 +48,87 @@ export function holdWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, s
       blade([[-1, 25], [-8, 22], [-12, 33], [-9, 44], [-1, 41]], 2, DULL);
       kit.limb(GOLD, at(26), at(29), 2.8, 2.8);
       break;
+    case 'handaxe':
+      kit.next();
+      shaft(-9, 25, 1.7);
+      kit.next();
+      blade([[1, 13], [9, 9], [13, 19], [9, 30], [1, 25]], 2.4);
+      kit.limb(DULL, at(14, -1), at(25, -1), 2.7, 2.7);
+      break;
+    case 'throwingAxe':
+      kit.next().rod(WOOD, [at(-9, 2), at(0, 0), at(10, -2), at(20, -1), at(27, 2)], 1.7);
+      kit.next();
+      blade([[0, 15], [6, 13], [13, 9], [17, 21], [12, 33], [5, 29], [0, 28]], 2.2);
+      kit.spike(DULL, at(22, 0), at(25, -10), 2.4);
+      break;
+    case 'shortsword':
+      hilt(5, 3, 6.5);
+      kit.next();
+      blade([[-3.6, 5], [3.6, 5], [3.4, 25], [0, 33], [-3.4, 25]], 1.8);
+      blade([[-0.6, 7], [0.6, 7], [0.6, 24], [-0.6, 24]], 2.4, DULL);
+      break;
+    case 'flail': {
+      kit.next();
+      shaft(-12, 21);
+      kit.limb(STEEL, at(19), at(23), 2.6, 2.6);
+      const ball = hangs(at(23), 15);
+      kit.next();
+      for (const k of [0.15, 0.4, 0.65]) kit.ball(DULL, add(at(23), add(ball, at(23), -1), k), 1.9);
+      kit.next().ball(DULL, ball, 6);
+      for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as V[]) kit.spike(STEEL, add(ball, d, 5), add(ball, d, 10), 2.2);
+      break;
+    }
+    case 'throwingKnives':
+      for (const lean of [-0.42, 0, 0.42]) {
+        const to = unit(add(way, edge, lean));
+        kit.next().limb([60, 42, 30], add(hand, to, -2), add(hand, to, 6), 1.4, 1.4);
+        kit.plate(BRIGHT, [[-2.3, 6], [2.3, 6], [2, 14], [0, 22], [-2, 14]], hand, to, cross(flat, to), 1.4);
+      }
+      break;
+    case 'sling': {
+      const pouch = hangs(hand, 19);
+      const middle = add(hand, add(pouch, hand, -1), 0.5);
+      kit.next();
+      for (const s of [-1, 1]) kit.rod([150, 108, 66], [hand, add(middle, flat, s * 3), pouch], 0.9);
+      kit.next().ball(GRIP, pouch, [5, 3.8, 5]);
+      kit.ball([168, 164, 156], add(pouch, [0, 1.8, 0]), 3.4);
+      break;
+    }
+    case 'bolas':
+      for (const [aside, long] of [[-7, 16], [7, 18], [0, 23]] as const) {
+        const ball = hangs(hand, long, aside);
+        kit.next().rod([176, 140, 92], [hand, ball], 0.8);
+        kit.ball([118, 80, 52], ball, 4);
+      }
+      break;
+    case 'javelin':
+      kit.next();
+      shaft(-28, 36, 1.4);
+      kit.next().spike(BRIGHT, at(35), at(50), 2.6, 0.6);
+      kit.limb([160, 60, 50], at(-3), at(3), 1.9, 1.9);
+      break;
+    case 'handCrossbow': {
+      kit.next().limb(WOOD, at(-3), at(16), 2.3, 1.9);
+      kit.limb(shade(WOOD, 0.8), at(-2), at(-6, -6), 2, 2.2);
+      kit.next();
+      const tips = [-1, 1].map((s) => [at(14), at(13, 0, s * 6), at(8, 0, s * 11)]);
+      for (const t of tips) kit.rod(STEEL, t, 1.4);
+      kit.next().rod([232, 232, 232], [tips[0]![2]!, at(string ? 1 : 6, 1), tips[1]![2]!], 0.6);
+      if (string) kit.limb([216, 176, 112], at(1, 2), at(18, 2), 0.8, 0.8);
+      break;
+    }
+    case 'heavyCrossbow': {
+      kit.next().limb(WOOD, at(-18), at(31), 3.8, 3);
+      kit.limb(shade(WOOD, 0.8), at(-26, -4), at(-12), 5, 3.6);
+      kit.limb(DULL, at(-7, 0, -6), at(-7, 0, 6), 1.8, 1.8);
+      kit.next();
+      const tips = [-1, 1].map((s) => [at(28), at(26, 0, s * 13), at(16, 0, s * 25)]);
+      for (const t of tips) kit.rod(STEEL, t, 2.3);
+      kit.rod(DULL, [at(30, 0, -3), at(38, 0, -3), at(38, 0, 3), at(30, 0, 3)], 1);
+      kit.next().rod([232, 232, 232], [tips[0]![2]!, at(string ? 0 : 12, 1), tips[1]![2]!], 0.7);
+      if (string) kit.limb([216, 176, 112], at(0, 3), at(34, 3), 1.1, 1.1);
+      break;
+    }
     case 'sword':
       hilt(6, 4);
       kit.next();
@@ -145,9 +228,11 @@ export function holdWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, s
       if (string) kit.limb([216, 176, 112], at(2, 2), at(26, 2), 0.9, 0.9);
       break;
     }
-    case 'bow': {
-      // The belly looks at the string; `edge` is the way of the arrow.
-      const along = (t: number): V => at(Math.sin(t) * 29, (Math.cos(t) - 1) * 27);
+    case 'bow':
+    case 'longbow': {
+      // The belly looks at the string; `edge` is the way of the arrow. Both open as far, and the long one is taller.
+      const tall = weapon === 'bow' ? 29 : 39;
+      const along = (t: number): V => at(Math.sin(t) * tall, (Math.cos(t) - 1) * 27);
       kit.next();
       kit.rod(WOOD, Array.from({ length: 13 }, (_, k) => along((k - 6) * 0.19)), 1.9);
       const [top, foot] = [along(1.14), along(-1.14)];

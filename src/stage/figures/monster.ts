@@ -1,7 +1,7 @@
 /** Monsters on two legs that are no people: a body by its measures, and a head and clothes of its own. */
 import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
-import { BONE, DARK, GOLD, shade, STEEL, type Weapon } from '../people.js';
+import { BONE, DARK, GOLD, isBow, isCrossbow, isShot, shade, STEEL, type Weapon } from '../people.js';
 import { BELOW, holdWeapon, quiver } from './arms.js';
 import { BOTH, buildHead, eyesOf } from './head.js';
 import { add, bend, joint, type Kit, type V } from './kit.js';
@@ -60,7 +60,7 @@ const CLAWS: Holds = {
 export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, held?: Weapon) {
   const { skin, limb } = m;
   const weapon = held ?? m.weapon ?? 'none';
-  const shoots = weapon === 'bow' || weapon === 'crossbow';
+  const shoots = isShot(weapon);
   const pose: Pose = stance === 'strike' && shoots ? 'shoot' : stance;
   const aims = shoots && (pose === 'windup' || pose === 'shoot');
   // As high as everyone in a photo; who bends is as much lower as they would be.
@@ -72,7 +72,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
 
   kit.within(whole, () => {
     const lean = (pose === 'down' ? 0 : m.stoop) + at({ idle: 0.03, step1: 0.1, step2: 0.1, windup: aims ? 0 : -0.16, strike: 0.26, cast: -0.12, hurt: -0.35, down: -0.08, shoot: -0.04, dodge: -0.24, kneel: 0.16, use: -0.04 }, pose);
-    const twist = -at({ idle: weapon === 'bow' ? 0.25 : -0.12, step1: 0.2, step2: -0.2, windup: weapon === 'bow' ? 1.05 : aims ? 0.5 : -0.6, shoot: weapon === 'bow' ? 1.05 : 0.5, strike: 0.5, cast: 0.1, dodge: 0.5, use: 0.15 }, pose);
+    const twist = -at({ idle: isBow(weapon) ? 0.25 : -0.12, step1: 0.2, step2: -0.2, windup: isBow(weapon) ? 1.05 : aims ? 0.5 : -0.6, shoot: isBow(weapon) ? 1.05 : 0.5, strike: 0.5, cast: 0.1, dodge: 0.5, use: 0.15 }, pose);
     const [k, wide] = [m.leg / 30, m.waist / 9];
     // Who bends forward has the hips behind, or they would fall on their nose.
     const hips: V = [at({ strike: 4, hurt: -4, dodge: -5 }, pose) - Math.sin(m.stoop) * m.trunk * 0.45, m.leg + at({ step1: -1, strike: -3, dodge: -4, kneel: -13 }, pose) * k, 0];
@@ -158,15 +158,15 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     const way = hold.d;
     const long = Math.hypot(...way);
     const right = arm(1, hand(hold.right), hold.elbow ?? [-0.5, -1, 0.7]);
-    const left = arm(-1, hold.both !== undefined ? add(right, way, hold.both / long) : hand(hold.left), weapon === 'bow' ? [0, -1, -0.4] : [-0.4, -1, -0.7]);
-    const edge: V = hold.edge ?? (weapon === 'bow' ? [1, 0, 0] : [way[1] > 0.5 ? 1 : 0.2, way[1] > 0.5 ? 0 : -1, 0]);
+    const left = arm(-1, hold.both !== undefined ? add(right, way, hold.both / long) : hand(hold.left), isBow(weapon) ? [0, -1, -0.4] : [-0.4, -1, -0.7]);
+    const edge: V = hold.edge ?? (isBow(weapon) ? [1, 0, 0] : [way[1] > 0.5 ? 1 : 0.2, way[1] > 0.5 ? 0 : -1, 0]);
     if (weapon === 'none') {
       if (pose === 'use') flask(kit, right);
-    } else if (weapon === 'bow') {
+    } else if (isBow(weapon)) {
       holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
       quiver(kit, on([-m.shoulders * 0.8, m.trunk * 0.35, 6]), on([-m.shoulders * 0.86, m.trunk * 1.02, -5]));
       if (pose === 'use') flask(kit, right);
-    } else if (pose === 'use' && holds !== HEAVY && holds !== POLE && weapon !== 'crossbow') flask(kit, right);
+    } else if (pose === 'use' && holds !== HEAVY && holds !== POLE && !isCrossbow(weapon)) flask(kit, right);
     else {
       const deep = pose === 'down' ? 0 : (BELOW[weapon] ?? 0) * (way[1] / long) - right[1];
       holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) });
