@@ -9,7 +9,7 @@ describe('which sprite a monster wears', () => {
   });
 
   it("a druid's bear has its own before the bears' own", () => {
-    for (const name of ['Brown Bear by Quinn', 'Brown Bear by Quinn 2', 'Brown Bear 2 by Quinn']) expect(spriteKeys(name), name).toEqual(['brown bear by quinn', 'brown bear']);
+    for (const name of ['Brown Bear by Robin', 'Brown Bear by Robin 2', 'Brown Bear 2 by Robin']) expect(spriteKeys(name), name).toEqual(['brown bear by robin', 'brown bear']);
   });
 
   it('starts as its kind stands today: a bat in the air, a wolf low, an ogre on two legs', () => {
