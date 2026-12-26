@@ -19,7 +19,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Light** | Torches, campfires and candles light what is near them |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
 | **Figures** | 33 bodies of creatures, and people with 7 heads, 6 builds and 5 outfits |
-| **Weapons** | 27, from a sling to a heavy crossbow, among them the 24 of Crit and Run. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
+| **Weapons** | 66: every weapon of the D&D 5e SRD, and those of both settings of Crit and Run, from a sling to a railgun. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
 | **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
@@ -31,6 +31,8 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 ![Twelve townsfolk: guard, merchant, clerk, priest, townsman, townswoman, child, farmer, blacksmith, innkeeper, noble and minstrel](docs/pictures/townsfolk.png)
 
 ![Some of the creatures: a red dragon, a troll, a minotaur, a wyvern, an ogre, an elephant, and smaller ones](docs/pictures/creatures.png)
+
+![The 66 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
 
 ## Colors to choose
 

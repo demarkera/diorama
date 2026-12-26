@@ -210,25 +210,34 @@ function meanColour(c: HTMLCanvasElement, x: number, y: number, w: number, h: nu
 const CLASS_WEAPONS: Record<string, Weapon> = { barbarian: 'axe', 'holy-symbol': 'mace', 'oak-leaf': 'sickle', 'crossed-swords': 'sword', 'templar-shield': 'sword', archer: 'bow', 'hooded-assassin': 'dagger', 'wizard-face': 'staff', 'warlock-hood': 'staff', 'fire-ray': 'staff', lyre: 'rapier' };
 const SHIELDS = new Set(['holy-symbol', 'templar-shield', 'oak-leaf']);
 /** What a creature of the book may have in the hand instead of its own, once it is what they shoot or throw with. */
-const FROM_AFAR = (w: Weapon) => isShot(w) || w === 'throwingKnives' || w === 'throwingAxe' || w === 'javelin' || w === 'sling' || w === 'bolas';
+const FROM_AFAR = (w: Weapon) => isShot(w) || w === 'throwingKnives' || w === 'throwingAxe' || w === 'javelin' || w === 'sling' || w === 'bolas' || w === 'dart' || w === 'net' || w === 'throwingStars';
 
 /** Nothing in the hand: claws, teeth, fists. */
-const BY_NATURE = /\b(claws?|bite|slam|fists?|talons?|tail|horns?|gore|ho(?:of|ove)s?|sting(?:er)?|beak|tusks?|tentacles?|pincers?|touch|unarmed|punch(?:es)?|kicks?|garras?|mordida|soco)\b/i;
+const BY_NATURE = /\b(claws?|bite|slam|(?<!power )fists?|talons?|tail|horns?|gore|ho(?:of|ove)s?|sting(?:er)?|beak|tusks?|tentacles?|pincers?|touch|unarmed|punch(?:es)?|kicks?|garras?|mordida|soco)\b/i;
 /** The first that fits: a throwing axe before an axe. Names in English, D&D's "Crossbow, hand" too, and in Portuguese. */
 const NAMED: readonly [RegExp, Weapon][] = [
-  [/(?<!\b(off|main|one|two)[ -])hand[ -]?crossbow|crossbow\W+hand\b|besta de m[aã]o/i, 'handCrossbow'], [/heavy[ -]?crossbow|crossbow\W+heavy|besta pesada/i, 'heavyCrossbow'], [/crossbow|\b(besta|pistol|rifle|musket|gun)\b/i, 'crossbow'],
+  // A city of tomorrow, before the plain ones: a shock spear before a spear.
+  [/switchblade|canivete/i, 'switchblade'], [/\bbaton\b|cassetete/i, 'baton'], [/machete|fac[aã]o/i, 'machete'], [/katana/i, 'katana'], [/\bfire ?axe\b/i, 'fireAxe'], [/shock spear/i, 'shockSpear'], [/steel pipe/i, 'steelPipe'],
+  [/power fist/i, 'powerFist'], [/chain ?saw|motosserra/i, 'chainsaw'], [/plasma (blade|sword)|light ?saber|sabre de luz/i, 'plasmaBlade'], [/arc glaive/i, 'arcGlaive'], [/monowire/i, 'monowire'], [/shock hammer/i, 'shockHammer'],
+  [/blow ?gun|zarabatana/i, 'blowgun'], [/throwing stars?|shuriken/i, 'throwingStars'], [/snare gun/i, 'snareGun'], [/silenced/i, 'silencedPistol'], [/\b(magnum|pistols?|revolver|handgun|pistola)\b/i, 'magnum'], [/\b(smg|submachine gun|submetralhadora)\b/i, 'smg'],
+  [/rail carbine/i, 'railCarbine'], [/\brail ?gun\b/i, 'railgun'], [/sniper/i, 'sniperRifle'], [/\b(rifle|fuzil|machine gun|metralhadora)\b/i, 'assaultRifle'], [/shot ?gun|\b(musket|mosquete|gun|espingarda|blunderbuss)\b/i, 'shotgun'],
+  [/(?<!\b(off|main|one|two)[ -])hand[ -]?crossbow|crossbow\W+hand\b|besta de m[aã]o/i, 'handCrossbow'], [/heavy[ -]?crossbow|crossbow\W+heavy|besta pesada/i, 'heavyCrossbow'], [/crossbow|\bbesta\b/i, 'crossbow'],
   [/long[ -]?bow|arco longo/i, 'longbow'],
-  [/throwing (knife|knives|daggers?)|facas? de arremesso/i, 'throwingKnives'], [/throwing[ -]?axe|machad(o|inha) de arremesso/i, 'throwingAxe'], [/(?<!\b(off|main|one|two)[ -])hand[ -]?axe|machadinha|machado de m[aã]o/i, 'handaxe'],
-  [/great[ -]?axe/i, 'greataxe'], [/great[ -]?sword/i, 'greatsword'], [/short[ -]?sword|espada curta/i, 'shortsword'], [/halberd|glaive|\bpike\b/i, 'halberd'], [/axe|machado/i, 'axe'],
-  [/javelin|azagaia/i, 'javelin'], [/spear|lance|trident/i, 'spear'], [/rapier/i, 'rapier'], [/sickle|scythe/i, 'sickle'], [/staff|cajado/i, 'staff'],
-  [/\bflail\b|mangual/i, 'flail'], [/\b(slings?|slingshot|funda)\b/i, 'sling'], [/\b(bolas|boleadeiras?)\b/i, 'bolas'], [/club|clava|porrete/i, 'club'],
+  [/throwing (knife|knives|daggers?)|facas? de arremesso/i, 'throwingKnives'], [/throwing[ -]?axe|machad(o|inha) de arremesso/i, 'throwingAxe'], [/(?<!\b(off|main|one|two)[ -])hand[ -]?axe|\bhatchet\b|machadinha|machado de m[aã]o/i, 'handaxe'],
+  [/great[ -]?axe|machado grande/i, 'greataxe'], [/great[ -]?sword|espada grande|montante/i, 'greatsword'], [/short[ -]?sword|espada curta/i, 'shortsword'], [/halberd|alabarda/i, 'halberd'], [/glaive/i, 'glaive'], [/\bpike\b|\bpique\b/i, 'pike'],
+  [/war ?-?pick|pick ?axe|picareta/i, 'warPick'], [/axe|machado/i, 'axe'],
+  [/javelin|azagaia/i, 'javelin'], [/trident/i, 'trident'], [/\blance\b|lan[cç]a de montaria/i, 'lance'], [/spear|lan[cç]a/i, 'spear'], [/rapier/i, 'rapier'], [/scimitar|cimitarra/i, 'scimitar'], [/sickle|scythe/i, 'sickle'],
+  [/quarter ?staff|bord[aã]o/i, 'quarterstaff'], [/staff|cajado/i, 'staff'],
+  [/\bflail\b|mangual/i, 'flail'], [/\b(slings?|slingshot|funda)\b/i, 'sling'], [/\b(bolas|boleadeiras?)\b/i, 'bolas'], [/great ?club|clava grande/i, 'greatclub'], [/club|clava|porrete/i, 'club'],
+  [/light hammer|martelo leve/i, 'lightHammer'], [/\bmaul\b|marreta|malho/i, 'maul'], [/hammer|martelo/i, 'warhammer'], [/morning ?-?star|ma[cç]a[ -]estrela|estrela da manh[aã]/i, 'morningstar'],
+  [/\bdarts?\b|\bdardos?\b/i, 'dart'], [/\bwhips?\b|chicote/i, 'whip'], [/\bnet\b|\brede\b/i, 'net'],
 ];
 /** What they strike with most, by the names of their attacks. */
 function struckWith(id: string, beats: readonly Beat[]): Weapon | undefined {
   const label = beats.flatMap((b) => (b.kind === 'strike' && b.who === id ? [b] : []));
   const count = new Map<Weapon, number>();
   for (const { label: l, style } of label) {
-    const w = BY_NATURE.test(l) ? 'none' : NAMED.find(([name]) => name.test(l))?.[1] ?? (style === 'blunt' ? 'mace' : /dagger|knife|dart|adaga/i.test(l) ? 'dagger' : style === 'arrow' ? 'bow' : style === 'slash' || style === 'pierce' ? 'sword' : 'none');
+    const w = BY_NATURE.test(l) ? 'none' : NAMED.find(([name]) => name.test(l))?.[1] ?? (style === 'blunt' ? 'mace' : /dagger|knife|adaga/i.test(l) ? 'dagger' : style === 'arrow' ? 'bow' : style === 'slash' || style === 'pierce' ? 'sword' : 'none');
     if (w !== 'none') count.set(w, (count.get(w) ?? 0) + 1);
   }
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -257,7 +266,9 @@ export interface Arms { weapon: Weapon; shield: boolean }
 function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms {
   // A caster who strikes with nothing known has a staff; whoever fights with claws or fists needs none.
   const magic = beats.some((b) => (b.kind === 'cast' || (b.kind === 'strike' && !BY_NATURE.test(b.label))) && b.who === id);
-  const weapon = struckWith(id, beats) ?? has?.weapon ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
+  const theirs = struckWith(id, beats) ?? has?.weapon ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
+  // A caster's quarterstaff is the one with the gem.
+  const weapon = theirs === 'quarterstaff' && (CLASS_WEAPONS[art ?? ''] === 'staff' || beats.some((b) => b.kind === 'cast' && b.who === id)) ? 'staff' : theirs;
   return { weapon, shield: (has ? has.shield : !!art && SHIELDS.has(art)) && !NO_SHIELD.has(weapon) };
 }
 

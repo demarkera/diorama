@@ -121,6 +121,12 @@ const HANDBOW: Holds = {
   shoot: { right: [21, 27, 9], left: FREE.shoot, d: [0.96, 0.28, -0.08], edge: [0, 1, 0] },
   kneel: { right: [16, 14, 11], left: FREE.kneel, d: [0.95, 0.2, -0.1], edge: [0, 1, 0] },
 };
+/** At the mouth to blow, both hands on it; by the side when not. */
+const BLOWGUN: Holds = {
+  ...ONE_HAND,
+  windup: { right: [19, 36, 2], left: FREE.windup, d: [1, 0.03, 0], edge: [0, 1, 0], both: 11 },
+  shoot: { right: [18, 37, 2], left: FREE.shoot, d: [1, 0.1, 0], edge: [0, 1, 0], both: 11 },
+};
 const EMPTY: Holds = {
   ...ONE_HAND,
   idle: { right: [4, 2, 15], left: FREE.idle, d: [1, 0, 0] },
@@ -131,6 +137,11 @@ export const HOLDS: Record<Weapon, Holds> = {
   axe: ONE_HAND, sword: ONE_HAND, rapier: ONE_HAND, mace: ONE_HAND, dagger: ONE_HAND, sickle: ONE_HAND, club: ONE_HAND,
   greataxe: HEAVY, greatsword: HEAVY, halberd: HEAVY, staff: POLE, crook: POLE, skullStaff: POLE, spear: SPEAR, bow: BOW, longbow: BOW, crossbow: CROSSBOW, heavyCrossbow: CROSSBOW, none: EMPTY,
   handaxe: ONE_HAND, throwingAxe: ONE_HAND, shortsword: ONE_HAND, flail: ONE_HAND, throwingKnives: ONE_HAND, sling: ONE_HAND, bolas: ONE_HAND, javelin: JAVELIN, handCrossbow: HANDBOW,
+  greatclub: HEAVY, maul: HEAVY, glaive: HEAVY, pike: SPEAR, lance: SPEAR, trident: SPEAR, quarterstaff: POLE, blowgun: BLOWGUN,
+  lightHammer: ONE_HAND, warhammer: ONE_HAND, morningstar: ONE_HAND, warPick: ONE_HAND, scimitar: ONE_HAND, dart: ONE_HAND, whip: ONE_HAND, net: ONE_HAND,
+  chainsaw: HEAVY, plasmaBlade: HEAVY, arcGlaive: HEAVY, shockSpear: SPEAR, powerFist: EMPTY,
+  switchblade: ONE_HAND, baton: ONE_HAND, machete: ONE_HAND, katana: ONE_HAND, fireAxe: ONE_HAND, steelPipe: ONE_HAND, monowire: ONE_HAND, shockHammer: ONE_HAND, throwingStars: ONE_HAND,
+  silencedPistol: HANDBOW, magnum: HANDBOW, smg: HANDBOW, snareGun: HANDBOW, assaultRifle: CROSSBOW, railCarbine: CROSSBOW, shotgun: CROSSBOW, sniperRifle: CROSSBOW, railgun: CROSSBOW,
 };
 const SHIELD: Record<Pose, V> = {
   idle: [11, 11, -13], step1: [13, 11, -12], step2: [9, 11, -14], windup: [15, 16, -11], strike: [4, 12, -16], cast: [15, 33, -13],
@@ -308,7 +319,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = tru
       holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, look);
       quiver(kit, on([-shoulder * 0.8, trunk * 0.35, 6 * wide]), on([-shoulder * 0.86, trunk * 1.02, -5 * wide]));
       if (pose === 'use') flask(kit, right);
-    } else if (pose === 'use' && HOLDS[weapon] !== HEAVY && HOLDS[weapon] !== POLE && (weapon !== 'spear' || shield) && !isCrossbow(weapon)) {
+    } else if (pose === 'use' && HOLDS[weapon] !== HEAVY && HOLDS[weapon] !== POLE && (holds !== SPEAR || shield) && !isCrossbow(weapon)) {
       // The weapon is put away: the hand has the thing.
       flask(kit, right);
     } else {

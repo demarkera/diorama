@@ -1,6 +1,6 @@
 /** Monsters on two legs, each with limbs, a stoop and a head of its own: turned to the right, as everyone (people.ts). */
 import type { Look, Rgb } from './looks.js';
-import { behindHead, blend, BONE, bowArm, canvasOf, DARK, drawWeapon, elbowOf, farGrip, finish, GOLD, isBow, isCrossbow, isShot, penOf, shade, STEEL, stringHand, swingOf, tools, W, type Ctx, type Point, type Weapon } from './people.js';
+import { behindHead, blend, BONE, bowArm, canvasOf, DARK, drawWeapon, elbowOf, farGrip, finish, flatOf, GOLD, isBow, isCrossbow, isShot, penOf, shade, STEEL, stringHand, swingOf, tools, W, type Ctx, type Point, type Weapon } from './people.js';
 import type { Frame } from './sprites.js';
 
 type Tools = ReturnType<typeof tools>;
@@ -30,7 +30,8 @@ export interface Figure {
 
 const FLOOR = 102;
 
-export function drawFigure(f: Figure, frame: Frame, accent: Rgb, weapon: Weapon = f.weapon ?? 'none', colors: Pick<Look, 'blade' | 'grip'> = {}): HTMLCanvasElement {
+export function drawFigure(f: Figure, frame: Frame, accent: Rgb, theirs: Weapon = f.weapon ?? 'none', colors: Pick<Look, 'blade' | 'grip'> = {}): HTMLCanvasElement {
+  const weapon = flatOf(theirs);
   const c = canvasOf();
   const ctx = penOf(c);
   const t = tools(ctx);

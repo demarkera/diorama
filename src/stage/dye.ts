@@ -129,9 +129,12 @@ export function dyeOf(what: Thing | Large, colors: Colors | null | undefined): D
 const OF_WOOD: Partial<Record<Weapon, readonly [string, string?]>> = {
   bow: ['Wood'], longbow: ['Wood'], bolas: ['Leather'], sling: ['Leather', 'Stone'], club: ['Wood', 'Studs'], staff: ['Wood', 'Fittings'], crook: ['Wood', 'Feathers'], skullStaff: ['Wood', 'Eyes'],
   crossbow: ['Wood', 'Fittings'], handCrossbow: ['Wood', 'Fittings'], heavyCrossbow: ['Wood', 'Fittings'],
+  greatclub: ['Wood', 'Fittings'], quarterstaff: ['Wood', 'Fittings'], blowgun: ['Wood', 'Fittings'], whip: ['Leather'], net: ['Rope', 'Weights'],
 };
+/** Of steel, with lights on it in place of a grip. */
+const LIT: ReadonlySet<Weapon> = new Set<Weapon>(['switchblade', 'baton', 'shockSpear', 'powerFist', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars', 'silencedPistol', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'sniperRifle', 'railgun']);
 /** The names of the parts of a weapon that have a color to choose: `blade` and `grip` in a look. */
-export const weaponParts = (weapon: Weapon): readonly [string, string?] | null => (weapon === 'none' ? null : OF_WOOD[weapon] ?? ['Metal', 'Grip']);
+export const weaponParts = (weapon: Weapon): readonly [string, string?] | null => (weapon === 'none' ? null : OF_WOOD[weapon] ?? ['Metal', LIT.has(weapon) ? 'Lights' : 'Grip']);
 /** A weapon in the colors that were chosen; its string, its gem and its skull stay. */
 export function weaponDye(weapon: Weapon, { blade, grip }: { blade?: string | undefined; grip?: string | undefined }): ((c: Rgb) => Rgb) | null {
   const parts = weaponParts(weapon);
@@ -143,6 +146,7 @@ export function weaponDye(weapon: Weapon, { blade, grip }: { blade?: string | un
     const seen = seenAs(c);
     if (weapon === 'crook' && (STUFF.red.is(seen) || STUFF.green.is(seen) || seen.v > 0.88)) return to(second, c, 130);
     if (weapon === 'skullStaff' && STUFF.green.is(seen) && seen.s > 0.4) return to(second, c, 180);
+    if (LIT.has(weapon) && seen.s > 0.5 && seen.h > 180 && seen.h < 195) return to(second, c, 175);
     // A string.
     if (seen.s < 0.02) return c;
     if (golden(seen)) return to(second, c, 160);

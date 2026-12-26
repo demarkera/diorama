@@ -3,10 +3,11 @@ import { shade, STEEL, GOLD, BONE, type Weapon } from '../people.js';
 import { weaponDye } from '../dye.js';
 import type { Look, Rgb } from '../looks.js';
 import { add, cross, unit, type Kit, type V } from './kit.js';
+import { MORE_ARMS } from './moreArms.js';
 
-const WOOD: Rgb = [122, 82, 48];
-const GRIP: Rgb = [92, 58, 34];
-const [BLADE, BRIGHT, DULL]: [Rgb, Rgb, Rgb] = [[214, 222, 232], [240, 245, 250], [150, 158, 170]];
+export const WOOD: Rgb = [122, 82, 48];
+export const GRIP: Rgb = [92, 58, 34];
+export const [BLADE, BRIGHT, DULL]: [Rgb, Rgb, Rgb] = [[214, 222, 232], [240, 245, 250], [150, 158, 170]];
 
 export interface Held {
   /** The hand it is in, which way it points, and where its edge looks. */
@@ -15,8 +16,18 @@ export interface Held {
   string?: V;
 }
 
+/** What a weapon is built with: `d` is the way it points, `way` the same one long; `edge` and `flat` are its other two sides. */
+export interface Tools {
+  kit: Kit; hand: V; d: V; way: V; edge: V; flat: V;
+  /** So far along it, so far to the edge, so far off its flat side. */
+  at(along: number, out?: number, off?: number): V;
+  shaft(from: number, to: number, r?: number, c?: Rgb): void;
+  blade(outline: [number, number][], deep?: number, c?: Rgb): void;
+  hilt(guard: number, long: number, wide?: number): void;
+}
+
 /** How far a shaft goes on under the hand. */
-export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29 };
+export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29, quarterstaff: 43, glaive: 37, pike: 37, trident: 35, lance: 22, maul: 31, shockSpear: 35, arcGlaive: 37 };
 
 /** `colors`: those that were chosen for it. */
 export const holdWeapon = (kit: Kit, weapon: Weapon, held: Held, colors: Pick<Look, 'blade' | 'grip'> = {}) => kit.kept(() => kit.recolored(weaponDye(weapon, colors), () => buildWeapon(kit, weapon, held)));
@@ -26,8 +37,8 @@ function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string 
   const edge = cross(flat, way);
   /** So far along it, so far to the edge, so far off its flat side. */
   const at = (along: number, out = 0, off = 0): V => add(add(add(hand, way, along), edge, out), flat, off);
-  const shaft = (from: number, to: number, r = 1.9, c: Rgb = WOOD) => kit.limb(c, at(from), at(to), r, r);
-  const blade = (outline: [number, number][], deep = 2.2, c = BLADE) => kit.plate(c, outline, hand, way, edge, deep);
+  const shaft = (from: number, to: number, r = 1.9, c: Rgb = WOOD) => void kit.limb(c, at(from), at(to), r, r);
+  const blade = (outline: [number, number][], deep = 2.2, c = BLADE) => void kit.plate(c, outline, hand, way, edge, deep);
   const hilt = (guard: number, long: number, wide = 8) => {
     kit.next().limb(GRIP, at(-long), at(guard), 1.9, 1.9);
     kit.ball(GOLD, at(-long - 1), 2.4);
@@ -249,6 +260,8 @@ function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string 
     }
     case 'none':
       break;
+    default:
+      MORE_ARMS[weapon]({ kit, hand, d, way, edge, flat, at, shaft, blade, hilt });
   }
 }
 

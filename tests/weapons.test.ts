@@ -28,12 +28,37 @@ it('who strikes with a weapon of Crit and Run is seen with that one, and with a 
 
 it('names of D&D, and in Portuguese, find theirs too; claws and what is not known stay as they were', () => {
   const others: [string, Style, string][] = [
-    ['Crossbow, hand', 'arrow', 'handCrossbow'], ['Crossbow, heavy', 'arrow', 'heavyCrossbow'], ['Light Crossbow', 'arrow', 'crossbow'], ['Shortbow', 'arrow', 'bow'], ['Scimitar', 'slash', 'sword'], ['Warhammer', 'blunt', 'mace'], ['Greatclub', 'blunt', 'club'],
+    ['Crossbow, hand', 'arrow', 'handCrossbow'], ['Crossbow, heavy', 'arrow', 'heavyCrossbow'], ['Light Crossbow', 'arrow', 'crossbow'], ['Shortbow', 'arrow', 'bow'], ['Longsword', 'slash', 'sword'], ['Battleaxe', 'slash', 'axe'],
     ['Machadinha', 'slash', 'handaxe'], ['Espada curta', 'slash', 'shortsword'], ['Mangual', 'blunt', 'flail'], ['Funda', 'arrow', 'sling'], ['Arco longo', 'arrow', 'longbow'], ['Besta', 'arrow', 'crossbow'], ['Machado', 'slash', 'axe'],
     ['Off-hand axe', 'slash', 'axe'], ['Hand-axe', 'slash', 'handaxe'], ['Two hand crossbow', 'arrow', 'crossbow'], ['Flailing arms', 'claw', 'none'],
-    ['Claws', 'claw', 'none'], ['Unknown thing', 'arrow', 'bow'],
+    ['Tridente', 'pierce', 'trident'], ['Chicote', 'slash', 'whip'], ['Lança', 'pierce', 'spear'], ['Martelo de guerra', 'blunt', 'warhammer'], ['Cimitarra', 'slash', 'scimitar'],
+    ['Blow gun', 'arrow', 'blowgun'], ['Lança de montaria', 'pierce', 'lance'], ['Maça-estrela', 'pierce', 'morningstar'], ['Machado grande', 'slash', 'greataxe'], ['Espada grande', 'slash', 'greatsword'],
+    ['Claws', 'claw', 'none'], ['Fists', 'blunt', 'none'], ['Unknown thing', 'arrow', 'bow'],
   ];
   expect(others.map(([label, style]) => [label, holds(label, style).split(' ')[0]])).toEqual(others.map(([label, , drawn]) => [label, drawn]));
+});
+
+it('the other weapons of the SRD, and those of the Cyberpunk setting, each have a model of their own', () => {
+  const [srd, city]: [string, Style, string][][] = [
+    [
+      ['Greatclub', 'blunt', 'greatclub false'], ['Light hammer', 'blunt', 'lightHammer true'], ['Warhammer', 'blunt', 'warhammer true'], ['Maul', 'blunt', 'maul false'], ['Morningstar', 'pierce', 'morningstar true'], ['War pick', 'pierce', 'warPick true'],
+      ['Scimitar', 'slash', 'scimitar true'], ['Glaive', 'slash', 'glaive false'], ['Pike', 'pierce', 'pike false'], ['Lance', 'pierce', 'lance true'], ['Trident', 'pierce', 'trident true'], ['Quarterstaff', 'blunt', 'quarterstaff false'],
+      ['Dart', 'arrow', 'dart true'], ['Whip', 'slash', 'whip true'], ['Blowgun', 'arrow', 'blowgun true'], ['Net', 'arrow', 'net true'],
+    ],
+    [
+      ['Switchblade', 'pierce', 'switchblade true'], ['Baton', 'blunt', 'baton true'], ['Hatchet', 'slash', 'handaxe true'], ['Machete', 'slash', 'machete true'], ['Katana', 'slash', 'katana true'], ['Fire axe', 'slash', 'fireAxe true'],
+      ['Shock spear', 'pierce', 'shockSpear true'], ['Steel pipe', 'blunt', 'steelPipe true'], ['Power fist', 'blunt', 'powerFist true'], ['Chainsaw', 'slash', 'chainsaw false'], ['Plasma blade', 'slash', 'plasmaBlade false'], ['Arc glaive', 'slash', 'arcGlaive false'],
+      ['Monowire', 'pierce', 'monowire true'], ['Shock hammer', 'blunt', 'shockHammer true'], ['Throwing stars', 'arrow', 'throwingStars true'], ['Silenced pistol', 'arrow', 'silencedPistol true'], ['Magnum', 'arrow', 'magnum true'], ['Assault rifle', 'arrow', 'assaultRifle false'],
+      ['SMG', 'throw', 'smg true'], ['Rail carbine', 'arrow', 'railCarbine false'], ['Shotgun', 'slash', 'shotgun false'], ['Sniper rifle', 'arrow', 'sniperRifle false'], ['Railgun', 'arrow', 'railgun false'], ['Snare gun', 'arrow', 'snareGun true'],
+    ],
+  ];
+  expect([srd!.length, city!.length]).toEqual([16, 24]);
+  for (const all of [srd!, city!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
+});
+
+it('the quarterstaff of whoever casts has a gem', () => {
+  const beats = [{ kind: 'strike', who: 't', target: 'x', label: 'Quarterstaff', style: 'blunt' }, { kind: 'cast', who: 't', label: 'Light' }] as unknown as Beat[];
+  expect([armsOf(actor, beats.slice(0, 1)), armsOf(actor, beats)].map((a) => a.split(' ')[0])).toEqual(['quarterstaff', 'staff']);
 });
 
 it('each weapon there is has a shape in 3D, and no two the same', () => {
