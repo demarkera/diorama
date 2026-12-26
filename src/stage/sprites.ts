@@ -232,8 +232,8 @@ function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms 
 }
 
 /** What of their blows is seen in how they are drawn: with another they are drawn again. */
-export function armsOf(actor: Actor, beats: readonly Beat[]): string {
-  const { weapon, shield } = weaponOf(actor, beats);
+export function armsOf(actor: Actor, beats: readonly Beat[], has?: Arms): string {
+  const { weapon, shield } = weaponOf(actor, beats, has);
   return `${weapon} ${shield} ${shootsMost(actor, beats)}`;
 }
 function shootsMost({ id }: Actor, beats: readonly Beat[]): boolean {

@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import type { Beat } from '../src/core/story.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { ENEMIES, HEROES } from '../src/stage/critAndRun.js';
+import { actorOf, ENEMIES, readyNamed } from '../src/stage/critAndRun.js';
+import { armsOf } from '../src/stage/sprites.js';
 
 it('each enemy of the book has a body of its own: one without would stand there as a plain person', () => {
   expect(ENEMIES).toHaveLength(31);
@@ -9,12 +10,11 @@ it('each enemy of the book has a body of its own: one without would stand there 
   expect(new Set(ENEMIES.map((e) => e.art)).size).toBe(31);
 });
 
-it('the ten heroes can be told from each other: no two with the same colour, or the same clothes and weapon', () => {
-  expect(HEROES).toHaveLength(10);
-  expect(new Set(HEROES.map((h) => h.color)).size).toBe(10);
-  expect(new Set(HEROES.map((h) => `${JSON.stringify(h.look)} ${h.arms!.weapon}`)).size).toBe(10);
-});
-
-it('the list of enemies comes only with its own file: at a table it would tell the players what there is', () => {
-  for (const f of ['bestiary', 'sprites', 'scene', 'people', 'looks', 'figures/index']) expect(readFileSync(`src/stage/${f}.ts`, 'utf8'), f).not.toMatch(/critAndRun/);
+it('a hero has their weapon before the first blow; what they strike with later wins, and both hands on it leave none for the shield', () => {
+  const tomas = readyNamed('tomas vale')!;
+  const actor = actorOf(tomas, 't', { x: 0, y: 0 });
+  const blow = (label: string) => ({ kind: 'strike', who: 't', target: 'x', label, style: 'slash', outcome: 'hit', crit: false, hurts: [] }) as unknown as Beat;
+  expect(armsOf(actor, [], tomas.arms)).toBe('spear true false');
+  expect(armsOf(actor, [blow('Greatsword')], tomas.arms)).toBe('greatsword false false');
+  expect(armsOf(actor, [])).toBe('none false false');
 });

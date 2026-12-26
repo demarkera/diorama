@@ -35,8 +35,11 @@ The 31 enemies and the ten starter heroes of **[Crit and Run](https://github.com
 
 ```ts
 import { actorOf, readyNamed } from '@demarkera/diorama/stage/critAndRun';
+import { spriteOf } from '@demarkera/diorama/stage/sprites';
 
-const troll = actorOf(readyNamed('Troll')!, 'troll', { x: 4, y: 3 });
+const brunna = readyNamed('Brunna Oakhand')!;
+const actor = actorOf(brunna, 'brunna', { x: 4, y: 3 });
+const sprite = await spriteOf(actor, [], null, brunna.look, null, undefined, brunna.arms);
 ```
 
 ## Why it is light
@@ -111,5 +114,5 @@ It knows no players, no server and no rules of a game. Your app gives it a scene
 
 ## Good to know
 
-- The enemies and heroes of Crit and Run are here with the permission of its author, riboniOE. Only names and looks: no rules and no numbers. Nothing in the engine loads that list (`stage/critAndRun.ts`), so your players do not get it unless your app sends it.
+- The enemies and heroes of Crit and Run are here with the permission of its author, riboniOE. Only names and looks: no rules and no numbers. The names belong to the author: ask them before you use the names in a project of your own. Nothing in the engine loads the list of names (`stage/critAndRun.ts`), so your players do not get it unless your app sends it.
 - The names of creature drawings in `core/art.ts` are those of game-icons.net (CC BY 3.0). The drawings are not in this repo: the app has them, and credits them.
