@@ -10,12 +10,14 @@ import { makeCopy } from '../scripts/copy.mjs';
 // Releases, played on repositories in a temporary folder. Only `gh` is replaced; npm asks its registry for three.js.
 
 const env = { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com' };
+/** The scripts find the name and the address where a person has them: in the repository. */
+const { GIT_AUTHOR_NAME: _a, GIT_AUTHOR_EMAIL: _b, GIT_COMMITTER_NAME: _c, GIT_COMMITTER_EMAIL: _d, ...nobody } = env;
 let dir: string;
 const at = (...p: string[]) => join(dir, ...p);
 const git = (where: string, ...args: string[]) => execFileSync('git', args, { cwd: at(where), encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const play = (script: string, args: string[] = [], more: Record<string, string> = {}): string => {
   try {
-    return execFileSync('node', ['--import', pathToFileURL(at('gh.mjs')).href, `scripts/${script}.mjs`, ...args], { cwd: at('diorama'), encoding: 'utf8', env: { ...env, ...more }, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    return execFileSync('node', ['--import', pathToFileURL(at('gh.mjs')).href, `scripts/${script}.mjs`, ...args], { cwd: at('diorama'), encoding: 'utf8', env: { ...nobody, ...more }, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   } catch (e) {
     return String((e as { stderr: string }).stderr);
   }
@@ -41,6 +43,8 @@ beforeAll(() => {
     git(name, 'config', 'core.autocrlf', 'false');
     git(name, 'remote', 'add', 'origin', at(`${name}.git`));
   }
+  git('diorama', 'config', 'user.name', 'Test');
+  git('diorama', 'config', 'user.email', 'private@example.com');
   for (const f of execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { encoding: 'utf8' }).trim().split('\n')) {
     mkdirSync(dirname(at('diorama', f)), { recursive: true });
     cpSync(f, at('diorama', f));
@@ -63,6 +67,8 @@ it('releases, and never goes over what somebody did in the app', { timeout: 120_
   expect(play('release', [], { NO_PR: '1' })).toContain('gh is down');
   expect(play('release')).toBe('opened diorama-v8.1.0');
   expect(play('release', [], { OPEN: 'https://pull/1' })).toContain('open already: https://pull/1');
+  // GitHub refuses the computer's own address where it is private.
+  expect(git('app.git', 'log', '-1', '--format=%ae %ce', 'diorama-v8.1.0')).toBe('private@example.com private@example.com');
   merge('8.1.0');
   expect(JSON.parse(readFileSync(at('app/package-lock.json'), 'utf8')).packages['node_modules/@demarkera/diorama']).toEqual({ resolved: 'packages/diorama', link: true });
 
