@@ -11,13 +11,13 @@ import { isOwn, largeLetter, largeSize, LONGEST, pieceOf, type Large, type Piece
 /** How a thing is in 3D, in squares: raised from the ground, a picture that stands up (`joins`: along what it touches), or flat on the ground. */
 type Stands = { block: number; side?: Side } | { tall: number; joins?: true } | { flat: true };
 /** The sides of what is raised; without one they have the colour of its edge. */
-export const SIDES = ['brick', 'books', 'planks', 'rock', 'timber', 'ashlar'] as const;
+export const SIDES = ['brick', 'books', 'planks', 'rock', 'timber', 'ashlar', 'concrete', 'steel', 'bar', 'ribbed'] as const;
 export type Side = (typeof SIDES)[number];
 /** What a thing is: each a part of the Build palette. */
 export const KINDS = ['Architecture', 'Furniture', 'Storage', 'Decor', 'Lights', 'Outdoors', 'Vehicles', 'Critters', 'Townsfolk'] as const;
 export type Kind = (typeof KINDS)[number];
 /** Where it is found: the palette shows only those on request. */
-export const TAGS = ['Dungeon', 'Tavern', 'Castle', 'Town', 'Wilds', "Wizard's lab", 'Library', 'Throne room', 'Guard house', 'Arena', 'River', 'Market', 'Temple', 'Harbor', 'Graveyard', 'Camp', 'Mine', 'Sewer'] as const;
+export const TAGS = ['Dungeon', 'Tavern', 'Castle', 'Town', 'Wilds', "Wizard's lab", 'Library', 'Throne room', 'Guard house', 'Arena', 'River', 'Market', 'Temple', 'Harbor', 'Graveyard', 'Camp', 'Mine', 'Sewer', 'City', 'Bar', 'Lab', 'Server room'] as const;
 export type Tag = (typeof TAGS)[number];
 interface ThingInfo {
   /** Its squares in `things`, where nobody turned it. */
@@ -26,8 +26,8 @@ interface ThingInfo {
   kind: Kind;
   tags: readonly Tag[];
   stands: Stands;
-  /** Gives light: how much, 0 to 1, and how high up. `tall`: its flame, in squares, where that is a small one. */
-  fire?: { power: number; z: number; tall?: number };
+  /** Gives light: how much, 0 to 1, and how high up. `tall`: its flame, in squares, where that is a small one. `glow`: it shines in this color, and nothing burns. */
+  fire?: { power: number; z: number; tall?: number; glow?: string };
 }
 
 const list = <T extends Record<string, ThingInfo>>(things: T): { readonly [K in keyof T]: ThingInfo } => things;
@@ -47,8 +47,8 @@ export const THINGS = list({
   fence: { letter: 'F', name: 'Fence', kind: 'Architecture', tags: ['Town', 'Wilds', 'Market', 'Camp'], stands: { tall: 0.75, joins: true } },
   table: { letter: 'T', name: 'Table', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Library'], stands: { block: 0.42 } },
   chair: { letter: 'C', name: 'Chair', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Library', 'Guard house'], stands: { tall: 0.8 } },
-  barrel: { letter: 'B', name: 'Barrel', kind: 'Storage', tags: ['Dungeon', 'Tavern', 'Town', 'Guard house', 'Market', 'Harbor', 'Mine', 'Camp'], stands: { tall: 0.7 } },
-  crate: { letter: 'X', name: 'Crate', kind: 'Storage', tags: ['Dungeon', 'Tavern', 'Town', 'Market', 'Harbor', 'Mine', 'Camp'], stands: { block: 0.6, side: 'planks' } },
+  barrel: { letter: 'B', name: 'Barrel', kind: 'Storage', tags: ['Dungeon', 'Tavern', 'Town', 'Guard house', 'Market', 'Harbor', 'Mine', 'Camp', 'City'], stands: { tall: 0.7 } },
+  crate: { letter: 'X', name: 'Crate', kind: 'Storage', tags: ['Dungeon', 'Tavern', 'Town', 'Market', 'Harbor', 'Mine', 'Camp', 'City'], stands: { block: 0.6, side: 'planks' } },
   chest: { letter: 'H', name: 'Chest', kind: 'Storage', tags: ['Dungeon', 'Tavern', 'Castle', "Wizard's lab", 'Throne room', 'Harbor', 'Camp'], stands: { tall: 0.55 } },
   shelf: { letter: 'K', name: 'Bookshelf', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', "Wizard's lab", 'Library'], stands: { block: 1.7, side: 'books' } },
   statue: { letter: 'S', name: 'Statue', kind: 'Decor', tags: ['Dungeon', 'Castle', 'Town', 'Throne room', 'Temple', 'Graveyard'], stands: { tall: 1.9 } },
@@ -57,20 +57,20 @@ export const THINGS = list({
   timberWall: { letter: 'm', name: 'Timber wall', kind: 'Architecture', tags: ['Tavern', 'Town', 'Guard house', 'Market', 'Harbor'], stands: { block: 2.6, side: 'timber' } },
   castleWall: { letter: 'c', name: 'Castle wall', kind: 'Architecture', tags: ['Castle', 'Throne room', 'Guard house', 'Temple', 'Graveyard'], stands: { block: 3.2, side: 'ashlar' } },
   battlement: { letter: 'n', name: 'Battlement', kind: 'Architecture', tags: ['Castle', 'Guard house'], stands: { block: 0.6, side: 'ashlar' } },
-  door: { letter: 'O', name: 'Door', kind: 'Architecture', tags: ['Dungeon', 'Tavern', 'Castle', 'Town', "Wizard's lab", 'Library', 'Throne room', 'Guard house', 'Temple', 'Graveyard', 'Harbor', 'Sewer'], stands: { tall: 2.6, joins: true } },
+  door: { letter: 'O', name: 'Door', kind: 'Architecture', tags: ['Dungeon', 'Tavern', 'Castle', 'Town', "Wizard's lab", 'Library', 'Throne room', 'Guard house', 'Temple', 'Graveyard', 'Harbor', 'Sewer', 'City', 'Bar', 'Lab', 'Server room'], stands: { tall: 2.6, joins: true } },
   portcullis: { letter: 'G', name: 'Portcullis', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Guard house', 'Arena'], stands: { tall: 2.6, joins: true } },
-  stairs: { letter: 'u', name: 'Stairs', kind: 'Architecture', tags: ['Dungeon', 'Tavern', 'Castle', 'Town', 'Temple', 'Sewer', 'Harbor'], stands: { flat: true } },
-  trapdoor: { letter: 'v', name: 'Trapdoor', kind: 'Architecture', tags: ['Dungeon', 'Tavern', 'Harbor', 'Sewer'], stands: { flat: true } },
+  stairs: { letter: 'u', name: 'Stairs', kind: 'Architecture', tags: ['Dungeon', 'Tavern', 'Castle', 'Town', 'Temple', 'Sewer', 'Harbor', 'City', 'Bar', 'Lab', 'Server room'], stands: { flat: true } },
+  trapdoor: { letter: 'v', name: 'Trapdoor', kind: 'Architecture', tags: ['Dungeon', 'Tavern', 'Harbor', 'Sewer', 'City'], stands: { flat: true } },
   bones: { letter: 'x', name: 'Bones', kind: 'Decor', tags: ['Dungeon', 'Wilds', 'Arena', "Wizard's lab", 'Sewer', 'Graveyard'], stands: { flat: true } },
   stalagmites: { letter: 'a', name: 'Stalagmites', kind: 'Outdoors', tags: ['Dungeon', 'Mine'], stands: { tall: 1.3 } },
   torch: { letter: 'i', name: 'Torch', kind: 'Lights', tags: ['Dungeon', 'Castle', 'Guard house', 'Arena', 'Mine', 'Sewer'], stands: { tall: 1.45 }, fire: { power: 0.5, z: 1.3, tall: 0.5 } },
-  cage: { letter: 'E', name: 'Cage', kind: 'Decor', tags: ['Dungeon', 'Town', "Wizard's lab", 'Arena', 'Market'], stands: { tall: 1.5 } },
+  cage: { letter: 'E', name: 'Cage', kind: 'Decor', tags: ['Dungeon', 'Town', "Wizard's lab", 'Arena', 'Market', 'Lab'], stands: { tall: 1.5 } },
   sarcophagus: { letter: 'Q', name: 'Sarcophagus', kind: 'Decor', tags: ['Dungeon', 'Temple', 'Graveyard'], stands: { block: 0.5, side: 'ashlar' } },
   altar: { letter: 'A', name: 'Altar', kind: 'Decor', tags: ['Dungeon', 'Castle', 'Temple'], stands: { block: 0.6, side: 'ashlar' } },
   counter: { letter: 'U', name: 'Counter', kind: 'Furniture', tags: ['Tavern', 'Town'], stands: { block: 0.6, side: 'planks' } },
-  roundTable: { letter: 'q', name: 'Round table', kind: 'Furniture', tags: ['Tavern'], stands: { tall: 0.6 } },
-  stool: { letter: 'e', name: 'Stool', kind: 'Furniture', tags: ['Tavern', 'Town', 'Guard house'], stands: { tall: 0.42 } },
-  kegs: { letter: 'k', name: 'Kegs', kind: 'Storage', tags: ['Tavern', 'Harbor'], stands: { tall: 1.15 } },
+  roundTable: { letter: 'q', name: 'Round table', kind: 'Furniture', tags: ['Tavern', 'Bar'], stands: { tall: 0.6 } },
+  stool: { letter: 'e', name: 'Stool', kind: 'Furniture', tags: ['Tavern', 'Town', 'Guard house', 'Bar'], stands: { tall: 0.42 } },
+  kegs: { letter: 'k', name: 'Kegs', kind: 'Storage', tags: ['Tavern', 'Harbor', 'Bar'], stands: { tall: 1.15 } },
   hearth: { letter: 'h', name: 'Hearth', kind: 'Lights', tags: ['Tavern', 'Castle', 'Town'], stands: { tall: 1.9 }, fire: { power: 0.7, z: 0.12, tall: 0.55 } },
   wardrobe: { letter: 'j', name: 'Wardrobe', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town'], stands: { tall: 1.6 } },
   candles: { letter: 'l', name: 'Candles', kind: 'Lights', tags: ['Dungeon', 'Tavern', 'Castle', "Wizard's lab", 'Library', 'Temple', 'Graveyard'], stands: { tall: 0.5 }, fire: { power: 0.25, z: 0.42, tall: 0.2 } },
@@ -85,9 +85,9 @@ export const THINGS = list({
   mineCart: { letter: '3', name: 'Mine cart', kind: 'Vehicles', tags: ['Dungeon', 'Mine'], stands: { tall: 0.8 } },
   rowboat: { letter: '4', name: 'Rowing boat', kind: 'Vehicles', tags: ['Town', 'Wilds', 'River', 'Harbor'], stands: { tall: 0.6 } },
   sled: { letter: '5', name: 'Sled', kind: 'Vehicles', tags: ['Wilds'], stands: { tall: 0.6 } },
-  rat: { letter: '6', name: 'Rat', kind: 'Critters', tags: ['Dungeon', 'Tavern', 'Town', 'Sewer', 'Harbor', 'Mine'], stands: { tall: 0.3 } },
-  cat: { letter: '7', name: 'Cat', kind: 'Critters', tags: ['Tavern', 'Town', "Wizard's lab", 'Library', 'Market', 'Harbor'], stands: { tall: 0.5 } },
-  dog: { letter: '8', name: 'Dog', kind: 'Critters', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Market', 'Camp'], stands: { tall: 0.75 } },
+  rat: { letter: '6', name: 'Rat', kind: 'Critters', tags: ['Dungeon', 'Tavern', 'Town', 'Sewer', 'Harbor', 'Mine', 'City'], stands: { tall: 0.3 } },
+  cat: { letter: '7', name: 'Cat', kind: 'Critters', tags: ['Tavern', 'Town', "Wizard's lab", 'Library', 'Market', 'Harbor', 'City'], stands: { tall: 0.5 } },
+  dog: { letter: '8', name: 'Dog', kind: 'Critters', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Market', 'Camp', 'City'], stands: { tall: 0.75 } },
   chicken: { letter: '9', name: 'Chicken', kind: 'Critters', tags: ['Tavern', 'Town', 'Market'], stands: { tall: 0.5 } },
   pig: { letter: '0', name: 'Pig', kind: 'Critters', tags: ['Town'], stands: { tall: 0.65 } },
   sheep: { letter: 'I', name: 'Sheep', kind: 'Critters', tags: ['Town', 'Wilds', 'Market'], stands: { tall: 0.75 } },
@@ -110,14 +110,14 @@ export const THINGS = list({
   crystals: { letter: 'É', name: 'Crystals', kind: 'Outdoors', tags: ['Dungeon', "Wizard's lab", 'Mine'], stands: { tall: 1.1 } },
   lectern: { letter: 'Ê', name: 'Lectern', kind: 'Furniture', tags: ['Castle', "Wizard's lab", 'Library', 'Temple'], stands: { tall: 1.1 } },
   books: { letter: 'Ë', name: 'Pile of books', kind: 'Decor', tags: ["Wizard's lab", 'Library'], stands: { tall: 0.45 } },
-  armchair: { letter: 'Ì', name: 'Armchair', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Library'], stands: { tall: 1 } },
-  ladder: { letter: 'Í', name: 'Ladder', kind: 'Architecture', tags: ['Dungeon', 'Town', 'Library', 'Mine', 'Sewer'], stands: { tall: 2 } },
-  plant: { letter: 'Î', name: 'Potted plant', kind: 'Decor', tags: ['Castle', 'Town', 'Library', 'Throne room'], stands: { tall: 1 } },
+  armchair: { letter: 'Ì', name: 'Armchair', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Library', 'Bar'], stands: { tall: 1 } },
+  ladder: { letter: 'Í', name: 'Ladder', kind: 'Architecture', tags: ['Dungeon', 'Town', 'Library', 'Mine', 'Sewer', 'City'], stands: { tall: 2 } },
+  plant: { letter: 'Î', name: 'Potted plant', kind: 'Decor', tags: ['Castle', 'Town', 'Library', 'Throne room', 'City', 'Bar', 'Lab'], stands: { tall: 1 } },
   urn: { letter: 'Ï', name: 'Urn', kind: 'Decor', tags: ['Dungeon', 'Castle', 'Throne room', 'Market', 'Temple', 'Graveyard'], stands: { tall: 0.85 } },
   dummy: { letter: 'Ð', name: 'Training dummy', kind: 'Decor', tags: ['Castle', 'Guard house', 'Arena'], stands: { tall: 1.35 } },
   target: { letter: 'Ñ', name: 'Archery target', kind: 'Decor', tags: ['Castle', 'Guard house', 'Arena'], stands: { tall: 1.15 } },
   bell: { letter: 'Ò', name: 'Alarm bell', kind: 'Decor', tags: ['Castle', 'Town', 'Guard house', 'Temple', 'Harbor'], stands: { tall: 1.7 } },
-  bars: { letter: 'Ó', name: 'Cell bars', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Guard house', 'Arena', 'Sewer'], stands: { tall: 2.1, joins: true } },
+  bars: { letter: 'Ó', name: 'Cell bars', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Guard house', 'Arena', 'Sewer', 'Lab'], stands: { tall: 2.1, joins: true } },
   blood: { letter: 'Ô', name: 'Blood', kind: 'Decor', tags: ['Dungeon', 'Arena'], stands: { flat: true } },
   spikes: { letter: 'Õ', name: 'Spiked barricade', kind: 'Architecture', tags: ['Castle', 'Guard house', 'Arena', 'Camp'], stands: { tall: 0.75 } },
   spectators: { letter: 'Ö', name: 'Spectators', kind: 'Decor', tags: ['Arena'], stands: { tall: 1.7 } },
@@ -161,7 +161,7 @@ export const THINGS = list({
   graveCross: { letter: 'ÿ', name: 'Grave cross', kind: 'Decor', tags: ['Graveyard', 'Wilds'], stands: { tall: 1 } },
   openGrave: { letter: '¡', name: 'Open grave', kind: 'Decor', tags: ['Graveyard'], stands: { flat: true } },
   graveMound: { letter: '¢', name: 'Fresh grave', kind: 'Decor', tags: ['Graveyard', 'Wilds'], stands: { tall: 0.3 } },
-  ironFence: { letter: '£', name: 'Iron fence', kind: 'Architecture', tags: ['Graveyard', 'Town'], stands: { tall: 1.2, joins: true } },
+  ironFence: { letter: '£', name: 'Iron fence', kind: 'Architecture', tags: ['Graveyard', 'Town', 'City'], stands: { tall: 1.2, joins: true } },
   bedroll: { letter: '¤', name: 'Bedroll', kind: 'Furniture', tags: ['Camp', 'Wilds'], stands: { tall: 0.25 } },
   spitRoast: { letter: '¥', name: 'Roasting spit', kind: 'Lights', tags: ['Camp', 'Wilds'], stands: { tall: 1 }, fire: { power: 0.7, z: 0.08, tall: 0.5 } },
   backpack: { letter: '¦', name: 'Backpack', kind: 'Storage', tags: ['Camp', 'Wilds'], stands: { tall: 0.6 } },
@@ -172,11 +172,53 @@ export const THINGS = list({
   lantern: { letter: '¬', name: 'Lantern', kind: 'Lights', tags: ['Mine', 'Camp', 'Harbor', 'Sewer', 'Graveyard'], stands: { tall: 0.5 }, fire: { power: 0.4, z: 0.14, tall: 0.2 } },
   powderKeg: { letter: '®', name: 'Powder keg', kind: 'Storage', tags: ['Mine', 'Harbor', 'Guard house'], stands: { tall: 0.7 } },
   pickaxes: { letter: '¯', name: 'Mining tools', kind: 'Storage', tags: ['Mine'], stands: { tall: 0.95 } },
-  grate: { letter: '°', name: 'Drain grate', kind: 'Architecture', tags: ['Sewer', 'Dungeon', 'Town'], stands: { flat: true } },
+  grate: { letter: '°', name: 'Drain grate', kind: 'Architecture', tags: ['Sewer', 'Dungeon', 'Town', 'City'], stands: { flat: true } },
   drainPipe: { letter: '±', name: 'Drain pipe', kind: 'Architecture', tags: ['Sewer'], stands: { tall: 1.2 } },
   mushrooms: { letter: '²', name: 'Mushrooms', kind: 'Outdoors', tags: ['Sewer', 'Dungeon', 'Wilds'], stands: { tall: 0.55 } },
-  slime: { letter: '³', name: 'Slime', kind: 'Decor', tags: ['Sewer', 'Dungeon'], stands: { flat: true } },
-  garbage: { letter: 'µ', name: 'Rubbish heap', kind: 'Decor', tags: ['Sewer', 'Town'], stands: { tall: 0.5 } },
+  slime: { letter: '³', name: 'Slime', kind: 'Decor', tags: ['Sewer', 'Dungeon', 'Lab'], stands: { flat: true } },
+  garbage: { letter: 'µ', name: 'Rubbish heap', kind: 'Decor', tags: ['Sewer', 'Town', 'City'], stands: { tall: 0.5 } },
+  // A city of machines and neon.
+  ledLight: { letter: 'Ā', name: 'LED street light', kind: 'Lights', tags: ['City'], stands: { tall: 2.7 }, fire: { power: 0.5, z: 2.4, tall: 0.3, glow: '#cfe4ff' } },
+  neonSign: { letter: 'ā', name: 'Neon sign', kind: 'Lights', tags: ['City', 'Bar'], stands: { tall: 2.1 }, fire: { power: 0.25, z: 1.5, tall: 0.3, glow: '#ff5ab4' } },
+  lightTube: { letter: 'Ă', name: 'Light tube', kind: 'Lights', tags: ['Bar', 'Lab', 'Server room'], stands: { tall: 1.5 }, fire: { power: 0.25, z: 0.7, tall: 0.3, glow: '#a86cf8' } },
+  paperLanterns: { letter: 'ă', name: 'Paper lanterns', kind: 'Lights', tags: ['City', 'Bar'], stands: { tall: 2.2 }, fire: { power: 0.25, z: 1.55, tall: 0.3, glow: '#ff8a5a' } },
+  fireBarrel: { letter: 'Ą', name: 'Fire barrel', kind: 'Lights', tags: ['City'], stands: { tall: 1.1 }, fire: { power: 0.5, z: 0.92, tall: 0.6 } },
+  trafficLight: { letter: 'ą', name: 'Traffic light', kind: 'Lights', tags: ['City'], stands: { tall: 2.4 }, fire: { power: 0.25, z: 1.6, tall: 0.3, glow: '#78f09a' } },
+  vending: { letter: 'Ć', name: 'Vending machine', kind: 'Storage', tags: ['City', 'Bar', 'Lab'], stands: { tall: 1.8 }, fire: { power: 0.25, z: 0.95, tall: 0.3, glow: '#a8d4ff' } },
+  arcade: { letter: 'ć', name: 'Arcade machine', kind: 'Decor', tags: ['City', 'Bar'], stands: { tall: 1.7 }, fire: { power: 0.25, z: 1, tall: 0.3, glow: '#5ad2ff' } },
+  hologram: { letter: 'Ĉ', name: 'Hologram', kind: 'Lights', tags: ['City', 'Bar', 'Lab', 'Server room'], stands: { tall: 1.7 }, fire: { power: 0.25, z: 1.05, tall: 0.3, glow: '#6cc4ff' } },
+  computerDesk: { letter: 'ĉ', name: 'Computer desk', kind: 'Furniture', tags: ['City', 'Lab', 'Server room'], stands: { tall: 1 }, fire: { power: 0.25, z: 0.6, tall: 0.3, glow: '#64c8f0' } },
+  wallScreen: { letter: 'Ċ', name: 'Wall screen', kind: 'Decor', tags: ['City', 'Bar', 'Lab', 'Server room'], stands: { tall: 1.9 }, fire: { power: 0.25, z: 1.2, tall: 0.3, glow: '#5aa0f0' } },
+  trashCan: { letter: 'ċ', name: 'Trash can', kind: 'Storage', tags: ['City', 'Bar'], stands: { tall: 0.8 } },
+  motorbike: { letter: 'Č', name: 'Motorbike', kind: 'Vehicles', tags: ['City'], stands: { tall: 0.95 } },
+  barrier: { letter: 'č', name: 'Concrete barrier', kind: 'Architecture', tags: ['City'], stands: { tall: 0.75 } },
+  chainFence: { letter: 'Ď', name: 'Chain-link fence', kind: 'Architecture', tags: ['City'], stands: { tall: 2, joins: true } },
+  railing: { letter: 'ď', name: 'Metal railing', kind: 'Architecture', tags: ['City', 'Bar', 'Lab'], stands: { tall: 0.75, joins: true } },
+  roofVent: { letter: 'Đ', name: 'Roof vent', kind: 'Architecture', tags: ['City'], stands: { tall: 0.95 } },
+  airCon: { letter: 'đ', name: 'Air conditioner', kind: 'Decor', tags: ['City', 'Server room'], stands: { tall: 0.9 } },
+  dish: { letter: 'Ē', name: 'Satellite dish', kind: 'Decor', tags: ['City'], stands: { tall: 1.5 } },
+  securityCamera: { letter: 'ē', name: 'Security camera', kind: 'Decor', tags: ['City', 'Lab', 'Server room'], stands: { tall: 2.2 } },
+  barCounter: { letter: 'Ĕ', name: 'Bar counter', kind: 'Furniture', tags: ['Bar'], stands: { block: 0.65, side: 'bar' } },
+  bottleShelf: { letter: 'ĕ', name: 'Bottle shelf', kind: 'Storage', tags: ['Bar'], stands: { tall: 2.1 } },
+  djDesk: { letter: 'Ė', name: 'DJ desk', kind: 'Decor', tags: ['Bar'], stands: { tall: 1 }, fire: { power: 0.25, z: 0.6, tall: 0.3, glow: '#e068e8' } },
+  speakers: { letter: 'ė', name: 'Speakers', kind: 'Decor', tags: ['City', 'Bar'], stands: { tall: 1.6 } },
+  sofa: { letter: 'Ę', name: 'Sofa', kind: 'Furniture', tags: ['City', 'Bar'], stands: { tall: 0.8 } },
+  labBench: { letter: 'ę', name: 'Lab bench', kind: 'Furniture', tags: ['Lab'], stands: { block: 0.5 } },
+  growthTank: { letter: 'Ě', name: 'Growth tank', kind: 'Decor', tags: ['Lab'], stands: { tall: 2.2 }, fire: { power: 0.25, z: 1.05, tall: 0.3, glow: '#6ef08c' } },
+  synthPod: { letter: 'ě', name: 'Synth pod', kind: 'Decor', tags: ['Lab'], stands: { tall: 2 }, fire: { power: 0.25, z: 1, tall: 0.3, glow: '#7ac8ff' } },
+  operatingTable: { letter: 'Ĝ', name: 'Operating table', kind: 'Furniture', tags: ['Lab'], stands: { tall: 1.15 } },
+  robotArm: { letter: 'ĝ', name: 'Robot arm', kind: 'Decor', tags: ['Lab'], stands: { tall: 1.6 } },
+  drums: { letter: 'Ğ', name: 'Chemical drums', kind: 'Storage', tags: ['City', 'Lab'], stands: { tall: 0.85 } },
+  serverRack: { letter: 'ğ', name: 'Server rack', kind: 'Storage', tags: ['Lab', 'Server room'], stands: { tall: 2.1 } },
+  cables: { letter: 'Ġ', name: 'Cables', kind: 'Decor', tags: ['City', 'Lab', 'Server room'], stands: { flat: true } },
+  powerBox: { letter: 'ġ', name: 'Power box', kind: 'Decor', tags: ['City', 'Lab', 'Server room'], stands: { tall: 1.3 } },
+  cleaningRobot: { letter: 'Ģ', name: 'Cleaning robot', kind: 'Critters', tags: ['City', 'Lab', 'Server room'], stands: { tall: 0.6 } },
+  robotCat: { letter: 'ģ', name: 'Robot cat', kind: 'Critters', tags: ['City'], stands: { tall: 0.45 } },
+  concreteWall: { letter: 'Ĥ', name: 'Concrete wall', kind: 'Architecture', tags: ['City', 'Bar'], stands: { block: 2.6, side: 'concrete' } },
+  steelWall: { letter: 'ĥ', name: 'Steel wall', kind: 'Architecture', tags: ['Lab', 'Server room'], stands: { block: 2.6, side: 'steel' } },
+  bartender: { letter: 'Ħ', name: 'Bartender', kind: 'Townsfolk', tags: ['Bar'], stands: { tall: 1.3 } },
+  scientist: { letter: 'ħ', name: 'Scientist', kind: 'Townsfolk', tags: ['Lab', 'Server room'], stands: { tall: 1.3 } },
+  officeWorker: { letter: 'Ĩ', name: 'Office worker', kind: 'Townsfolk', tags: ['City'], stands: { tall: 1.3 } },
   // A door as it was left. Not among what is built: a door becomes them.
   openDoor: { letter: 'â', name: 'Open door', kind: 'Architecture', tags: [], stands: { tall: 2.6, joins: true } },
   lockedDoor: { letter: 'ã', name: 'Locked door', kind: 'Architecture', tags: [], stands: { tall: 2.6, joins: true } },
@@ -191,11 +233,13 @@ export const FRONTS: { readonly [K in Thing]?: number } = {
   rat: 2, cat: 2, dog: 2, chicken: 2, pig: 2, sheep: 2, rabbit: 2, cow: 2, horse: 2, crow: 2, frog: 2, snake: 2, spider: 2,
   guard: 4, merchant: 4, clerk: 4, priest: 4, townsman: 4, townswoman: 4, child: 4, farmer: 4, blacksmith: 4, innkeeper: 4, noble: 4, minstrel: 4,
   idol: 4, anchor: 4, shipWheel: 4, cannon: 2, fish: 4, mast: 4, tombstone: 4, graveCross: 4, openGrave: 4, graveMound: 4, bedroll: 4, spitRoast: 4, backpack: 4, woodpile: 4, mineProp: 4, pickaxes: 4, drainPipe: 4,
+  ledLight: 4, neonSign: 4, trafficLight: 4, vending: 4, arcade: 4, computerDesk: 4, wallScreen: 4, motorbike: 4, barrier: 4, airCon: 4, dish: 4, securityCamera: 4, bottleShelf: 4, djDesk: 4, speakers: 4, sofa: 4, synthPod: 4,
+  operatingTable: 4, robotArm: 4, serverRack: 4, powerBox: 4, cleaningRobot: 4, robotCat: 4, bartender: 4, scientist: 4, officeWorker: 4,
 };
 export const canTurn = (t: Thing): boolean => FRONTS[t] !== undefined;
 export const THING_IDS = Object.keys(THINGS) as [Thing, ...Thing[]];
 /** They go on into each other, and a way through one of them is made of the same. */
-export const WALLS = ['wall', 'caveWall', 'timberWall', 'castleWall'] as const satisfies readonly Thing[];
+export const WALLS = ['wall', 'caveWall', 'timberWall', 'castleWall', 'concreteWall', 'steelWall'] as const satisfies readonly Thing[];
 export type Wall = (typeof WALLS)[number];
 export const isWall = (t: Thing | null): t is Wall => (WALLS as readonly (Thing | null)[]).includes(t);
 /** What stands in a gap of a wall. */
@@ -210,7 +254,7 @@ export const GROUNDS = {
   /** `kind`: laid on a floor, it is also among the things of that kind. */
   grass: { letter: 'g', name: 'Grass', tags: ['Town', 'Wilds', 'River', 'Graveyard', 'Camp'] },
   dirt: { letter: 'd', name: 'Dirt', tags: ['Dungeon', 'Town', 'Wilds', 'Arena', 'River', 'Graveyard', 'Camp', 'Mine'] },
-  stone: { letter: 's', name: 'Stone floor', tags: ['Dungeon', 'Tavern', 'Castle', 'Town', 'Guard house', 'Library', 'Temple', 'Sewer'] },
+  stone: { letter: 's', name: 'Stone floor', tags: ['Dungeon', 'Tavern', 'Castle', 'Town', 'Guard house', 'Library', 'Temple', 'Sewer', 'City'] },
   wood: { letter: 'w', name: 'Wood floor', tags: ['Tavern', 'Town', 'Library', "Wizard's lab", 'Harbor'] },
   sand: { letter: 'a', name: 'Sand', tags: ['Wilds', 'Arena', 'Harbor'] },
   snow: { letter: 'n', name: 'Snow', tags: ['Wilds'] },
@@ -222,11 +266,14 @@ export const GROUNDS = {
   moss: { letter: 'm', name: 'Moss', tags: ['Dungeon', 'Wilds', 'Sewer', 'Graveyard'] },
   flagstones: { letter: 'f', name: 'Flagstones', tags: ['Dungeon', 'Castle', "Wizard's lab", 'Guard house', 'Temple', 'Sewer'] },
   marble: { letter: 'b', name: 'Marble', tags: ['Castle', 'Throne room', 'Temple'] },
-  tiles: { letter: 't', name: 'Tiles', tags: ['Castle', 'Town', "Wizard's lab", 'Throne room'] },
+  tiles: { letter: 't', name: 'Tiles', tags: ['Castle', 'Town', "Wizard's lab", 'Throne room', 'Bar', 'Lab'] },
   straw: { letter: 'h', name: 'Straw', tags: ['Dungeon', 'Town', 'Guard house', 'Market', 'Camp'] },
   gravel: { letter: 'e', name: 'Gravel', tags: ['Town', 'Wilds', 'Arena', 'River', 'Graveyard', 'Mine'] },
   rug: { letter: 'r', name: 'Rug', tags: ['Tavern', 'Castle', 'Town', "Wizard's lab", 'Library'], kind: 'Decor' },
   carpet: { letter: 'p', name: 'Red carpet', tags: ['Castle', 'Throne room', 'Temple'], kind: 'Decor' },
+  asphalt: { letter: 'j', name: 'Asphalt', tags: ['City'] },
+  metalFloor: { letter: 'k', name: 'Metal floor', tags: ['Lab', 'Server room', 'City'] },
+  danceFloor: { letter: 'o', name: 'Dance floor', tags: ['Bar'], kind: 'Decor' },
 } as const satisfies Record<string, { letter: string; name: string; tags: readonly Tag[]; kind?: Kind }>;
 export type Ground = keyof typeof GROUNDS;
 export const GROUND_IDS = Object.keys(GROUNDS) as [Ground, ...Ground[]];

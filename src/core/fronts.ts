@@ -6,9 +6,9 @@
 import { FRONTS, isWall, seenAt, shapeAt, thingAt, turnAt, type Scenery, type Thing } from './scenery.js';
 
 const SEATS: readonly Thing[] = ['chair', 'armchair', 'throne'];
-const TABLES: readonly (Thing | null)[] = ['table', 'desk', 'counter', 'alchemy', 'roundTable'];
+const TABLES: readonly (Thing | null)[] = ['table', 'desk', 'counter', 'alchemy', 'roundTable', 'barCounter', 'labBench', 'computerDesk'];
 /** They stand with their back to a wall, or to a bookshelf. */
-const AGAINST: readonly Thing[] = ['wardrobe', 'hearth', 'weaponRack', 'banner', 'armor', 'throne', 'armchair', 'ladder', 'chest', 'kegs'];
+const AGAINST: readonly Thing[] = ['wardrobe', 'hearth', 'weaponRack', 'banner', 'armor', 'throne', 'armchair', 'ladder', 'chest', 'kegs', 'vending', 'arcade', 'wallScreen', 'airCon', 'bottleShelf', 'speakers', 'sofa', 'synthPod', 'powerBox', 'securityCamera'];
 /** One of their three shapes is drawn the other way round (sceneryArt.ts). */
 const MIRRORED: readonly Thing[] = ['rat', 'cat', 'dog', 'pig', 'sheep', 'cow', 'horse', 'rabbit'];
 /** What a crowd stands behind to look over it. */
@@ -26,6 +26,8 @@ export function drawnLook(thing: Thing, x: number, y: number): number | null {
 /** Which way it looks there by itself. */
 export function ownLook(s: Scenery | null, cols: number, x: number, y: number, thing: Thing): number | null {
   if (thing === 'spectators' && s) return AROUND.find(([dx, dy]) => WATCHED.includes(thingAt(s, cols, x + dx, y + dy)))?.[2] ?? drawnLook(thing, x, y);
+  // One after the other they are one line.
+  if (thing === 'barrier' && s && ![-1, 1].some((d) => thingAt(s, cols, x + d, y) === thing) && [-1, 1].some((d) => thingAt(s, cols, x, y + d) === thing)) return 2;
   const beside = (test: (x: number, y: number) => boolean) => (s ? BESIDE.find(([dx, dy]) => test(x + dx, y + dy))?.[2] : undefined);
   const table = SEATS.includes(thing) ? beside((bx, by) => TABLES.includes(thingAt(s!, cols, bx, by))) : undefined;
   if (table !== undefined) return table;

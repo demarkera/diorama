@@ -4,14 +4,14 @@ import type { Rgb } from '../looks.js';
 import { GOLD, shade } from '../people.js';
 import { BOTH } from './head.js';
 import type { V } from './kit.js';
-import { BLACK, CLAY, coals, DARK_OAK, IRON, lathe, OAK, PALE, PAPER, RED, ring, ROPE, slab, STONE, turned, up, type Build } from './things.js';
+import { BLACK, CLAY, coals, DARK_OAK, IRON, OAK, PALE, PAPER, RED, ROPE, STONE, turned, type Build } from './things.js';
+import { around, lathe, ring, slab, up } from './shapes.js';
 
 const WATER: Rgb = [88, 160, 204];
 const MOSS: Rgb = [104, 136, 72];
 const GEM: Rgb = [214, 44, 52];
 const EARTH: Rgb = [116, 82, 54];
 const LINEN: Rgb = [232, 220, 192];
-const around = (n: number, each: (cos: number, sin: number, k: number) => void, from = 0) => { for (let k = 0; k < n; k++) { const t = from + (k / n) * Math.PI * 2; each(Math.cos(t), Math.sin(t), k); } };
 
 const font: Build = (kit) => {
   kit.next();

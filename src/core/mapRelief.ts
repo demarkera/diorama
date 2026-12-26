@@ -31,7 +31,7 @@ export interface Relief {
   /** What stands as high as a wall is green: trees round a clearing, not bricks. */
   leafy: boolean;
   /** Torches, hearths and the like, in squares; `power` 0 to 1. */
-  lights: { x: number; y: number; power: number; /** Above what it stands on. */ z?: number; /** Its flame, if not as high as its power says. */ tall?: number; /** One of eight ways, where a wall is behind it: from there it isn't seen. */ looks?: number; /** What its hearth is painted with. */ colors?: Colors }[];
+  lights: { x: number; y: number; power: number; /** Above what it stands on. */ z?: number; /** Its flame, if not as high as its power says. */ tall?: number; /** The color of what shines without a flame. */ glow?: string; /** One of eight ways, where a wall is behind it: from there it isn't seen. */ looks?: number; /** What its hearth is painted with. */ colors?: Colors }[];
   /** What the sides of a placed thing are made of, by sample: 0 for none of these, else its place in `made`, from 1. */
   sides?: Uint16Array;
   made?: readonly Made[];
@@ -52,7 +52,7 @@ export function floorAt({ floor, width }: Relief, x: number, y: number): number 
 }
 
 /** Furniture stands a little in from the edge of its square; `true`: but not where the same goes on. */
-const INSET = new Map<Thing, boolean>([['table', true], ['counter', true], ['altar', true], ['crate', false], ['sarcophagus', false], ['alchemy', true], ['desk', true], ['fruit', false]]);
+const INSET = new Map<Thing, boolean>([['table', true], ['counter', true], ['altar', true], ['crate', false], ['sarcophagus', false], ['alchemy', true], ['desk', true], ['barCounter', true], ['labBench', true], ['fruit', false]]);
 
 /** A map without a picture: nothing to guess from. */
 export const flatRelief = (cols: number, rows: number): Relief => ({ width: cols * FINE, height: rows * FINE, heights: new Float32Array(cols * rows * FINE * FINE), leafy: false, lights: [], hidden: () => false });

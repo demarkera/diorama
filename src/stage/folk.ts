@@ -23,6 +23,8 @@ export interface Folk {
   /** Painted, for who has no trim to see: the straw hat, the apron, the ledger, the sun. */
   painted?: string;
   glasses?: true;
+  /** What they wear in 3D, if not what the town wears. */
+  outfit?: Look['outfit'];
 }
 /** With the colors they were painted with: the clothes, and the trim. */
 export const dressed = (f: Folk, { primary, secondary }: { primary?: string; secondary?: string }): Folk => ({ ...f, ...(primary && { cloth: primary }), ...(secondary && { accent: secondary, painted: secondary, ...(f.apron && { apron: secondary }) }) });
@@ -30,7 +32,7 @@ type Three<T> = readonly [T, T, T];
 const [FAIR, TAN, BROWN, DARK] = ['#e8bd98', '#d09a6c', '#a06d47', '#6f4a32'];
 const [BLACK, CHESTNUT, STRAW, GREY, RED] = ['#2b211c', '#6b4326', '#c79a4e', '#a8a49c', '#9a4a24'];
 /** Everybody in three kinds: the square says which, so that a crowd is no row of twins. */
-const kinds = (all: Pick<Folk, 'robe' | 'hat' | 'tool' | 'apron' | 'wide' | 'glasses'>, cloth: Three<string>, accent: Three<string>, skin: Three<string>, hair: Three<readonly [Look['hair'], string, Look['beard']?]>): Three<Folk> =>
+const kinds = (all: Pick<Folk, 'robe' | 'hat' | 'tool' | 'apron' | 'wide' | 'glasses' | 'painted' | 'outfit'>, cloth: Three<string>, accent: Three<string>, skin: Three<string>, hair: Three<readonly [Look['hair'], string, Look['beard']?]>): Three<Folk> =>
   [0, 1, 2].map((k) => ({ ...all, cloth: cloth[k]!, accent: accent[k]!, skin: skin[k]!, hair: hair[k]![0], hairColor: hair[k]![1], beard: hair[k]![2] ?? 'none' })) as unknown as Three<Folk>;
 
 export const FOLK = {
@@ -47,6 +49,9 @@ export const FOLK = {
   innkeeper: kinds({ robe: false, hat: 'none', tool: 'mug', apron: '#ece6d6', wide: true }, ['#7c4a34', '#46705a', '#8a6a3a'], ['#c9b98a', '#c9b98a', '#c9b98a'], [FAIR, TAN, BROWN], [['bald', RED, 'short'], ['long', CHESTNUT], ['short', BLACK, 'short']]),
   noble: kinds({ robe: true, hat: 'beret', tool: 'none' }, ['#5b3a86', '#8a2438', '#1f5a70'], ['#e6c35a', '#ecd48a', '#e0e0e8'], [FAIR, BROWN, TAN], [['short', BLACK, 'short'], ['long', BLACK], ['long', STRAW]]),
   minstrel: kinds({ robe: false, hat: 'beret', tool: 'lute' }, ['#3f8a5a', '#b0502e', '#a83a68'], ['#e0b04a', '#2f6a8a', '#e6d06a'], [TAN, FAIR, DARK], [['long', CHESTNUT], ['long', RED], ['short', BLACK, 'short']]),
+  bartender: kinds({ robe: false, hat: 'none', tool: 'mug', apron: '#2c2d34', outfit: 'vest' }, ['#5a5e6c', '#7a3350', '#34556a'], ['#c9a13b', '#c9a13b', '#c9a13b'], [BROWN, FAIR, TAN], [['short', BLACK, 'short'], ['long', '#4a86c8'], ['bald', BLACK, 'long']]),
+  scientist: kinds({ robe: true, hat: 'none', tool: 'ledger', glasses: true, painted: '#2a6f9c' }, ['#eceae4', '#e4e8ea', '#eceae4'], ['#5fb2c8', '#7ac0a0', '#8a9cc8'], [FAIR, DARK, TAN], [['short', GREY], ['long', BLACK], ['short', CHESTNUT, 'short']]),
+  officeWorker: kinds({ robe: false, hat: 'none', tool: 'none', outfit: 'suit' }, ['#3c4560', '#5b4a52', '#4a5a56'], ['#b8434a', '#d9b04a', '#4a8ab8'], [TAN, FAIR, DARK], [['short', BLACK], ['long', CHESTNUT], ['short', GREY, 'short']]),
 } as const satisfies Partial<Record<Thing, Three<Folk>>>;
 export type FolkName = keyof typeof FOLK;
 export const FOLK_NAMES = Object.keys(FOLK) as FolkName[];

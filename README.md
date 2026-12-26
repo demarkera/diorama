@@ -12,11 +12,11 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 | | |
 |---|---|
-| **Places** | 142 things, 18 larger pieces and 19 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
+| **Places** | 183 things, 24 larger pieces and 22 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
 | **Ready to use** | The 62 enemies and the 20 starter heroes of Crit and Run, for both its settings, Medieval and Cyberpunk; and five maps with their zones |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
-| **Light** | Torches, campfires and candles light what is near them |
+| **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and street lamps shine in their own color, without a flame |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
 | **Figures** | 51 bodies of creatures and machines, and people with 7 heads, 6 builds and 9 outfits, from plate to a street jacket, a combat vest, a long coat and a suit |
 | **Weapons** | 66: every weapon of the D&D 5e SRD, and those of both settings of Crit and Run, from a sling to a railgun. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
@@ -33,6 +33,8 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 ![Some of the creatures: a red dragon, a troll, a minotaur, a wyvern, an ogre, an elephant, and smaller ones](docs/pictures/creatures.png)
 
 ![Six places: a temple with its organ, a ship's deck, a graveyard, a camp, a mine and a sewer](docs/pictures/places.png)
+
+![Six places of a city: a street with cars, a night market, a neon bar, a research lab, a server room and a rooftop with an air taxi](docs/pictures/city-places.png)
 
 ![The 66 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
 

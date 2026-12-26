@@ -50,6 +50,7 @@ const TONES: Partial<Record<Thing | Large, number>> = { deadTree: 95, bones: 212
 /** What is known by its very colors: the joints between the stones of a wall, the plaster between its beams, a load on wood. */
 const NAMED: Partial<Record<Thing | Large, { colors: readonly string[]; tone: number }>> = {
   wall: { colors: ['#37322c', '#6d675f', '#8b8478'], tone: 105 }, castleWall: { colors: ['#3a3732', '#87827a', '#77736b'], tone: 112 }, battlement: { colors: ['#3a3732', '#6d685f'], tone: 90 },
+  concreteWall: { colors: ['#5b5b58', '#3b3b39'], tone: 80 },
   caveWall: { colors: ['#25221e', '#36332f', '#46433e', '#3d3a35', '#4a4742', '#4c4943'], tone: 68 }, timberWall: { colors: ['#cbb890', '#bfa97f', '#d8c8a4', '#2a1b10', '#3b2716'], tone: 178 },
   wheelbarrow: { colors: ['#5b4026', '#77552f', '#705036', '#846042'], tone: 82 }, sled: { colors: ['#8d6a49', '#a98560', '#6b4d32', '#8c623e', '#963c36'], tone: 105 },
 };
