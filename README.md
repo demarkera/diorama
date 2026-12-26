@@ -32,7 +32,7 @@ Import the file that you need. There is no index on purpose: a page that shows o
 
 - `main` always works. Each change has a branch, `feat/…` or `fix/…`, and goes in by pull request.
 - `npm test`, `npm run typecheck`, `npm run build`. GitHub runs them for each pull request.
-- A release is a tag on `main`: `v0.1.0`. An app takes a release, never the work in progress.
+- A release is a tag on `main`: `v0.1.0`. An app takes a release, never the work in progress. To make one: raise the version in `package.json` by pull request, then run `npm run release` on `main`. It makes the tag and opens a pull request in myRPG with the new copy. If somebody changed the copy there, it stops and names the files.
 - The letters and numbers of what is built never change: people have maps stored with them (`tests/saved-maps.test.ts`).
 
 ## Good to know
