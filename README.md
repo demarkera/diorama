@@ -45,7 +45,7 @@ const actor = actorOf(brunna, 'brunna', { x: 4, y: 3 });
 const sprite = await spriteOf(actor, [], null, brunna.look, null, undefined, brunna.arms);
 ```
 
-And five maps to fight on, each with its zones and the places where the two sides start: arena, forest clearing, cave, tavern and old bridge. The pictures are in [`maps/`](maps), the rest is in `core/readyMaps.ts`:
+And five maps to fight on, each with its zones and the places where the two sides start: arena, forest clearing, cave, tavern and old bridge. The rest is in `core/readyMaps.ts`, and the pictures are in [`maps/`](maps): the copy that a release puts in an app does not have them, so take them from there.
 
 ![The old bridge and the cave, with their zones drawn on the ground](docs/pictures/maps.png)
 
@@ -128,7 +128,7 @@ It knows no players, no server and no rules of a game. Your app gives it a scene
 
 ## Licence
 
-[MIT](LICENSE): use the code, change it and share it, and keep the notice with it. The names of Crit and Run are not part of that: they belong to its author, riboniOE.
+[MIT](LICENSE): use the code, change it and share it, and keep the notice with it. That goes for the five maps too: we drew them. The names of Crit and Run are not part of that: they belong to its author, riboniOE.
 
 ## Good to know
 

@@ -47,13 +47,14 @@ async function pictureOf(file: string): Promise<HTMLImageElement> {
   await img.decode();
   return img;
 }
+const tagsOf = ({ cover, difficult }: Pick<MapZone, 'cover' | 'difficult'>) => [cover && 'cover', difficult && 'difficult'].filter(Boolean).join(', ');
 /** Each zone's border and name, on the ground. */
 function drawZones(ctx: CanvasRenderingContext2D, zones: readonly MapZone[], size: number) {
   Object.assign(ctx, { strokeStyle: '#ffe9a8', lineWidth: size / 12, fillStyle: '#fff6d8', font: `600 ${size * 0.62}px system-ui, sans-serif`, textAlign: 'center', shadowColor: '#000', shadowBlur: size / 5 });
   for (const { name, x, y, w, h, cover, difficult } of zones) {
     ctx.strokeRect(x * size, y * size, w * size, h * size);
     ctx.fillText(name, (x + w / 2) * size, (y + 0.9) * size);
-    ctx.fillText([cover && 'cover', difficult && 'difficult'].filter(Boolean).join(', '), (x + w / 2) * size, (y + 1.6) * size);
+    ctx.fillText(tagsOf({ cover, difficult }), (x + w / 2) * size, (y + 1.6) * size);
   }
 }
 
@@ -108,7 +109,7 @@ stage.canvas.addEventListener('pointerup', (e) => {
     const [x, y] = [Math.floor(met.x), Math.floor(met.y)];
     const thing = scenery && thingAt(scenery, cols, x, y);
     const zone = chosen && zoneOn(chosen.zones, { x, y });
-    says.textContent = `Square ${x + 1}, ${y + 1}: ${zone ? zone.name : thing ? THINGS[thing].name : 'nothing built'}.`;
+    says.textContent = `Square ${x + 1}, ${y + 1}: ${zone ? [zone.name, tagsOf(zone)].filter(Boolean).join(', ') : thing ? THINGS[thing].name : 'nothing built'}.`;
   }
 });
 stage.canvas.addEventListener('wheel', (e) => {
