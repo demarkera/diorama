@@ -12,6 +12,9 @@ export function dyed<T>(by: Dye | null, make: () => T): T {
 /** The colors of who is drawn now, for who has theirs as data. */
 export const worn = (): Dye['worn'] => dye?.worn ?? {};
 
+/** What it is painted with, for who has its colors before light and shade. */
+export const paintedBy = (): Dye | null => dye;
+
 /** Dots along a square, from above. */
 export const DOTS = 32;
 /** Four by four squares, which go on into each other. */

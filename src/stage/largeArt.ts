@@ -2,6 +2,7 @@
 import { LARGES, largeSize, turnedAt, turnedRect, type Board, type Large, type Roof, type Turn } from '../core/large.js';
 import type { Colors } from '../core/colors.js';
 import { dyeOf, type Dye } from './dye.js';
+import { CITY_DRAW, cityBoard, isWhole, type CityBoard } from './cityLarges.js';
 import { blank, chance, dot, DOTS, dyed, GREYS, line, once, oval, WOOD } from './pens.js';
 
 /** Draws in the squares of the piece as it is before it is turned. The light always comes from the top left of the map. */
@@ -45,11 +46,14 @@ function penFor(piece: Large, turn: Turn) {
   return { c, fill, shade, slab, planks, round };
 }
 
+export type Pen = ReturnType<typeof penFor>;
+
 const DARK: readonly [string, string, string] = [WOOD[0]!, WOOD[1]!, WOOD[3]!];
 const RIM: readonly [string, string, string] = [WOOD[0]!, WOOD[2]!, WOOD[4]!];
 
 /** `raised`: on the ground of the 3D view, where the upright parts stand by themselves. */
-const DRAW: Record<Large, (pen: ReturnType<typeof penFor>, raised: boolean) => void> = {
+const DRAW: Record<Large, (pen: Pen, raised: boolean) => void> = {
+  ...CITY_DRAW,
   bed({ fill, shade, slab }) {
     shade(0.1, 0, 0.8, 2);
     slab(DARK, 0.1, 0, 0.8, 2);
@@ -267,6 +271,12 @@ export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) =>
     ctx.globalCompositeOperation = 'source-over';
     return c;
   }
+  if (picture === 'redAwning') {
+    const [c, ctx] = blank(120, 48);
+    for (let i = 0; i < 6; i++) { dot(ctx, i % 2 ? '#8c2426' : '#b93a35', i * 20, 0, 20, 48); oval(ctx, '#f2eee2', i * 20 + 10, 23, 5.4); oval(ctx, '#a8302e', i * 20 + 10, 23, 2.8); }
+    dot(ctx, '#d8574c', 0, 0, 120, 2); dot(ctx, '#701a1d', 0, 40, 120, 8);
+    return c;
+  }
   if (picture === 'canvas') {
     const [c, ctx] = blank(112, 44);
     dot(ctx, '#c7ad7e', 0, 0, 112, 44);
@@ -284,6 +294,7 @@ export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) =>
 }));
 
 export const boardPicture = (picture: Board['picture'], dye: Dye | null = null) => dyed(dye, () => once(`board ${picture}`, () => {
+  if (isWhole(picture)) return cityBoard(picture as CityBoard);
   if (picture === 'pole') { const [c, ctx] = blank(4, 60); dot(ctx, WOOD[2]!, 0, 0, 4, 60); dot(ctx, WOOD[4]!, 0, 0, 1, 60); dot(ctx, WOOD[0]!, 3, 0, 1, 60); return c; }
   if (picture === 'beam') { const [c, ctx] = blank(56, 8); dot(ctx, WOOD[2]!, 0, 0, 56, 8); dot(ctx, WOOD[4]!, 0, 0, 56, 1); dot(ctx, WOOD[0]!, 0, 7, 56, 1); return c; }
   if (picture === 'pipes') {

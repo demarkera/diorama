@@ -140,12 +140,12 @@ function leafPicture(): HTMLCanvasElement {
   return c;
 }
 
-/** The shine round a fire. */
-function glowPicture(): HTMLCanvasElement {
+/** The shine round a fire, or a white one for a lamp to color. */
+function glowPicture(white = false): HTMLCanvasElement {
   const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
   const ctx = c.getContext('2d')!;
   const shine = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [at, colour] of [[0, 'rgba(255,190,110,.9)'], [0.25, 'rgba(255,140,50,.35)'], [1, 'rgba(255,90,20,0)']] as const) shine.addColorStop(at, colour);
+  for (const [at, colour, pale] of [[0, 'rgba(255,190,110,.9)', '.8'], [0.25, 'rgba(255,140,50,.35)', '.3'], [1, 'rgba(255,90,20,0)', '0']] as const) shine.addColorStop(at, white ? `rgba(255,255,255,${pale})` : colour);
   ctx.fillStyle = shine;
   ctx.fillRect(0, 0, 128, 128);
   return c;
@@ -416,30 +416,37 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     world.add(new THREE.AmbientLight('#fff1dd', 2.5), moon);
   }
   const halo = shadows ? keep(new THREE.SpriteMaterial({ map: keep(new THREE.CanvasTexture(glowPicture())), opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })) : null;
+  const gleam = keep(new THREE.CanvasTexture(glowPicture(true)));
   const flames = [0, 1, 2, 3].map((s) => keep(pixels(flamePicture(s))));
-  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, looks, colors }: Relief['lights'][number], i: number) => {
+  const pane = keep(new THREE.PlaneGeometry(2, 2));
+  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, glow, of, looks, colors }: Relief['lights'][number], i: number) => {
+    // Painted, it shines in that color.
+    const lamp = glow && ((of && dyeOf(of, colors)?.css(glow)) ?? glow);
     const base = ground(x, y) + z;
-    const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: flames[0]!, alphaTest: 0.5, fog: true }));
-    flame.scale.set(tall * 0.66, tall, 1);
+    const flame = lamp
+      ? new THREE.Mesh(pane, new THREE.MeshBasicMaterial({ map: gleam, color: lamp, opacity: 0.6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
+      : new THREE.Sprite(new THREE.SpriteMaterial({ map: flames[0]!, alphaTest: 0.5, fog: true }));
+    if (!lamp) flame.scale.set(tall * 0.66, tall, 1);
     const way = looks === undefined ? null : wayOf(looks);
     // In the mouth of its hearth.
     const foot = new THREE.Vector3(x + (way?.x ?? 0) * 0.15, ground(x, y), y + (way?.y ?? 0) * 0.15);
     flame.position.set(foot.x, base + tall / 2, foot.z);
     world.add(flame);
     // With the flame it comes and goes.
-    if (halo) {
+    if (halo && !lamp) {
       const glow = new THREE.Sprite(halo);
       glow.scale.set(2.4 / 0.66, 2.4, 1);
       flame.add(glow);
     }
     // On something that was built, it leans back with it.
-    return { flame, power, i, x, y, way, colors, foot, over: z ? z + tall / 2 : null, z: base + 0.9 };
+    return { flame, lamp, power, i, x, y, way, colors, foot, over: z ? z + tall / 2 : null, z: base + 0.9 };
   };
   type Fire = ReturnType<typeof fireOf>;
   let fires: Fire[] = [];
   /** Real light is dear: only so many, for the fires nearest to what is looked at. */
   const LAMPS = 8;
   let lamps: THREE.PointLight[] = [];
+  const WARM = shadows ? '#ff8a30' : '#ff9a3c';
   let fireKey = '';
   const kindle = (lights: Relief['lights']) => {
     const key = JSON.stringify(lights.map((l) => ({ ...l, on: ground(l.x, l.y) })));
@@ -453,7 +460,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     const n = Math.min(LAMPS, fires.length);
     if (n === lamps.length) return;
     lamps.forEach((l) => { world.remove(l); l.dispose(); });
-    lamps = Array.from({ length: n }, () => new THREE.PointLight(shadows ? '#ff8a30' : '#ff9a3c', 0, shadows ? 11 : 9, 1.4));
+    lamps = Array.from({ length: n }, () => new THREE.PointLight(WARM, 0, shadows ? 11 : 9, 1.4));
     if (n) world.add(...lamps);
   };
   kindle(first.lights);
@@ -1178,9 +1185,11 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       const more = things.develop();
       things.face(camera, look, index);
       for (const f of fires) {
-        if (f.over) f.flame.position.set(0, f.over, 0).applyQuaternion(things.turn).add(f.foot);
+        // A shine leans as its thing does, a little before it: across it, one half would be behind.
+        if (f.lamp) f.flame.quaternion.copy(things.turn);
+        if (f.over) f.flame.position.set(0, f.over, f.lamp ? 0.1 : 0).applyQuaternion(things.turn).add(f.foot);
         const step = Math.floor(second * 9 + f.i * 1.7);
-        f.flame.material.map = flames[step % 4]!;
+        if (!f.lamp) f.flame.material.map = flames[step % 4]!;
         // Right before the camera it would be all there is to see.
         const seen = !relief.hidden(f.x, f.y);
         // Its drawing, until there are photos, has the fire in front whoever looks.
@@ -1191,8 +1200,11 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       if (lit.length > lamps.length) lit.sort((p, q) => Math.hypot(p.x - look.x, p.y - look.z) - Math.hypot(q.x - look.x, q.y - look.z));
       lamps.forEach((lamp, i) => {
         const f = lit[i];
-        lamp.intensity = f ? (shadows ? 20 : 14) * f.power * (0.85 + 0.3 * chance(Math.floor(second * 9 + f.i * 1.7), f.i)) : 0;
-        if (f) lamp.position.set(f.x, f.z, f.y);
+        // What burns flickers.
+        lamp.intensity = f ? (shadows ? 20 : 14) * f.power * (f.lamp ? 1 : 0.85 + 0.3 * chance(Math.floor(second * 9 + f.i * 1.7), f.i)) : 0;
+        if (!f) return;
+        lamp.color.set(f.lamp ?? WARM);
+        lamp.position.set(f.x, f.z, f.y);
       });
       used = 0;
       flash.intensity = 0;

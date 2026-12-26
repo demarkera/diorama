@@ -141,7 +141,7 @@ const folk = (name: FolkName): Build => (kit, kind) => {
   kit.within(new THREE.Matrix4().makeScale(k, k, k), () => buildPerson(kit, {
     look: {
       build: child ? 'small' : f.wide ? 'strong' : 'average', head: 'person', wears: 'nothing', hair: f.hair, beard: f.beard, glasses: !!f.glasses,
-      outfit: guard ? 'mail' : f.robe ? 'robe' : 'leather', skin: f.skin, hairColor: f.hairColor, cloth: f.cloth,
+      outfit: f.outfit ?? (guard ? 'mail' : f.robe ? 'robe' : 'leather'), skin: f.skin, hairColor: f.hairColor, cloth: f.cloth,
     },
     accent, weapon: guard ? 'spear' : 'none', shield: guard, cape: name === 'noble', ...(guard && { gear: 'kettle' as const }),
   }, 'idle', { plain: true, ...(hold && { hold }), carry: (_, hands) => carry(kit, f, hands), ...(f.hat !== 'none' && { hat: () => hat(kit, f.hat, accent, f.painted ? rgbOf(f.painted) : undefined) }) }));

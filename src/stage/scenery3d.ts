@@ -5,6 +5,7 @@ import { floorAt, type Relief } from '../core/mapRelief.js';
 import { boardsOf, infoOf, isOwn, roofsOf, turnedAt, type Large } from '../core/large.js';
 import type { OwnByNumber } from '../core/ownThings.js';
 import { isWay, largesOf, colorsAt, shapeAt, THINGS, thingAt, wallOf, type LargeOnMap, type Scenery, type Thing, type Wall, type Way } from '../core/scenery.js';
+import { isWhole } from './cityLarges.js';
 import { boardPicture, roofPicture, largeAbove } from './largeArt.js';
 import { dyeOf, type Dye } from './dye.js';
 import { dyed } from './pens.js';
@@ -236,7 +237,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
           const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
           if (relief.hidden(mx, my)) continue;
           const z = rest ?? floorAt(relief, mx, my);
-          board(boardPicture(b.picture, dye), x0, y0, x1, y1, z + b.low, z + b.high, light(mx, my));
+          board(boardPicture(b.picture, dye), x0, y0, x1, y1, z + b.low, z + b.high, light(mx, my), isWhole(b.picture) ? [k / parts, 0, (k + 1) / parts, 1] : undefined);
         }
       }
     }

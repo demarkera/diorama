@@ -9,6 +9,7 @@ import { GOLD, shade, STEEL } from '../people.js';
 import { BOTH } from './head.js';
 import { add, bend, Kit, type V } from './kit.js';
 import { buildPerson } from './person.js';
+import { lathe, ring, slab, up } from './shapes.js';
 
 /** `kind`: which of the looks of its kind, for what has several. */
 export type Build = (kit: Kit, kind: number) => void;
@@ -28,15 +29,7 @@ const COAL: Rgb = [58, 46, 42];
 export const ROPE: Rgb = [196, 164, 112];
 export const CLAY: Rgb = [186, 104, 66];
 
-export const up = (kit: Kit, c: Rgb, x: number, z: number, y0: number, y1: number, r1: number, r2 = r1) => kit.next().limb(c, [x, y0, z], [x, y1, z], r1, r2);
-export const slab = (kit: Kit, c: Rgb, at: V, size: V, turn?: V) => kit.next().box(c, at, size, turn);
 export const turned = (y: number, at: V = [0, 0, 0], k = 1) => new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, y, 0)), new THREE.Vector3(k, k, k));
-/** Round `at`, flat across that axis. */
-export const ring = (kit: Kit, c: Rgb, at: V, r: number, axis: 'x' | 'y' | 'z', thick: number, n = 12) =>
-  kit.rod(c, Array.from({ length: n + 1 }, (_, i): V => {
-    const [a, b] = [Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r];
-    return add(at, axis === 'x' ? [0, a, b] : axis === 'y' ? [a, 0, b] : [a, b, 0]);
-  }), thick);
 const wheel = (kit: Kit, at: V, r: number) => {
   ring(kit.next(), DARK_OAK, at, r - 3, 'z', 3.4);
   kit.next();
@@ -46,10 +39,6 @@ const wheel = (kit: Kit, at: V, r: number) => {
 /** Boards beside each other over `wide` along z, each a little lighter or darker. */
 const boards = (kit: Kit, c: Rgb, n: number, at: V, size: V, turn?: V) => {
   for (let k = 0; k < n; k++) slab(kit, shade(c, k % 2 ? 1.08 : 0.94), add(at, [0, 0, ((k + 0.5) / n - 0.5) * size[2]]), [size[0], size[1], size[2] / n - 0.6], turn);
-};
-/** From the floor up, in slices of [height, how thick]: what a potter or a cooper makes. */
-export const lathe = (kit: Kit, c: Rgb, slices: [number, number][], x = 0, z = 0) => {
-  for (let i = 1; i < slices.length; i++) kit.limb(c, [x, slices[i - 1]![0], z], [x, slices[i]![0], z], slices[i - 1]![1], slices[i]![1]);
 };
 const barrel = (kit: Kit, a: V, b: V, r: number) => {
   const mid = (q: number): V => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q];

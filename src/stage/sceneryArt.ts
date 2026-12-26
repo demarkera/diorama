@@ -13,6 +13,8 @@ import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, 
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
+import { barPicture, CITY_ABOVES, CITY_FRONTS, CITY_GROUNDS, CITY_KINDS, concretePicture, meshPicture, railingPicture, shining, steelPicture } from './cityPlaces.js';
+import { glassPicture, ribbedPicture } from './cityLarges.js';
 import { barsPicture, PLACE_ABOVES, PLACE_FRONTS, PLACE_GROUNDS } from './places.js';
 import { ashlarPicture, PIECE_ABOVES, PIECE_FRONTS, PIECE_GROUNDS, portcullisPicture, rockPicture, shutFromAbove, timberPicture } from './pieces.js';
 
@@ -21,7 +23,7 @@ const FRONT = 40;
 const SHAPES = 3;
 const GROWN: readonly Thing[] = ['tree', 'pine', 'deadTree', 'bush', 'rock', 'boulder', 'grass', 'stalagmites', 'caveWall', 'bones', 'counter', 'rat', 'cat', 'dog', 'chicken', 'pig', 'sheep', 'cow', 'horse', 'rabbit', 'snake',
   'guard', 'merchant', 'clerk', 'priest', 'townsman', 'townswoman', 'child', 'farmer', 'blacksmith', 'innkeeper', 'noble', 'minstrel',
-  'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers', 'tombstone', 'ore', 'mushrooms', 'slime'];
+  'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers', 'tombstone', 'ore', 'mushrooms', 'slime', 'bartender', 'scientist', 'officeWorker', ...CITY_KINDS];
 export const shapesOf = (t: Thing) => (GROWN.includes(t) ? SHAPES : 1);
 
 // ---------- from the front ----------
@@ -32,6 +34,7 @@ const FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, w: number, h:
   ...PLACE_FRONTS,
   ...MORE_FRONTS,
   ...FOLK_FRONTS,
+  ...CITY_FRONTS,
   tree: {
     wide: 2.5,
     draw(ctx, w, h, seed) {
@@ -216,6 +219,11 @@ const SIDE_ART: Record<Side, { picture(): HTMLCanvasElement; long: number; tall:
   rock: { picture: rockPicture, long: 1.6, tall: 1.6 },
   timber: { picture: timberPicture, long: 1, tall: 2.6 },
   ashlar: { picture: ashlarPicture, long: 1.6, tall: 1.6 },
+  concrete: { picture: concretePicture, long: 1.6, tall: 2.6 },
+  steel: { picture: steelPicture, long: 1, tall: 2.6 },
+  bar: { picture: barPicture, long: 1, tall: 0.65 },
+  ribbed: { picture: ribbedPicture, long: 1, tall: 0.9 },
+  glass: { picture: glassPicture, long: 1, tall: 0.9 },
 };
 export const sidePicture = (side: Side, dye: Dye | null = null) => dyed(dye, () => once(`side of ${side}`, SIDE_ART[side].picture));
 /** How long and how high, in squares, one of those pictures is. */
@@ -275,7 +283,7 @@ export const doorPicture = (dye: Dye | null = null) => dyed(dye, () => once('doo
 }));
 /** Half a square of what joins from square to square without being a wall. */
 export const railingOf = (thing: Thing, colors: Colors | null = null) => dyed(dyeOf(thing, colors), () => RAILINGS[thing]?.() ?? null);
-const RAILINGS: Partial<Record<Thing, () => HTMLCanvasElement>> = { fence: () => fencePicture(), bars: barsPicture, shipRail: shipRailPicture, ironFence: ironFencePicture };
+const RAILINGS: Partial<Record<Thing, () => HTMLCanvasElement>> = { fence: () => fencePicture(), bars: barsPicture, shipRail: shipRailPicture, ironFence: ironFencePicture, chainFence: meshPicture, railing: railingPicture };
 /** Half a square of fence: its post at the left. */
 const fencePicture = () => once('fence', () => {
   const [c, ctx] = blank(20, 30);
@@ -297,6 +305,7 @@ const GROUND_TILES: Partial<Record<Ground, (ctx: Ctx) => void>> = {
   ...PIECE_GROUNDS,
   ...PLACE_GROUNDS,
   ...MORE_GROUNDS,
+  ...CITY_GROUNDS,
   grass: (ctx) => speckled(ctx, '#55793a', [['#496b31', 420, 3, 2], ['#61873f', 380, 2, 2], ['#77994a', 170, 1, 3], ['#3f5e2b', 130, 1, 2]]),
   dirt: (ctx) => speckled(ctx, '#7f6343', [['#72573a', 420, 4, 2], ['#8d7050', 340, 3, 2], ['#a08564', 70, 2, 2], ['#5f4830', 90, 2, 1]]),
   sand: (ctx) => {
@@ -429,6 +438,7 @@ const JOINS: Partial<Record<Thing, readonly Thing[]>> = {
   ...Object.fromEntries(WALLS.map((w) => [w, [...WALLS, ...WAYS]])), ...Object.fromEntries(WAYS.map((w) => [w, [...WALLS, ...WAYS, 'pillar']])),
   fence: ['fence', ...WALLS, ...WAYS, 'pillar'], battlement: ['battlement', ...WALLS], table: ['table'], shelf: ['shelf'], counter: ['counter'], altar: ['altar'], alchemy: ['alchemy'], desk: ['desk'],
   bars: ['bars', ...WALLS, ...WAYS, 'pillar'], ironFence: ['ironFence', ...WALLS, ...WAYS, 'pillar'], shipRail: ['shipRail', ...WALLS, ...WAYS, 'pillar'], rails: ['rails'],
+  chainFence: ['chainFence', ...WALLS, ...WAYS, 'pillar'], railing: ['railing', ...WALLS, ...WAYS, 'pillar'], barCounter: ['barCounter'], labBench: ['labBench'],
 };
 export const joinsOf = (s: Scenery, cols: number, x: number, y: number, thing: Thing) =>
   SIDES4.map(([dx, dy]) => { const other = thingAt(s, cols, x + dx, y + dy); return !!other && !!JOINS[thing]?.includes(other); }) as [boolean, boolean, boolean, boolean];
@@ -442,7 +452,7 @@ export const topOfWall = (wall: Wall, across: boolean, dye: Dye | null = null) =
   return c;
 }));
 /** The two ends of a wall at each side of a way: dark, light. */
-const JAMBS: Record<Wall, readonly [string, string]> = { wall: ['#37322c', '#a39c8f'], caveWall: ['#25221e', '#6e6960'], timberWall: [WOOD[0]!, WOOD[4]!], castleWall: ['#3a3732', '#cfc9bc'] };
+const JAMBS: Record<Wall, readonly [string, string]> = { wall: ['#37322c', '#a39c8f'], caveWall: ['#25221e', '#6e6960'], timberWall: [WOOD[0]!, WOOD[4]!], castleWall: ['#3a3732', '#cfc9bc'], concreteWall: ['#3b3b39', '#a9a9a2'], steelWall: ['#23272d', '#8b95a1'] };
 
 /** The same dots, so many eighths round with the clock: each full or not there, for the line that goes round them after. */
 function turnedDots(c: HTMLCanvasElement, eighths: number): HTMLCanvasElement {
@@ -481,6 +491,7 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
     PLACE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     MORE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     FOLK_ABOVES[thing]?.(ctx, shape);
+    CITY_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     switch (thing) {
       case 'tree': leaves(ctx, m, m, S * (0.72 + shape * 0.05), S * (0.7 + shape * 0.04), 6.5, 90, LEAF, shape); break;
       case 'pine': {
@@ -585,7 +596,7 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
       case 'brazier': oval(ctx, '#2c2f34', m, m, 10); oval(ctx, '#6d727b', m, m, 8.5); oval(ctx, '#c4431a', m, m, 6.5); for (let i = 0; i < 9; i++) oval(ctx, i % 2 ? '#ffc14a' : '#ff7a22', m + Math.cos(i * 2.4) * 4, m + Math.sin(i * 2.4) * 4, 1.8); break;
     }
     // What is raised in 3D keeps its edges: there its sides begin.
-    return 'block' in THINGS[thing].stands || 'joins' in THINGS[thing].stands ? c : outlined(turn ? turnedDots(c, turn) : c);
+    return 'block' in THINGS[thing].stands || 'joins' in THINGS[thing].stands ? c : shining(thing, outlined(turn ? turnedDots(c, turn) : c));
   }));
 }
 const ALONE = [false, false, false, false] as const;
