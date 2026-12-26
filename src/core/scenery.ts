@@ -368,7 +368,7 @@ export type SceneryChange =
   | { do: 'secret'; rect: FogRect }
   /** One, on just these squares: not if they aren't all on the map. */
   | { do: 'large'; rect: FogRect; piece: Piece; turn: Turn; colors?: Colors }
-  /** Paints what is there, each larger piece with a square in it too; null: its own colors again. */
+  /** Paints what is there, each larger piece with a square in it too. Both parts: the one without a color gets its own again. What has none of the chosen parts stays as it is. null: its own colors again. */
   | { do: 'color'; rect: FogRect; colors: Colors | null }
   | { do: 'erase'; rect: FogRect }
   /**
@@ -470,9 +470,11 @@ export function changeScenery(was: Scenery | null, cols: number, rows: number, c
   if (change.do === 'rough') return tidy({ ...s, rough: paint(s.rough, () => (change.rough ? ROUGHS[change.rough].letter : NONE)) });
   if (change.do === 'secret') return tidy({ ...s, secret: paint(s.secret, () => SECRET) });
   if (change.do === 'color') {
-    const letter = (what: Thing | Large) => colorsLetter(change.colors ?? {}, what);
-    const colors = [...paint(s.colors, (cx, cy) => { const t = thingAt(s, cols, cx, cy); return t ? letter(t) : SAME; })];
-    for (const l of largesIn(was, cols, change.rect)) if (!isOwn(l.piece)) colors[l.y * cols + l.x] = letter(l.piece);
+    const { primary, secondary } = change.colors ?? {};
+    // What has none of the chosen parts stays as it is.
+    const letter = (what: Thing | Large, none: string) => { const is = colorsLetter({ primary, secondary }, what); return is === NONE && (primary || secondary) ? none : is; };
+    const colors = [...paint(s.colors, (cx, cy) => { const t = thingAt(s, cols, cx, cy); return t ? letter(t, SAME) : SAME; })];
+    for (const l of largesIn(was, cols, change.rect)) if (!isOwn(l.piece)) colors[l.y * cols + l.x] = letter(l.piece, colors[l.y * cols + l.x]!);
     return tidy({ ...s, colors: colors.join('') });
   }
   const gone = largesHit(was, cols, change);
