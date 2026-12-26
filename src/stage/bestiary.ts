@@ -132,7 +132,7 @@ const WEST_PEOPLE: Record<string, Creature> = {
 };
 const TALES: Record<string, Creature> = {
   'seated-mouse': machine('sand-rat', 0.58), 'evil-bat': machine('dust-bat', 0.62, 0.5), 'wolf-howl': machine('lean-dog', 0.86), 'spider-face': machine('hairy-spider', 0.8), 'bull-horns': machine('longhorn', 1.2), rattlesnake: machine('rattler', 0.9), 'bear-head': machine('humped-bear', 1.3),
-  'animal-skull': machine('hat-bones', 1.05), miner: machine('lamp-miner', 1.02), 'desert-skull': machine('dust-ghoul', 1.05), 'floating-ghost': machine('feathered-ghost', 1.12, 0.2), 'cloaked-figure-on-horseback': machine('cloaked-rider', 1.45, 0.12),
+  'animal-skull': machine('hat-bones', 1.05), miner: machine('lamp-miner', 1.02), 'desert-skull': machine('sand-ghoul', 1.05), 'floating-ghost': machine('feathered-ghost', 1.12, 0.2), 'cloaked-figure-on-horseback': machine('cloaked-rider', 1.45, 0.12),
   'rabbit-head': machine('horned-hare', 0.66), rabbit: machine('old-hare', 0.72), vulture: machine('bald-bird', 1.05, 0.5), 'axe-in-log': machine('plaid-giant', 1.5), cactus: machine('flowered-cactus', 1.3), bull: machine('boiler-bull', 1.35), 'steam-locomotive': machine('lamp-engine', 1.6), cauldron: machine('tar-witch', 1.35),
 };
 
