@@ -193,14 +193,14 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
 // ---------- what they wear ----------
 
 /** A belt, and a rag from it before and behind; `long` of it. */
-function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
+export function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
   const low = pose === 'down' ? hips[1] - long : Math.max(3, hips[1] - long);
   const sway = at({ step1: 3, step2: -3, strike: -4, hurt: 3 }, pose);
   for (const s of BOTH) kit.next().sheet(shade(c, s > 0 ? 1 : 0.8), [[0, 0.9], [0.5, 1], [1, 0.7]].map(([q, w]) => [-1, -0.5, 0, 0.5, 1].map((z): V => [hips[0] + s * (r * 0.82 + q! * 2) * Math.sqrt(1 - z * z * 0.5) - sway * q!, hips[1] + 3 + (low - hips[1] - 3) * q! * (1 - Math.abs(z % 1) * 0.3), z * r * w!])));
   kit.next().limb(belt, on([0, 0, 0]), on([0, 5, 0]), r * 1.06, r * 1.04, 0.82);
 }
 /** Over the trunk, a little wider than it. */
-function vest({ kit, on, trunk }: Body, c: Rgb, waist: number, shoulders: number, from = 0, to = 0.9) {
+export function vest({ kit, on, trunk }: Body, c: Rgb, waist: number, shoulders: number, from = 0, to = 0.9) {
   const r = (q: number) => waist + (shoulders - waist) * q + 1.1;
   kit.next().limb(c, on([0, trunk * from, 0]), on([0, trunk * to, 0]), r(from), r(to), 0.78);
 }
@@ -228,11 +228,11 @@ const ears = (kit: Kit, c: Rgb, inner: Rgb | null, back: number, up: number, out
     if (inner) kit.spike(inner, [0.8, 0.4, s * 9], [-back * 0.7, up * 0.8, s * (out * 0.86)], r * 0.55, 0.6);
   }
 };
-const fangs = (kit: Kit, x: number, y: number, down: boolean, zs: number[], long = 4, r = 1.3) => {
+export const fangs = (kit: Kit, x: number, y: number, down: boolean, zs: number[], long = 4, r = 1.3) => {
   kit.kept(() => { for (const z of zs) kit.spike(TOOTH, [x, y, z], [x + 0.4, y + (down ? -long : long), z], r); });
 };
 /** Open wide when it roars. */
-const maw = (kit: Kit, x: number, y: number, wide: number, open: boolean) => kit.next().ball(MOUTH, [x, y, 0], [3.4, open ? 4 : 1.7, wide]);
+export const maw = (kit: Kit, x: number, y: number, wide: number, open: boolean) => kit.next().ball(MOUTH, [x, y, 0], [3.4, open ? 4 : 1.7, wide]);
 
 const goblinFace = (skin: Rgb) => (kit: Kit, hurt: boolean, roars: boolean) => {
   kit.ball(skin, [0, 0, 0], [11.4, 11, 11.8]);

@@ -139,7 +139,7 @@ const jaws = (kit: Kit, c: Rgb, long: number, r: number, open: boolean, nose: Rg
   if (open) { beastTeeth(kit, long * 0.68, -r * 0.62 - 1, r * 0.5, 3.6); for (const s of BOTH) kit.spike(TOOTH, [long * 0.84, -r * 0.5 - drop, s * r * 0.3], [long * 0.84, -r * 0.5 - drop + 4.4, s * r * 0.3], 1.1); }
 };
 /** A row of tufts along the back. */
-const mane = (c: Rgb, n: number, high: number, from = 0, to = 1): NonNullable<BeastShape['coat']> => (kit, _f, top, thick) => {
+export const mane = (c: Rgb, n: number, high: number, from = 0, to = 1): NonNullable<BeastShape['coat']> => (kit, _f, top, thick) => {
   for (let k = 0; k < n; k++) {
     const q = from + ((to - from) * k) / (n - 1);
     kit.next();

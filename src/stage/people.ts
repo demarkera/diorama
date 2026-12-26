@@ -1,5 +1,5 @@
 /** Pixel people and beasts, drawn by hand in code: turned to the right, lit from the upper right. */
-import { isCityWear } from '../core/recapLooks.js';
+import { goesCapeless, isCityWear, isWestWear } from '../core/recapLooks.js';
 import { BUILD, type Look, type Rgb } from './looks.js';
 import { weaponDye } from './dye.js';
 import type { Frame } from './sprites.js';
@@ -14,6 +14,8 @@ export const WEAPONS = [
   'greatclub', 'lightHammer', 'warhammer', 'maul', 'morningstar', 'warPick', 'scimitar', 'glaive', 'pike', 'lance', 'trident', 'quarterstaff', 'dart', 'whip', 'blowgun', 'net',
   'switchblade', 'baton', 'machete', 'katana', 'fireAxe', 'shockSpear', 'steelPipe', 'powerFist', 'chainsaw', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars',
   'silencedPistol', 'magnum', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun',
+  // The Wild West (figures/westArms.ts).
+  'bowieKnife', 'saber', 'woodAxe', 'pitchfork', 'cane', 'brandingIron', 'twoManSaw', 'scythe', 'pickaxe', 'slingshot', 'derringer', 'repeater', 'carbine', 'longRifle', 'buffaloRifle', 'lasso', 'shovel', 'treeTrunk',
 ] as const;
 export type Weapon = (typeof WEAPONS)[number];
 /** Where the browser has no 3D, people are drawn by hand (`drawPerson`): the newer weapons as the one that is most like them. */
@@ -22,10 +24,12 @@ const FLAT_AS: Partial<Record<Weapon, Weapon>> = {
   dart: 'throwingKnives', whip: 'bolas', blowgun: 'handCrossbow', net: 'sling', switchblade: 'dagger', baton: 'mace', machete: 'shortsword', katana: 'sword', fireAxe: 'axe', shockSpear: 'spear', steelPipe: 'mace',
   powerFist: 'mace', chainsaw: 'greatsword', plasmaBlade: 'greatsword', arcGlaive: 'halberd', monowire: 'rapier', shockHammer: 'mace', throwingStars: 'throwingKnives', silencedPistol: 'handCrossbow', magnum: 'handCrossbow',
   smg: 'handCrossbow', snareGun: 'handCrossbow', assaultRifle: 'crossbow', railCarbine: 'crossbow', shotgun: 'crossbow', sniperRifle: 'heavyCrossbow', railgun: 'heavyCrossbow',
+  bowieKnife: 'shortsword', saber: 'sword', woodAxe: 'axe', pitchfork: 'spear', cane: 'club', brandingIron: 'mace', twoManSaw: 'greatsword', scythe: 'halberd', pickaxe: 'axe', slingshot: 'handCrossbow', derringer: 'handCrossbow',
+  repeater: 'crossbow', carbine: 'crossbow', longRifle: 'heavyCrossbow', buffaloRifle: 'heavyCrossbow', lasso: 'bolas', shovel: 'halberd', treeTrunk: 'club',
 };
 export const flatOf = (w: Weapon): Weapon => FLAT_AS[w] ?? w;
-const AT_SHOULDER = new Set<Weapon>(['crossbow', 'heavyCrossbow', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun']);
-const ARM_LONG = new Set<Weapon>(['handCrossbow', 'silencedPistol', 'magnum', 'smg', 'snareGun', 'blowgun']);
+const AT_SHOULDER = new Set<Weapon>(['crossbow', 'heavyCrossbow', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun', 'repeater', 'carbine', 'longRifle', 'buffaloRifle']);
+const ARM_LONG = new Set<Weapon>(['handCrossbow', 'silencedPistol', 'magnum', 'smg', 'snareGun', 'blowgun', 'slingshot', 'derringer']);
 /** In the far hand, the near one on its string. */
 export const isBow = (w: Weapon) => w === 'bow' || w === 'longbow';
 /** At the shoulder, with both hands. */
@@ -34,7 +38,7 @@ export const isCrossbow = (w: Weapon) => AT_SHOULDER.has(w);
 export const isShot = (w: Weapon) => isBow(w) || isCrossbow(w) || ARM_LONG.has(w);
 
 /** Both hands are on it, or the other one could hold no shield beside it. */
-export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'greataxe', 'greatsword', 'halberd', 'greatclub', 'maul', 'glaive', 'pike', 'quarterstaff', 'chainsaw', 'plasmaBlade', 'arcGlaive', ...AT_SHOULDER]);
+export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'greataxe', 'greatsword', 'halberd', 'greatclub', 'maul', 'glaive', 'pike', 'quarterstaff', 'chainsaw', 'plasmaBlade', 'arcGlaive', 'twoManSaw', 'scythe', 'shovel', 'treeTrunk', ...AT_SHOULDER]);
 
 export const css = ([r, g, b]: Rgb) => `rgb(${r | 0},${g | 0},${b | 0})`;
 export const shade = (c: Rgb, by: number): Rgb => c.map((v) => Math.min(255, Math.max(0, by <= 1 ? v * by : v + (255 - v) * (by - 1)))) as Rgb;
@@ -405,6 +409,11 @@ function drawHead(ctx: Ctx, look: Look, hurt: boolean, accent: Rgb) {
     blob(shade(felt, 0.7), 0, -25, 21, 5); blob(felt, 1, -26, 19, 4);
     box(-10, -31, 21, 4, GOLD);
     blob([246, 214, 110], 0, -36, 3.5, 3.5); blob(shade(felt, 0.86), 1.8, -37, 3, 3);
+  } else if (look.wears === 'wideHat') {
+    const felt = blend(cloth, [104, 74, 48], 0.6);
+    if (look.hair !== 'bald') { box(-13, -23, 5, 12, hair); if (long) box(-15, -20, 6, 20, hair); }
+    shape(shade(felt, 0.7), -23, -29, -12, -24, 14, -24, 24, -28, 14, -20, -12, -20);
+    shape(felt, -12, -25, -11, -38, -4, -41, 2, -38, 8, -41, 13, -37, 13, -25); box(-12, -28, 25, 4, accent);
   } else if (look.wears === 'helmet') {
     blob(STEEL, 0, -23, 14, 13, 0, Math.PI, 7); box(-14, -24, 28, 6, STEEL);
     box(-14, -20, 7, 16, shade(STEEL, 0.75)); box(4, -23, 3, 12, shade(STEEL, 1.2));
@@ -506,7 +515,7 @@ export function swingOf(weapon: Weapon, frame: Frame): { arm: number; turn: numb
   return { arm, turn: { idle: 1, step1: 1.1, step2: 0.85, windup: long ? -1.25 : -0.75, strike: 1.7, cast: long ? 1.15 : 0.15, hurt: -0.5 }[frame] };
 }
 
-export function drawPerson({ look, accent, weapon: held, shield, gear, cape = !isCityWear(look.outfit) }: Person, frame: Frame): HTMLCanvasElement {
+export function drawPerson({ look, accent, weapon: held, shield, gear, cape = !goesCapeless(look.outfit) }: Person, frame: Frame): HTMLCanvasElement {
   const weapon = flatOf(held);
   const c = canvasOf();
   const ctx = penOf(c);
@@ -638,6 +647,13 @@ export function drawPerson({ look, accent, weapon: held, shield, gear, cape = !i
     else shape(outfit === 'vest' ? shade(cloth, 1.3) : accent, cx - 8 + lean, top - 3, cx + 11 + lean, top - 3, cx + 9 + lean, top + 4, cx - 6 + lean, top + 4);
     if (outfit === 'jacket') box(cx - 10 + lean, hip - 9, 21, 3, accent);
     if (outfit === 'vest') { for (const k of [0, 7, 14]) box(cx - 8 + lean + k, top + 13, 6, 7, shade(cloth, 0.66)); box(cx - 12 + lean, top, 5, 7, accent); }
+  } else if (isWestWear(outfit)) {
+    const shirt: Rgb = [226, 216, 194];
+    if (outfit === 'poncho') { shape(cloth, cx - 9 + lean, top - 3, cx + 11 + lean, top - 3, cx + 19 + lean, top + 15, cx + 3 + lean, hip + 5, cx - 16 + lean, top + 15); shape(accent, cx - 14 + lean, top + 12, cx + 17 + lean, top + 12, cx + 18 + lean, top + 15, cx + 3 + lean, hip + 1, cx - 15 + lean, top + 15, cx + 3 + lean, hip - 4); }
+    else shape(shirt, cx + 1 + lean, top, cx + 10 + lean, top, cx + 7 + lean, hip - 5, cx + 4 + lean, hip - 5);
+    if (outfit === 'duster') { shape(cloth, cx - 11 + lean, 66, cx + 2 + lean, 66, cx - 1, 94, cx - 17, 94); shape(shade(cloth, 1.2), cx - 13 + lean, top - 2, cx + 1 + lean, top - 2, cx - 1 + lean, top + 12, cx - 15 + lean, top + 12); }
+    if (outfit === 'waistcoat') for (const y of [6, 12, 18]) box(cx + 2 + lean, top + y, 2, 2, GOLD);
+    shape(accent, cx - 6 + lean, top - 3, cx + 11 + lean, top - 3, cx + 7 + lean, top + 5);
   } else {
     // Furs over the shoulders, a green or brown shirt beneath.
     const fur: Rgb = [150, 112, 72];

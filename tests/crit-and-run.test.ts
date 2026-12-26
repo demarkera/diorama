@@ -1,26 +1,28 @@
 import { expect, it } from 'vitest';
 import type { Beat } from '../src/core/story.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, readyNamed } from '../src/stage/critAndRun.js';
+import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, HEROES, readyNamed, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
 import { guessOf } from '../src/core/recapLooks.js';
 import { armsOf } from '../src/stage/sprites.js';
 
 it('each enemy of the book has a body of its own: one without would stand there as a plain person', () => {
-  for (const cast of [ENEMIES, CITY_ENEMIES]) {
+  for (const cast of [ENEMIES, CITY_ENEMIES, WEST_ENEMIES]) {
     expect(cast).toHaveLength(31);
     expect(cast.filter((e) => !BESTIARY[e.art!.replace('enemies/', '')]).map((e) => e.name)).toEqual([]);
   }
   // No picture stands for two of them, also not one of each setting.
-  expect(new Set([...ENEMIES, ...CITY_ENEMIES].map((e) => e.art)).size).toBe(62);
+  expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES].map((e) => e.art)).size).toBe(93);
 });
 
 it('a mercenary of the city is not the one with the halberd', () => {
   expect(readyNamed('Mercenary')!.art).toBe('enemies/brutal-helm');
   expect(readyNamed('mercenary', 'cyberpunk')!.art).toBe('enemies/gas-mask');
   expect(readyNamed('Pixel')).toBe(CITY_HEROES[1]);
+  expect(readyNamed('steam bull', 'wild-west')).toBe(WEST_ENEMIES[26]);
+  expect(new Set([HEROES, CITY_HEROES, WEST_HEROES].flat().map((h) => readyNamed(h.name))).size).toBe(30);
 });
 
-it('a new hero of the city wears the clothes of their calling, and a knight still wears plate', () => {
+it('a new hero of the city or of the Wild West wears the clothes of their calling, and a knight still wears plate', () => {
   const clothes = (kind: string) => { const { outfit, wears } = guessOf({ race: '', kind }); return [outfit, wears]; };
   expect(clothes('Hacker')).toEqual(['coat', 'visor']);
   expect(clothes('Enforcer')[0]).toBe('vest');
@@ -28,6 +30,7 @@ it('a new hero of the city wears the clothes of their calling, and a knight stil
   expect(clothes('Handler')[0]).toBe('suit');
   expect(clothes('Enforcer · Handler')[0]).toBe('vest');
   expect(clothes('Paladin')[0]).toBe('plate');
+  expect(['Brawler', 'Gunslinger', 'Conjurer', 'Sheriff', 'Inventor'].map(clothes)).toEqual([['waistcoat', 'nothing'], ['duster', 'wideHat'], ['suit', 'nothing'], ['waistcoat', 'wideHat'], ['waistcoat', 'nothing']]);
   // By name on a map of another world: a token's picture, then its name.
   expect([' Siege engineer', ' Dog handler', 'light-helm Guard handler'].map((kind) => clothes(kind)[0])).toEqual(['leather', 'leather', 'plate']);
 });

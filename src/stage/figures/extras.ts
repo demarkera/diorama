@@ -1,8 +1,9 @@
-/** What somebody of a city of tomorrow has on them beside their clothes: machines, gear and new limbs, each by its own name. */
+/** What somebody has on them beside their clothes: here the machines, gear and new limbs of a city of tomorrow, in westWear.ts what they wear in the Wild West; each by its own name. */
 import type { Rgb } from '../looks.js';
 import { DARK, GOLD, shade, STEEL } from '../people.js';
 import { BOTH } from './head.js';
 import { add, bend, between, unit, type Kit, type V } from './kit.js';
+import { WEST_EXTRAS } from './westWear.js';
 
 /** A body as it stands: `on` is a place on the trunk, so far before it, over the hips and to the right. Of two, the right one is first. */
 export interface Dressed {
@@ -12,7 +13,7 @@ export interface Dressed {
   shoulders: [V, V]; elbows: [V, V]; hands: [V, V];
   accent: Rgb; cloth: Rgb;
 }
-interface Extra {
+export interface Extra {
   /** The middle of the head at (0, 0, 0), about 25 high, looking along x. */
   head?(kit: Kit, by: { hurt: boolean; accent: Rgb; cloth: Rgb; hair: Rgb }): void;
   body?(b: Dressed): void;
@@ -42,6 +43,7 @@ function steelArm(b: Dressed, side: 0 | 1, wide: number, whole = false, c = CHRO
 }
 
 export const EXTRAS = {
+  ...WEST_EXTRAS,
   headscarf: {
     covers: 'top',
     head(kit, { accent }) {

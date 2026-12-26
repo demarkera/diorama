@@ -39,8 +39,8 @@ it('names of D&D, and in Portuguese, find theirs too; claws and what is not know
   expect(others.map(([label, style]) => [label, holds(label, style).split(' ')[0]])).toEqual(others.map(([label, , drawn]) => [label, drawn]));
 });
 
-it('the other weapons of the SRD, and those of the Cyberpunk setting, each have a model of their own', () => {
-  const [srd, city]: [string, Style, string][][] = [
+it('the other weapons of the SRD, and those of the other two settings, each have a model of their own', () => {
+  const [srd, city, west]: [string, Style, string][][] = [
     [
       ['Greatclub', 'blunt', 'greatclub false'], ['Light hammer', 'blunt', 'lightHammer true'], ['Warhammer', 'blunt', 'warhammer true'], ['Maul', 'blunt', 'maul false'], ['Morningstar', 'pierce', 'morningstar true'], ['War pick', 'pierce', 'warPick true'],
       ['Scimitar', 'slash', 'scimitar true'], ['Glaive', 'slash', 'glaive false'], ['Pike', 'pierce', 'pike false'], ['Lance', 'pierce', 'lance true'], ['Trident', 'pierce', 'trident true'], ['Quarterstaff', 'blunt', 'quarterstaff false'],
@@ -52,9 +52,15 @@ it('the other weapons of the SRD, and those of the Cyberpunk setting, each have 
       ['Monowire', 'pierce', 'monowire true'], ['Shock hammer', 'blunt', 'shockHammer true'], ['Throwing stars', 'arrow', 'throwingStars true'], ['Silenced pistol', 'arrow', 'silencedPistol true'], ['Magnum', 'arrow', 'magnum true'], ['Assault rifle', 'arrow', 'assaultRifle false'],
       ['SMG', 'throw', 'smg true'], ['Rail carbine', 'arrow', 'railCarbine false'], ['Shotgun', 'slash', 'shotgun false'], ['Sniper rifle', 'arrow', 'sniperRifle false'], ['Railgun', 'arrow', 'railgun false'], ['Snare gun', 'arrow', 'snareGun true'],
     ],
+    [
+      ['Boot knife', 'pierce', 'dagger true'], ['Billy club', 'blunt', 'club true'], ['Hatchet', 'slash', 'handaxe true'], ['Bowie knife', 'slash', 'bowieKnife true'], ['Saber', 'slash', 'saber true'], ['Wood axe', 'slash', 'woodAxe true'],
+      ['Pitchfork', 'pierce', 'pitchfork true'], ['Walking cane', 'blunt', 'cane true'], ['Branding iron', 'blunt', 'brandingIron true'], ['Sledgehammer', 'slash', 'maul false'], ['Two-man saw', 'slash', 'twoManSaw false'], ['Scythe', 'slash', 'scythe false'],
+      ['Bullwhip', 'pierce', 'whip true'], ['Pickaxe', 'blunt', 'pickaxe true'], ['Throwing knives', 'arrow', 'throwingKnives true'], ['Slingshot', 'arrow', 'slingshot true'], ['Derringer', 'arrow', 'derringer true'], ['Repeater', 'arrow', 'repeater false'],
+      ['Revolver', 'throw', 'magnum true'], ['Carbine', 'arrow', 'carbine false'], ['Coach gun', 'slash', 'shotgun false'], ['Long rifle', 'arrow', 'longRifle false'], ['Buffalo rifle', 'arrow', 'buffaloRifle false'], ['Lasso', 'arrow', 'lasso true'],
+    ],
   ];
-  expect([srd!.length, city!.length]).toEqual([16, 24]);
-  for (const all of [srd!, city!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
+  expect([srd!.length, city!.length, west!.length]).toEqual([16, 24, 24]);
+  for (const all of [srd!, city!, west!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
 });
 
 it('the quarterstaff of whoever casts has a gem', () => {

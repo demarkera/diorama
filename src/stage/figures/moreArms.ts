@@ -7,11 +7,11 @@ import { BRIGHT, DULL, GRIP, WOOD, type Tools } from './arms.js';
 /** Black steel, what is moulded, and what glows. */
 const [GUN, POLY, LIGHT]: [Rgb, Rgb, Rgb] = [[66, 73, 88], [42, 47, 57], [70, 225, 240]];
 const LEATHER: Rgb = [134, 82, 44];
-const ROPE: Rgb = [168, 122, 74];
+export const ROPE: Rgb = [168, 122, 74];
 const BOTH = [1, -1] as const;
 
 /** What hangs further down than the ground lies on it. */
-const onGround = ([x, y, z]: V): V => [x, Math.max(2, y), z];
+export const onGround = ([x, y, z]: V): V => [x, Math.max(2, y), z];
 /** A lash from the end of its handle: it hangs in a loop, and swung forward it flies out. */
 function lash({ at, d }: Tools, from: number, long: number): V[] {
   const start = at(from);

@@ -13,13 +13,13 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | | |
 |---|---|
 | **Places** | 183 things, 24 larger pieces and 22 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
-| **Ready to use** | The 62 enemies and the 20 starter heroes of Crit and Run, for both its settings, Medieval and Cyberpunk; and five maps with their zones |
+| **Ready to use** | The 93 enemies and the 30 starter heroes of Crit and Run, for three of its settings, Medieval, Cyberpunk and Wild West; and five maps with their zones |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
-| **Figures** | 51 bodies of creatures and machines, and people with 7 heads, 6 builds and 9 outfits, from plate to a street jacket, a combat vest, a long coat and a suit |
-| **Weapons** | 66: every weapon of the D&D 5e SRD, and those of both settings of Crit and Run, from a sling to a railgun. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
+| **Figures** | 71 bodies of creatures and machines, and people with 7 heads, 6 builds and 12 outfits, from plate to a combat vest, a suit, a duster and a poncho |
+| **Weapons** | 84: every weapon of the D&D 5e SRD, and those of three settings of Crit and Run, from a sling to a railgun and a lasso. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
 | **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
@@ -59,7 +59,7 @@ A weapon has them in the look of who holds it: `{ ...look, blade: '#a82e2e', gri
 
 ## A cast to begin with
 
-The enemies and the starter heroes of both settings of **[Crit and Run](https://github.com/riboniOE/crit-and-run)** are ready to use, with their names and looks. Medieval:
+The enemies and the starter heroes of three settings of **[Crit and Run](https://github.com/riboniOE/crit-and-run)** are ready to use, with their names and looks. Medieval:
 
 ![The ten starter heroes of Crit and Run](docs/pictures/heroes.png)
 
@@ -70,6 +70,12 @@ Cyberpunk:
 ![The ten starter heroes of Crit and Run Cyberpunk: vests, coats, visors, a robot arm and small screens](docs/pictures/city-heroes.png)
 
 ![The 31 enemies of Crit and Run Cyberpunk: drones, robots, gangers, corp guards, synths, a mech dragon and a queen of sludge](docs/pictures/city-enemies.png)
+
+Wild West:
+
+![The ten starter heroes of Crit and Run Wild West: wide hats, a duster, a poncho, top hats, a pitchfork, a whip and a two-man saw](docs/pictures/west-heroes.png)
+
+![The 31 enemies of Crit and Run Wild West: jackalopes, outlaws, a skeleton cowpoke, a phantom rider, a steam bull, a walking cactus and a possessed locomotive](docs/pictures/west-enemies.png)
 
 ```ts
 import { actorOf, readyNamed } from '@demarkera/diorama/stage/critAndRun';

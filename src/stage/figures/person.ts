@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { BUILD, type Look, type Rgb } from '../looks.js';
 import { blend, GOLD, isBow, isCrossbow, isShot, rgbOf, shade, STEEL, type Weapon } from '../people.js';
-import { isCityWear } from '../../core/recapLooks.js';
-import { BELOW, holdRiotShield, holdShield, holdWeapon, quiver } from './arms.js';
+import { goesCapeless, isCityWear, isWestWear } from '../../core/recapLooks.js';
+import { BELOW, holdRiotShield, holdShield, holdStoveLid, holdWeapon, quiver } from './arms.js';
 import { extraOf, type ExtraName } from './extras.js';
 import { buildHead, type Gear } from './head.js';
 import { add, joint, type Kit, type V } from './kit.js';
@@ -19,10 +19,10 @@ export interface Somebody {
   accent: Rgb;
   weapon: Weapon;
   shield: boolean;
-  /** Without a word, who wears the clothes of a city has none. */
+  /** Without a word, who wears the clothes of a city or of the Wild West has none. */
   cape?: boolean;
   gear?: Gear;
-  /** Gear and new limbs of a city of tomorrow (extras.ts). */
+  /** Gear and new limbs of a city of tomorrow (extras.ts), and what they wear in the Wild West (westWear.ts). */
   extras?: readonly ExtraName[];
 }
 
@@ -58,7 +58,7 @@ export const HEAVY: Holds = {
   strike: { right: [21, 17, 4], left: FREE.strike, d: [0.97, -0.2, -0.1], both: -13 },
   cast: { right: [9, 8, 14], left: FREE.cast, d: [0.3, 0.95, 0.05] },
   hurt: { right: [-2, 10, 17], left: FREE.hurt, d: [-0.25, 0.95, 0.2] },
-  down: { right: [-4, 12, 20], left: FREE.down, d: [0.2, 0.95, 0.35] },
+  down: { right: [-4, 12, 18], left: FREE.down, d: [0.2, 0.95, 0.35] },
   dodge: { right: [12, 14, 9], left: FREE.dodge, d: [0.2, 0.7, -0.7], both: 14 },
   kneel: { right: [13, 28, 12], left: FREE.kneel, d: [0.05, 1, 0.12] },
   use: { right: [8, 10, 17], left: [14, 30, -4], d: [-0.12, 1, 0.22] },
@@ -134,6 +134,14 @@ const BLOWGUN: Holds = {
   windup: { right: [19, 36, 2], left: FREE.windup, d: [1, 0.03, 0], edge: [0, 1, 0], both: 11 },
   shoot: { right: [18, 37, 2], left: FREE.shoot, d: [1, 0.1, 0], edge: [0, 1, 0], both: 11 },
 };
+/** Leaned on, its handle in the hand; swung as any other. */
+const CANE: Holds = {
+  ...ONE_HAND,
+  idle: { right: [12, 6, 15], left: FREE.idle, d: [0.12, -1, 0.05], edge: [1, 0, 0] },
+  step1: { right: [6, 6, 15], left: FREE.step1, d: [-0.46, -1, 0.05], edge: [1, 0, 0] },
+  step2: { right: [16, 8, 13], left: FREE.step2, d: [0.25, -1, 0], edge: [1, 0, 0] },
+  kneel: { right: [11, 14, 14], left: FREE.kneel, d: [0.7, -0.42, 0.3], edge: [0, 1, 0] },
+};
 const EMPTY: Holds = {
   ...ONE_HAND,
   idle: { right: [4, 2, 15], left: FREE.idle, d: [1, 0, 0] },
@@ -149,6 +157,8 @@ export const HOLDS: Record<Weapon, Holds> = {
   chainsaw: HEAVY, plasmaBlade: HEAVY, arcGlaive: HEAVY, shockSpear: SPEAR, powerFist: EMPTY,
   switchblade: ONE_HAND, baton: ONE_HAND, machete: ONE_HAND, katana: ONE_HAND, fireAxe: ONE_HAND, steelPipe: ONE_HAND, monowire: ONE_HAND, shockHammer: ONE_HAND, throwingStars: ONE_HAND,
   silencedPistol: HANDBOW, magnum: HANDBOW, smg: HANDBOW, snareGun: HANDBOW, assaultRifle: CROSSBOW, railCarbine: CROSSBOW, shotgun: CROSSBOW, sniperRifle: LONG_GUN, railgun: LONG_GUN,
+  bowieKnife: ONE_HAND, saber: ONE_HAND, woodAxe: ONE_HAND, brandingIron: ONE_HAND, pickaxe: ONE_HAND, lasso: ONE_HAND, pitchfork: SPEAR, cane: CANE, twoManSaw: HEAVY, scythe: HEAVY, shovel: HEAVY, treeTrunk: HEAVY,
+  slingshot: HANDBOW, derringer: HANDBOW, repeater: CROSSBOW, carbine: CROSSBOW, longRifle: LONG_GUN, buffaloRifle: LONG_GUN,
 };
 const SHIELD: Record<Pose, V> = {
   idle: [11, 11, -13], step1: [13, 11, -12], step2: [9, 11, -14], windup: [15, 16, -11], strike: [4, 12, -16], cast: [15, 33, -13],
@@ -176,9 +186,9 @@ export interface Trade {
   hat?(kit: Kit): void;
 }
 
-export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !isCityWear(look.outfit), gear, extras = [] }: Somebody, stance: Stance, trade: Trade = {}) {
+export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !goesCapeless(look.outfit), gear, extras = [] }: Somebody, stance: Stance, trade: Trade = {}) {
   const more = extras.map(extraOf);
-  const city = isCityWear(look.outfit);
+  const [city, west] = [isCityWear(look.outfit), isWestWear(look.outfit)];
   const { wide, body, head } = BUILD[look.build];
   const { outfit } = look;
   const [skin, cloth] = [rgbOf(look.skin), rgbOf(look.cloth)];
@@ -209,7 +219,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !is
     };
 
     // ---- legs ----
-    const trousers = outfit === 'plate' ? shade(metal, 0.84) : outfit === 'fur' ? ([104, 72, 46] as Rgb) : outfit === 'suit' ? shade(cloth, 0.84) : city ? blend(cloth, [40, 42, 52], 0.78) : shade(cloth, 0.62);
+    const trousers = outfit === 'plate' ? shade(metal, 0.84) : outfit === 'fur' ? ([104, 72, 46] as Rgb) : outfit === 'suit' ? shade(cloth, 0.84) : city ? blend(cloth, [40, 42, 52], 0.78) : west ? blend(cloth, [74, 70, 72], 0.66) : shade(cloth, 0.62);
     for (const [i, side] of [[0, 1], [1, -1]] as const) {
       const hip = add(hips, [0, 0, side * 5.2 * thick]);
       const foot = FEET[pose][i]!;
@@ -222,11 +232,12 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !is
       if (outfit === 'vest') kit.next().ball([60, 64, 74], add(knee, [1.8, 0, 0]), [4.6 * thick, 5.4 * thick, 4.8 * thick]);
       kit.next().limb(city ? [52, 52, 60] : [92, 66, 46], add(end, [0, outfit === 'suit' ? 2 : 7, 0]), add(end, [0, -1, 0]), (outfit === 'suit' ? 4 : 4.6) * thick, 4.3 * thick);
       kit.ball(city ? [40, 40, 47] : [78, 54, 38], add(end, [3, -1, 0]), [7.4 * thick, 2.6, 4.3 * thick]);
+      if (west) kit.next().spike(GOLD, add(end, [-3, 2, 0]), add(end, [-9 * thick, 3, 0]), 1.9, 0.5);
     }
 
     // ---- trunk ----
-    const shirt = blend(cloth, [214, 216, 222], 0.5);
-    const chest = armoured ? metal : outfit === 'vest' ? shirt : cloth;
+    const shirt = west ? blend(cloth, [232, 222, 200], 0.82) : blend(cloth, [214, 216, 222], 0.5);
+    const chest = armoured ? metal : outfit === 'vest' || outfit === 'duster' || outfit === 'waistcoat' ? shirt : cloth;
     const tube = (c: Rgb, y1: number, y2: number, r1: number, r2: number) => kit.limb(c, on([0, y1, 0]), on([0, y2, 0]), r1, r2, 0.7, twist);
     kit.next();
     tube(chest, 0, trunk * 0.3, shoulder * 0.78, shoulder * 0.76);
@@ -298,6 +309,40 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !is
       kit.next().sheet(shade(accent, 0.94), [-1, -0.6, -0.2, 0.2, 0.6, 1].map((q): V[] => { const t = Math.PI + q * 2.2; return [on([Math.cos(t) * 7.4 * thick, trunk * 0.94, Math.sin(t) * 8.4 * thick]), on([Math.cos(t) * 9.4 * thick, trunk * 1.2, Math.sin(t) * 10.4 * thick])]; }));
       strip(shade(cloth, 0.66), [[trunk * 0.94, shoulder * 0.67], [trunk * 0.5, shoulder * 0.76], [2, 8.2 * thick]], 1.1 * thick);
     }
+    /** Knotted at the throat, a corner of it before the chest. */
+    const neckerchief = () => { kit.next().limb(accent, on([0.6, trunk * 0.93, 0]), on([1.2, trunk * 1.1, 0]), 7.8 * thick, 6.4 * thick); kit.next().sheet(accent, [[on([shoulder * 0.66, trunk * 0.98, -4.6 * thick]), on([shoulder * 0.66, trunk * 0.98, 4.6 * thick])], [on([shoulder * 0.8, trunk * 0.72, -0.5]), on([shoulder * 0.8, trunk * 0.72, 0.5])]]); };
+    if (outfit === 'duster') {
+      // Open before, to the ankles, with a short cape of its own over the shoulders.
+      const [r, l] = FEET[pose];
+      const low = leg * (pose === 'down' ? 0.24 : 0.2);
+      const spread = Math.abs(r[0] - l[0]) * 0.4;
+      const rows = (grow: number) => [0, 0.35, 0.7, 1].map((k) => Array.from({ length: 13 }, (_, n): V => {
+        const t = 0.62 + (n / 12) * (Math.PI * 2 - 1.24);
+        return [hips[0] * (1 - k * 0.6) + Math.cos(t) * (7.6 * thick + grow + (5.4 * thick + spread) * k) - k * 3, hips[1] + 6 + (low - hips[1] - 6) * k, Math.sin(t) * (9.8 * thick + grow + 5.2 * thick * k) * (1 + (n % 2 ? 0.04 : -0.04) * k)];
+      }));
+      kit.next().sheet(cloth, rows(0.8));
+      kit.next().sheet(shade(cloth, 0.6), rows(-0.6));
+      const wrap = (y1: number, y2: number, r1: number, r2: number, open: number, c: Rgb) => kit.next().sheet(c, [[y1, r1], [y2, r2]].map(([y, q]) => Array.from({ length: 13 }, (_, n): V => { const t = open + (n / 12) * (Math.PI * 2 - open * 2); return on([Math.cos(t) * q! * 0.78, y!, Math.sin(t) * q!]); })));
+      wrap(0, trunk * 0.96, shoulder * 0.86, shoulder * 1.04, 0.5, cloth);
+      wrap(trunk * 0.5, trunk * 1.04, shoulder * 1.34, shoulder * 0.62, 0.66, shade(cloth, 1.14));
+      neckerchief();
+    }
+    if (outfit === 'waistcoat') {
+      kit.next().sheet(cloth, [[-0.03, 0.86], [0.3, 0.84], [0.62, 0.93], [0.93, 0.88]].map(([y, q], row) => Array.from({ length: 15 }, (_, n): V => { const open = [0.06, 0.06, 0.24, 0.6][row]!; const t = open + (n / 14) * (Math.PI * 2 - open * 2); return on([Math.cos(t) * shoulder * q! * 0.8, trunk * y!, Math.sin(t) * shoulder * q!]); })));
+      kit.next();
+      for (const y of [0.06, 0.22, 0.38]) kit.ball(GOLD, on([shoulder * 0.7, trunk * y, 1.2]), 1.2);
+      kit.next().rod(GOLD, [on([shoulder * 0.7, trunk * 0.3, 1]), on([shoulder * 0.7, trunk * 0.16, 4 * thick]), on([shoulder * 0.62, trunk * 0.28, 6.4 * thick])], 0.6);
+      neckerchief();
+    }
+    if (outfit === 'poncho') {
+      // A square of cloth with a hole for the head: a corner before, one behind, and the arms under the others.
+      const ring = (q: number): V[] => Array.from({ length: 21 }, (_, n) => { const t = (n / 20) * Math.PI * 2; const [c, s] = [Math.cos(t), Math.sin(t)]; const corner = Math.abs(c) ** 1.5; return on([c * (5 + q * 9.4) * thick, trunk * (1.08 - q * (0.32 + corner * 0.86) - (q > 0 ? 0.04 : 0)), s * (6 * thick + q * shoulder * 1.05)]); });
+      kit.next().sheet(cloth, [ring(0), ring(0.4), ring(0.72)]);
+      kit.next().sheet(accent, [ring(0.72), ring(0.86)]);
+      kit.next().sheet(shade(cloth, 1.3), [ring(0.86), ring(0.92)]);
+      kit.next().sheet(cloth, [ring(0.92), ring(1)]);
+      kit.next().limb(shade(cloth, 0.8), on([0.4, trunk * 0.98, 0]), on([1, trunk * 1.1, 0]), 7.6 * thick, 6.6 * thick);
+    }
     if (outfit === 'fur') for (let k = 0; k < 14; k++) {
       const t = (k / 14) * Math.PI * 2;
       if (k % 2 === 0) kit.next();
@@ -339,7 +384,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !is
     const hold = trade.hold ?? holds[pose] ?? holds.idle;
     const bareLeft = more.some((m) => m.bare);
     const joints: { from: V; elbow: V; end: V }[] = [];
-    const sleeve = outfit === 'vest' ? shirt : armoured ? shade(metal, 0.94) : outfit === 'fur' ? shade(cloth, 0.95) : shade(cloth, 1.04);
+    const sleeve = outfit === 'vest' || outfit === 'waistcoat' ? shirt : armoured ? shade(metal, 0.94) : outfit === 'fur' ? shade(cloth, 0.95) : shade(cloth, 1.04);
     const reach = 12.6 * (0.5 + body / 2) * (0.85 + thick * 0.15);
     const hand = (p: V): V => on([p[0] * (0.4 + thick * 0.6), p[1] * body, p[2] * wide], false);
     /** The way the right forearm points: a glove is on it. */
@@ -361,6 +406,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !is
       }
       if (outfit === 'mail') kit.next().ball(shade(metal, 1.1), add(from, [0, 1, side]), [6.2 * thick, 5 * thick, 5.8 * thick]);
       if (outfit === 'jacket') kit.next().limb(accent, add(from, add(elbow, from, -1), 0.44), add(from, add(elbow, from, -1), 0.62), 5.2 * thick, 5 * thick);
+      if (outfit === 'waistcoat') kit.next().limb(accent, add(from, add(elbow, from, -1), 0.66), add(from, add(elbow, from, -1), 0.8), 5 * thick, 4.8 * thick);
       if (outfit === 'vest') kit.next().ball(accent, add(from, [0, 1, side * 1.2]), [5.6 * thick, 4.8 * thick, 4.6 * thick]);
       kit.next().ball(outfit === 'plate' ? shade(metal, 0.86) : skin, end, 4.5 * (0.5 + thick / 2));
       return end;
@@ -388,7 +434,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !is
     trade.carry?.(kit, { right, left, on });
     const [a, b] = [joints[0]!, joints[1]!];
     for (const m of more) m.body?.({ kit, on, trunk, shoulder, thick, shoulders: [a.from, b.from], elbows: [a.elbow, b.elbow], hands: [a.end, b.end], accent, cloth });
-    if (shield) (city ? holdRiotShield : holdShield)(kit, left, pose === 'cast' ? [0.2, 0.2, -1] : pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent);
+    if (shield) (city ? holdRiotShield : west ? holdStoveLid : holdShield)(kit, left, pose === 'cast' ? [0.2, 0.2, -1] : pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent);
   });
 }
 
