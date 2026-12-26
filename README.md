@@ -17,7 +17,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Light** | Torches, campfires and candles light what is near them |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
 | **Figures** | 33 bodies of creatures, and people with 7 heads, 6 builds and 5 outfits |
-| **Weapons** | 27, from a sling to a heavy crossbow, among them the 24 of Crit and Run. The name of an attack is enough: who strikes with a "Flail" holds one |
+| **Weapons** | 27, from a sling to a heavy crossbow, among them the 24 of Crit and Run. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
 | **A story as a film** | Give it what happened in a fight: it plays it with its own camera, and the browser can save it as a video |

@@ -12,7 +12,7 @@ import { guessOf, type Guess } from '../core/recapLooks.js';
 import { BESTIARY, kinOf } from './bestiary.js';
 import { figureOf, type Creature3d, type Figure, type Somebody, type Stance } from './figures/index.js';
 import { BUILD, lookOf, type Look, type Rgb } from './looks.js';
-import { css, drawBeast, drawImp, drawPerson, finish, H, isShot, rgbOf, shade, W, type Weapon } from './people.js';
+import { css, drawBeast, drawImp, drawPerson, finish, H, isShot, NO_SHIELD, rgbOf, shade, W, type Weapon } from './people.js';
 import { settings } from './settings.js';
 
 export type Frame = 'idle' | 'step1' | 'step2' | 'windup' | 'strike' | 'cast' | 'hurt';
@@ -206,7 +206,6 @@ function meanColour(c: HTMLCanvasElement, x: number, y: number, w: number, h: nu
 /** What a class carries when the fight didn't show it, by the class's picture (art.ts). */
 const CLASS_WEAPONS: Record<string, Weapon> = { barbarian: 'axe', 'holy-symbol': 'mace', 'oak-leaf': 'sickle', 'crossed-swords': 'sword', 'templar-shield': 'sword', archer: 'bow', 'hooded-assassin': 'dagger', 'wizard-face': 'staff', 'warlock-hood': 'staff', 'fire-ray': 'staff', lyre: 'rapier' };
 const SHIELDS = new Set(['holy-symbol', 'templar-shield', 'oak-leaf']);
-const NO_SHIELD = new Set<Weapon>(['staff', 'bow', 'longbow', 'crossbow', 'heavyCrossbow', 'greataxe', 'greatsword', 'halberd']);
 /** What a creature of the book may have in the hand instead of its own, once it is what they shoot or throw with. */
 const FROM_AFAR = (w: Weapon) => isShot(w) || w === 'throwingKnives' || w === 'throwingAxe' || w === 'javelin' || w === 'sling' || w === 'bolas';
 
@@ -214,12 +213,12 @@ const FROM_AFAR = (w: Weapon) => isShot(w) || w === 'throwingKnives' || w === 't
 const BY_NATURE = /\b(claws?|bite|slam|fists?|talons?|tail|horns?|gore|ho(?:of|ove)s?|sting(?:er)?|beak|tusks?|tentacles?|pincers?|touch|unarmed|punch(?:es)?|kicks?|garras?|mordida|soco)\b/i;
 /** The first that fits: a throwing axe before an axe. Names in English, D&D's "Crossbow, hand" too, and in Portuguese. */
 const NAMED: readonly [RegExp, Weapon][] = [
-  [/hand ?crossbow|crossbow, hand|besta de m[aã]o/i, 'handCrossbow'], [/heavy ?crossbow|crossbow, heavy|besta pesada/i, 'heavyCrossbow'], [/crossbow|\b(besta|pistol|rifle|musket|gun)\b/i, 'crossbow'],
-  [/long ?bow|arco longo/i, 'longbow'],
-  [/throwing (knife|knives|daggers?)|facas? de arremesso/i, 'throwingKnives'], [/throwing ?axe|machad(o|inha) de arremesso/i, 'throwingAxe'], [/hand ?axe|machadinha/i, 'handaxe'],
-  [/great ?axe/i, 'greataxe'], [/great ?sword/i, 'greatsword'], [/short ?sword|espada curta/i, 'shortsword'], [/halberd|glaive|\bpike\b/i, 'halberd'], [/axe|machado/i, 'axe'],
+  [/(?<!\b(off|main|one|two)[ -])hand[ -]?crossbow|crossbow\W+hand\b|besta de m[aã]o/i, 'handCrossbow'], [/heavy[ -]?crossbow|crossbow\W+heavy|besta pesada/i, 'heavyCrossbow'], [/crossbow|\b(besta|pistol|rifle|musket|gun)\b/i, 'crossbow'],
+  [/long[ -]?bow|arco longo/i, 'longbow'],
+  [/throwing (knife|knives|daggers?)|facas? de arremesso/i, 'throwingKnives'], [/throwing[ -]?axe|machad(o|inha) de arremesso/i, 'throwingAxe'], [/(?<!\b(off|main|one|two)[ -])hand[ -]?axe|machadinha|machado de m[aã]o/i, 'handaxe'],
+  [/great[ -]?axe/i, 'greataxe'], [/great[ -]?sword/i, 'greatsword'], [/short[ -]?sword|espada curta/i, 'shortsword'], [/halberd|glaive|\bpike\b/i, 'halberd'], [/axe|machado/i, 'axe'],
   [/javelin|azagaia/i, 'javelin'], [/spear|lance|trident/i, 'spear'], [/rapier/i, 'rapier'], [/sickle|scythe/i, 'sickle'], [/staff|cajado/i, 'staff'],
-  [/flail|mangual/i, 'flail'], [/\b(sling|slingshot|funda)\b/i, 'sling'], [/\b(bolas|boleadeiras?)\b/i, 'bolas'], [/club|clava|porrete/i, 'club'],
+  [/\bflail\b|mangual/i, 'flail'], [/\b(slings?|slingshot|funda)\b/i, 'sling'], [/\b(bolas|boleadeiras?)\b/i, 'bolas'], [/club|clava|porrete/i, 'club'],
 ];
 /** What they strike with most, by the names of their attacks. */
 function struckWith(id: string, beats: readonly Beat[]): Weapon | undefined {
@@ -364,7 +363,7 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   const creature = actor.hero || !slug?.startsWith('enemies/') ? undefined : BESTIARY[slug.slice('enemies/'.length)];
   if (creature) {
     const { weapon: struck } = weaponOf(actor, beats);
-    const shoots = shootsMost(actor, beats) ? (FROM_AFAR(struck) ? struck : 'bow') : undefined;
+    const shoots = FROM_AFAR(struck) ? struck : shootsMost(actor, beats) ? 'bow' : undefined;
     const photos = inPhotos(creature.who(accent, shoots));
     const frames = photos?.frames ?? (Object.fromEntries(SHOWN.map((f) => [f, creature.draw(f, accent, shoots)])) as Record<Shown, HTMLCanvasElement>);
     // The book's creatures all have medium tokens, a dragon too. On a smaller one they are smaller; a larger one makes them larger only once it has outgrown them.

@@ -17,6 +17,9 @@ export const isCrossbow = (w: Weapon) => w === 'crossbow' || w === 'heavyCrossbo
 /** Who shoots stands still for it; whoever throws puts their weight behind it, as with a blow. */
 export const isShot = (w: Weapon) => isBow(w) || isCrossbow(w) || w === 'handCrossbow';
 
+/** Both hands are on it, or the other one could hold no shield beside it. */
+export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'crossbow', 'heavyCrossbow', 'greataxe', 'greatsword', 'halberd']);
+
 export const css = ([r, g, b]: Rgb) => `rgb(${r | 0},${g | 0},${b | 0})`;
 export const shade = (c: Rgb, by: number): Rgb => c.map((v) => Math.min(255, Math.max(0, by <= 1 ? v * by : v + (255 - v) * (by - 1)))) as Rgb;
 export function rgbOf(hex: string): Rgb {

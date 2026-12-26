@@ -109,6 +109,7 @@ const JAVELIN: Holds = {
   windup: { right: [-9, 37, 18], left: FREE.windup, d: [0.95, 0.22, 0.1] },
   strike: { right: [24, 22, 4], left: FREE.strike, d: [0.98, -0.18, -0.1] },
   dodge: { right: [2, 14, 17], left: FREE.dodge, d: [-0.12, 0.98, -0.2] },
+  use: ONE_HAND.use,
 };
 /** Shot with one hand, the arm straight. */
 const HANDBOW: Holds = {
