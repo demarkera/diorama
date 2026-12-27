@@ -79,7 +79,7 @@ it('the other weapons of the SRD, and those of the other settings, each have a m
       ['Pocket knife', 'pierce', 'pocketKnife true'], ['Rolling pin', 'blunt', 'rollingPin true'], ['Hatchet', 'slash', 'handaxe true'], ['Machete', 'slash', 'machete true'], ['Cane cutter', 'slash', 'caneCutter true'], ['Wood axe', 'slash', 'woodAxe true'],
       ['Fishing spear', 'pierce', 'fishingSpear true'], ['Walking stick', 'blunt', 'walkingStick true'], ['Giant pestle', 'blunt', 'giantPestle false'], ['Canoe paddle', 'blunt', 'canoePaddle false'], ['Greasy pole', 'pierce', 'greasyPole false'], ['Umbrella', 'pierce', 'umbrella true'],
       ['Coconut on a rope', 'blunt', 'coconutRope true'], ['Frying pan', 'blunt', 'fryingPan true'], ['Spinning tops', 'arrow', 'spinningTops true'], ['Slingshot', 'arrow', 'slingshot true'], ['Firecracker', 'arrow', 'firecracker true'], ['Bow', 'arrow', 'bow false'], ['Harpoon', 'arrow', 'harpoon true'],
-      ['Bottle rocket', 'arrow', 'bottleRocket true'], ['Horseshoe', 'arrow', 'horseshoe true'], ['Rocket tube', 'arrow', 'rocketTube false'], ['Longbow', 'arrow', 'longbow false'], ['Boleadeira', 'arrow', 'bolas true'],
+      ['Bottle rocket', 'arrow', 'bottleRocket true'], ['Horseshoe', 'arrow', 'horseshoe true'], ['Rocket tube', 'arrow', 'rocketTube true'], ['Longbow', 'arrow', 'longbow false'], ['Boleadeira', 'arrow', 'bolas true'],
       // What its enemies hold.
       ['Big stick', 'blunt', 'club true'], ['Spare bone', 'blunt', 'spareBone true'], ['Pitchfork', 'pierce', 'pitchfork true'], ['Scythe', 'slash', 'scythe false'], ['Hooves', 'claw', 'none true'], ['Tusks', 'claw', 'none true'], ['Teeth', 'claw', 'none true'], ['Talons', 'claw', 'none true'],
     ],

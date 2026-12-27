@@ -257,11 +257,12 @@ const NAMED: readonly [RegExp, Weapon][] = [
   [/\bdarts?\b|\bdardos?\b/i, 'dart'], [/\b(bull)?whips?\b|chicote/i, 'whip'], [/\bnet\b|\brede\b/i, 'net'],
 ];
 /** What they strike with most, by the names of their attacks. */
-function struckWith(id: string, beats: readonly Beat[]): Weapon | undefined {
+function struckWith(id: string, beats: readonly Beat[], own?: Weapon): Weapon | undefined {
   const label = beats.flatMap((b) => (b.kind === 'strike' && b.who === id ? [b] : []));
   const count = new Map<Weapon, number>();
   for (const { label: l, style } of label) {
-    const w = BY_NATURE.test(l) ? 'none' : NAMED.find(([name]) => name.test(l))?.[1] ?? (style === 'blunt' ? 'mace' : /dagger|knife|adaga/i.test(l) ? 'dagger' : style === 'arrow' ? 'bow' : style === 'slash' || style === 'pierce' ? 'sword' : 'none');
+    // The master of the stories has "Stick" on his page.
+    const w = own === 'walkingStick' && /^stick\b/i.test(l) ? own : BY_NATURE.test(l) ? 'none' : NAMED.find(([name]) => name.test(l))?.[1] ?? (style === 'blunt' ? 'mace' : /dagger|knife|adaga/i.test(l) ? 'dagger' : style === 'arrow' ? 'bow' : style === 'slash' || style === 'pierce' ? 'sword' : 'none');
     if (w !== 'none') count.set(w, (count.get(w) ?? 0) + 1);
   }
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -290,9 +291,7 @@ export interface Arms { weapon: Weapon; shield: boolean; extras?: readonly Extra
 function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms {
   // A caster who strikes with nothing known has a staff; whoever fights with claws or fists needs none.
   const magic = beats.some((b) => (b.kind === 'cast' || (b.kind === 'strike' && !BY_NATURE.test(b.label))) && b.who === id);
-  const theirs = struckWith(id, beats) ?? has?.weapon ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
-  // The master of the stories has "Stick" on his page.
-  if (has?.weapon === 'walkingStick' && beats.some((b) => b.kind === 'strike' && b.who === id && /^stick\b/i.test(b.label))) return { weapon: 'walkingStick', shield: has.shield };
+  const theirs = struckWith(id, beats, has?.weapon) ?? has?.weapon ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
   // Between the stars the book says "Staff" and means their own. A caster's quarterstaff is the one with the gem.
   if (theirs === 'staff' && has?.weapon === 'gravityStaff') return { weapon: 'gravityStaff', shield: false };
   const weapon = theirs === 'quarterstaff' && (CLASS_WEAPONS[art ?? ''] === 'staff' || beats.some((b) => b.kind === 'cast' && b.who === id)) ? 'staff' : theirs;

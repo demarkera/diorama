@@ -81,12 +81,13 @@ it('the cast of Folclore holds what the book gives, with a washboard where the h
   expect(['Cattle thief', 'Forest burner', 'Ranch guard', 'Poacher', 'Crooked ice-pop seller', 'Hired thug', 'Trapper', 'Tin Colonel', 'Alamoa', 'Land Baron'].map(holds)).toEqual(['club', 'pocketKnife', 'pitchfork and washboard', 'bow', 'walkingStick', 'scythe', 'machete', 'caneCutter', 'none', 'caneCutter']);
   expect(FOLK_HEROES.map(({ name }) => holds(name))).toEqual(['caneCutter and washboard', 'spinningTops and washboard', 'walkingStick and washboard', 'fishingSpear and washboard', 'bottleRocket and washboard', 'umbrella and washboard', 'coconutRope and washboard', 'longbow', 'canoePaddle', 'walkingStick and washboard']);
   const lorota = readyNamed('Mestre Lorota')!;
-  // His page says "Stick".
-  expect(armsOf(actorOf(lorota, 'l', { x: 0, y: 0 }), [{ kind: 'strike', who: 'l', target: 'x', label: 'Stick', style: 'blunt', outcome: 'hit', crit: false, hurts: [] } as unknown as Beat], lorota.arms)).toBe('walkingStick true false');
+  // His page says "Stick"; what he strikes with most is in his hand.
+  const struck = (...labels: string[]) => armsOf(actorOf(lorota, 'l', { x: 0, y: 0 }), labels.map((label) => ({ kind: 'strike', who: 'l', target: 'x', label, style: 'blunt', outcome: 'hit', crit: false, hurts: [] }) as unknown as Beat), lorota.arms);
+  expect([struck('Stick'), struck('Stick', 'Pocket knife', 'Pocket knife')]).toEqual(['walkingStick true false', 'pocketKnife true false']);
 });
 
 it('a big animal is no giant, and a vampire bat no vampire: neither lends its picture to who has that name', () => {
   const art = ([name, type]: readonly [string, string]) => creatureArt(name, type);
-  expect(([['Giant ant', ''], ['Giant Badger', 'beast'], ['Giant Rat', 'beast'], ['Hill Giant', 'giant'], ['Giant 2', ''], ['Giant of the pass', ''], ['Vampire bat', ''], ['Vampire', 'undead']] as const).map(art))
-    .toEqual([null, 'paw-print', 'rat', 'giant', 'giant', 'giant', 'bat', 'vampire-dracula']);
+  expect(([['Giant ant', ''], ['Giant Badger', 'beast'], ['Giant Rat', 'beast'], ['Hill Giant', 'giant'], ['Giant 2', ''], ['Giant of the pass', ''], ['Giant chief', ''], ['Vampire bat', ''], ['Vampire', 'undead']] as const).map(art))
+    .toEqual([null, 'paw-print', 'rat', 'giant', 'giant', 'giant', 'giant', 'bat', 'vampire-dracula']);
 });

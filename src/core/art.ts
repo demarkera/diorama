@@ -119,8 +119,8 @@ const NAME_RULES = BY_NAME.map(([words, art]) => ({ re: new RegExp(`(^|[^a-z])($
 
 /** Art for a creature from its stat-block name and type ("swarm of Tiny beasts" counts as beast). */
 export function creatureArt(name: string, type: string): string | null {
-  // "Giant" in front of an animal is only its size: a Giant badger is no giant.
-  const animal = name.replace(/^\s*giant\s+(?!of\b)(?=[a-z])/i, '');
+  // "Giant" in front of an animal is only its size: a Giant badger is no giant, a Giant king is one.
+  const animal = name.replace(/^\s*giant\s+(?!(of|the|king|queen|prince|princess|lord|lady|chief|chieftain|warrior|shaman|guard|elder|child|mother|father|boss|leader|hunter|mage|witch|priest)\b)(?=[a-z])/i, '');
   for (const rule of NAME_RULES) if (rule.re.test(animal)) return rule.art;
   const t = type.toLowerCase();
   for (const [key, art] of BY_TYPE) if (new RegExp(`\\b${key}s?\\b`).test(t)) return art;

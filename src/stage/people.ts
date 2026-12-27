@@ -39,8 +39,8 @@ const FLAT_AS: Partial<Record<Weapon, Weapon>> = {
   pocketKnife: 'dagger', rollingPin: 'club', caneCutter: 'sword', fishingSpear: 'spear', walkingStick: 'staff', giantPestle: 'club', canoePaddle: 'club', greasyPole: 'spear', umbrella: 'rapier', coconutRope: 'flail', spinningTops: 'sling', firecracker: 'throwingKnives', bottleRocket: 'handCrossbow', horseshoe: 'sling', rocketTube: 'crossbow', spareBone: 'club',
 };
 export const flatOf = (w: Weapon): Weapon => FLAT_AS[w] ?? w;
-const AT_SHOULDER = new Set<Weapon>(['crossbow', 'heavyCrossbow', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun', 'repeater', 'carbine', 'longRifle', 'buffaloRifle', 'blunderbuss', 'musket', 'laserRifle', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon', 'rocketTube']);
-const ARM_LONG = new Set<Weapon>(['handCrossbow', 'silencedPistol', 'magnum', 'smg', 'snareGun', 'blowgun', 'slingshot', 'derringer', 'flintlock', 'braceOfPistols', 'giantSlingshot', 'dartGun', 'pocketLaser', 'rayGun', 'bottleRocket']);
+const AT_SHOULDER = new Set<Weapon>(['crossbow', 'heavyCrossbow', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun', 'repeater', 'carbine', 'longRifle', 'buffaloRifle', 'blunderbuss', 'musket', 'laserRifle', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon']);
+const ARM_LONG = new Set<Weapon>(['handCrossbow', 'silencedPistol', 'magnum', 'smg', 'snareGun', 'blowgun', 'slingshot', 'derringer', 'flintlock', 'braceOfPistols', 'giantSlingshot', 'dartGun', 'pocketLaser', 'rayGun', 'bottleRocket', 'rocketTube']);
 /** In the far hand, the near one on its string. */
 export const isBow = (w: Weapon) => w === 'bow' || w === 'longbow';
 /** At the shoulder, with both hands. */
