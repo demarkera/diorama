@@ -12,6 +12,19 @@ describe('a larger piece', () => {
     expect(LARGE_IDS.flatMap((id) => LARGES[id].boxes.filter((b) => b.z >= 1).map((b) => `${id} ${b.z}`))).toEqual([]);
   });
 
+  it('hides nobody between two of its walls', () => {
+    // The lighthouse has been a tower round its middle square since it was built.
+    const hidden = LARGE_IDS.filter((id) => id !== 'lighthouse').flatMap((id) => {
+      const { w, h, boards = [] } = LARGES[id];
+      const walls = boards.filter((b) => b.low < 0.5 && b.high >= 1.5 && b.y0 === b.y1 && b.x1 - b.x0 >= 0.8);
+      return Array.from({ length: w * h }, (_, i) => [(i % w) + 0.5, Math.floor(i / w) + 0.5] as const).flatMap(([x, y]) => {
+        const near = walls.filter((b) => b.x0 < x - 0.3 && b.x1 > x + 0.3 && Math.abs(b.y0 - y) < 0.5);
+        return near.some((b) => b.y0 < y) && near.some((b) => b.y0 > y) ? [`${id} at ${x},${y}`] : [];
+      });
+    });
+    expect(hidden).toEqual([]);
+  });
+
   it('has no box that comes through its roof', () => {
     const through = LARGE_IDS.flatMap((id) => (LARGES[id].roofs ?? []).filter((r) => !LEANS.includes(r.picture)).flatMap((r) => LARGES[id].boxes.flatMap((b) => {
       const [x0, x1, y0, y1] = [Math.max(r.x, b.x), Math.min(r.x + r.w, b.x + b.w), Math.max(r.y, b.y), Math.min(r.y + r.h, b.y + b.h)];
@@ -35,7 +48,7 @@ describe('what looks the right way by itself', () => {
     const scenery = [[thing, 2, 2] as const, ...others].reduce<Scenery | null>((s, [t, x, y]) => changeScenery(s, 5, 5, { do: 'put', thing: t, rect: { x, y, w: 1, h: 1 } }), null);
     return ownLook(scenery, 5, 2, 2, thing);
   };
-  it.each(['barrier', 'energyFence'] as const)('a column of %s is one line', (thing) => {
+  it.each(['barrier', 'energyFence', 'bunting', 'hangingVines'] as const)('a column of %s is one line', (thing) => {
     expect(look(thing, [thing, 2, 1], [thing, 2, 3])).toBe(2);
     expect(look(thing, [thing, 1, 2], [thing, 3, 2])).not.toBe(2);
   });

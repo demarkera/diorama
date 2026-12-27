@@ -1,0 +1,72 @@
+/** The pictures of the things of a small town in Brazil that are not one solid thing: its two walls, its grounds. The others are painted from their parts (solid.ts). */
+import type { Thing } from '../core/scenery.js';
+import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
+import { TALE_BUILDS } from './figures/taleThings.js';
+import { blank, chance, dot, DOTS, line, once, oval, speckled, TILE, type Ctx } from './pens.js';
+
+const S = DOTS;
+/** They grow in three shapes. */
+export const TALE_KINDS: readonly Thing[] = ['umbrellaPine', 'trumpetTree'];
+const solid = solidPictures(TALE_BUILDS, TALE_KINDS);
+export const TALE_FRONTS = solid.fronts;
+
+const [LIME, LIGHT, SHADE] = ['#efe6d0', '#faf4e4', '#d6cbb0'] as const;
+const BAND = ['#1f4a86', '#2f66b0', '#5b90d4'] as const;
+/** White lime over a blue foot, and a window with blue shutters. */
+export const paintedPicture = () => once('side painted', () => {
+  const [c, ctx] = blank(80, 104);
+  dot(ctx, LIME, 0, 0, 80, 104);
+  for (let k = 0; k < 60; k++) dot(ctx, k % 3 ? SHADE : LIGHT, chance(k, 91) * 74, 8 + chance(k, 92) * 66, 3 + chance(k, 93) * 5, 1 + chance(k, 94) * 2);
+  dot(ctx, BAND[1], 0, 0, 80, 7); dot(ctx, BAND[2], 0, 0, 80, 1); dot(ctx, BAND[0], 0, 6, 80, 2);
+  dot(ctx, BAND[1], 0, 78, 80, 26); dot(ctx, BAND[2], 0, 78, 80, 2); dot(ctx, BAND[0], 0, 101, 80, 3);
+  dot(ctx, BAND[0], 21, 24, 38, 39); dot(ctx, BAND[2], 21, 24, 38, 1); for (const x of [23, 41]) { dot(ctx, BAND[1], x, 26, 16, 35); dot(ctx, BAND[2], x, 26, 1, 35); for (let y = 29; y < 59; y += 3) dot(ctx, BAND[0], x + 2, y, 12, 1); }
+  dot(ctx, SHADE, 18, 63, 44, 4); dot(ctx, LIGHT, 18, 63, 44, 1); for (const [k, x] of [22, 29, 36, 43, 50, 56].entries()) { dot(ctx, '#4d8a3c', x, 58, 4, 5); dot(ctx, ['#c8342c', '#e6a62c', '#d8567c'][k % 3]!, x + 1, 56, 3, 3); }
+  return c;
+});
+const MUD = ['#7a4a2c', '#a3683f', '#b97b4e', '#cc9264'] as const;
+/** Mud on a net of sticks; where it fell off one sees them. */
+export const mudPicture = () => once('side mud', () => {
+  const [c, ctx] = blank(80, 104);
+  dot(ctx, MUD[1], 0, 0, 80, 104);
+  for (let k = 0; k < 130; k++) dot(ctx, MUD[k % 4]!, chance(k, 95) * 74, chance(k, 96) * 98, 3 + chance(k, 97) * 6, 1 + chance(k, 98) * 3);
+  for (const [x, y, w, h] of [[8, 30, 21, 26], [48, 58, 24, 22], [40, 12, 15, 13]] as const) {
+    dot(ctx, '#4a2c1a', x, y, w, h); dot(ctx, MUD[3], x - 1, y + h, w + 2, 1); for (let a = x + 1; a < x + w - 1; a += 6) { dot(ctx, '#6d4a29', a, y, 2, h); dot(ctx, '#a27646', a, y, 1, h); } for (let b = y + 3; b < y + h; b += 7) { dot(ctx, '#54381f', x, b, w, 2); dot(ctx, '#875f36', x, b, w, 1); }
+  }
+  for (const x of [0, 76]) { dot(ctx, '#54381f', x, 0, 4, 104); dot(ctx, '#875f36', x, 0, 1, 104); } dot(ctx, '#54381f', 0, 0, 80, 5); dot(ctx, '#875f36', 0, 0, 80, 1);
+  for (const [x, y] of [[33, 40], [62, 28], [18, 74]] as const) { line(ctx, '#5c371f', x, y, x + 5, y + 9, 1); line(ctx, '#5c371f', x + 5, y + 9, x + 2, y + 17, 1); }
+  return c;
+});
+
+export const TALE_ABOVES: Partial<Record<Thing, Above>> = {
+  ...solid.aboves,
+  paintedWall(ctx, _, joins) {
+    dot(ctx, LIME, 0, 0, S, S); const flat = goesAcross(joins);
+    for (const [at, wide, tone] of [[0, 4, BAND[1]], [4, 1, BAND[0]], [5, 1, LIGHT], [15, 2, SHADE], [26, 1, SHADE], [27, 1, BAND[0]], [28, 4, BAND[1]]] as const) dot(ctx, tone, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
+    edge(ctx, BAND[0], joins, 2);
+  },
+  mudWall(ctx, _, joins) {
+    dot(ctx, MUD[1], 0, 0, S, S); for (let k = 0; k < 34; k++) dot(ctx, MUD[k % 4]!, chance(k, 99) * (S - 4), chance(k, 100) * (S - 3), 2 + chance(k, 101) * 3, 1 + chance(k, 102) * 2);
+    const flat = goesAcross(joins); for (const a of [7, 22]) for (const b of [5, 20]) { oval(ctx, '#54381f', flat ? b + 3 : a + 1, flat ? a + 1 : b + 3, 2.4); oval(ctx, '#a27646', flat ? b + 2.6 : a + 0.6, flat ? a + 0.6 : b + 2.6, 1.4); }
+    edge(ctx, MUD[0], joins, 2);
+  },
+};
+
+export const TALE_GROUNDS = {
+  /** The red earth of a ranch. */
+  redEarth(ctx: Ctx) {
+    speckled(ctx, '#a8623c', [['#b46e46', 420, 4, 2], ['#985634', 380, 4, 2], ['#c07c52', 160, 3, 1], ['#84482a', 120, 2, 1]]);
+    for (let k = 0; k < 12; k++) { const [x, y] = [6 + chance(k, 103) * (TILE - 18), 6 + chance(k, 104) * (TILE - 14)]; if (k % 2) { line(ctx, '#7c4326', x, y, x + 6, y + 3, 1); line(ctx, '#7c4326', x + 6, y + 3, x + 10, y + 1, 1); } else for (const d of [-1.5, 0, 1.5]) line(ctx, '#9a9a48', x, y, x + d * 1.6, y - 4, 1); }
+  },
+  /** Black and white stones in waves, as on the walks of a town at the sea. */
+  wavePaving(ctx: Ctx) {
+    speckled(ctx, '#ddd6c6', [['#e9e3d5', 300, 2, 2], ['#cbc3b1', 260, 2, 2]]);
+    for (let x = 0; x < TILE; x++) for (let row = 0; row < 4; row++) { const y = row * 32 + 8 + Math.sin((x / TILE) * Math.PI * 4) * 7; for (let d = 0; d < 13; d++) dot(ctx, chance(Math.floor(x / 2), Math.floor((y + d) / 2), 105) > 0.8 ? '#4c4b4c' : '#353537', x, (y + d + TILE) % TILE); }
+    for (let k = 0; k < TILE; k += 4) { dot(ctx, 'rgba(120,112,98,.24)', k, 0, 1, TILE); dot(ctx, 'rgba(120,112,98,.24)', 0, k, TILE, 1); }
+  },
+  /** A river full of earth. */
+  brownWater(ctx: Ctx) {
+    speckled(ctx, '#7a5f45', [['#6f553d', 260, 9, 3], ['#866b50', 220, 8, 2]]);
+    // The light of the sky on its waves says that it is water, and no earth.
+    for (let i = 0; i < 46; i++) { const [x, y, w] = [chance(i, 106) * TILE, chance(i, 107) * TILE, 5 + chance(i, 108) * 9]; for (const over of [0, -TILE]) { dot(ctx, '#a99a86', x + over, y, w, 1); dot(ctx, '#cfdade', x + over + 2, y, w * 0.4, 1); } }
+  },
+};

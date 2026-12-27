@@ -31,7 +31,7 @@ export interface Relief {
   /** What stands as high as a wall is green: trees round a clearing, not bricks. */
   leafy: boolean;
   /** Torches, hearths and the like, in squares; `power` 0 to 1. */
-  lights: { x: number; y: number; power: number; /** Above what it stands on. */ z?: number; /** Its flame, if not as high as its power says. */ tall?: number; /** The color of what shines without a flame, and what it is. */ glow?: string; of?: Thing; /** One of eight ways, where a wall is behind it: from there it isn't seen. */ looks?: number; /** What it is painted with, a hearth or what shines. */ colors?: Colors }[];
+  lights: { x: number; y: number; power: number; /** Above what it stands on. */ z?: number; /** Its flame, if not as high as its power says. */ tall?: number; /** The color of what shines without a flame, and what it is. */ glow?: string; of?: Thing; /** The hearth or stove it burns in, and which of eight ways that looks: from behind it isn't seen. */ in?: Thing; looks?: number; /** What it is painted with, a hearth or what shines. */ colors?: Colors }[];
   /** What the sides of a placed thing are made of, by sample: 0 for none of these, else its place in `made`, from 1. */
   sides?: Uint16Array;
   made?: readonly Made[];
@@ -241,7 +241,7 @@ export function withScenery(base: Relief, { cols, scenery, standing = new Set() 
     const thing = thingAt(scenery, cols, x, y);
     const info = thing && THINGS[thing];
     const painted = colorsAt(scenery, cols, x, y);
-    if (info?.fire) fires.push({ x: x + 0.5, y: y + 0.5, ...info.fire, ...(info.fire.glow && painted && { of: thing!, colors: painted }), ...(thing === 'hearth' && { looks: lookOf(scenery, cols, x, y)!, ...(painted && { colors: painted }) }) });
+    if (info?.fire) fires.push({ x: x + 0.5, y: y + 0.5, ...info.fire, ...(info.fire.glow && painted && { of: thing!, colors: painted }), ...((thing === 'hearth' || thing === 'woodStove') && { in: thing, looks: lookOf(scenery, cols, x, y)!, ...(painted && { colors: painted }) }) });
     const seen = seenAt(scenery, cols, x, y);
     const stands: { block: number; side?: Side } | null = info && 'block' in info.stands ? info.stands : seen ? { block: SEEN[seen].high } : null;
     const block = stands && !(stands.block >= 1 && standing.has(`${x},${y}`)) ? stands : null;

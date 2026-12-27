@@ -21,7 +21,8 @@ const LEANS: Hold = { right: [12, 14, 14], left: DOWN_LEFT, d: UP };
 const HOLDS: Record<Tool, Hold | undefined> = {
   spear: undefined, none: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, scales: SHOWS, mug: SHOWS, hammer: SHOWS, sun: LEANS, pitchfork: LEANS,
   ledger: { right: [16, 13, 6], left: [15, 11, -7], d: UP }, basket: { right: [10, 9, 14], left: DOWN_LEFT, d: UP }, ball: { right: [15, 12, 9], left: DOWN_LEFT, d: UP },
-  lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP }, lasso: { right: [12, 6, 14], left: DOWN_LEFT, d: UP }, star: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, pick: LEANS, spyglass: SHOWS, ladle: SHOWS,
+  lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP }, lasso: { right: [12, 6, 14], left: DOWN_LEFT, d: UP }, star: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, pick: LEANS, spyglass: SHOWS, ladle: SHOWS, rod: LEANS,
+  accordion: { right: [17, 12, 14], left: [17, 12, -14], d: UP },
 };
 
 function carry(kit: Kit, { tool, accent, apron, wide, painted }: Folk, { right, left, on }: Parameters<NonNullable<Trade['carry']>>[1]) {
@@ -116,6 +117,18 @@ function carry(kit: Kit, { tool, accent, apron, wide, painted }: Folk, { right, 
       for (const [from, to, r] of [[-7, 2, 2.6], [2, 10, 3.2], [10, 17, 3.9]] as const) kit.next().limb(r > 3 ? GOLD : shade(GOLD, 0.8), add(right, [from, 2 + from * 0.3, 0]), add(right, [to, 2 + to * 0.3, 0]), r, r);
       kit.next().limb([150, 200, 220], add(right, [17, 7.1, 0]), add(right, [17.6, 7.3, 0]), 3, 3);
       break;
+    case 'accordion': {
+      const at = (z: number): V => [(right[0] + left[0]) / 2 + 1, (right[1] + left[1]) / 2 + 2, z];
+      for (let k = -2; k <= 2; k++) kit.next().box(k % 2 ? shade(trim, 0.76) : trim, at(k * 3.6), [10 - Math.abs(k % 2) * 2, 19, 3.6]);
+      for (const s of [-1, 1]) { kit.next().box([40, 34, 36], at(s * 11.4), [11, 21, 4]); kit.next().box(PAPER, add(at(s * 11.4), [6, 0, 0]), [1, 17, 2.4]); }
+      break;
+    }
+    case 'rod': {
+      const top = pole(WOOD, 96);
+      kit.next().limb(WOOD, top, add(top, [16, 20, 0]), 1.4, 0.8); kit.next().rod(PAPER, [add(top, [16, 20, 0]), add(top, [19, -14, 0]), add(top, [18, -34, 0])], 0.6);
+      kit.next().ball(STEEL, add(top, [18, -41, 0]), [2.6, 7, 3.6]); kit.next().spike(STEEL, add(top, [18, -46, 0]), add(top, [18, -54, 0]), 3.4, 0.4);
+      break;
+    }
     case 'ladle':
       kit.next().limb([112, 118, 130], add(right, [0, -6, 0]), add(right, [0, 17, 0]), 1.6, 1.6);
       kit.next().ball(STEEL, add(right, [4, 18, 0]), [6, 4.4, 5.6]);

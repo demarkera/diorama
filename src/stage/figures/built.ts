@@ -13,10 +13,11 @@ import { CITY_BUILDS } from './cityThings.js';
 import { WEST_BUILDS } from './westThings.js';
 import { SEA_BUILDS } from './seaThings.js';
 import { SPACE_BUILDS } from './spaceThings.js';
+import { TALE_BUILDS } from './taleThings.js';
 
-export const BUILDS: Partial<Record<Thing, Build>> = { ...THING_BUILDS, ...MORE_BUILDS, ...CRITTER_BUILDS, ...NATURE_BUILDS, ...FOLK_BUILDS, ...CITY_BUILDS, ...WEST_BUILDS, ...SEA_BUILDS, ...SPACE_BUILDS };
+export const BUILDS: Partial<Record<Thing, Build>> = { ...THING_BUILDS, ...MORE_BUILDS, ...CRITTER_BUILDS, ...NATURE_BUILDS, ...FOLK_BUILDS, ...CITY_BUILDS, ...WEST_BUILDS, ...SEA_BUILDS, ...SPACE_BUILDS, ...TALE_BUILDS };
 /** The same from everywhere: one photo is enough. */
-const ROUND: readonly Thing[] = ['barrel', 'urn', 'brazier', 'cauldron', 'stool', 'roundTable', 'candles', 'fountain', 'torch', 'campfire', 'lampPost', 'crystalBall', 'sacks', 'baskets', 'stump', 'font', 'incense', 'bollard', 'ropes', 'capstan', 'lantern', 'powderKeg', 'garbage', 'fireBarrel', 'lightTube', 'hologram', 'growthTank', 'roofVent', 'spittoon', 'tumbleweed', 'bambooTorch', 'cannonballs', 'orbLamp', 'beacon'];
+const ROUND: readonly Thing[] = ['barrel', 'urn', 'brazier', 'cauldron', 'stool', 'roundTable', 'candles', 'fountain', 'torch', 'campfire', 'lampPost', 'crystalBall', 'sacks', 'baskets', 'stump', 'font', 'incense', 'bollard', 'ropes', 'capstan', 'lantern', 'powderKeg', 'garbage', 'fireBarrel', 'lightTube', 'hologram', 'growthTank', 'roofVent', 'spittoon', 'tumbleweed', 'bambooTorch', 'cannonballs', 'orbLamp', 'beacon', 'festivalFire', 'paperBalloon', 'cornPot', 'greasedPole', 'mortarPestle', 'milkCans', 'sugarCane', 'cornStalks', 'coffeeBush', 'termiteMound', 'umbrellaPine', 'clawFlower', 'whirlwind', 'fireflies', 'pillowPile'];
 /** Drawn in three kinds from above, and the same animal or heap from every side. */
 const ONE_KIND: readonly Thing[] = ['pig', 'sheep', 'crow', 'frog', 'spider', 'hay', 'stump', 'log'];
 const ALL = [0, 1, 2, 3, 4, 5, 6, 7];
