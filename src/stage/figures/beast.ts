@@ -164,7 +164,7 @@ export const dog = (long: number, earUp: number, brow: Rgb, eye: Rgb): BeastShap
   ear(kit, f, [-3, 6, 5.6], [-5, 6 + earUp, 7], 4.4, [92, 74, 80]);
   beastEyes(kit, shut, [6.6, 3.4, 5.8], 2.2, eye, brow);
 };
-const cat = (more?: (kit: Kit, f: Rgb) => void, fang = 0): BeastShape['head'] => (kit, f, look) => {
+export const cat = (more?: (kit: Kit, f: Rgb) => void, fang = 0): BeastShape['head'] => (kit, f, look) => {
   kit.ball(f, [0, 0, 0], [12, 11.4, 11.6]);
   jaws(kit, f, 13.5, 7.4, look.open, [70, 40, 44], [240, 230, 212]);
   if (fang) { kit.next(); beastTeeth(kit, 13.6, -5, 3.6, fang, 1.7); }

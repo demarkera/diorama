@@ -134,12 +134,13 @@ const OF_WOOD: Partial<Record<Weapon, readonly [string, string?]>> = {
   greatclub: ['Wood', 'Fittings'], quarterstaff: ['Wood', 'Fittings'], blowgun: ['Wood', 'Fittings'], whip: ['Leather'], net: ['Rope', 'Weights'],
   cane: ['Wood', 'Handle'], slingshot: ['Wood', 'Fittings'], lasso: ['Rope'], treeTrunk: ['Wood', 'Fittings'],
   belayingPin: ['Wood', 'Fittings'], oar: ['Wood', 'Fittings'], giantSlingshot: ['Wood', 'Fittings'], palmTree: ['Wood', 'Leaves'],
+  rollingPin: ['Wood', 'Fittings'], fishingSpear: ['Wood', 'Fittings'], walkingStick: ['Wood', 'Fittings'], giantPestle: ['Wood', 'Fittings'], canoePaddle: ['Wood', 'Fittings'], greasyPole: ['Wood', 'Fittings'], coconutRope: ['Wood', 'Fittings'], spinningTops: ['Wood', 'Tips'], firecracker: ['Stick', 'Bands'], spareBone: ['Grip', 'Wire'], bottleRocket: ['Wood', 'Fittings'], rocketTube: ['Wood', 'Fittings'],
 };
 /** Of steel, with lights on it in place of a grip. */
 const LIT: ReadonlySet<Weapon> = new Set<Weapon>(['switchblade', 'baton', 'shockSpear', 'powerFist', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars', 'silencedPistol', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'sniperRifle', 'railgun',
   'laserKnife', 'hullCutter', 'clawGlove', 'laserSword', 'laserAxe', 'energySpear', 'gravityStaff', 'magnetMace', 'giantLaserSword', 'dockingHook', 'needleBlade', 'cometFlail', 'throwingDiscs', 'pocketLaser', 'laserRifle', 'rayGun', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon', 'tangleOrbs']);
 /** The names of the parts of a weapon that have a color to choose: `blade` and `grip` in a look. */
-export const weaponParts = (weapon: Weapon): readonly [string, string?] | null => (weapon === 'none' ? null : OF_WOOD[weapon] ?? ['Metal', LIT.has(weapon) ? 'Lights' : 'Grip']);
+export const weaponParts = (weapon: Weapon): readonly [string, string?] | null => (weapon === 'none' ? null : weapon === 'umbrella' ? ['Cloth', 'Handle'] : OF_WOOD[weapon] ?? ['Metal', LIT.has(weapon) ? 'Lights' : 'Grip']);
 /** A weapon in the colors that were chosen; its string, its gem and its skull stay. */
 export function weaponDye(weapon: Weapon, { blade, grip }: { blade?: string | undefined; grip?: string | undefined }): ((c: Rgb) => Rgb) | null {
   const parts = weaponParts(weapon);
@@ -153,6 +154,7 @@ export function weaponDye(weapon: Weapon, { blade, grip }: { blade?: string | un
     if (weapon === 'skullStaff' && STUFF.green.is(seen) && seen.s > 0.4) return to(second, c, 180);
     if (weapon === 'palmTree' && STUFF.green.is(seen)) return to(second, c, 125);
     if (LIT.has(weapon) && seen.s > 0.5 && seen.h > 180 && seen.h < 195) return to(second, c, 175);
+    if (weapon === 'umbrella' && seen.s > 0.5 && seen.v > 0.4) return to(blade, c, 130);
     // A string.
     if (seen.s < 0.02) return c;
     if (golden(seen)) return to(second, c, 160);

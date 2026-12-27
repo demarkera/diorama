@@ -12,17 +12,20 @@ export const WEST_OUTFITS = ['duster', 'waistcoat', 'poncho'] as const;
 export const SEA_OUTFITS = ['sailor', 'frock'] as const;
 /** Those between the stars: a suit with air in it, a pilot's jacket, and a tunic with a star on it. */
 export const SPACE_OUTFITS = ['spacesuit', 'flightsuit', 'uniform'] as const;
-export const OUTFITS = ['plate', 'mail', 'leather', 'robe', 'fur', ...CITY_OUTFITS, ...WEST_OUTFITS, ...SEA_OUTFITS, ...SPACE_OUTFITS] as const;
+/** Those of a small town full of legends: a leather jacket to ride through thorns, and a shirt of squares for the big dance. */
+export const TALE_OUTFITS = ['cowhide', 'checkered'] as const;
+export const OUTFITS = ['plate', 'mail', 'leather', 'robe', 'fur', ...CITY_OUTFITS, ...WEST_OUTFITS, ...SEA_OUTFITS, ...SPACE_OUTFITS, ...TALE_OUTFITS] as const;
 export const isCityWear = (outfit: string): boolean => (CITY_OUTFITS as readonly string[]).includes(outfit);
 export const isWestWear = (outfit: string): boolean => (WEST_OUTFITS as readonly string[]).includes(outfit);
 export const isSeaWear = (outfit: string): boolean => (SEA_OUTFITS as readonly string[]).includes(outfit);
 export const isSpaceWear = (outfit: string): boolean => (SPACE_OUTFITS as readonly string[]).includes(outfit);
+export const isTaleWear = (outfit: string): boolean => (TALE_OUTFITS as readonly string[]).includes(outfit);
 /** With these nobody wears a cape, unless they are told to. */
-export const goesCapeless = (outfit: string): boolean => isCityWear(outfit) || isWestWear(outfit) || isSeaWear(outfit) || isSpaceWear(outfit);
+export const goesCapeless = (outfit: string): boolean => isCityWear(outfit) || isWestWear(outfit) || isSeaWear(outfit) || isSpaceWear(outfit) || isTaleWear(outfit);
 
 /** What the table says of someone. */
 /** The settings of Crit and Run that have a cast here. */
-export type Setting = 'medieval' | 'cyberpunk' | 'wild-west' | 'buccaneering' | 'outer-space';
+export type Setting = 'medieval' | 'cyberpunk' | 'wild-west' | 'buccaneering' | 'outer-space' | 'folclore';
 export interface Known {
   race: string;
   /** "Cleric 5", "Warrior · Mystic"; for a monster its built-in art. */
@@ -54,7 +57,7 @@ const SKINS: [RegExp, string][] = [
   [/drow/i, '#6a6580'],
 ];
 
-/** A calling of a city of tomorrow, of the Wild West, of the sea or between the stars, as a class line has it ("Hacker · Handler"): a siege engineer or a dog handler by name is none. */
+/** A calling of a city of tomorrow, of the Wild West, of the sea, between the stars or of a town full of legends, as a class line has it ("Hacker · Handler"): a siege engineer or a dog handler by name is none. */
 const calling = (names: string) => new RegExp(`(^|· )(${names})( ·|$)`, 'i');
 
 export function guessOf({ race, kind, setting }: Known): Guess {
@@ -72,6 +75,7 @@ export function guessOf({ race, kind, setting }: Known): Guess {
       [calling('enforcer|engineer'), 'vest'], [calling('infiltrator'), 'jacket'], [calling('hacker'), 'coat'], [calling('handler|conjurer'), 'suit'],
       [calling('gunslinger'), 'duster'], [calling('brawler|sheriff|inventor'), 'waistcoat'],
       [calling('star knight|mechanic'), 'spacesuit'], [calling('smuggler'), 'flightsuit'], [calling('psychic'), 'robe'],
+      [calling('cowhand'), 'cowhide'], [calling('trickster|dance caller|tinkerer'), 'checkered'], [calling('storyteller'), 'robe'],
       [calling('buccaneer|shipwright|scoundrel'), 'sailor'], [calling('stormcaller'), 'robe'], [calling('captain'), setting === 'outer-space' ? 'uniform' : 'frock'],
       [/paladin|fighter|barbarian|warrior|knight|helm|guard|soldier|captain/i, 'plate'], [/cleric|priest|holy/i, 'mail'],
       [/wizard|sorcerer|warlock|mystic|mage|cult|lich/i, 'robe'], [/druid|ranger|shaman|leaf/i, 'fur'],

@@ -1,10 +1,11 @@
-/** What somebody has on them beside their clothes: here the machines, gear and new limbs of a city of tomorrow, in westWear.ts what they wear in the Wild West, in seaWear.ts at sea, in spaceWear.ts between the stars; each by its own name. */
+/** What somebody has on them beside their clothes: here the machines, gear and new limbs of a city of tomorrow, in westWear.ts what they wear in the Wild West, in seaWear.ts at sea, in spaceWear.ts between the stars, in taleWear.ts in a town full of legends; each by its own name. */
 import type { Rgb } from '../looks.js';
 import { DARK, GOLD, shade, STEEL } from '../people.js';
 import { BOTH } from './head.js';
 import { add, bend, between, unit, type Kit, type V } from './kit.js';
 import { SEA_EXTRAS } from './seaWear.js';
 import { SPACE_EXTRAS } from './spaceWear.js';
+import { TALE_EXTRAS } from './taleWear.js';
 import { WEST_EXTRAS } from './westWear.js';
 
 /** A body as it stands: `on` is a place on the trunk, so far before it, over the hips and to the right. Of two, the right one is first. */
@@ -50,6 +51,7 @@ export const EXTRAS = {
   ...WEST_EXTRAS,
   ...SEA_EXTRAS,
   ...SPACE_EXTRAS,
+  ...TALE_EXTRAS,
   headscarf: {
     covers: 'top',
     head(kit, { accent }) {

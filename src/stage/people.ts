@@ -1,5 +1,5 @@
 /** Pixel people and beasts, drawn by hand in code: turned to the right, lit from the upper right. */
-import { goesCapeless, isCityWear, isSeaWear, isSpaceWear, isWestWear } from '../core/recapLooks.js';
+import { goesCapeless, isCityWear, isSeaWear, isSpaceWear, isTaleWear, isWestWear } from '../core/recapLooks.js';
 import { BUILD, type Look, type Rgb } from './looks.js';
 import { weaponDye } from './dye.js';
 import type { Frame } from './sprites.js';
@@ -20,6 +20,8 @@ export const WEAPONS = [
   'belayingPin', 'hookHand', 'guttingKnife', 'cutlass', 'boatHook', 'oar', 'fryingPan', 'anchor', 'frozenSwordfish', 'ballAndChain', 'flintlock', 'braceOfPistols', 'harpoon', 'blunderbuss', 'cannonball', 'giantSlingshot', 'musket', 'tableFork', 'ladle', 'palmTree', 'shipBell',
   // Between the stars (figures/spaceArms.ts).
   'laserKnife', 'wrench', 'hullCutter', 'clawGlove', 'laserSword', 'laserAxe', 'energySpear', 'gravityStaff', 'magnetMace', 'asteroidDrill', 'giantLaserSword', 'dockingHook', 'needleBlade', 'cometFlail', 'throwingDiscs', 'dartGun', 'pocketLaser', 'laserRifle', 'rayGun', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon', 'tangleOrbs', 'screwdriver',
+  // A town full of legends (figures/taleArms.ts).
+  'pocketKnife', 'rollingPin', 'caneCutter', 'fishingSpear', 'walkingStick', 'giantPestle', 'canoePaddle', 'greasyPole', 'umbrella', 'coconutRope', 'spinningTops', 'firecracker', 'bottleRocket', 'horseshoe', 'rocketTube', 'spareBone',
 ] as const;
 export type Weapon = (typeof WEAPONS)[number];
 /** Where the browser has no 3D, people are drawn by hand (`drawPerson`): the newer weapons as the one that is most like them. */
@@ -34,10 +36,11 @@ const FLAT_AS: Partial<Record<Weapon, Weapon>> = {
   blunderbuss: 'crossbow', cannonball: 'sling', giantSlingshot: 'handCrossbow', musket: 'heavyCrossbow', tableFork: 'dagger', ladle: 'mace', palmTree: 'club', shipBell: 'staff',
   laserKnife: 'dagger', wrench: 'club', hullCutter: 'handaxe', clawGlove: 'shortsword', laserSword: 'sword', laserAxe: 'axe', energySpear: 'spear', gravityStaff: 'staff', magnetMace: 'mace', asteroidDrill: 'greataxe', giantLaserSword: 'greatsword', dockingHook: 'halberd', needleBlade: 'rapier',
   cometFlail: 'flail', throwingDiscs: 'throwingKnives', dartGun: 'handCrossbow', pocketLaser: 'handCrossbow', laserRifle: 'crossbow', rayGun: 'handCrossbow', plasmaRifle: 'crossbow', scatterGun: 'crossbow', longLaser: 'heavyCrossbow', plasmaCannon: 'heavyCrossbow', tangleOrbs: 'bolas', screwdriver: 'dagger',
+  pocketKnife: 'dagger', rollingPin: 'club', caneCutter: 'sword', fishingSpear: 'spear', walkingStick: 'staff', giantPestle: 'club', canoePaddle: 'club', greasyPole: 'spear', umbrella: 'rapier', coconutRope: 'flail', spinningTops: 'sling', firecracker: 'throwingKnives', bottleRocket: 'handCrossbow', horseshoe: 'sling', rocketTube: 'crossbow', spareBone: 'club',
 };
 export const flatOf = (w: Weapon): Weapon => FLAT_AS[w] ?? w;
 const AT_SHOULDER = new Set<Weapon>(['crossbow', 'heavyCrossbow', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun', 'repeater', 'carbine', 'longRifle', 'buffaloRifle', 'blunderbuss', 'musket', 'laserRifle', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon']);
-const ARM_LONG = new Set<Weapon>(['handCrossbow', 'silencedPistol', 'magnum', 'smg', 'snareGun', 'blowgun', 'slingshot', 'derringer', 'flintlock', 'braceOfPistols', 'giantSlingshot', 'dartGun', 'pocketLaser', 'rayGun']);
+const ARM_LONG = new Set<Weapon>(['handCrossbow', 'silencedPistol', 'magnum', 'smg', 'snareGun', 'blowgun', 'slingshot', 'derringer', 'flintlock', 'braceOfPistols', 'giantSlingshot', 'dartGun', 'pocketLaser', 'rayGun', 'bottleRocket', 'rocketTube']);
 /** In the far hand, the near one on its string. */
 export const isBow = (w: Weapon) => w === 'bow' || w === 'longbow';
 /** At the shoulder, with both hands. */
@@ -48,7 +51,7 @@ export const isGlove = (w: Weapon) => w === 'powerFist' || w === 'clawGlove';
 export const isShot = (w: Weapon) => isBow(w) || isCrossbow(w) || ARM_LONG.has(w);
 
 /** Both hands are on it, or the other one could hold no shield beside it. */
-export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'greataxe', 'greatsword', 'halberd', 'greatclub', 'maul', 'glaive', 'pike', 'quarterstaff', 'chainsaw', 'plasmaBlade', 'arcGlaive', 'twoManSaw', 'scythe', 'shovel', 'treeTrunk', 'oar', 'anchor', 'frozenSwordfish', 'braceOfPistols', 'giantSlingshot', 'palmTree', 'shipBell', 'gravityStaff', 'asteroidDrill', 'giantLaserSword', 'dockingHook', ...AT_SHOULDER]);
+export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'greataxe', 'greatsword', 'halberd', 'greatclub', 'maul', 'glaive', 'pike', 'quarterstaff', 'chainsaw', 'plasmaBlade', 'arcGlaive', 'twoManSaw', 'scythe', 'shovel', 'treeTrunk', 'oar', 'anchor', 'frozenSwordfish', 'braceOfPistols', 'giantSlingshot', 'palmTree', 'shipBell', 'gravityStaff', 'asteroidDrill', 'giantLaserSword', 'dockingHook', 'giantPestle', 'canoePaddle', 'greasyPole', ...AT_SHOULDER]);
 
 export const css = ([r, g, b]: Rgb) => `rgb(${r | 0},${g | 0},${b | 0})`;
 export const shade = (c: Rgb, by: number): Rgb => c.map((v) => Math.min(255, Math.max(0, by <= 1 ? v * by : v + (255 - v) * (by - 1)))) as Rgb;
@@ -684,6 +687,10 @@ export function drawPerson({ look, accent, weapon: held, shield, gear, cape = !g
     if (outfit === 'flightsuit') box(cx + 3 + lean, top + 4, 1, 22, GOLD);
     shape(pale, cx - 6 + lean, top - 4, cx + 9 + lean, top - 4, cx + 8 + lean, top + 1, cx - 5 + lean, top + 1);
     box(cx - 9 + lean, hip - 8, 19, 3, accent);
+  } else if (isTaleWear(outfit)) {
+    if (outfit === 'cowhide') { shape([238, 228, 206], cx + 2 + lean, top, cx + 9 + lean, top, cx + 7 + lean, hip - 5, cx + 4 + lean, hip - 5); for (const y of [4, 10, 16]) box(cx + lean, top + y, 9, 1, shade(cloth, 1.6)); for (let k = 0; k < 5; k++) box(cx - 9 + lean + k * 4, hip - 4, 2, 6, shade(cloth, 0.7)); }
+    else { for (const x of [-8, -2, 4]) box(cx + x + lean, top + 1, 2, 26, shade(accent, 1.2)); for (const y of [5, 13, 21]) box(cx - 9 + lean, top + y, 19, 2, shade(cloth, 1.5)); box(cx + 3 + lean, top + 15, 5, 5, [248, 204, 70]); }
+    shape(accent, cx - 6 + lean, top - 3, cx + 11 + lean, top - 3, cx + 7 + lean, top + 5);
   } else {
     // Furs over the shoulders, a green or brown shirt beneath.
     const fur: Rgb = [150, 112, 72];

@@ -67,6 +67,15 @@ export const SPACE_ENEMIES: readonly Ready[] = [
   ...enemies('#a03a5a', [['Raider King', 'jetpack'], ['Ghost ship captain', 'ringed-planet'], ['Star dragon', 'horned-reptile'], ['Slime Empress', 'gooey-daemon']]),
 ];
 
+/** In the order of the book: wild animals, people, night frights, legends, bosses. */
+export const FOLK_ENEMIES: readonly Ready[] = [
+  ...enemies('#8a7a5a', [['Giant ant', 'ant'], ['Vampire bat', 'bat-mask'], ['Peccary', 'pig-face'], ['Giant banana spider', 'masked-spider'], ['Giant armadillo', 'armadillo'], ['Anaconda', 'snake-totem'], ['Jaguar', 'feline']]),
+  ...enemies('#a0523a', [['Cattle thief', 'robber-mask'], ['Forest burner', 'primitive-torch'], ['Ranch guard', 'farmer'], ['Poacher', 'bowman'], ['Crooked ice-pop seller', 'ice-pop'], ['Hired thug', 'brute'], ['Trapper', 'wolf-trap'], ['Tin Colonel', 'saucepan']]),
+  ...enemies('#8f8fa8', [['Dancing skeleton', 'raise-skeleton'], ['Corpo-seco', 'mummy-head'], ['Pisadeira', 'barefoot'], ['Bradador', 'shouting'], ['Alamoa', 'woman-elf-face']]),
+  ...enemies('#5a8a4a', [['Little bogeyman', 'baby-face'], ['Bicho-papão', 'monster-grasp'], ['Cabra Cabriola', 'ram'], ['Matinta Pereira', 'barn-owl'], ['Tutu Marambá', 'gorilla'], ['Mapinguari', 'sloth'], ['Mula sem cabeça', 'fire-tail']]),
+  ...enemies('#a03a5a', [['Land Baron', 'top-hat'], ['Lobisomem', 'werewolf'], ['Boitatá', 'burning-eye'], ['Cuca', 'gecko']]),
+];
+
 const PLAIN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
 const hero = (name: string, title: string, color: string, look: Partial<Look>, weapon: Arms['weapon'], shield = false, extras?: Arms['extras']): Ready => ({ name, title, color, art: null, look: { ...PLAIN, ...look }, arms: { weapon, shield, ...(extras && { extras }) } });
 /** The weapon is the first of the book, and so is the shield. Clothes, faces and colours are ours. */
@@ -135,7 +144,20 @@ export const SPACE_HEROES: readonly Ready[] = [
   hero('Oona the Endless', 'Master Psychic', '#4a5ae6', { build: 'slim', outfit: 'robe', hair: 'bald', hairColor: '#e0ddd4', cloth: '#252c5c', skin: '#92a8d0' }, 'gravityStaff', true, ['starryShroud', 'littlePlanets', 'energyShield']),
 ];
 
-const CASTS: Record<Setting, readonly Ready[]> = { medieval: [...HEROES, ...ENEMIES], cyberpunk: [...CITY_HEROES, ...CITY_ENEMIES], 'wild-west': [...WEST_HEROES, ...WEST_ENEMIES], buccaneering: [...SEA_HEROES, ...SEA_ENEMIES], 'outer-space': [...SPACE_HEROES, ...SPACE_ENEMIES] };
+export const FOLK_HEROES: readonly Ready[] = [
+  hero('Dona Zefa', 'Cowhand', '#c8452f', { build: 'strong', outfit: 'cowhide', hair: 'long', hairColor: '#2a1c18', cloth: '#9a5e34', skin: '#8a5a3c' }, 'caneCutter', true, ['leatherHat', 'tinVest', 'washboard']),
+  hero('Tico Ventania', 'Trickster', '#e8b03a', { build: 'slim', outfit: 'checkered', hairColor: '#1f1916', cloth: '#3f7f6a', skin: '#6b452f' }, 'spinningTops', true, ['plainCap', 'washboard']),
+  hero('Grandma Candinha', 'Storyteller', '#9a5ad0', { build: 'small', outfit: 'robe', hair: 'long', hairColor: '#e8e4dc', cloth: '#6a4488', skin: '#c98f66', glasses: true }, 'walkingStick', true, ['shawl', 'garlicBraid', 'washboard']),
+  hero('Bento Sanfona', 'Dance Caller', '#3f78c8', { build: 'stout', outfit: 'checkered', hairColor: '#2c1e18', cloth: '#a8433a', skin: '#a06a48' }, 'fishingSpear', true, ['ribbonHat', 'accordion', 'mustache', 'tinVest', 'washboard']),
+  hero('Nina Parafuso', 'Tinkerer', '#e8802c', { build: 'slim', outfit: 'checkered', hair: 'short', hairColor: '#7a3a1e', cloth: '#58708e', skin: '#e8bf9c' }, 'bottleRocket', true, ['goggles', 'toolBelt', 'tinVest', 'washboard']),
+  hero('Duda Sombrinha', 'Duelist', '#d8488a', { build: 'slim', outfit: 'cowhide', hair: 'mohawk', hairColor: '#241a18', cloth: '#7a3f4c', skin: '#8a5a3c' }, 'umbrella', true, ['neckScarf', 'goldEarring', 'washboard']),
+  hero('Tonho Raiz', 'Herb Doctor', '#4f9a58', { build: 'strong', outfit: 'cowhide', beard: 'long', hairColor: '#8a8078', cloth: '#6a6a3e', skin: '#6b452f' }, 'coconutRope', true, ['herbBasket', 'garlicBraid', 'tinVest', 'washboard']),
+  hero('Lia Coruja', 'Lookout', '#c09a4a', { build: 'slim', outfit: 'cowhide', hair: 'long', hairColor: '#3a261a', cloth: '#54603c', skin: '#b9805a' }, 'longbow', false, ['littleOwl', 'headscarf']),
+  hero('Dona Marlene', 'Champion', '#2f9ab0', { build: 'huge', outfit: 'checkered', hair: 'long', hairColor: '#c9c5ba', cloth: '#2f6a80', skin: '#7a4a30' }, 'canoePaddle', false, ['strawHat', 'tinVest']),
+  hero('Mestre Lorota', 'Master Storyteller', '#4a5ae6', { build: 'slim', outfit: 'robe', beard: 'long', hairColor: '#f0ede4', cloth: '#34407e', skin: '#c08a62' }, 'walkingStick', true, ['panama', 'garlicBraid', 'washboard']),
+];
+
+const CASTS: Record<Setting, readonly Ready[]> = { medieval: [...HEROES, ...ENEMIES], cyberpunk: [...CITY_HEROES, ...CITY_ENEMIES], 'wild-west': [...WEST_HEROES, ...WEST_ENEMIES], buccaneering: [...SEA_HEROES, ...SEA_ENEMIES], 'outer-space': [...SPACE_HEROES, ...SPACE_ENEMIES], folclore: [...FOLK_HEROES, ...FOLK_ENEMIES] };
 /** By the name in the book, whatever the letters' case, first in this setting. A mercenary is in three of them, and in each somebody else. */
 export function readyNamed(name: string, setting: Setting = 'medieval'): Ready | undefined {
   return [CASTS[setting], ...Object.values(CASTS)].flat().find((r) => r.name.toLowerCase() === name.toLowerCase());

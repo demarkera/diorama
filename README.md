@@ -13,13 +13,13 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | | |
 |---|---|
 | **Places** | 301 things, 42 larger pieces and 28 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold; and for the stars: a station, starships whole and crashed, a moon base with its rover, crystals, and trees that nobody has a name for. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
-| **Ready to use** | The 155 enemies and the 50 starter heroes of Crit and Run, for five of its settings, Medieval, Cyberpunk, Wild West, Buccaneering and Outer Space; and five maps with their zones |
+| **Ready to use** | The 186 enemies and the 60 starter heroes of Crit and Run, for six settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space and Folclore; and five maps with their zones |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
-| **Figures** | 114 bodies of creatures and machines, and people with 7 heads, 6 builds and 17 outfits, from plate to a combat vest, a duster, a frock coat and a space suit |
-| **Weapons** | 130: every weapon of the D&D 5e SRD, and those of five settings of Crit and Run, from a sling to a railgun, a lasso, an anchor and a laser sword. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
+| **Figures** | 135 bodies of creatures and machines, and people with 7 heads, 6 builds and 19 outfits, from plate to a combat vest, a duster, a frock coat, a space suit and the leather of a cowhand |
+| **Weapons** | 146: every weapon of the D&D 5e SRD, and those of six settings of Crit and Run, from a sling to a railgun, a lasso, an anchor, a laser sword and an umbrella. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
 | **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
@@ -42,7 +42,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 ![Four places of Outer Space: the dock of a station with a parked ship, a moon base with a rover and a landing pad, a bar, and a violet jungle with a crashed ship](docs/pictures/space-places.png)
 
-![66 of the 130 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
+![66 of the 146 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
 
 ## Colors to choose
 
@@ -65,7 +65,7 @@ A weapon has them in the look of who holds it: `{ ...look, blade: '#a82e2e', gri
 
 ## A cast to begin with
 
-The enemies and the starter heroes of five settings of **[Crit and Run](https://github.com/riboniOE/crit-and-run)** are ready to use, with their names and looks. Medieval:
+The enemies and the starter heroes of six settings of **[Crit and Run](https://github.com/riboniOE/crit-and-run)** are ready to use, with their names and looks. Medieval:
 
 ![The ten starter heroes of Crit and Run](docs/pictures/heroes.png)
 
@@ -94,6 +94,12 @@ Outer Space:
 ![The ten starter heroes of Crit and Run Outer Space: space suits, shields of light, a gravity staff, a captain in a cap, and a grandfather in a glass helmet with a giant laser sword](docs/pictures/space-heroes.png)
 
 ![The 31 enemies of Crit and Run Outer Space: a wolf of the moon, a bear of an asteroid, raiders, a station guard, a skeleton in a glass helmet, gremlins, a singing jellyfish, a goo monster, a star dragon and an empress of slime](docs/pictures/space-enemies.png)
+
+Folclore, the tales of Brazil:
+
+![The ten starter heroes of Crit and Run Folclore: washboards for shields, a leather hat, a machete, a coconut on a rope, a colorful umbrella, an accordion, a canoe paddle](docs/pictures/folclore-heroes.png)
+
+![The 31 enemies of Crit and Run Folclore: a giant ant, a spider with bananas on its back, a jaguar, poachers, a colonel in pots and pans, a dancing skeleton, the Bicho-papão, the Mapinguari, a mule with fire for a head, the Boitatá and the Cuca](docs/pictures/folclore-enemies.png)
 
 ```ts
 import { actorOf, readyNamed } from '@demarkera/diorama/stage/critAndRun';

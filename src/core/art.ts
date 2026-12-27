@@ -19,12 +19,12 @@ const BY_NAME: [string[], string][] = [
   [['zombie', 'ghoul', 'ghast'], 'shambling-zombie'],
   [['ghost', 'poltergeist'], 'ghost'],
   [['specter', 'wraith', 'shadow', 'banshee', 'will-o’-wisp', "will-o'-wisp", 'wight'], 'spectre'],
+  [['bat'], 'bat'],
   [['vampire'], 'vampire-dracula'],
   [['mummy'], 'mummy-head'],
   [['lich'], 'skull-staff'],
   [['spider', 'ettercap', 'phase spider'], 'spider-alt'],
   [['rat'], 'rat'],
-  [['bat'], 'bat'],
   [['sea serpent'], 'sea-serpent'],
   [['snake', 'serpent', 'constrictor', 'viper', 'naga'], 'snake-tongue'],
   [['scorpion'], 'scorpion'],
@@ -119,7 +119,9 @@ const NAME_RULES = BY_NAME.map(([words, art]) => ({ re: new RegExp(`(^|[^a-z])($
 
 /** Art for a creature from its stat-block name and type ("swarm of Tiny beasts" counts as beast). */
 export function creatureArt(name: string, type: string): string | null {
-  for (const rule of NAME_RULES) if (rule.re.test(name)) return rule.art;
+  // "Giant" in front of an animal is only its size: a Giant badger is no giant, a Giant king is one.
+  const animal = name.replace(/^\s*giant\s+(?!(of|the|king|queen|prince|princess|lord|lady|chief|chieftain|warrior|shaman|guard|elder|child|mother|father|boss|leader|hunter|mage|witch|priest)\b)(?=[a-z])/i, '');
+  for (const rule of NAME_RULES) if (rule.re.test(animal)) return rule.art;
   const t = type.toLowerCase();
   for (const [key, art] of BY_TYPE) if (new RegExp(`\\b${key}s?\\b`).test(t)) return art;
   return null;
