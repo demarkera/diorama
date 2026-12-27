@@ -4,7 +4,7 @@ import type { Look } from './looks.js';
 import { css, rgbOf, shade } from './people.js';
 import { dot, DOTS, line, oval, WOOD, worn, type Ctx } from './pens.js';
 
-export type Hat = 'none' | 'cap' | 'straw' | 'kettle' | 'beret' | 'coif' | 'wide' | 'tricorn' | 'kerchief' | 'toque';
+export type Hat = 'none' | 'cap' | 'straw' | 'kettle' | 'beret' | 'coif' | 'wide' | 'tricorn' | 'kerchief' | 'toque' | 'bowl' | 'feelers';
 export type Tool = 'spear' | 'scales' | 'ledger' | 'sun' | 'none' | 'basket' | 'ball' | 'pitchfork' | 'hammer' | 'mug' | 'lute' | 'lasso' | 'star' | 'pick' | 'spyglass' | 'ladle';
 export interface Folk {
   cloth: string;
@@ -58,6 +58,9 @@ export const FOLK = {
   sailor: kinds({ robe: false, hat: 'kerchief', tool: 'lasso', outfit: 'sailor' }, ['#4a6484', '#6a4a3a', '#4f6a52'], ['#c0392f', '#2f6f9c', '#d9a53a'], [TAN, DARK, FAIR], [['short', CHESTNUT, 'short'], ['long', BLACK], ['short', STRAW]]),
   seaCaptain: kinds({ robe: false, hat: 'tricorn', tool: 'spyglass', outfit: 'frock' }, ['#2f4680', '#7c2a30', '#2f5f56'], ['#d8b04a', '#e0c060', '#d8b04a'], [FAIR, BROWN, TAN], [['long', GREY, 'long'], ['long', BLACK], ['short', RED, 'short']]),
   shipCook: kinds({ robe: false, hat: 'toque', tool: 'ladle', apron: '#ece6d6', wide: true, outfit: 'sailor' }, ['#5a6f86', '#8a5a3a', '#6a5a7a'], ['#b8433a', '#3f7a6a', '#c9a13b'], [BROWN, FAIR, TAN], [['short', BLACK, 'long'], ['bald', RED, 'short'], ['short', GREY, 'long']]),
+  astronaut: kinds({ robe: false, hat: 'bowl', tool: 'none', outfit: 'spacesuit' }, ['#e6e2d6', '#d8843c', '#9ab0c8'], ['#d9762f', '#2f6f9c', '#e0b43c'], [BROWN, FAIR, TAN], [['short', BLACK], ['long', RED], ['short', GREY, 'short']]),
+  pilot: kinds({ robe: false, hat: 'none', tool: 'mug', outfit: 'flightsuit' }, ['#5c6b4a', '#6a4434', '#3f4c66'], ['#d9a53a', '#c0392f', '#e0e0e8'], [TAN, DARK, FAIR], [['short', CHESTNUT], ['long', BLACK], ['short', STRAW, 'short']]),
+  starTraveler: kinds({ robe: true, hat: 'feelers', tool: 'basket' }, ['#3f5a8a', '#7a3a6a', '#4a6a4a'], ['#e0b43c', '#7ad0c0', '#e08a4a'], ['#7fb86a', '#6fa6d8', '#b48ad0'], [['bald', BLACK], ['bald', BLACK], ['bald', BLACK]]),
 } as const satisfies Partial<Record<Thing, Three<Folk>>>;
 export type FolkName = keyof typeof FOLK;
 export const FOLK_NAMES = Object.keys(FOLK) as FolkName[];
@@ -108,6 +111,8 @@ function hatFront(ctx: Ctx, x: number, head: number, f: Folk) {
   if (hat === 'wide') { crown('#7a5636', head * 0.95, 6, head - 5); dot(ctx, accent, x - head * 0.95, head - 3, head * 1.9, 2); oval(ctx, '#4a3220', x, head - 0.6, head + 6, 2.2); oval(ctx, '#8c6642', x, head - 1.6, head + 5.6, 1.6); }
   if (hat === 'kerchief') { crown(accent, head + 0.8, 4.6, head - 2.6); dot(ctx, tone(accent, 0.7), x - head - 0.6, head - 1.6, head * 2 + 1.4, 2); line(ctx, accent, x - head, head - 1, x - head - 5, head + 4, 3, 1); }
   if (hat === 'tricorn') { crown('#3a3440', head * 0.9, 5, head - 4); for (let k = -head - 5; k <= head + 5; k++) { const up = 5 - Math.abs(k) * 0.42; dot(ctx, '#2c2732', x + k, head - 1.6 - up, 1, up + 1.6); dot(ctx, accent, x + k, head - 2.2 - up, 1, 1); } }
+  if (hat === 'bowl') { ctx.globalAlpha = 0.34; oval(ctx, '#b0d8e8', x, head + 1, head + 3.4, head + 3.4); ctx.globalAlpha = 1; for (const [a, b] of [[-head * 0.7, -head * 0.5], [-head * 0.4, -head * 0.8], [-head * 0.85, -head * 0.1]] as const) dot(ctx, '#ffffff', x + a, head + b, 2, 1); dot(ctx, '#9aa1ae', x - head - 1, head * 2 + 1, head * 2 + 2, 2); }
+  if (hat === 'feelers') for (const s of [-1, 1]) { line(ctx, tone(f.skin, 0.8), x + s * 3, head - 4, x + s * 6, 2, 1.6); oval(ctx, accent, x + s * 6, 2, 2); }
   if (hat === 'toque') { dot(ctx, '#e6e2d6', x - head * 0.9, head - 6, head * 1.8, 5); for (const [d, r] of [[-3.6, 3.4], [0, 4.2], [3.6, 3.4]] as const) oval(ctx, '#f6f3ea', x + d, head - 7, r, 3.2); }
   if (hat === 'kettle') { crown(STEEL, head, 5.4, head - 3); oval(ctx, IRON, x, head - 0.5, head + 3.4, 2); dot(ctx, '#e4eaf2', x - 3, head - 7, 2, 3); }
   if (hat === 'beret') { oval(ctx, tone(accent, 0.75), x + 1, head - 3, head + 2.6, 4); oval(ctx, accent, x, head - 4, head + 2, 3.2); line(ctx, '#f0ead8', x + head - 1, head - 4, x + head + 5, head - 8, 3, 1); }
@@ -194,6 +199,8 @@ function above(ctx: Ctx, f: Folk, small: boolean) {
     case 'wide': oval(ctx, '#5e4229', m, m - 0.6, 7.4, 6); oval(ctx, '#8c6642', m - 0.4, m - 1, 6.6, 5.2); oval(ctx, f.accent, m, m - 1, 4.2, 4.4); oval(ctx, '#a8814f', m, m - 1.4, 3.4, 3.8); dot(ctx, '#6b4a2c', m - 1, m - 4, 2, 4); break;
     case 'kerchief': oval(ctx, tone(f.accent, 0.75), m, m - 0.6, r + 0.5); oval(ctx, f.accent, m - 0.5, m - 1.2, r - 0.8); line(ctx, tone(f.accent, 0.85), m + 1, m - 5, m + 4, m - 9, 3, 1); break;
     case 'tricorn': for (const [c, k] of [[f.accent, 1], ['#2c2732', 0.86]] as const) for (let i = 0; i < 12; i++) { const y = -5 * k + i * k; const half = 7.6 * k * (1 - i / 14); dot(ctx, c, m - half, m + y, half * 2, 1.4); } oval(ctx, '#4a4252', m, m - 1.4, 3.4); break;
+    case 'bowl': ctx.globalAlpha = 0.4; oval(ctx, '#b0d8e8', m, m - 0.6, r + 2.4); ctx.globalAlpha = 1; line(ctx, '#ffffff', m - 3, m - 4, m - 5, m - 1, 1.4); break;
+    case 'feelers': for (const s of [-1, 1]) { line(ctx, tone(f.skin, 0.8), m + s * 2, m, m + s * 5, m + 3, 1.6); oval(ctx, f.accent, m + s * 5, m + 3.6, 2); } break;
     case 'toque': oval(ctx, '#cfcabb', m, m - 0.6, r + 1.4); for (const [x, y] of [[-2.4, -2.4], [2.4, -2.4], [0, 1.6], [0, -1]] as const) oval(ctx, '#f6f3ea', m + x, m + y - 0.6, 2.8); break;
     case 'kettle': oval(ctx, IRON, m, m, 6.4); oval(ctx, '#9aa2ae', m, m, 5.6); oval(ctx, STEEL, m - 0.6, m - 0.8, 3.8); oval(ctx, '#e4eaf2', m - 1.4, m - 1.6, 1.4); break;
     case 'beret': oval(ctx, tone(f.accent, 0.75), m + 0.6, m, 6); oval(ctx, f.accent, m, m - 0.6, 4.8); line(ctx, '#f0ead8', m + 3, m - 1, m + 7, m - 6, 2, 1); break;

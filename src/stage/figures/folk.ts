@@ -5,6 +5,7 @@ import { dressed, FOLK, FOLK_NAMES, type Folk, type FolkName, type Hat, type Too
 import { GOLD, rgbOf, shade, STEEL } from '../people.js';
 import { wideHat } from './head.js';
 import { tricornHat } from './seaWear.js';
+import { glassBowl } from './spaceWear.js';
 import { add, type Kit, type V } from './kit.js';
 import { buildPerson, type Hold, type Trade } from './person.js';
 import type { Build } from './things.js';
@@ -154,6 +155,8 @@ function hat(kit: Kit, kind: Hat, c: Rgb, straw?: Rgb) {
       break;
     case 'wide': wideHat(kit, [122, 86, 54], c); break;
     case 'tricorn': tricornHat(kit, [58, 50, 62], c); break;
+    case 'bowl': glassBowl(kit, [150, 158, 172], 16); break;
+    case 'feelers': for (const s of [-1, 1]) { kit.next().rod(shade(c, 0.7), [[0, 8, s * 4], [-1, 17, s * 7], [3, 23, s * 10]], 1.3); kit.next().ball(c, [3, 24, s * 10], 3); } break;
     case 'kerchief':
       kit.next().ball(c, [-1, 5, 0], [12, 9.4, 12]); kit.next().limb(shade(c, 0.74), [-0.6, 3, 0], [-0.6, 6, 0], 12.4, 12.2);
       for (const s of [-1, 1]) kit.next().spike(c, [-11, 4, s], [-21, -5, s * 5], 3, 0.6);
