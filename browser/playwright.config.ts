@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: '.',
   fullyParallel: true,
   workers: process.env.CI ? 4 : 3,
-  timeout: 240_000,
+  timeout: 420_000,
   forbidOnly: !!process.env.CI,
   outputDir: '../test-results',
   use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5181' },

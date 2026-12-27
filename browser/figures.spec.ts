@@ -18,7 +18,8 @@ test('a shield is on the left arm: right in the picture from the front, near fro
   expect(seen[2]!.pink).toBeNull();
 });
 
-test('nobody is cut by the edge of a photo, or sinks into the ground: every weapon, build, head and pose', async ({ page }) => {
+// In halves: the processors of GitHub's computers are slow, but there are four.
+for (const half of [0, 1]) test(`nobody is cut by the edge of a photo, or sinks into the ground: every weapon, build, head and pose, half ${half + 1}`, async ({ page }) => {
   await ready(page);
   const weapons = ['axe', 'sword', 'greatsword', 'rapier', 'mace', 'staff', 'bow', 'crossbow', 'dagger', 'sickle', 'club', 'spear', 'halberd', 'greataxe', 'crook', 'skullStaff', 'none'];
   const builds = ['small', 'stout', 'slim', 'average', 'strong', 'huge'];
@@ -33,7 +34,7 @@ test('nobody is cut by the edge of a photo, or sinks into the ground: every weap
     ...(await page.evaluate(() => engine.PEOPLE)),
   ];
   const wrong: string[] = [];
-  for (const who of everybody) {
+  for (const who of everybody.filter((_, i) => i % 2 === half)) {
     for (const { stance, side, body, edge, lowest } of await sheet(page, who)) {
       const where = `${JSON.stringify(who)} ${stance} ${side}`;
       if (body < 1200) wrong.push(`${where}: only ${body} dots`);
@@ -45,13 +46,12 @@ test('nobody is cut by the edge of a photo, or sinks into the ground: every weap
   expect(wrong).toEqual([]);
 });
 
-test('every creature has all poses from all sides, none cut or sunk, and none like another', async ({ page }) => {
+for (const half of [0, 1]) test(`every creature has all poses from all sides, none cut or sunk, half ${half + 1}`, async ({ page }) => {
   await ready(page);
   const names = await page.evaluate(() => engine.CREATURES);
   expect(names.length).toBeGreaterThan(30);
   const wrong: string[] = [];
-  const standing = new Map<string, string>();
-  for (const creature of names) {
+  for (const creature of names.filter((_, i) => i % 2 === half)) {
     const photos = await sheet(page, { creature });
     for (const { stance, side, body, edge, lowest } of photos) {
       const where = `${creature} ${stance} ${side}`;
@@ -62,11 +62,22 @@ test('every creature has all poses from all sides, none cut or sunk, and none li
     }
     const of = (stance: string, side: number) => photos.find((p) => p.stance === stance && p.side === side)!.print;
     for (const [a, b] of [[of('idle', 0), of('idle', 4)], [of('idle', 2), of('idle', 6)], [of('step1', 2), of('step2', 2)], [of('windup', 2), of('strike', 2)]]) if (a === b) wrong.push(`${creature}: two photos are the same`);
-    const twin = standing.get(of('idle', 1));
-    if (twin) wrong.push(`${creature} looks like ${twin}`);
-    standing.set(of('idle', 1), creature);
   }
   expect(wrong).toEqual([]);
+});
+
+test('no creature looks like another', async ({ page }) => {
+  await ready(page);
+  const names = await page.evaluate(() => engine.CREATURES);
+  const standing = new Map<string, string>();
+  const twins: string[] = [];
+  for (const creature of names) {
+    const { print } = (await sheet(page, { creature }, ['idle']))[1]!;
+    const twin = standing.get(print);
+    if (twin) twins.push(`${creature} looks like ${twin}`);
+    standing.set(print, creature);
+  }
+  expect(twins).toEqual([]);
 });
 
 test('a photo that fails is made again when the browser has taken the drawing context away', async ({ page }) => {
