@@ -14,7 +14,7 @@ export interface Box { x: number; y: number; w: number; h: number; z: number; si
 export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd' | 'squareSail' | 'lightTower' | 'lightRoom' | 'rib' | 'brokenSide' | 'ropeSide' | 'raftSail' | 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishSide'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
 
 /** A slope over the ground, `from` this high at its top edge `to` this high at its lower one: nobody stands on it. */
-export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof' | 'shipTop' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel'; x: number; y: number; w: number; h: number; from: number; to: number }
+export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof' | 'shipTop' | 'shipGlass' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel'; x: number; y: number; w: number; h: number; from: number; to: number }
 
 interface LargeInfo {
   /** For ever: maps already built are read with it. */
@@ -193,16 +193,16 @@ export const LARGES = list({
   },
   starship: {
     number: 36, name: 'Small starship', kind: 'Vehicles', tags: ['Space station', 'Starship', 'Alien planet'], w: 3, h: 4,
-    boxes: [box(0.9, 0.3, 1.2, 3.4, 1, 'glass')],
+    boxes: [box(0.9, 0.4, 1.2, 0.7, 0.7, 'glass'), box(0.9, 1.1, 1.2, 2.6, 1.1, 'glass')],
     boards: [
-      upright('shipSide', 0.88, 0.2, 0.88, 3.8, 0.25, 1.45), upright('shipSide', 2.12, 0.2, 2.12, 3.8, 0.25, 1.45), upright('shipNose', 0.88, 0.3, 2.12, 0.3, 0.25, 1.35), upright('shipTail', 0.88, 3.78, 2.12, 3.78, 0.25, 1.43),
-      upright('shipFin', 0.06, 2.5, 0.06, 3.55, 0.5, 1.4), upright('shipFin', 2.94, 2.5, 2.94, 3.55, 0.5, 1.4), ...[[1.02, 0.7], [1.98, 0.7], [1.02, 3.2], [1.98, 3.2]].flatMap(([x, y]) => pole(x!, y!, 0.3, 'steelPole', 0.07)),
+      upright('shipSide', 0.88, 0.2, 0.88, 3.8, 0.06, 1.26), upright('shipSide', 2.12, 0.2, 2.12, 3.8, 0.06, 1.26), upright('shipNose', 0.88, 0.3, 2.12, 0.3, 0.06, 0.82), upright('shipTail', 0.88, 3.78, 2.12, 3.78, 0.06, 1.24),
+      upright('shipFin', 0.06, 2.5, 0.06, 3.55, 0.36, 1.26), upright('shipFin', 2.94, 2.5, 2.94, 3.55, 0.36, 1.26),
     ],
-    roofs: [{ picture: 'shipTop', x: 0.88, y: 0.5, w: 1.24, h: 3.3, from: 1.44, to: 1.44 }, { picture: 'leftWing', x: 0, y: 1.75, w: 0.9, h: 1.8, from: 0.62, to: 0.62 }, { picture: 'rightWing', x: 2.1, y: 1.75, w: 0.9, h: 1.8, from: 0.62, to: 0.62 }],
+    roofs: [{ picture: 'shipGlass', x: 0.88, y: 0.3, w: 1.24, h: 0.77, from: 0.81, to: 1.25 }, { picture: 'shipTop', x: 0.88, y: 1.07, w: 1.24, h: 2.73, from: 1.25, to: 1.25 }, { picture: 'leftWing', x: 0, y: 1.75, w: 0.9, h: 1.8, from: 0.48, to: 0.48 }, { picture: 'rightWing', x: 2.1, y: 1.75, w: 0.9, h: 1.8, from: 0.48, to: 0.48 }],
   },
   crashedShip: {
     number: 37, name: 'Crashed ship', kind: 'Outdoors', tags: ['Alien planet', 'Desert'], w: 3, h: 3,
-    boxes: [box(1, 0.3, 1, 1, 0.9, 'glass'), box(1, 1.3, 1, 1.1, 0.4, 'glass')],
+    boxes: [box(1, 1.3, 1, 1.1, 0.4, 'glass')],
     boards: [upright('wreckSide', 0.9, 0.2, 0.9, 2.8, 0, 1.5), upright('wreckSide', 2.1, 0.2, 2.1, 2.8, 0, 1.5), upright('shipTail', 0.9, 0.2, 2.1, 0.2, 0.45, 1.5)],
     roofs: [{ picture: 'burntTop', x: 0.9, y: 0.2, w: 1.2, h: 2.6, from: 1.5, to: 0.1 }, { picture: 'rightWing', x: 2.1, y: 1, w: 0.85, h: 1.3, from: 0.75, to: 0.12 }],
   },

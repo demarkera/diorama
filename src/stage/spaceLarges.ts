@@ -19,7 +19,6 @@ type SpaceLarge = 'starship' | 'crashedShip' | 'moonHut' | 'moonRover' | 'landin
 export const SPACE_DRAW: Record<SpaceLarge, (pen: Pen, raised: boolean) => void> = {
   starship({ fill, shade, slab, round }, raised) {
     shade(0.9, 0.25, 1.24, 3.55); shade(0.05, 1.9, 2.9, 1.7);
-    for (const [x, y] of [[1.02, 0.7], [1.98, 0.7], [1.02, 3.2], [1.98, 3.2]] as const) round(STEEL[0], x, y, 0.13);
     if (raised) return;
     for (const s of [0, 1]) for (let k = 0; k < 8; k++) { const long = 0.24 + k * 0.09; fill(k === 7 ? HULL[0] : HULL[1], s ? 2.1 : 0.9 - long, 1.8 + k * 0.2, long, 0.21); fill(PAINT[1], s ? 2.1 + long - 0.12 : 0.9 - long, 1.8 + k * 0.2, 0.12, 0.21); }
     for (const x of [0, 2.88]) slab(PAINT, x, 2.6, 0.12, 0.95);
@@ -53,10 +52,11 @@ export const SPACE_DRAW: Record<SpaceLarge, (pen: Pen, raised: boolean) => void>
   },
   moonRover({ fill, shade, slab, round }, raised) {
     shade(0.35, 0.3, 1.3, 2.4);
-    if (raised) return;
-    for (const x of [0.1, 1.62]) for (const y of [0.2, 1.15, 2.1]) { slab(DARK, x, y, 0.28, 0.66); for (let k = 0; k < 4; k++) fill(DARK[2], x + 0.03, y + 0.07 + k * 0.15, 0.22, 0.05); }
+    if (!raised) for (const x of [0.1, 1.62]) for (const y of [0.2, 1.15, 2.1]) { slab(DARK, x, y, 0.28, 0.66); for (let k = 0; k < 4; k++) fill(DARK[2], x + 0.03, y + 0.07 + k * 0.15, 0.22, 0.05); }
     slab(HULL, 0.42, 0.3, 1.16, 2.4); slab(STEEL, 0.5, 0.36, 1, 0.3);
     for (const x of [0.56, 1.06]) { slab(PAINT, x, 0.86, 0.38, 0.5); slab(PAINT, x, 1.28, 0.38, 0.12); }
+    // In 3D these are on its box, and the panel is over them.
+    if (raised) return;
     slab(['#1f3a70', '#2f5aa4', '#6c9ae0'], 0.46, 1.56, 1.08, 0.86); for (const x of [0.8, 1.14]) fill('#6c9ae0', x, 1.58, 0.03, 0.82); fill('#6c9ae0', 0.48, 1.98, 1.04, 0.03);
     round(HULL[0], 1.3, 2.56, 0.2); round(HULL[2], 1.29, 2.55, 0.16); round(STEEL[0], 1.3, 2.56, 0.04);
   },
@@ -89,11 +89,10 @@ export const SPACE_BOARDS: Record<SpaceBoard, { w: number; h: number; draw(ctx: 
     for (const x of [38, 48, 66, 76]) { oval(ctx, STEEL[0], x, 11, 4.4); oval(ctx, GLASS[0], x, 11, 3.2); dot(ctx, GLASS[2], x - 2, 9, 2, 1); }
     plate(ctx, STEEL, 88, 5, 12, 26); dot(ctx, STEEL[0], 90, 8, 8, 6); dot(ctx, '#8cec60', 96, 19, 2, 2);
   } },
-  shipNose: { w: 38, h: 34, draw(ctx) {
-    for (let y = 0; y < 34; y++) { const in_ = y < 14 ? (14 - y) * 0.5 : y > 26 ? (y - 26) * 0.6 : 0; dot(ctx, y > 28 ? HULL[0] : HULL[1], in_, y, 38 - in_ * 2, 1); }
-    for (let y = 3; y < 15; y++) { const in_ = 6 - y * 0.26; dot(ctx, GLASS[1], in_, y, 38 - in_ * 2, 1); } dot(ctx, GLASS[2], 9, 5, 7, 2); dot(ctx, GLASS[2], 8, 7, 3, 4); dot(ctx, HULL[2], 18, 3, 2, 12);
-    dot(ctx, PAINT[1], 1, 20, 36, 5); dot(ctx, PAINT[2], 1, 20, 36, 1);
-    for (const x of [6, 32]) { oval(ctx, STEEL[0], x, 23, 4); oval(ctx, '#fff2c0', x, 23, 2.6); }
+  shipNose: { w: 38, h: 23, draw(ctx) {
+    for (let y = 0; y < 23; y++) { const in_ = y > 17 ? (y - 17) * 0.6 : 0; dot(ctx, y > 18 ? HULL[0] : HULL[1], in_, y, 38 - in_ * 2, 1); } dot(ctx, HULL[2], 0, 0, 38, 1);
+    dot(ctx, PAINT[1], 0, 7, 38, 5); dot(ctx, PAINT[2], 0, 7, 38, 1); dot(ctx, STEEL[0], 14, 14, 10, 4); for (const y of [15, 17]) dot(ctx, STEEL[2], 15, y, 8, 1);
+    for (const x of [6, 32]) { oval(ctx, STEEL[0], x, 10, 4); oval(ctx, '#fff2c0', x, 10, 2.6); }
   } },
   shipTail: { w: 38, h: 34, draw(ctx) {
     plate(ctx, HULL, 0, 1, 38, 32); dot(ctx, PAINT[1], 1, 2, 36, 4);
@@ -130,10 +129,11 @@ export const SPACE_BOARDS: Record<SpaceBoard, { w: number; h: number; draw(ctx: 
   dishSide: { w: 45, h: 60, draw(ctx) { for (let y = 1; y < 59; y++) { const q = (y - 30) / 29.5; const x = 10 + q * q * 17; dot(ctx, HULL[1], x, y, 4 + (1 - q * q) * 3, 1); dot(ctx, HULL[0], x, y, 1.6, 1); } plate(ctx, STEEL, 0, 25, 13, 12); line(ctx, STEEL[1], 27, 4, 42, 29, 2); line(ctx, STEEL[1], 27, 56, 42, 31, 2); oval(ctx, '#e05048', 42, 30, 3); } },
 };
 
-type SpaceRoof = Extract<Roof['picture'], 'shipTop' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel'>;
+type SpaceRoof = Extract<Roof['picture'], 'shipTop' | 'shipGlass' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel'>;
 const wing = (right: boolean) => ({ w: 27, h: 54, draw(ctx: Ctx) { for (let y = 0; y < 54; y++) { const long = Math.min(27, 6 + y * 0.5); const x = right ? 0 : 27 - long; dot(ctx, y > 46 ? HULL[0] : HULL[1], x, y, long, 1); dot(ctx, PAINT[1], right ? long - 4 : 27 - long, y, 4, 1); dot(ctx, PAINT[0], right ? long - 1 : 27 - long, y, 1, 1); } dot(ctx, HULL[0], right ? 9 : 17, 22, 1, 25); dot(ctx, HULL[0], right ? 0 : 5, 34, 22, 1); } });
 export const SPACE_ROOFS: Record<SpaceRoof, { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void }> = {
-  shipTop: { w: 38, h: 108, draw(ctx) { plate(ctx, HULL, 0, 0, 38, 108); plate(ctx, GLASS, 6, 0, 26, 12); dot(ctx, GLASS[2], 9, 2, 4, 8); dot(ctx, HULL[0], 18, 0, 2, 12); dot(ctx, PAINT[1], 16, 18, 6, 88); dot(ctx, PAINT[2], 16, 18, 1, 88); for (const y of [30, 58, 84]) dot(ctx, HULL[0], 1, y, 36, 1); for (const [r, tone] of [[9, STEEL[0]], [7.6, STEEL[2]], [5.6, STEEL[1]]] as const) oval(ctx, tone, 19, 46, r); for (const y of [90, 94, 98]) for (const x of [4, 26]) dot(ctx, STEEL[0], x, y, 8, 2); } },
+  shipGlass: { w: 38, h: 23, draw(ctx) { plate(ctx, HULL, 0, 0, 38, 23); for (const x of [3, 20]) { plate(ctx, GLASS, x, 3, 15, 17); for (let k = 0; k < 6; k++) dot(ctx, GLASS[2], x + 3 + k, 14 - k * 2, 2, 2); } } },
+  shipTop: { w: 38, h: 82, draw(ctx) { plate(ctx, HULL, 0, 0, 38, 82); dot(ctx, PAINT[1], 16, 4, 6, 76); dot(ctx, PAINT[2], 16, 4, 1, 76); for (const y of [20, 58]) dot(ctx, HULL[0], 1, y, 36, 1); for (const [r, tone] of [[9, STEEL[0]], [7.6, STEEL[2]], [5.6, STEEL[1]]] as const) oval(ctx, tone, 19, 36, r); for (const y of [66, 70, 74]) for (const x of [4, 26]) dot(ctx, STEEL[0], x, y, 8, 2); } },
   leftWing: wing(false),
   rightWing: wing(true),
   burntTop: { w: 36, h: 78, draw(ctx) { plate(ctx, HULL, 0, 0, 36, 78); dot(ctx, PAINT[1], 15, 0, 6, 78); for (const y of [20, 44, 62]) dot(ctx, HULL[0], 1, y, 34, 1); for (let k = 0; k < 40; k++) dot(ctx, BURNT[k % 3]!, 1 + chance(k, 55) * 30, 2 + chance(k, 56) * 72, 3 + chance(k, 57) * 6, 1 + chance(k, 58) * 3); for (const [x, y, r] of [[10, 34, 6], [15, 37, 5], [27, 13, 5]] as const) oval(ctx, BURNT[0], x, y, r); line(ctx, STEEL[2], 6, 30, 15, 40, 2); dot(ctx, '#ff9a40', 11, 38, 3, 1); } },

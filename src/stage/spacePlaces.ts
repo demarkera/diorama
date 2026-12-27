@@ -51,7 +51,7 @@ export const SPACE_GROUNDS = {
   /** Grey dust with small craters in it. */
   moonDust(ctx: Ctx) {
     speckled(ctx, '#a09c94', [['#aaa69d', 420, 5, 2], ['#95918a', 380, 4, 2], ['#b6b2a8', 160, 3, 1], ['#87837c', 120, 2, 1]]);
-    for (let k = 0; k < 13; k++) { const r = 2.4 + chance(k, 83) * 5; const [x, y] = [r + 2 + chance(k, 84) * (TILE - r * 2 - 4), r + 2 + chance(k, 85) * (TILE - r * 2 - 4)]; oval(ctx, '#beb9ae', x + 0.8, y + 0.8, r + 1, r * 0.86 + 1); oval(ctx, '#7d7973', x - 0.6, y - 0.6, r, r * 0.86); oval(ctx, '#918d86', x + 0.4, y + 0.5, r * 0.84, r * 0.7); }
+    for (let k = 0; k < 9; k++) { const r = 2.4 + chance(k, 83) * 5; const [x, y] = [r + 2 + chance(k, 84) * (TILE - r * 2 - 4), r + 2 + chance(k, 85) * (TILE - r * 2 - 4)]; oval(ctx, '#beb9ae', x + 0.8, y + 0.8, r + 1, r * 0.86 + 1); oval(ctx, '#7d7973', x - 0.6, y - 0.6, r, r * 0.86); oval(ctx, '#918d86', x + 0.4, y + 0.5, r * 0.84, r * 0.7); }
   },
   /** Soft and violet, with small blue lights. */
   alienGrass(ctx: Ctx) {
