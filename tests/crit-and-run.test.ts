@@ -3,29 +3,29 @@ import type { Beat } from '../src/core/story.js';
 import { LARGES } from '../src/core/large.js';
 import { THINGS } from '../src/core/scenery.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, HEROES, readyNamed, SEA_ENEMIES, SEA_HEROES, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
+import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, HEROES, readyNamed, SEA_ENEMIES, SEA_HEROES, SPACE_ENEMIES, SPACE_HEROES, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
 import { CREATURES } from '../src/stage/figures/index.js';
 import { guessOf } from '../src/core/recapLooks.js';
 import { armsOf } from '../src/stage/sprites.js';
 
 it('each enemy of the book has a body of its own: one without would stand there as a plain person', () => {
-  for (const cast of [ENEMIES, CITY_ENEMIES, WEST_ENEMIES, SEA_ENEMIES]) {
+  for (const cast of [ENEMIES, CITY_ENEMIES, WEST_ENEMIES, SEA_ENEMIES, SPACE_ENEMIES]) {
     expect(cast).toHaveLength(31);
     expect(cast.filter((e) => !BESTIARY[e.art!.replace('enemies/', '')]).map((e) => e.name)).toEqual([]);
   }
   // No picture stands for two of them, also not one of each setting.
-  expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES].map((e) => e.art)).size).toBe(124);
+  expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES].map((e) => e.art)).size).toBe(155);
 });
 
 it('what every page loads has no name of an enemy of another setting: players of another setting would read what comes', () => {
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z]+/g, '');
   const open = [...CREATURES, ...[THINGS, LARGES].flatMap((all) => Object.entries(all).flatMap(([id, { name }]) => [id, name]))].map(plain);
-  const names = [...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES].map((e) => plain(e.name));
+  const names = [...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES].map((e) => plain(e.name));
   expect(names.filter((name) => open.some((text) => text.includes(name)))).toEqual([]);
 });
 
 it('what flies in the book is in the air, in each setting', () => {
-  const flyers = ['Giant bat', 'Harpy', 'Ghost', 'Micro drone', 'Siren drone', 'Living hologram', 'Mine bat', 'Singing buzzard', 'Saloon ghost', 'Cave bat', 'Siren', "Ship's ghost"];
+  const flyers = ['Giant bat', 'Harpy', 'Ghost', 'Micro drone', 'Siren drone', 'Living hologram', 'Mine bat', 'Singing buzzard', 'Saloon ghost', 'Cave bat', 'Siren', "Ship's ghost", 'Hull bat', 'Ghost passenger', 'Singing jellyfish'];
   expect(flyers.filter((name) => !BESTIARY[readyNamed(name)!.art!.replace('enemies/', '')]!.flies)).toEqual([]);
 });
 
@@ -33,20 +33,22 @@ it('a mercenary of the city is not the one with the halberd', () => {
   expect(readyNamed('Mercenary')!.art).toBe('enemies/brutal-helm');
   expect(readyNamed('mercenary', 'cyberpunk')!.art).toBe('enemies/gas-mask');
   expect(readyNamed('Pixel')).toBe(CITY_HEROES[1]);
+  expect(readyNamed('mercenary', 'outer-space')!.art).toBe('enemies/mechanical-arm');
   expect(readyNamed('steam bull', 'wild-west')).toBe(WEST_ENEMIES[26]);
-  expect(new Set([HEROES, CITY_HEROES, WEST_HEROES, SEA_HEROES].flat().map((h) => readyNamed(h.name))).size).toBe(40);
+  expect(new Set([HEROES, CITY_HEROES, WEST_HEROES, SEA_HEROES, SPACE_HEROES].flat().map((h) => readyNamed(h.name))).size).toBe(50);
 });
 
 it('a new hero of another setting wears the clothes of their calling, and a knight still wears plate', () => {
-  const clothes = (kind: string) => { const { outfit, wears } = guessOf({ race: '', kind }); return [outfit, wears]; };
+  const clothes = (kind: string, setting?: string) => { const { outfit, wears } = guessOf({ race: '', kind, setting }); return [outfit, wears]; };
   expect(clothes('Hacker')).toEqual(['coat', 'visor']);
   expect(clothes('Enforcer')[0]).toBe('vest');
   expect(clothes('Infiltrator')[0]).toBe('jacket');
   expect(clothes('Handler')[0]).toBe('suit');
   expect(clothes('Enforcer · Handler')[0]).toBe('vest');
   expect(clothes('Paladin')[0]).toBe('plate');
-  expect(['Brawler', 'Gunslinger', 'Conjurer', 'Sheriff', 'Inventor'].map(clothes)).toEqual([['waistcoat', 'nothing'], ['duster', 'wideHat'], ['suit', 'nothing'], ['waistcoat', 'wideHat'], ['waistcoat', 'nothing']]);
-  expect(['Buccaneer', 'Scoundrel', 'Stormcaller', 'Captain', 'Shipwright'].map(clothes)).toEqual([['sailor', 'nothing'], ['sailor', 'nothing'], ['robe', 'nothing'], ['frock', 'nothing'], ['sailor', 'nothing']]);
+  expect(['Brawler', 'Gunslinger', 'Conjurer', 'Sheriff', 'Inventor'].map((kind) => clothes(kind))).toEqual([['waistcoat', 'nothing'], ['duster', 'wideHat'], ['suit', 'nothing'], ['waistcoat', 'wideHat'], ['waistcoat', 'nothing']]);
+  expect(['Buccaneer', 'Scoundrel', 'Stormcaller', 'Captain', 'Shipwright'].map((kind) => clothes(kind))).toEqual([['sailor', 'nothing'], ['sailor', 'nothing'], ['robe', 'nothing'], ['frock', 'nothing'], ['sailor', 'nothing']]);
+  expect(['Star Knight', 'Smuggler', 'Psychic', 'Captain', 'Mechanic'].map((kind) => clothes(kind, 'outer-space'))).toEqual([['spacesuit', 'nothing'], ['flightsuit', 'nothing'], ['robe', 'nothing'], ['uniform', 'nothing'], ['spacesuit', 'nothing']]);
   // By name on a map of another world: a token's picture, then its name.
   expect([' Siege engineer', ' Dog handler', 'light-helm Guard handler', ' Sheriff', ' Inventor', ' Guard captain'].map((kind) => clothes(kind)[0])).toEqual(['leather', 'leather', 'plate', 'leather', 'leather', 'plate']);
 });

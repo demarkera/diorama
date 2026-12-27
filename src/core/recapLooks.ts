@@ -10,18 +10,23 @@ export const CITY_OUTFITS = ['jacket', 'vest', 'coat', 'suit'] as const;
 export const WEST_OUTFITS = ['duster', 'waistcoat', 'poncho'] as const;
 /** Those of the sea: a striped shirt with a sash, and a coat with gold buttons. */
 export const SEA_OUTFITS = ['sailor', 'frock'] as const;
-export const OUTFITS = ['plate', 'mail', 'leather', 'robe', 'fur', ...CITY_OUTFITS, ...WEST_OUTFITS, ...SEA_OUTFITS] as const;
+/** Those between the stars: a suit with air in it, a pilot's jacket, and a tunic with a star on it. */
+export const SPACE_OUTFITS = ['spacesuit', 'flightsuit', 'uniform'] as const;
+export const OUTFITS = ['plate', 'mail', 'leather', 'robe', 'fur', ...CITY_OUTFITS, ...WEST_OUTFITS, ...SEA_OUTFITS, ...SPACE_OUTFITS] as const;
 export const isCityWear = (outfit: string): boolean => (CITY_OUTFITS as readonly string[]).includes(outfit);
 export const isWestWear = (outfit: string): boolean => (WEST_OUTFITS as readonly string[]).includes(outfit);
 export const isSeaWear = (outfit: string): boolean => (SEA_OUTFITS as readonly string[]).includes(outfit);
+export const isSpaceWear = (outfit: string): boolean => (SPACE_OUTFITS as readonly string[]).includes(outfit);
 /** With these nobody wears a cape, unless they are told to. */
-export const goesCapeless = (outfit: string): boolean => isCityWear(outfit) || isWestWear(outfit) || isSeaWear(outfit);
+export const goesCapeless = (outfit: string): boolean => isCityWear(outfit) || isWestWear(outfit) || isSeaWear(outfit) || isSpaceWear(outfit);
 
 /** What the table says of someone. */
 export interface Known {
   race: string;
   /** "Cleric 5", "Warrior · Mystic"; for a monster its built-in art. */
   kind: string;
+  /** The setting of the game: a captain at sea is not dressed as one between the stars. */
+  setting?: string | undefined;
 }
 
 /** What race and class say; the colours are null where they don't. */
@@ -47,10 +52,10 @@ const SKINS: [RegExp, string][] = [
   [/drow/i, '#6a6580'],
 ];
 
-/** A calling of a city of tomorrow, of the Wild West or of the sea, as a class line has it ("Hacker · Handler"): a siege engineer or a dog handler by name is none. */
+/** A calling of a city of tomorrow, of the Wild West, of the sea or between the stars, as a class line has it ("Hacker · Handler"): a siege engineer or a dog handler by name is none. */
 const calling = (names: string) => new RegExp(`(^|· )(${names})( ·|$)`, 'i');
 
-export function guessOf({ race, kind }: Known): Guess {
+export function guessOf({ race, kind, setting }: Known): Guess {
   const wizard = /wizard/i.test(kind);
   return {
     head: first<Guess['head']>(race || kind, [
@@ -64,11 +69,12 @@ export function guessOf({ race, kind }: Known): Guess {
     outfit: first<Guess['outfit']>(kind, [
       [calling('enforcer|engineer'), 'vest'], [calling('infiltrator'), 'jacket'], [calling('hacker'), 'coat'], [calling('handler|conjurer'), 'suit'],
       [calling('gunslinger'), 'duster'], [calling('brawler|sheriff|inventor'), 'waistcoat'],
-      [calling('buccaneer|shipwright|scoundrel'), 'sailor'], [calling('captain'), 'frock'], [calling('stormcaller'), 'robe'],
+      [calling('star knight|mechanic'), 'spacesuit'], [calling('smuggler'), 'flightsuit'], [calling('psychic'), 'robe'], [calling('captain'), setting === 'outer-space' ? 'uniform' : 'frock'],
+      [calling('buccaneer|shipwright|scoundrel'), 'sailor'], [calling('stormcaller'), 'robe'],
       [/paladin|fighter|barbarian|warrior|knight|helm|guard|soldier|captain/i, 'plate'], [/cleric|priest|holy/i, 'mail'],
       [/wizard|sorcerer|warlock|mystic|mage|cult|lich/i, 'robe'], [/druid|ranger|shaman|leaf/i, 'fur'],
     ], 'leather'),
-    wears: first<Guess['wears']>(kind, [[calling('hacker'), 'visor'], [calling('gunslinger|sheriff'), 'wideHat'], [calling('captain'), 'nothing'], [/assassin/i, 'mask'], [/wizard/i, 'hat'], [/father|priest/i, 'nothing'], [/captain/i, 'helmet'], [/cleric|priest|warlock|cowl|cult|hood/i, 'hood'], [/helm|guard|soldier|knight/i, 'helmet']], 'nothing'),
+    wears: first<Guess['wears']>(kind, [[calling('hacker'), 'visor'], [calling('gunslinger|sheriff'), 'wideHat'], [calling('captain|star knight'), 'nothing'], [/assassin/i, 'mask'], [/wizard/i, 'hat'], [/father|priest/i, 'nothing'], [/captain/i, 'helmet'], [/cleric|priest|warlock|cowl|cult|hood/i, 'hood'], [/helm|guard|soldier|knight/i, 'helmet']], 'nothing'),
     beard: /dwarf/i.test(race) || (/gnome/i.test(race) && wizard) ? 'long' : 'none',
     skin: first<string | null>(race || kind, SKINS, null),
     hairColor: /dwarf|gnome/i.test(race) && wizard ? '#dcd8cf' : null,

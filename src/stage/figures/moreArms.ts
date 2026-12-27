@@ -5,7 +5,7 @@ import { add, cross, unit, type V } from './kit.js';
 import { BRIGHT, DULL, GRIP, WOOD, type Tools } from './arms.js';
 
 /** Black steel, what is moulded, and what glows. */
-const [GUN, POLY, LIGHT]: [Rgb, Rgb, Rgb] = [[66, 73, 88], [42, 47, 57], [70, 225, 240]];
+export const [GUN, POLY, LIGHT]: [Rgb, Rgb, Rgb] = [[66, 73, 88], [42, 47, 57], [70, 225, 240]];
 const LEATHER: Rgb = [134, 82, 44];
 export const ROPE: Rgb = [168, 122, 74];
 const BOTH = [1, -1] as const;

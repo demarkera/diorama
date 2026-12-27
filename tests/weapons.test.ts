@@ -41,7 +41,7 @@ it('names of D&D, and in Portuguese, find theirs too; claws and what is not know
 });
 
 it('the other weapons of the SRD, and those of the other settings, each have a model of their own', () => {
-  const [srd, city, west, sea]: [string, Style, string][][] = [
+  const [srd, city, west, sea, space]: [string, Style, string][][] = [
     [
       ['Greatclub', 'blunt', 'greatclub false'], ['Light hammer', 'blunt', 'lightHammer true'], ['Warhammer', 'blunt', 'warhammer true'], ['Maul', 'blunt', 'maul false'], ['Morningstar', 'pierce', 'morningstar true'], ['War pick', 'pierce', 'warPick true'],
       ['Scimitar', 'slash', 'scimitar true'], ['Glaive', 'slash', 'glaive false'], ['Pike', 'pierce', 'pike false'], ['Lance', 'pierce', 'lance true'], ['Trident', 'pierce', 'trident true'], ['Quarterstaff', 'blunt', 'quarterstaff false'],
@@ -67,9 +67,17 @@ it('the other weapons of the SRD, and those of the other settings, each have a m
       // Of its enemies.
       ['Rusty cutlass', 'slash', 'cutlass true'], ['Fork', 'pierce', 'tableFork true'], ['Ladle', 'blunt', 'ladle true'], ['Palm tree', 'blunt', 'palmTree false'], ["Ship's bell", 'blunt', 'shipBell false'], ['Tentacles', 'claw', 'none true'], ['Horn', 'claw', 'none true'],
     ],
+    [
+      ['Laser knife', 'pierce', 'laserKnife true'], ['Wrench', 'blunt', 'wrench true'], ['Hull cutter', 'slash', 'hullCutter true'], ['Claw glove', 'slash', 'clawGlove true'], ['Laser sword', 'slash', 'laserSword true'], ['Laser axe', 'slash', 'laserAxe true'],
+      ['Energy spear', 'pierce', 'energySpear true'], ['Gravity staff', 'blunt', 'gravityStaff false'], ['Magnet mace', 'blunt', 'magnetMace true'], ['Asteroid drill', 'slash', 'asteroidDrill false'], ['Giant laser sword', 'slash', 'giantLaserSword false'], ['Docking hook', 'slash', 'dockingHook false'],
+      ['Needle blade', 'pierce', 'needleBlade true'], ['Comet flail', 'blunt', 'cometFlail true'], ['Throwing discs', 'arrow', 'throwingDiscs true'], ['Dart gun', 'arrow', 'dartGun true'], ['Pocket laser', 'arrow', 'pocketLaser true'], ['Laser rifle', 'arrow', 'laserRifle false'],
+      ['Ray gun', 'throw', 'rayGun true'], ['Plasma rifle', 'arrow', 'plasmaRifle false'], ['Scatter gun', 'arrow', 'scatterGun false'], ['Long laser', 'arrow', 'longLaser false'], ['Plasma cannon', 'arrow', 'plasmaCannon false'], ['Tangle orbs', 'arrow', 'tangleOrbs true'],
+      // What its enemies hold.
+      ['Rusty wrench', 'blunt', 'wrench true'], ['Screwdriver', 'pierce', 'screwdriver true'], ['Slime whip', 'slash', 'whip true'], ['Four fists', 'blunt', 'none true'], ['Stingers', 'claw', 'none true'], ['Goo arms', 'claw', 'none true'], ['Cold touch', 'claw', 'none true'], ['Horns', 'claw', 'none true'],
+    ],
   ];
-  expect([srd!.length, city!.length, west!.length, sea!.length]).toEqual([16, 24, 24, 32]);
-  for (const all of [srd!, city!, west!, sea!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
+  expect([srd!.length, city!.length, west!.length, sea!.length, space!.length]).toEqual([16, 24, 24, 32, 32]);
+  for (const all of [srd!, city!, west!, sea!, space!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
 });
 
 it('the quarterstaff of whoever casts has a gem', () => {

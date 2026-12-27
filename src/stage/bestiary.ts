@@ -156,6 +156,26 @@ const DEEP: Record<string, Creature> = {
   'sea-serpent': machine('humped-serpent', 1.7), 'giant-squid': machine('many-arms', 1.6),
 };
 
+/** Those between the stars. */
+const RED_RAY = '#ff5a46';
+const SPACE_PEOPLE: Record<string, Creature> = {
+  'ray-gun': person({ outfit: 'flightsuit', cloth: '#7a4a34', skin: '#c98f66', beard: 'short', hairColor: '#2c1e18', grip: RED_RAY }, { weapon: 'rayGun', extras: ['finHelmet', 'neckScarf'] }),
+  'comet-spark': person({ build: 'slim', outfit: 'robe', cloth: '#3a3478', hair: 'bald', skin: '#d9a47a' }, { weapon: 'laserKnife', cape: false, extras: ['cometMask'] }),
+  'samus-helmet': person({ build: 'strong', outfit: 'spacesuit', cloth: '#c3ccd8', hair: 'bald' }, { weapon: 'rayGun', shield: true, extras: ['goldVisor', 'energyShield'] }, 1.05),
+  'target-laser': person({ build: 'slim', outfit: 'flightsuit', cloth: '#5c6a3e', skin: '#8a5a3c', hair: 'mohawk', hairColor: '#e08a3a', grip: RED_RAY }, { weapon: 'laserRifle', extras: ['redLens', 'jetpack'] }),
+  'psychic-waves': person({ build: 'slim', outfit: 'robe', cloth: '#7c2f5c', skin: '#a8c4c0', hair: 'bald' }, { weapon: 'gravityStaff', cape: false, extras: ['thinkingCap'] }),
+  'mechanical-arm': person({ build: 'huge', outfit: 'spacesuit', cloth: '#8a7a56', skin: '#a06a48', beard: 'long', hairColor: '#4a3a30' }, { weapon: 'dockingHook', extras: ['serviceArm', 'plateShoulder', 'eyePatch'] }, 1.1),
+  'duality-mask': person({ outfit: 'uniform', cloth: '#3f6e92', skin: '#e0b494', hair: 'short', hairColor: '#4a2f20' }, { weapon: 'laserKnife', extras: ['slippingFace'] }),
+  jetpack: person({ build: 'huge', outfit: 'flightsuit', cloth: '#8e2f3c', skin: '#c08a62', beard: 'long', hair: 'long', hairColor: '#d8c8a0', grip: RED_RAY }, { weapon: 'laserSword', cape: true, extras: ['starCrown', 'furCollar', 'jetpack'] }, 1.14),
+  'ringed-planet': person({ build: 'slim', head: 'skull', outfit: 'uniform', cloth: '#47527a', hair: 'bald' }, { weapon: 'gravityStaff', extras: ['crackedBubble', 'epaulettes', 'starryShroud'] }, 1.16),
+};
+const VOID: Record<string, Creature> = {
+  squirrel: machine('jar-rat', 0.6), 'bat-wing': machine('rust-wings', 0.62, 0.5), direwolf: machine('two-tailed', 0.9), 'spider-bot': machine('shard-legs', 0.84), 'boar-tusks': machine('pitted-tusker', 1), 'venus-flytrap': machine('toothed-bloom', 1.05), asteroid: machine('boulder-back', 1.3),
+  'space-suit': machine('round-shoulders', 1.22), 'alien-skull': machine('bowl-bones', 1.05), 'astronaut-helmet': machine('thawed', 1.05), 'battery-pack': machine('wall-socket', 1.02), 'ghost-ally': machine('ticket-holder', 1.1, 0.2), 'black-hole-bolas': machine('hole-inside', 1.25, 0.15),
+  'imp-laugh': machine('loose-screw', 0.68), 'alien-stare': machine('head-mirror', 0.72), 'alien-bug': machine('four-fists', 1.25), jellyfish: machine('bell-drifter', 1.1, 0.4), 'rock-golem': machine('stacked-stones', 1.5), 'transparent-slime': machine('lost-and-found', 1.35), 'triceratops-head': machine('three-horns', 1.3),
+  'horned-reptile': machine('night-drake', 1.7), 'gooey-daemon': machine('jelly-crown', 1.45),
+};
+
 export const BESTIARY: Record<string, Creature> = {
   ...PEOPLE,
   ...CITY_PEOPLE,
@@ -164,6 +184,8 @@ export const BESTIARY: Record<string, Creature> = {
   ...TALES,
   ...SEA_PEOPLE,
   ...DEEP,
+  ...SPACE_PEOPLE,
+  ...VOID,
   ...Object.fromEntries(Object.entries(FIGURES).map(([art, [tall, spec]]) => [art, figure(tall, spec, art as CreatureName)])),
   ...Object.fromEntries(Object.entries(BEASTS).map(([art, beast]) => [art, { ...beast, who: (accent: Rgb) => ({ creature: BEAST_OF[art] ?? (art as CreatureName), accent }) }])),
 };
