@@ -6,22 +6,34 @@
   "description": "A light 3D engine for tabletop maps, in the browser",
   "type": "module",
   "exports": {
-    "./core/*": { "types": "./dist/core/*.d.ts", "default": "./dist/core/*.js" },
-    "./stage/*": { "types": "./dist/stage/*.d.ts", "default": "./dist/stage/*.js" }
+    "./core/*": {
+      "types": "./dist/core/*.d.ts",
+      "default": "./dist/core/*.js"
+    },
+    "./stage/*": {
+      "types": "./dist/stage/*.d.ts",
+      "default": "./dist/stage/*.js"
+    }
   },
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.example.json",
-    "test": "vitest run",
+    "test": "vitest run tests",
+    "test:browser": "playwright test -c browser",
     "example": "vite example",
     "example:build": "vite build example --outDir ../dist-example --emptyOutDir",
     "release": "node scripts/release.mjs",
     "take-back": "node scripts/take-back.mjs"
   },
-  "dependencies": { "three": "^0.188.0" },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
   "devDependencies": {
+    "@playwright/test": "~1.65.1",
     "@types/node": "^26.6.11",
     "@types/three": "^0.188.0",
     "typescript": "^7.0.2",
