@@ -63,8 +63,8 @@ export const NIGHT_ARMS = {
     kit.next().limb(RED, at(-15), at(4), 2.1, 2.1); for (const k of [-11, -5, 1]) kit.next().limb(GOLD, at(k), at(k + 1.2), 2.5, 2.5);
     kit.next().ball(GOLD, at(-17), 3.6); kit.ball(RED, at(-17, 0, 2.4), 1.9);
     kit.next().pipe(GOLD, [at(7.6, -11), at(5.4, -5), at(5, 0), at(5.4, 5), at(7.6, 11)], 2.1, 2.1); for (const s of BOTH) kit.next().ball(GOLD, at(8.4, s * 11.6), 2.6);
-    kit.next(); blade([[-4.4, 6], [4.4, 6], [3.8, 58], [0, 70], [-3.8, 58]], 2.2); blade([[-1, 8], [1, 8], [0.8, 50], [-0.8, 50]], 3, DULL);
-    blade([[3.2, 8], [4.4, 6], [3.8, 58], [0, 70], [2.8, 57]], 2.8, BRIGHT);
+    kit.next(); blade([[-4.4, 6], [4.4, 6], [3.8, 56], [0, 67.5], [-3.8, 56]], 2.2); blade([[-1, 8], [1, 8], [0.8, 50], [-0.8, 50]], 3, DULL);
+    blade([[3.2, 8], [4.4, 6], [3.8, 56], [0, 67.5], [2.8, 55]], 2.8, BRIGHT);
     // Its number, still on a string. It is on loan.
     kit.next().rod(ROPE, [at(5, 9, 1), at(1, 12, 3), at(-3, 12, 3)], 0.7); kit.next().box(IVORY, at(-6.4, 12, 3), [5.4, 7, 1.4]); kit.box(RED, at(-6.4, 12, 3.6), [3, 1.2, 1]);
   },

@@ -43,7 +43,7 @@ const INK: Rgb = [48, 48, 62];
 const blackBird: Build = (kit, stance, accent) => {
   const down = stance === 'down';
   const up = down ? -0.1 : at({ idle: 0.55, step1: 1, step2: -0.6, windup: 1.1, strike: 0.7, cast: 0.8, hurt: -0.5, dodge: 0.9, kneel: -0.3, use: 0.3 }, stance, 0.55);
-  placed(kit, stance, { up: 44, low: 12, over: 1.5 }, () => {
+  placed(kit, stance, { up: 44, low: 19, over: 1.5 }, () => {
     for (const s of BOTH) {
       const from: V = [2, 8, s * 9]; const span = down ? 0.42 : 1;
       const [elbow, tip] = [add(from, [2, 4 + up * 15, s * 24 * span]), add(from, [-9, up * 30, s * 58 * span])];
@@ -69,7 +69,7 @@ const blackBird: Build = (kit, stance, accent) => {
   });
 };
 
-const MIST: Rgb = [158, 170, 184];
+const MIST: Rgb = [112, 124, 150];
 /** You hear it before you see it. Sometimes you see it before it is there. */
 const streetHound: Build = (kit, stance, accent) => {
   beast({
@@ -122,10 +122,10 @@ const oneArm: Build = (kit, stance, accent) => {
   const pool = (r: number, y: number, c: Rgb) => kit.next().sheet(c, [0, 0.6, 1].map((q) => Array.from({ length: 21 }, (_, n): V => { const t = (n / 20) * Math.PI * 2; const w = r * q * (1 + Math.sin(n * 1.7) * 0.1); return [Math.cos(t) * w - 4, y - q * 1.4, Math.sin(t) * w]; })));
   glows(kit, () => { pool(38, 2.4, [58, 96, 112]); pool(24, 3.4, [96, 146, 158]); });
   const sway = at({ step1: 8, step2: -8, dodge: -14 }, stance);
-  const path: V[] = down ? bend(18, [-14, 4, 0], [-8, 26, 20], [26, 10, 32], [46, 5, -10])
-    : stance === 'strike' ? bend(18, [-12, 0, 0], [-34, 92, 0], [34, 92, 0], [58, 14, 0])
-      : stance === 'windup' ? bend(18, [-10, 0, 0], [-4, 72, 6], [-52, 76, 0], [-34, 116, 0])
-        : stance === 'hurt' ? bend(18, [-10, 0, 0], [-18, 54, 12], [-44, 48, 0], [-40, 18, 14]) : bend(18, [-12, 0, 0], [-34, 46, sway], [34, 62, sway * 1.6], [6, at({ cast: 116, kneel: 72, use: 84 }, stance, 98), sway]);
+  const path: V[] = down ? bend(18, [-14, 10, 0], [-8, 26, 20], [26, 10, 32], [46, 5, -10])
+    : stance === 'strike' ? bend(18, [-12, 10, 0], [-34, 92, 0], [34, 92, 0], [58, 14, 0])
+      : stance === 'windup' ? bend(18, [-10, 10, 0], [-4, 72, 6], [-52, 76, 0], [-34, 116, 0])
+        : stance === 'hurt' ? bend(18, [-10, 10, 0], [-18, 54, 12], [-44, 48, 0], [-40, 18, 14]) : bend(18, [-12, 10, 0], [-34, 46, sway], [34, 62, sway * 1.6], [6, at({ cast: 116, kneel: 72, use: 84 }, stance, 98), sway]);
   kit.next().pipe(skin, path, 15, 2.4);
   path.forEach((p, k) => {
     if (k < 1 || k > 17) return;
@@ -316,7 +316,7 @@ const tideCaller: Monster = {
 };
 /** He pulled up the anchor. Nobody had the heart to tell him about the ship. */
 const deepBrute: Monster = {
-  skin: [84, 108, 92], leg: 27, trunk: 38, arm: 19, limb: 8, shoulders: 21, waist: 17, stoop: 0.18, head: 0.92, weapon: 'anchor', feet: 'claws', armsWide: 1.08, face: fishFace([84, 108, 92], (kit) => { for (const [x, y, z] of [[2, 11, 6], [-6, 9, -7]] as V[]) barnacle(kit, [x, y, z], [0, 1, 0], 2.8); }),
+  skin: [84, 108, 92], leg: 30, trunk: 37, arm: 17, limb: 8, shoulders: 20, waist: 17, stoop: 0.14, head: 0.92, weapon: 'anchor', feet: 'claws', armsWide: 1.08, face: fishFace([84, 108, 92], (kit) => { for (const [x, y, z] of [[2, 11, 6], [-6, 9, -7]] as V[]) barnacle(kit, [x, y, z], [0, 1, 0], 2.8); }),
   dress(b) {
     const { kit, on, trunk } = b; kit.next().ball(BELLY, on([9, trunk * 0.42, 0]), [9.4, trunk * 0.44, 14]); scales(b, [84, 108, 92], 20.4, 6);
     for (const [x, y, z] of [[9, 0.92, 15], [4, 0.98, -17], [15, 0.7, -9], [-6, 0.96, 12]] as V[]) barnacle(kit, on([x, trunk * y, z]), [0.4, 0.8, z > 0 ? 0.4 : -0.4], 3.6);

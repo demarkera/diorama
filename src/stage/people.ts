@@ -1,5 +1,5 @@
 /** Pixel people and beasts, drawn by hand in code: turned to the right, lit from the upper right. */
-import { goesCapeless, isCityWear, isSeaWear, isSpaceWear, isTaleWear, isWestWear } from '../core/recapLooks.js';
+import { goesCapeless, isCityWear, isNightWear, isSeaWear, isSpaceWear, isTaleWear, isWestWear } from '../core/recapLooks.js';
 import { BUILD, type Look, type Rgb } from './looks.js';
 import { weaponDye } from './dye.js';
 import type { Frame } from './sprites.js';
@@ -690,6 +690,10 @@ export function drawPerson({ look, accent, weapon: held, shield, gear, cape = !g
     if (outfit === 'flightsuit') box(cx + 3 + lean, top + 4, 1, 22, GOLD);
     shape(pale, cx - 6 + lean, top - 4, cx + 9 + lean, top - 4, cx + 8 + lean, top + 1, cx - 5 + lean, top + 1);
     box(cx - 9 + lean, hip - 8, 19, 3, accent);
+  } else if (isNightWear(outfit)) {
+    if (outfit === 'overcoat') { shape(cloth, cx - 11 + lean, 66, cx + 9 + lean, 66, cx + 11, 88, cx - 14, 88); shape(shade(cloth, 1.16), cx - 13 + lean, top - 2, cx + 12 + lean, top - 2, cx + 11 + lean, top + 9, cx - 14 + lean, top + 9); for (const y of [12, 18]) for (const x of [2, 8]) box(cx + x + lean, top + y, 2, 2, GOLD); box(cx - 9 + lean, hip - 6, 19, 3, shade(cloth, 0.62)); }
+    else { shape(cloth, cx - 8 + lean, hip - 4, cx + 9 + lean, hip - 4, cx + 15, 95, cx - 18, 95); shape(accent, cx - 17, 91, cx + 14, 91, cx + 15, 95, cx - 18, 95); box(cx - 8 + lean, hip - 7, 17, 4, accent); }
+    shape([240, 236, 226], cx + 1 + lean, top - 3, cx + 9 + lean, top - 3, cx + 6 + lean, top + 6);
   } else if (isTaleWear(outfit)) {
     if (outfit === 'cowhide') { shape([238, 228, 206], cx + 2 + lean, top, cx + 9 + lean, top, cx + 7 + lean, hip - 5, cx + 4 + lean, hip - 5); for (const y of [4, 10, 16]) box(cx + lean, top + y, 9, 1, shade(cloth, 1.6)); for (let k = 0; k < 5; k++) box(cx - 9 + lean + k * 4, hip - 4, 2, 6, shade(cloth, 0.7)); }
     else { for (const x of [-8, -2, 4]) box(cx + x + lean, top + 1, 2, 26, shade(accent, 1.2)); for (const y of [5, 13, 21]) box(cx - 9 + lean, top + y, 19, 2, shade(cloth, 1.5)); box(cx + 3 + lean, top + 15, 5, 5, [248, 204, 70]); }

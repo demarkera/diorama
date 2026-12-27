@@ -189,6 +189,25 @@ const TOWN_PEOPLE: Record<string, Creature> = {
   'woman-elf-face': person({ build: 'slim', outfit: 'robe', cloth: '#e4eef6', skin: '#cfe0ea', hair: 'long', hairColor: '#f2eede' }, { cape: false, extras: ['moonVeil'] }, 1.14),
   'top-hat': person({ build: 'stout', outfit: 'suit', cloth: '#ece6d6', skin: '#e0ac86', hair: 'short', hairColor: '#c9c5ba' }, { weapon: 'caneCutter', extras: ['panama', 'baronSash', 'mustache'] }, 1.16),
 };
+/** Those of an old city at night. */
+const NIGHT_PEOPLE: Record<string, Creature> = {
+  'hasty-grave': person({ outfit: 'overcoat', cloth: '#5c4a38', skin: '#c9a184', beard: 'short', hairColor: '#4a382c' }, { weapon: 'shovel', extras: ['flatCap', 'lootSack', 'neckScarf'] }),
+  sing: person({ build: 'slim', outfit: 'robe', wears: 'hood', cloth: '#3c4a66', skin: '#d6b8a4', hairColor: '#2a2430' }, { weapon: 'candlestick', cape: false, extras: ['songSheet'] }),
+  'custodian-helmet': person({ build: 'strong', outfit: 'overcoat', cloth: '#2c3656', skin: '#e0ac86', beard: 'short', hairColor: '#5a3a24' }, { weapon: 'watchHook', extras: ['watchHelmet', 'bullLantern', 'mustache'] }, 1.05),
+  'hunter-eyes': person({ build: 'slim', outfit: 'overcoat', wears: 'hood', cloth: '#46503c', skin: '#b9805a', hairColor: '#2a1d16' }, { weapon: 'armyRifle', extras: ['spyglass'] }),
+  'crystal-ball': person({ outfit: 'gown', hair: 'long', cloth: '#5e3478', skin: '#c98f66', hairColor: '#d8d2cc' }, { weapon: 'cane', extras: ['headscarf', 'goldEarring', 'shawl', 'seersBall'] }),
+  'bow-tie': person({ build: 'slim', outfit: 'suit', hair: 'short', cloth: '#26262e', skin: '#dfd0c4', hairColor: '#8e8a90' }, { weapon: 'curtainPole', extras: ['bowTie', 'whiteTowel'] }, 1.12),
+  'carnival-mask': person({ build: 'slim', outfit: 'gown', hair: 'long', cloth: '#7a2438', skin: '#e2c2aa', hairColor: '#2a1a1c' }, { weapon: 'letterOpener', extras: ['carnivalMask'] }, 1.04),
+  'ship-wreck': person({ build: 'strong', outfit: 'sailor', cloth: '#3a5a72', skin: '#8fb4a4', beard: 'long', hairColor: '#3a5a4c' }, { weapon: 'belayingPin', extras: ['knitCap', 'seaweedBeard', 'drippingWeed'] }, 1.05),
+  'vampire-dracula': person({ build: 'slim', outfit: 'suit', hair: 'short', cloth: '#2a2430', skin: '#dcdce6', hairColor: '#17151c' }, { extras: ['operaCape', 'fangs'] }, 1.12),
+  'potion-of-madness': person({ build: 'strong', outfit: 'suit', hair: 'mohawk', cloth: '#4c5a44', skin: '#c8c49a', hairColor: '#3a3428' }, { weapon: 'cane', extras: ['goggles', 'brewArm'] }, 1.3),
+};
+const DREAD: Record<string, Creature> = {
+  'cheese-wedge': machine('pantry-rat', 0.62), raven: machine('black-bird', 0.56, 0.5), 'sniffing-dog': machine('street-hound', 0.95), 'hanging-spider': machine('long-thread', 0.86), goat: machine('cellar-goat', 0.92), 'suckered-tentacle': machine('one-arm', 1.15), 'banana-peeled': machine('red-ape', 1.15),
+  'heavy-helm': machine('hollow-steel', 1.1), 'matryoshka-dolls': machine('painted-face', 0.66), 'egyptian-urns': machine('unwound', 1.05), 'tear-tracks': machine('long-veil', 1.12, 0.15),
+  'angler-fish': machine('little-fin', 0.85), octoman: machine('tide-caller', 1.12), anchor: machine('deep-brute', 1.36), screaming: machine('night-voice', 1.12, 0.4), 'frankenstein-creature': machine('sewn-together', 1.5), slime: machine('drain-crawler', 0.95), 'moon-claws': machine('torn', 1.36),
+  'cloak-dagger': machine('coat-only', 1.25), 'sunken-eye': machine('old-sleeper', 1.75), 'spooky-house': machine('wall-woman', 1.55),
+};
 const OLD_TALES: Record<string, Creature> = {
   ant: machine('six-legs', 0.62), 'bat-mask': machine('leaf-nose', 0.62, 0.5), 'pig-face': machine('white-collar', 0.8), 'masked-spider': machine('fruit-legs', 0.86), armadillo: machine('banded-back', 0.9), 'snake-totem': machine('river-coils', 1.15), feline: machine('rosettes', 1.12),
   'raise-skeleton': machine('party-bones', 1.03), 'mummy-head': machine('dry-bark', 1.05), barefoot: machine('long-nails', 0.95), shouting: machine('wide-mouth', 1.15, 0.2),
@@ -208,6 +227,8 @@ export const BESTIARY: Record<string, Creature> = {
   ...VOID,
   ...TOWN_PEOPLE,
   ...OLD_TALES,
+  ...NIGHT_PEOPLE,
+  ...DREAD,
   ...Object.fromEntries(Object.entries(FIGURES).map(([art, [tall, spec]]) => [art, figure(tall, spec, art as CreatureName)])),
   ...Object.fromEntries(Object.entries(BEASTS).map(([art, beast]) => [art, { ...beast, who: (accent: Rgb) => ({ creature: BEAST_OF[art] ?? (art as CreatureName), accent }) }])),
 };
