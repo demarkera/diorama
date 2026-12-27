@@ -19,7 +19,7 @@ export interface Ready {
   arms?: Arms;
 }
 /** Each setting of the game has a cast of its own. */
-export type Setting = 'medieval' | 'cyberpunk' | 'wild-west';
+export type Setting = 'medieval' | 'cyberpunk' | 'wild-west' | 'buccaneering';
 
 const enemies = (color: string, all: [name: string, art: string][]): Ready[] => all.map(([name, art]) => ({ name, color, art: `enemies/${art}` }));
 /** In the order of the book: beasts, people, undead, monsters, bosses. */
@@ -46,6 +46,15 @@ export const WEST_ENEMIES: readonly Ready[] = [
   ...enemies('#8f8fa8', [['Skeleton cowpoke', 'animal-skull'], ['Buried miner', 'miner'], ['Dust ghoul', 'desert-skull'], ['Saloon ghost', 'floating-ghost'], ['Phantom rider', 'cloaked-figure-on-horseback']]),
   ...enemies('#5a8a4a', [['Jackalope', 'rabbit-head'], ['Jackalope elder', 'rabbit'], ['Wild prospector', 'gold-nuggets'], ['Singing buzzard', 'vulture'], ['Giant lumberjack', 'axe-in-log'], ['Walking cactus', 'cactus'], ['Steam bull', 'bull']]),
   ...enemies('#a03a5a', [['Outlaw Queen', 'gun-rose'], ['Crooked undertaker', 'coffin'], ['Possessed locomotive', 'steam-locomotive'], ['Tar pit witch', 'cauldron']]),
+];
+
+/** In the order of the book: critters, people, the drowned, tall tales, bosses. */
+export const SEA_ENEMIES: readonly Ready[] = [
+  ...enemies('#8a7a5a', [['Ship rat', 'beaver'], ['Cave bat', 'swamp-bat'], ['Thieving monkey', 'monkey'], ['Jungle spider', 'long-legged-spider'], ['Giant crab', 'crab'], ['Giant octopus', 'octopus'], ['Giant crocodile', 'croc-jaws']]),
+  ...enemies('#a0523a', [['Rival pirate', 'pirate-hat'], ['Kraken cultist', 'tentacles-skull'], ['Navy marine', 'captain-hat-profile'], ['Lookout', 'spyglass'], ['Sea witch', 'witch-flight'], ['Bosun', 'pirate-coat'], ['Pirate hunter', 'pirate-hook'], ['Iron diver', 'diving-helmet']]),
+  ...enemies('#8f8fa8', [['Skeleton sailor', 'pirate-skull'], ['Drowned sailor', 'drowning'], ['Barnacle ghoul', 'ceiling-barnacle'], ["Ship's ghost", 'haunting'], ['Living fog', 'fog']]),
+  ...enemies('#5a8a4a', [['Ship gremlin', 'evil-fork'], ['Gremlin cook', 'cook'], ['Shark pirate', 'shark-jaws'], ['Siren', 'mermaid'], ['Island giant', 'palm-tree'], ['Seaweed giant', 'fish-monster'], ['Narwhal knight', 'crested-helmet']]),
+  ...enemies('#a03a5a', [['Pirate King', 'pirate-captain'], ['Ghost ship captain', 'ringing-bell'], ['Sea dragon', 'sea-serpent'], ['Kraken', 'giant-squid']]),
 ];
 
 const PLAIN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
@@ -90,7 +99,20 @@ export const WEST_HEROES: readonly Ready[] = [
   hero('The Great Fandango', 'Master Conjurer', '#4a5ae0', { outfit: 'suit', hair: 'short', hairColor: '#2a2430', cloth: '#26306e', skin: '#c08a62' }, 'cane', false, ['tallHat', 'mustache', 'cards']),
 ];
 
-const CASTS: Record<Setting, readonly Ready[]> = { medieval: [...HEROES, ...ENEMIES], cyberpunk: [...CITY_HEROES, ...CITY_ENEMIES], 'wild-west': [...WEST_HEROES, ...WEST_ENEMIES] };
+export const SEA_HEROES: readonly Ready[] = [
+  hero('Iron Marge', 'Buccaneer', '#c8452f', { build: 'strong', outfit: 'sailor', hair: 'long', hairColor: '#c8642a', cloth: '#8a3026', skin: '#e2b592' }, 'cutlass', true, ['headscarf', 'shipWheel']),
+  hero('Finn Quickwater', 'Scoundrel', '#3f9ab8', { build: 'slim', outfit: 'sailor', hairColor: '#8a5a30', cloth: '#2f5f7a', skin: '#c98f66' }, 'throwingKnives', true, ['shipWheel', 'goldEarring', 'ropeCoil']),
+  hero('Coral Nightingale', 'Stormcaller', '#e07a5a', { build: 'slim', outfit: 'robe', hair: 'long', hairColor: '#1b1820', cloth: '#2e6a78', skin: '#8a5a3c' }, 'oar', false, ['shellCrown', 'littleCloud']),
+  hero('Pip Hollow', 'Captain', '#d8a03a', { build: 'small', outfit: 'frock', hairColor: '#5a3a22', cloth: '#2f4a86', skin: '#e8bf9c' }, 'boatHook', true, ['tricorn', 'shipWheel']),
+  hero('Tilly Tarbucket', 'Shipwright', '#e8902c', { build: 'stout', outfit: 'sailor', hair: 'short', glasses: true, hairColor: '#a8401e', cloth: '#7a6230', skin: '#e6b892' }, 'blunderbuss', false, ['toolBelt', 'knitCap']),
+  hero('Dashing Delacroix', 'Duelist', '#a0408a', { build: 'slim', outfit: 'frock', hair: 'long', beard: 'short', hairColor: '#241a14', cloth: '#5a2f5e', skin: '#d9a47a' }, 'rapier', true, ['plumedTricorn', 'mustache', 'shipWheel']),
+  hero('Doc Saltwater', "Ship's Surgeon", '#4aa8a0', { build: 'strong', outfit: 'frock', beard: 'long', glasses: true, hairColor: '#c9c5ba', cloth: '#4a5a60', skin: '#a06a48' }, 'ballAndChain', true, ['stainedApron', 'shipWheel']),
+  hero('Deadeye Dot', 'Hunter', '#7aa03a', { build: 'slim', outfit: 'sailor', hair: 'long', hairColor: '#e0c070', cloth: '#4e6a34', skin: '#f0cdb0' }, 'giantSlingshot', false, ['eyePatch', 'pistolBelts']),
+  hero('Big Bertrand', 'Champion', '#5a78c8', { build: 'huge', outfit: 'sailor', hair: 'bald', beard: 'long', hairColor: '#6e3a22', cloth: '#3a5088', skin: '#c08a62' }, 'frozenSwordfish', false, ['goldChains', 'goldEarring']),
+  hero('Old Tempest', 'Master Stormcaller', '#5a6ae0', { outfit: 'frock', hair: 'long', beard: 'long', hairColor: '#e6e2da', cloth: '#2c3666', skin: '#7a4a30' }, 'oar', false, ['littleCloud', 'pistolBelts']),
+];
+
+const CASTS: Record<Setting, readonly Ready[]> = { medieval: [...HEROES, ...ENEMIES], cyberpunk: [...CITY_HEROES, ...CITY_ENEMIES], 'wild-west': [...WEST_HEROES, ...WEST_ENEMIES], buccaneering: [...SEA_HEROES, ...SEA_ENEMIES] };
 /** By the name in the book, whatever the letters' case, first in this setting. A mercenary is in two of them, and in each somebody else. */
 export function readyNamed(name: string, setting: Setting = 'medieval'): Ready | undefined {
   return [CASTS[setting], ...Object.values(CASTS)].flat().find((r) => r.name.toLowerCase() === name.toLowerCase());

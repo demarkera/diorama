@@ -14,9 +14,9 @@ const IRON: Rgb = [104, 106, 116];
 const FELT: Rgb = [112, 80, 52];
 const FIRE: Rgb = [255, 146, 50];
 /** A wild one, that holds nothing. */
-const wild = (build: Wild): Build => (kit, stance, accent) => build(kit, stance, accent);
-const glows = (kit: Kit, build: () => void) => kit.kept(build);
-const beast = (shape: BeastShape | ((accent: Rgb) => BeastShape), as: (s: Stance) => Stance = (s) => s): Build => (kit, stance, accent) => buildBeast(kit, typeof shape === 'function' ? shape(accent) : shape, as(stance));
+export const wild = (build: Wild): Build => (kit, stance, accent) => build(kit, stance, accent);
+export const glows = (kit: Kit, build: () => void) => kit.kept(build);
+export const beast = (shape: BeastShape | ((accent: Rgb) => BeastShape), as: (s: Stance) => Stance = (s) => s): Build => (kit, stance, accent) => buildBeast(kit, typeof shape === 'function' ? shape(accent) : shape, as(stance));
 /** Puffs, each larger than the last. */
 const smoke = (kit: Kit, from: V, c: Rgb, n = 4) => glows(kit, () => { for (let k = 0; k < n; k++) kit.next().ball(shade(c, 1 - k * 0.05), add(from, [-k * k * 1.5 - k * 2, 5 + k * 6.4, (k % 2 ? 1.4 : -1.4) * k * 0.6]), 3.4 + k * 1.5); });
 
@@ -218,7 +218,7 @@ const hatBones: Monster = {
     belted(b, 9.4);
   },
 };
-function belted({ kit, on }: Body, r: number) { kit.next().limb([84, 54, 36], on([0, -1, 0]), on([0, 3.4, 0]), r, r, 0.86); kit.next().box(GOLD, on([r * 0.88, 1.2, 0]), [1.8, 5, 5.6]); }
+export function belted({ kit, on }: Body, r: number) { kit.next().limb([84, 54, 36], on([0, -1, 0]), on([0, 3.4, 0]), r, r, 0.86); kit.next().box(GOLD, on([r * 0.88, 1.2, 0]), [1.8, 5, 5.6]); }
 const PALLID: Rgb = [168, 160, 148];
 /** Grey with the dust of the shaft, and the lamp still burns. */
 const lampMiner: Monster = {
