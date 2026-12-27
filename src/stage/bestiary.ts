@@ -136,12 +136,34 @@ const TALES: Record<string, Creature> = {
   'rabbit-head': machine('horned-hare', 0.66), rabbit: machine('old-hare', 0.72), vulture: machine('bald-bird', 1.05, 0.5), 'axe-in-log': machine('plaid-giant', 1.5), cactus: machine('flowered-cactus', 1.3), bull: machine('boiler-bull', 1.35), 'steam-locomotive': machine('lamp-engine', 1.6), cauldron: machine('tar-witch', 1.35),
 };
 
+/** Those of the sea. */
+const SEA_PEOPLE: Record<string, Creature> = {
+  'pirate-hat': person({ build: 'strong', outfit: 'sailor', cloth: '#a8433a', skin: '#b9805a', beard: 'short', hairColor: '#2c1e18' }, { weapon: 'cutlass', extras: ['tricorn', 'eyePatch'] }),
+  'tentacles-skull': person({ outfit: 'robe', cloth: '#5a3560', hair: 'bald', skin: '#c98f9a' }, { weapon: 'dagger', cape: false, extras: ['squidMask'] }),
+  'captain-hat-profile': person({ outfit: 'frock', cloth: '#34507e', skin: '#d9a47a', hairColor: '#4a2f20' }, { weapon: 'boatHook', shield: true, extras: ['bicorne', 'crossBelts', 'shipWheel'] }, 1.05),
+  spyglass: person({ build: 'slim', outfit: 'sailor', cloth: '#4f7d8c', skin: '#a06a48', beard: 'short', hairColor: '#221a18' }, { weapon: 'braceOfPistols', extras: ['knitCap', 'spyglass'] }),
+  'witch-flight': person({ build: 'slim', outfit: 'robe', cloth: '#2f6f6a', skin: '#a8b8a0', hair: 'long', hairColor: '#d8e0d8' }, { weapon: 'oar', cape: false, extras: ['shellCrown', 'netShawl'] }),
+  'pirate-coat': person({ build: 'huge', outfit: 'frock', cloth: '#6a5038', skin: '#8a5a3c', beard: 'long', hairColor: '#6e3a22' }, { weapon: 'pike', extras: ['headscarf', 'goldEarring'] }, 1.1),
+  'pirate-hook': person({ outfit: 'frock', cloth: '#33343e', skin: '#e0b494', hair: 'long', hairColor: '#1b181e' }, { weapon: 'dagger', extras: ['tricorn', 'faceScarf', 'pistolBelts'] }),
+  'diving-helmet': person({ build: 'strong', outfit: 'plate', cloth: '#8a7448', hair: 'bald' }, { weapon: 'cutlass', cape: false, extras: ['divingHelmet', 'leadPlates'] }, 1.12),
+  'pirate-captain': person({ build: 'huge', outfit: 'frock', cloth: '#9a2c34', skin: '#c98f66', hair: 'long', beard: 'long', hairColor: '#221a18' }, { weapon: 'cutlass', extras: ['plumedTricorn', 'goldChains', 'parrot'] }, 1.14),
+  'ringing-bell': person({ build: 'slim', head: 'skull', outfit: 'frock', cloth: '#2f5a5c', hair: 'bald' }, { weapon: 'shipBell', extras: ['tricorn', 'seaweedBeard'] }, 1.16),
+};
+const DEEP: Record<string, Creature> = {
+  beaver: machine('ringed-rat', 0.6), 'swamp-bat': machine('cliff-bat', 0.62, 0.5), monkey: machine('capuchin', 0.72), 'long-legged-spider': machine('leaf-legs', 0.8), crab: machine('wide-claws', 0.9), octopus: machine('eight-arms', 0.95), 'croc-jaws': machine('long-jaws', 1.15),
+  'pirate-skull': machine('cutlass-bones', 1.05), drowning: machine('soaked', 1.02), 'ceiling-barnacle': machine('crusted', 1.02), haunting: machine('hammock-ghost', 1.1, 0.2), fog: machine('grey-cloud', 1.25, 0.12),
+  'evil-fork': machine('fork-imp', 0.68), cook: machine('ladle-imp', 0.72), 'shark-jaws': machine('grey-fin', 1.22), mermaid: machine('wave-singer', 1.1, 0.25), 'palm-tree': machine('flower-giant', 1.5), 'fish-monster': machine('weedy', 1.4), 'crested-helmet': machine('horned-helm', 1.3),
+  'sea-serpent': machine('humped-serpent', 1.7), 'giant-squid': machine('many-arms', 1.6),
+};
+
 export const BESTIARY: Record<string, Creature> = {
   ...PEOPLE,
   ...CITY_PEOPLE,
   ...MACHINES,
   ...WEST_PEOPLE,
   ...TALES,
+  ...SEA_PEOPLE,
+  ...DEEP,
   ...Object.fromEntries(Object.entries(FIGURES).map(([art, [tall, spec]]) => [art, figure(tall, spec, art as CreatureName)])),
   ...Object.fromEntries(Object.entries(BEASTS).map(([art, beast]) => [art, { ...beast, who: (accent: Rgb) => ({ creature: BEAST_OF[art] ?? (art as CreatureName), accent }) }])),
 };

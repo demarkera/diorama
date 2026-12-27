@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { CITY_OUTFITS, WEST_OUTFITS } from '../src/core/recapLooks.js';
+import { CITY_OUTFITS, SEA_OUTFITS, WEST_OUTFITS } from '../src/core/recapLooks.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { CITY_HEROES, HEROES, WEST_HEROES } from '../src/stage/critAndRun.js';
-import { EXTRAS, type ExtraName } from '../src/stage/figures/extras.js';
+import { CITY_HEROES, HEROES, SEA_HEROES, WEST_HEROES } from '../src/stage/critAndRun.js';
+import { EXTRAS, type Extra, type ExtraName } from '../src/stage/figures/extras.js';
 import { buildAnyone, CREATURES, STANCES, type Creature3d, type Somebody, type Stance } from '../src/stage/figures/index.js';
 import { figureFrame, Kit } from '../src/stage/figures/kit.js';
 import type { Look, Rgb } from '../src/stage/looks.js';
@@ -39,7 +39,7 @@ it('no enemy, creature or hero is cut by the edge of its photo, in any pose from
   const all: [string, Somebody | Creature3d][] = [
     ...CREATURES.map((creature): [string, Creature3d] => [creature, { creature, accent: ACCENT }]),
     ...Object.entries(BESTIARY).map(([name, c]): [string, Somebody | Creature3d] => [name, c.who(ACCENT)]),
-    ...[...HEROES, ...CITY_HEROES, ...WEST_HEROES].map((r): [string, Somebody] => [r.name, { look: r.look!, accent: ACCENT, ...r.arms! }]),
+    ...[...HEROES, ...CITY_HEROES, ...WEST_HEROES, ...SEA_HEROES].map((r): [string, Somebody] => [r.name, { look: r.look!, accent: ACCENT, ...r.arms! }]),
   ];
   // A dot is as good as full before all of it is: a quarter of one stays free.
   const cut = all.flatMap(([name, who]) => STANCES.flatMap((stance) => { const by = over(who, stance); return by > -0.25 ? [`${name} ${stance}: ${by.toFixed(1)}`] : []; }));
@@ -47,12 +47,13 @@ it('no enemy, creature or hero is cut by the edge of its photo, in any pose from
 }, 120_000);
 
 const PLAIN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'bald', beard: 'none', glasses: false, outfit: 'jacket', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
-const shapeOf = (look: Partial<Look>, extras: ExtraName[] = []) => String(cornersOf({ look: { ...PLAIN, ...look }, accent: ACCENT, weapon: 'none', shield: false, extras }, 'idle'));
+const shapeOf = (look: Partial<Look>, extras: ExtraName[] = [], shield = false) => String(cornersOf({ look: { ...PLAIN, ...look }, accent: ACCENT, weapon: 'none', shield, extras }, 'idle'));
 
 it('each piece of gear, and each new thing to wear, is seen on who has it', () => {
-  const bare = shapeOf({});
-  expect((Object.keys(EXTRAS) as ExtraName[]).filter((name) => shapeOf({}, [name]) === bare)).toEqual([]);
-  const looks = [...[...CITY_OUTFITS, ...WEST_OUTFITS].map((outfit) => ({ outfit })), { outfit: 'leather' as const }, { wears: 'visor' as const }, { wears: 'wideHat' as const }, { hair: 'mohawk' as const }, { hair: 'short' as const }];
+  // Some are seen only as the shield of who has one.
+  const [bare, shielded] = [shapeOf({}), shapeOf({}, [], true)];
+  expect((Object.keys(EXTRAS) as ExtraName[]).filter((name) => (EXTRAS[name] as Extra).shield ? shapeOf({}, [name], true) === shielded : shapeOf({}, [name]) === bare)).toEqual([]);
+  const looks = [...[...CITY_OUTFITS, ...WEST_OUTFITS, ...SEA_OUTFITS].map((outfit) => ({ outfit })), { outfit: 'leather' as const }, { wears: 'visor' as const }, { wears: 'wideHat' as const }, { hair: 'mohawk' as const }, { hair: 'short' as const }];
   expect(new Set(looks.map((look) => shapeOf(look))).size).toBe(looks.length);
   // A cap or a helmet leaves no spikes sticking out of it.
   expect(shapeOf({ hair: 'mohawk' }, ['roundHelmet'])).toBe(shapeOf({}, ['roundHelmet']));

@@ -133,6 +133,7 @@ const OF_WOOD: Partial<Record<Weapon, readonly [string, string?]>> = {
   crossbow: ['Wood', 'Fittings'], handCrossbow: ['Wood', 'Fittings'], heavyCrossbow: ['Wood', 'Fittings'],
   greatclub: ['Wood', 'Fittings'], quarterstaff: ['Wood', 'Fittings'], blowgun: ['Wood', 'Fittings'], whip: ['Leather'], net: ['Rope', 'Weights'],
   cane: ['Wood', 'Handle'], slingshot: ['Wood', 'Fittings'], lasso: ['Rope'], treeTrunk: ['Wood', 'Fittings'],
+  belayingPin: ['Wood', 'Fittings'], oar: ['Wood', 'Fittings'], giantSlingshot: ['Wood', 'Fittings'], palmTree: ['Wood', 'Leaves'],
 };
 /** Of steel, with lights on it in place of a grip. */
 const LIT: ReadonlySet<Weapon> = new Set<Weapon>(['switchblade', 'baton', 'shockSpear', 'powerFist', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars', 'silencedPistol', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'sniperRifle', 'railgun']);
@@ -149,6 +150,7 @@ export function weaponDye(weapon: Weapon, { blade, grip }: { blade?: string | un
     const seen = seenAs(c);
     if (weapon === 'crook' && (STUFF.red.is(seen) || STUFF.green.is(seen) || seen.v > 0.88)) return to(second, c, 130);
     if (weapon === 'skullStaff' && STUFF.green.is(seen) && seen.s > 0.4) return to(second, c, 180);
+    if (weapon === 'palmTree' && STUFF.green.is(seen)) return to(second, c, 125);
     if (LIT.has(weapon) && seen.s > 0.5 && seen.h > 180 && seen.h < 195) return to(second, c, 175);
     // A string.
     if (seen.s < 0.02) return c;

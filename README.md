@@ -13,7 +13,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | | |
 |---|---|
 | **Places** | 217 things, 30 larger pieces and 23 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
-| **Ready to use** | The 93 enemies and the 30 starter heroes of Crit and Run, for three of its settings, Medieval, Cyberpunk and Wild West; and five maps with their zones |
+| **Ready to use** | The 124 enemies and the 40 starter heroes of Crit and Run, for four of its settings, Medieval, Cyberpunk, Wild West and Buccaneering; and five maps with their zones |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
@@ -38,7 +38,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 ![Two places of the Wild West: a street with a saloon, a clock and a covered wagon, and a station with a locomotive and two cars](docs/pictures/west-places.png)
 
-![66 of the 84 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
+![66 of the 105 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
 
 ## Colors to choose
 
@@ -61,7 +61,7 @@ A weapon has them in the look of who holds it: `{ ...look, blade: '#a82e2e', gri
 
 ## A cast to begin with
 
-The enemies and the starter heroes of three settings of **[Crit and Run](https://github.com/riboniOE/crit-and-run)** are ready to use, with their names and looks. Medieval:
+The enemies and the starter heroes of four settings of **[Crit and Run](https://github.com/riboniOE/crit-and-run)** are ready to use, with their names and looks. Medieval:
 
 ![The ten starter heroes of Crit and Run](docs/pictures/heroes.png)
 
@@ -78,6 +78,12 @@ Wild West:
 ![The ten starter heroes of Crit and Run Wild West: wide hats, a duster, a poncho, top hats, a pitchfork, a whip and a two-man saw](docs/pictures/west-heroes.png)
 
 ![The 31 enemies of Crit and Run Wild West: jackalopes, outlaws, a skeleton cowpoke, a phantom rider, a steam bull, a walking cactus and a possessed locomotive](docs/pictures/west-enemies.png)
+
+Buccaneering:
+
+![The ten starter heroes of Crit and Run Buccaneering: tricorns, striped shirts, ship's wheels for shields, a musket, an oar and a frozen swordfish](docs/pictures/sea-heroes.png)
+
+![The 31 enemies of Crit and Run Buccaneering: a thieving monkey, a giant crab, pirates, marines, an iron diver, drowned sailors, a shark pirate, a siren, a sea dragon and a kraken](docs/pictures/sea-enemies.png)
 
 ```ts
 import { actorOf, readyNamed } from '@demarkera/diorama/stage/critAndRun';

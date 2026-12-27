@@ -3,29 +3,29 @@ import type { Beat } from '../src/core/story.js';
 import { LARGES } from '../src/core/large.js';
 import { THINGS } from '../src/core/scenery.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, HEROES, readyNamed, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
+import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, HEROES, readyNamed, SEA_ENEMIES, SEA_HEROES, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
 import { CREATURES } from '../src/stage/figures/index.js';
 import { guessOf } from '../src/core/recapLooks.js';
 import { armsOf } from '../src/stage/sprites.js';
 
 it('each enemy of the book has a body of its own: one without would stand there as a plain person', () => {
-  for (const cast of [ENEMIES, CITY_ENEMIES, WEST_ENEMIES]) {
+  for (const cast of [ENEMIES, CITY_ENEMIES, WEST_ENEMIES, SEA_ENEMIES]) {
     expect(cast).toHaveLength(31);
     expect(cast.filter((e) => !BESTIARY[e.art!.replace('enemies/', '')]).map((e) => e.name)).toEqual([]);
   }
   // No picture stands for two of them, also not one of each setting.
-  expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES].map((e) => e.art)).size).toBe(93);
+  expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES].map((e) => e.art)).size).toBe(124);
 });
 
-it('what every page loads has no name of an enemy of the city or of the Wild West: players of another setting would read what comes', () => {
+it('what every page loads has no name of an enemy of another setting: players of another setting would read what comes', () => {
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z]+/g, '');
   const open = [...CREATURES, ...[THINGS, LARGES].flatMap((all) => Object.entries(all).flatMap(([id, { name }]) => [id, name]))].map(plain);
-  const names = [...CITY_ENEMIES, ...WEST_ENEMIES].map((e) => plain(e.name));
+  const names = [...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES].map((e) => plain(e.name));
   expect(names.filter((name) => open.some((text) => text.includes(name)))).toEqual([]);
 });
 
 it('what flies in the book is in the air, in each setting', () => {
-  const flyers = ['Giant bat', 'Harpy', 'Ghost', 'Micro drone', 'Siren drone', 'Living hologram', 'Mine bat', 'Singing buzzard', 'Saloon ghost'];
+  const flyers = ['Giant bat', 'Harpy', 'Ghost', 'Micro drone', 'Siren drone', 'Living hologram', 'Mine bat', 'Singing buzzard', 'Saloon ghost', 'Cave bat', 'Siren', "Ship's ghost"];
   expect(flyers.filter((name) => !BESTIARY[readyNamed(name)!.art!.replace('enemies/', '')]!.flies)).toEqual([]);
 });
 
@@ -34,10 +34,10 @@ it('a mercenary of the city is not the one with the halberd', () => {
   expect(readyNamed('mercenary', 'cyberpunk')!.art).toBe('enemies/gas-mask');
   expect(readyNamed('Pixel')).toBe(CITY_HEROES[1]);
   expect(readyNamed('steam bull', 'wild-west')).toBe(WEST_ENEMIES[26]);
-  expect(new Set([HEROES, CITY_HEROES, WEST_HEROES].flat().map((h) => readyNamed(h.name))).size).toBe(30);
+  expect(new Set([HEROES, CITY_HEROES, WEST_HEROES, SEA_HEROES].flat().map((h) => readyNamed(h.name))).size).toBe(40);
 });
 
-it('a new hero of the city or of the Wild West wears the clothes of their calling, and a knight still wears plate', () => {
+it('a new hero of another setting wears the clothes of their calling, and a knight still wears plate', () => {
   const clothes = (kind: string) => { const { outfit, wears } = guessOf({ race: '', kind }); return [outfit, wears]; };
   expect(clothes('Hacker')).toEqual(['coat', 'visor']);
   expect(clothes('Enforcer')[0]).toBe('vest');
@@ -46,8 +46,9 @@ it('a new hero of the city or of the Wild West wears the clothes of their callin
   expect(clothes('Enforcer · Handler')[0]).toBe('vest');
   expect(clothes('Paladin')[0]).toBe('plate');
   expect(['Brawler', 'Gunslinger', 'Conjurer', 'Sheriff', 'Inventor'].map(clothes)).toEqual([['waistcoat', 'nothing'], ['duster', 'wideHat'], ['suit', 'nothing'], ['waistcoat', 'wideHat'], ['waistcoat', 'nothing']]);
+  expect(['Buccaneer', 'Scoundrel', 'Stormcaller', 'Captain', 'Shipwright'].map(clothes)).toEqual([['sailor', 'nothing'], ['sailor', 'nothing'], ['robe', 'nothing'], ['frock', 'nothing'], ['sailor', 'nothing']]);
   // By name on a map of another world: a token's picture, then its name.
-  expect([' Siege engineer', ' Dog handler', 'light-helm Guard handler', ' Sheriff', ' Inventor'].map((kind) => clothes(kind)[0])).toEqual(['leather', 'leather', 'plate', 'leather', 'leather']);
+  expect([' Siege engineer', ' Dog handler', 'light-helm Guard handler', ' Sheriff', ' Inventor', ' Guard captain'].map((kind) => clothes(kind)[0])).toEqual(['leather', 'leather', 'plate', 'leather', 'leather', 'plate']);
 });
 
 it('a hero has their weapon before the first blow; what they strike with later wins, and both hands on it leave none for the shield', () => {

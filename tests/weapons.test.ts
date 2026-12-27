@@ -40,8 +40,8 @@ it('names of D&D, and in Portuguese, find theirs too; claws and what is not know
   expect(others.map(([label, style]) => [label, holds(label, style).split(' ')[0]])).toEqual(others.map(([label, , drawn]) => [label, drawn]));
 });
 
-it('the other weapons of the SRD, and those of the other two settings, each have a model of their own', () => {
-  const [srd, city, west]: [string, Style, string][][] = [
+it('the other weapons of the SRD, and those of the other settings, each have a model of their own', () => {
+  const [srd, city, west, sea]: [string, Style, string][][] = [
     [
       ['Greatclub', 'blunt', 'greatclub false'], ['Light hammer', 'blunt', 'lightHammer true'], ['Warhammer', 'blunt', 'warhammer true'], ['Maul', 'blunt', 'maul false'], ['Morningstar', 'pierce', 'morningstar true'], ['War pick', 'pierce', 'warPick true'],
       ['Scimitar', 'slash', 'scimitar true'], ['Glaive', 'slash', 'glaive false'], ['Pike', 'pierce', 'pike false'], ['Lance', 'pierce', 'lance true'], ['Trident', 'pierce', 'trident true'], ['Quarterstaff', 'blunt', 'quarterstaff false'],
@@ -59,9 +59,17 @@ it('the other weapons of the SRD, and those of the other two settings, each have
       ['Bullwhip', 'pierce', 'whip true'], ['Pickaxe', 'blunt', 'pickaxe true'], ['Throwing knives', 'arrow', 'throwingKnives true'], ['Slingshot', 'arrow', 'slingshot true'], ['Derringer', 'arrow', 'derringer true'], ['Repeater', 'arrow', 'repeater false'],
       ['Revolver', 'throw', 'magnum true'], ['Carbine', 'arrow', 'carbine false'], ['Coach gun', 'slash', 'shotgun false'], ['Long rifle', 'arrow', 'longRifle false'], ['Buffalo rifle', 'arrow', 'buffaloRifle false'], ['Lasso', 'arrow', 'lasso true'],
     ],
+    [
+      ['Dirk', 'pierce', 'dagger true'], ['Belaying pin', 'blunt', 'belayingPin true'], ['Hook hand', 'slash', 'hookHand true'], ['Gutting knife', 'slash', 'guttingKnife true'], ['Cutlass', 'slash', 'cutlass true'], ['Boarding axe', 'slash', 'axe true'],
+      ['Boat hook', 'pierce', 'boatHook true'], ['Oar', 'blunt', 'oar false'], ['Frying pan', 'blunt', 'fryingPan true'], ['Anchor', 'slash', 'anchor false'], ['Frozen swordfish', 'slash', 'frozenSwordfish false'], ['Boarding pike', 'slash', 'pike false'],
+      ['Rapier', 'pierce', 'rapier true'], ['Ball and chain', 'blunt', 'ballAndChain true'], ['Throwing knives', 'arrow', 'throwingKnives true'], ['Blowpipe', 'arrow', 'blowgun true'], ['Flintlock', 'arrow', 'flintlock true'], ['Brace of pistols', 'arrow', 'braceOfPistols false'],
+      ['Harpoon', 'throw', 'harpoon true'], ['Blunderbuss', 'arrow', 'blunderbuss false'], ['Cannonball', 'throw', 'cannonball true'], ['Giant slingshot', 'arrow', 'giantSlingshot false'], ['Musket', 'arrow', 'musket false'], ['Fishing net', 'arrow', 'net true'],
+      // Of its enemies.
+      ['Rusty cutlass', 'slash', 'cutlass true'], ['Fork', 'pierce', 'tableFork true'], ['Ladle', 'blunt', 'ladle true'], ['Palm tree', 'blunt', 'palmTree false'], ["Ship's bell", 'blunt', 'shipBell false'], ['Tentacles', 'claw', 'none true'], ['Horn', 'claw', 'none true'],
+    ],
   ];
-  expect([srd!.length, city!.length, west!.length]).toEqual([16, 24, 24]);
-  for (const all of [srd!, city!, west!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
+  expect([srd!.length, city!.length, west!.length, sea!.length]).toEqual([16, 24, 24, 31]);
+  for (const all of [srd!, city!, west!, sea!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
 });
 
 it('the quarterstaff of whoever casts has a gem', () => {
