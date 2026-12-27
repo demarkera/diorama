@@ -16,6 +16,8 @@ for (let part = 0; part < PARTS; part++) test(`every thing and every larger piec
   expect(larges.filter(({ dots }) => dots < 100)).toEqual([]);
   // Its boards, roofs or deck: a bed with seven pillows shows little of its head.
   expect(larges.filter(({ standing }) => standing !== null && standing < 10)).toEqual([]);
+  // What has no body is seen by them alone, but for an eye that lies in the floor.
+  expect(larges.filter(({ piece, bodiless, standing }) => bodiless && standing !== null && standing < 100 && piece !== 'sleepingEye')).toEqual([]);
 });
 
 test('every thing is whole in each of its photos, and what has a front has another back', async ({ page }) => {

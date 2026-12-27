@@ -397,7 +397,7 @@ export const THINGS = list({
   // An old city in the fog: its streets, a house, a cellar, a theater, a fair, a laboratory.
   sootWall: { letter: 'Ǟ', name: 'Sooty house wall', kind: 'Architecture', tags: ['Foggy street', 'Town'], stands: { block: 2.6, side: 'soot' } },
   paperWall: { letter: 'ǟ', name: 'Wallpapered wall', kind: 'Architecture', tags: ['Haunted house', 'Theater', 'Town'], stands: { block: 2.6, side: 'wallpaper' } },
-  fogBank: { letter: 'Ǡ', name: 'Bank of fog', kind: 'Outdoors', tags: ['Foggy street', 'Graveyard', 'Wilds', 'Harbor'], stands: { tall: 0.4 } },
+  fogBank: { letter: 'Ǡ', name: 'Bank of fog', kind: 'Outdoors', tags: ['Foggy street', 'Graveyard', 'Wilds', 'Harbor'], stands: { tall: 0.66 } },
   postBox: { letter: 'ǡ', name: 'Red post box', kind: 'Decor', tags: ['Foggy street', 'Town'], stands: { tall: 1.12 } },
   chestnutOven: { letter: 'Ǣ', name: "Chestnut seller's oven", kind: 'Storage', tags: ['Foggy street', 'Night fair', 'Market'], stands: { tall: 1.54 }, fire: { power: 0.25, z: 0.42, tall: 0.2 } },
   pram: { letter: 'ǣ', name: 'Baby carriage', kind: 'Vehicles', tags: ['Foggy street', 'Haunted house'], stands: { tall: 0.82 } },
