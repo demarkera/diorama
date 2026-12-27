@@ -209,7 +209,7 @@ function strap({ kit, on, trunk }: Body, r: number, wide = 2, c: Rgb = [74, 50, 
   for (const s of BOTH) kit.next().rod(c, Array.from({ length: 9 }, (_, n): V => { const t = (n / 8) * Math.PI; return on([s * Math.sin(t) * r * 0.86, trunk * (0.98 - (n / 8) * 0.8), r * (0.7 - (n / 8) * 1.45)]); }), wide);
 }
 /** To the ground, in rags. */
-function gown({ kit, hips, pose }: Body, c: Rgb, r: number, low: number) {
+export function gown({ kit, hips, pose }: Body, c: Rgb, r: number, low: number) {
   const [a, b] = FEET[pose];
   const spread = Math.abs(a[0] - b[0]) * 0.35;
   const end = pose === 'down' ? hips[1] * 0.25 : low;

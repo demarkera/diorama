@@ -3,29 +3,29 @@ import type { Beat } from '../src/core/story.js';
 import { LARGES } from '../src/core/large.js';
 import { THINGS } from '../src/core/scenery.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, HEROES, readyNamed, SEA_ENEMIES, SEA_HEROES, SPACE_ENEMIES, SPACE_HEROES, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
+import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, FOLK_ENEMIES, FOLK_HEROES, HEROES, readyNamed, SEA_ENEMIES, SEA_HEROES, SPACE_ENEMIES, SPACE_HEROES, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
 import { CREATURES } from '../src/stage/figures/index.js';
 import { guessOf, type Setting } from '../src/core/recapLooks.js';
 import { armsOf } from '../src/stage/sprites.js';
 
 it('each enemy of the book has a body of its own: one without would stand there as a plain person', () => {
-  for (const cast of [ENEMIES, CITY_ENEMIES, WEST_ENEMIES, SEA_ENEMIES, SPACE_ENEMIES]) {
+  for (const cast of [ENEMIES, CITY_ENEMIES, WEST_ENEMIES, SEA_ENEMIES, SPACE_ENEMIES, FOLK_ENEMIES]) {
     expect(cast).toHaveLength(31);
     expect(cast.filter((e) => !BESTIARY[e.art!.replace('enemies/', '')]).map((e) => e.name)).toEqual([]);
   }
   // No picture stands for two of them, also not one of each setting.
-  expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES].map((e) => e.art)).size).toBe(155);
+  expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES, ...FOLK_ENEMIES].map((e) => e.art)).size).toBe(186);
 });
 
 it('what every page loads has no name of an enemy of another setting: players of another setting would read what comes', () => {
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z]+/g, '');
   const open = [...CREATURES, ...[THINGS, LARGES].flatMap((all) => Object.entries(all).flatMap(([id, { name }]) => [id, name]))].map(plain);
-  const names = [...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES].map((e) => plain(e.name));
+  const names = [...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES, ...FOLK_ENEMIES].map((e) => plain(e.name));
   expect(names.filter((name) => open.some((text) => text.includes(name)))).toEqual([]);
 });
 
 it('what flies in the book is in the air, in each setting', () => {
-  const flyers = ['Giant bat', 'Harpy', 'Ghost', 'Micro drone', 'Siren drone', 'Living hologram', 'Mine bat', 'Singing buzzard', 'Saloon ghost', 'Cave bat', 'Siren', "Ship's ghost", 'Hull bat', 'Ghost passenger', 'Singing jellyfish'];
+  const flyers = ['Giant bat', 'Harpy', 'Ghost', 'Micro drone', 'Siren drone', 'Living hologram', 'Mine bat', 'Singing buzzard', 'Saloon ghost', 'Cave bat', 'Siren', "Ship's ghost", 'Hull bat', 'Ghost passenger', 'Singing jellyfish', 'Vampire bat', 'Bradador', 'Matinta Pereira'];
   expect(flyers.filter((name) => !BESTIARY[readyNamed(name)!.art!.replace('enemies/', '')]!.flies)).toEqual([]);
 });
 
@@ -35,7 +35,7 @@ it('a mercenary of the city is not the one with the halberd', () => {
   expect(readyNamed('Pixel')).toBe(CITY_HEROES[1]);
   expect(readyNamed('mercenary', 'outer-space')!.art).toBe('enemies/mechanical-arm');
   expect(readyNamed('steam bull', 'wild-west')).toBe(WEST_ENEMIES[26]);
-  expect(new Set([HEROES, CITY_HEROES, WEST_HEROES, SEA_HEROES, SPACE_HEROES].flat().map((h) => readyNamed(h.name))).size).toBe(50);
+  expect(new Set([HEROES, CITY_HEROES, WEST_HEROES, SEA_HEROES, SPACE_HEROES, FOLK_HEROES].flat().map((h) => readyNamed(h.name))).size).toBe(60);
 });
 
 it('a new hero of another setting wears the clothes of their calling, and a knight still wears plate', () => {
@@ -49,6 +49,7 @@ it('a new hero of another setting wears the clothes of their calling, and a knig
   expect(['Brawler', 'Gunslinger', 'Conjurer', 'Sheriff', 'Inventor'].map((kind) => clothes(kind))).toEqual([['waistcoat', 'nothing'], ['duster', 'wideHat'], ['suit', 'nothing'], ['waistcoat', 'wideHat'], ['waistcoat', 'nothing']]);
   expect(['Buccaneer', 'Scoundrel', 'Stormcaller', 'Captain', 'Shipwright'].map((kind) => clothes(kind))).toEqual([['sailor', 'nothing'], ['sailor', 'nothing'], ['robe', 'nothing'], ['frock', 'nothing'], ['sailor', 'nothing']]);
   expect(['Star Knight', 'Smuggler', 'Psychic', 'Captain', 'Mechanic'].map((kind) => clothes(kind, 'outer-space'))).toEqual([['spacesuit', 'nothing'], ['flightsuit', 'nothing'], ['robe', 'nothing'], ['uniform', 'nothing'], ['spacesuit', 'nothing']]);
+  expect(['Cowhand', 'Trickster', 'Storyteller', 'Dance Caller', 'Tinkerer'].map((kind) => clothes(kind, 'folclore'))).toEqual([['cowhide', 'nothing'], ['checkered', 'nothing'], ['robe', 'nothing'], ['checkered', 'nothing'], ['checkered', 'nothing']]);
   // With two callings, the clothes of old games stay.
   expect(['Captain · Buccaneer', 'Shipwright · Captain'].map((kind) => clothes(kind)[0])).toEqual(['sailor', 'sailor']);
   // By name on a map of another world: a token's picture, then its name.
@@ -72,4 +73,13 @@ it('the cast of Outer Space holds what the book gives, with an energy shield whe
   const struck = (label: string) => armsOf(actorOf(oona, 'o', { x: 0, y: 0 }), [{ kind: 'strike', who: 'o', target: 'x', label, style: 'blunt', outcome: 'hit', crit: false, hurts: [] } as unknown as Beat], oona.arms);
   // Her page says "Staff".
   expect([struck('Staff'), struck('Laser knife')]).toEqual(['gravityStaff false false', 'laserKnife true false']);
+});
+
+it('the cast of Folclore holds what the book gives, with a washboard where the hand is free', () => {
+  const holds = (name: string) => { const r = readyNamed(name, 'folclore')!; const { weapon, shield, extras } = r.arms ?? (BESTIARY[r.art!.replace('enemies/', '')]!.who([0, 0, 0]) as { weapon: string; shield?: boolean; extras?: readonly string[] }); return `${weapon}${shield ? ` ${extras?.includes('washboard') ? 'and washboard' : 'and a shield of another world'}` : ''}`; };
+  expect(['Cattle thief', 'Forest burner', 'Ranch guard', 'Poacher', 'Crooked ice-pop seller', 'Hired thug', 'Trapper', 'Tin Colonel', 'Alamoa', 'Land Baron'].map(holds)).toEqual(['club', 'pocketKnife', 'pitchfork and washboard', 'bow', 'walkingStick', 'scythe', 'machete', 'caneCutter', 'none', 'caneCutter']);
+  expect(FOLK_HEROES.map(({ name }) => holds(name))).toEqual(['caneCutter and washboard', 'spinningTops and washboard', 'walkingStick and washboard', 'fishingSpear and washboard', 'bottleRocket and washboard', 'umbrella and washboard', 'coconutRope and washboard', 'longbow', 'canoePaddle', 'walkingStick and washboard']);
+  const lorota = readyNamed('Mestre Lorota')!;
+  // His page says "Stick".
+  expect(armsOf(actorOf(lorota, 'l', { x: 0, y: 0 }), [{ kind: 'strike', who: 'l', target: 'x', label: 'Stick', style: 'blunt', outcome: 'hit', crit: false, hurts: [] } as unknown as Beat], lorota.arms)).toBe('walkingStick true false');
 });

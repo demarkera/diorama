@@ -176,6 +176,26 @@ const VOID: Record<string, Creature> = {
   'horned-reptile': machine('night-drake', 1.7), 'gooey-daemon': machine('jelly-crown', 1.45),
 };
 
+/** Those of a small town full of legends, and round it. */
+const TOWN_PEOPLE: Record<string, Creature> = {
+  'robber-mask': person({ outfit: 'cowhide', cloth: '#6a4632', skin: '#a9714c', beard: 'short', hairColor: '#221814' }, { weapon: 'club', extras: ['faceScarf', 'leatherHat', 'ropeCoil'] }),
+  'primitive-torch': person({ build: 'slim', outfit: 'checkered', cloth: '#5c4a42', skin: '#c08a62', hairColor: '#8a3a24' }, { weapon: 'pocketKnife', extras: ['burningPack', 'headscarf'] }),
+  farmer: person({ build: 'strong', outfit: 'cowhide', cloth: '#8c5a34', skin: '#8a5a3c', beard: 'short', hairColor: '#1b1614' }, { weapon: 'pitchfork', shield: true, extras: ['strawHat', 'washboard'] }, 1.05),
+  bowman: person({ build: 'slim', outfit: 'cowhide', cloth: '#5d6238', skin: '#b9805a', hair: 'long', hairColor: '#2a1d16' }, { weapon: 'bow', extras: ['leatherHat', 'neckScarf'] }),
+  'ice-pop': person({ build: 'stout', outfit: 'checkered', cloth: '#d8e4ea', skin: '#d9a47a', hairColor: '#3a261a' }, { weapon: 'walkingStick', extras: ['plainCap', 'icePopBox', 'mustache'] }),
+  brute: person({ build: 'huge', outfit: 'checkered', cloth: '#58383c', skin: '#a06a48', hair: 'bald', hairColor: '#2c1e18' }, { weapon: 'scythe', extras: ['eyePatch', 'suspenders', 'mustache'] }, 1.12),
+  'wolf-trap': person({ outfit: 'cowhide', cloth: '#4c4a34', skin: '#8a5a3c', beard: 'long', hairColor: '#3a2c22' }, { weapon: 'machete', extras: ['leafCloak', 'headscarf'] }, 1.05),
+  saucepan: person({ build: 'strong', outfit: 'leather', cloth: '#4c5160', hair: 'bald' }, { weapon: 'caneCutter', cape: false, extras: ['potHelmet', 'potSuit'] }, 1.14),
+  'woman-elf-face': person({ build: 'slim', outfit: 'robe', cloth: '#e4eef6', skin: '#cfe0ea', hair: 'long', hairColor: '#f2eede' }, { cape: false, extras: ['moonVeil'] }, 1.14),
+  'top-hat': person({ build: 'stout', outfit: 'suit', cloth: '#ece6d6', skin: '#e0ac86', hair: 'short', hairColor: '#c9c5ba' }, { weapon: 'caneCutter', extras: ['panama', 'baronSash', 'mustache'] }, 1.16),
+};
+const OLD_TALES: Record<string, Creature> = {
+  ant: machine('six-legs', 0.62), 'bat-mask': machine('leaf-nose', 0.62, 0.5), 'pig-face': machine('white-collar', 0.8), 'masked-spider': machine('fruit-legs', 0.86), armadillo: machine('banded-back', 0.9), 'snake-totem': machine('river-coils', 1.15), feline: machine('rosettes', 1.12),
+  'raise-skeleton': machine('party-bones', 1.03), 'mummy-head': machine('dry-bark', 1.05), barefoot: machine('long-nails', 0.95), shouting: machine('wide-mouth', 1.15, 0.2),
+  'baby-face': machine('big-teeth', 0.7), 'monster-grasp': machine('under-the-bed', 1.12), ram: machine('ember-goat', 1.12), 'barn-owl': machine('night-whistle', 1.12, 0.5), gorilla: machine('black-mane', 1.36), sloth: machine('belly-mouth', 1.55), 'fire-tail': machine('neck-of-fire', 1.36),
+  werewolf: machine('seventh-son', 1.4), 'burning-eye': machine('burning-coils', 1.7), gecko: machine('scaled-witch', 1.45),
+};
+
 export const BESTIARY: Record<string, Creature> = {
   ...PEOPLE,
   ...CITY_PEOPLE,
@@ -186,6 +206,8 @@ export const BESTIARY: Record<string, Creature> = {
   ...DEEP,
   ...SPACE_PEOPLE,
   ...VOID,
+  ...TOWN_PEOPLE,
+  ...OLD_TALES,
   ...Object.fromEntries(Object.entries(FIGURES).map(([art, [tall, spec]]) => [art, figure(tall, spec, art as CreatureName)])),
   ...Object.fromEntries(Object.entries(BEASTS).map(([art, beast]) => [art, { ...beast, who: (accent: Rgb) => ({ creature: BEAST_OF[art] ?? (art as CreatureName), accent }) }])),
 };

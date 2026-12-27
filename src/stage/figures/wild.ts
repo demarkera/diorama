@@ -98,8 +98,8 @@ export const spiderOf = (hide: Rgb, mark: Rgb, hairy = false): Wild => (kit, sta
   }
 };
 
-/** With a hood behind the head, or with a rattle at the end of the tail. */
-export const snakeOf = (skin: Rgb, belly: Rgb, tail: 'plain' | 'rattle' = 'plain'): Wild => (kit, stance) => {
+/** With a hood behind the head, with a rattle at the end of the tail, or with neither. */
+export const snakeOf = (skin: Rgb, belly: Rgb, tail: 'plain' | 'rattle' | 'bare' = 'plain'): Wild => (kit, stance) => {
   const rattle = (from: V, to: V) => { for (let n = 0; n < 5; n++) kit.next().ball(n % 2 ? [232, 214, 170] : [196, 168, 118], between(from, to, n / 4), 3.8 - n * 0.42); };
   const sway = at({ step1: 6, step2: -6 }, stance);
   const spots = (points: V[], r: number) => points.forEach((p, i) => i % 2 && kit.next().ball(shade(skin, 0.5), add(p, [0, r * 0.62, 0]), [r * 0.66, r * 0.5, r * 0.66]));
@@ -119,7 +119,7 @@ export const snakeOf = (skin: Rgb, belly: Rgb, tail: 'plain' | 'rattle' = 'plain
     kit.next().pipe(shade(skin, y > 10 ? 1 : 0.88), ring, thick, thick);
     spots(ring, thick);
   }
-  if (tail === 'plain') kit.next().pipe(shade(skin, 0.85), bend(7, [-26, 7, 14], [-44, 6, 22], [-46, 5, sway], [-62, 4, 6 + sway]), 6, 1.4);
+  if (tail !== 'rattle') kit.next().pipe(shade(skin, 0.85), bend(7, [-26, 7, 14], [-44, 6, 22], [-46, 5, sway], [-62, 4, 6 + sway]), 6, 1.4);
   // Up beside the coils, to be heard.
   else { kit.next().pipe(shade(skin, 0.85), bend(7, [-22, 8, 18], [-50, 6, 24], [-46, 20, 20], [-40 + sway * 0.5, 42, 18 + sway]), 6, 2.6); rattle([-40 + sway * 0.5, 45, 18 + sway], [-36 + sway, 62, 18 + sway * 1.6]); }
   const [hx, hy] = at<[number, number]>({ idle: [20, 66], step1: [24, 64], step2: [17, 67], windup: [-2, 76], strike: [58, 40], cast: [12, 78], hurt: [0, 52], dodge: [-14, 58], kneel: [22, 40], use: [34, 30] }, stance, [20, 66]);
