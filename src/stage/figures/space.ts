@@ -228,7 +228,7 @@ const bellDrifter: Build = (kit, stance, accent) => {
   kit.within(new THREE.Matrix4().makeTranslation(x, y, 0).multiply(new THREE.Matrix4().makeRotationZ(down ? 1.1 : at({ strike: 0.3, windup: -0.2, hurt: -0.3, dodge: -0.3 }, stance, -0.08))), () => {
     const rim = (q: number, r: number, dip = 0): V[] => Array.from({ length: 25 }, (_, n) => { const t = (n / 24) * Math.PI * 2; return [Math.cos(t) * r * puff, q - (dip && n % 3 === 0 ? dip : 0), Math.sin(t) * r * puff]; });
     // Behind the hem: what stings.
-    round(12, (c, s, k) => { const r = 17 + (k % 2) * 5; const long = down ? 13 : 38 + (k % 3) * 7; kit.next().pipe(k % 3 ? shade(JELLY, 1.24) : accent, bend(8, [c * r, 0, s * r], [c * r + wave, -long * 0.4, s * r + 5], [c * r - wave - 5, -long * 0.7, s * r - 5], [c * r * 1.1 - wave * 0.6 + (stance === 'strike' ? 16 : 0), -long, s * r * 1.1]), 2.2, 0.8); });
+    round(12, (c, s, k) => { const r = 17 + (k % 2) * 5; const long = down ? 13 : (stance === 'kneel' ? 28 : 38) + (k % 3) * 7; kit.next().pipe(k % 3 ? shade(JELLY, 1.24) : accent, bend(8, [c * r, 0, s * r], [c * r + wave, -long * 0.4, s * r + 5], [c * r - wave - 5, -long * 0.7, s * r - 5], [c * r * 1.1 - wave * 0.6 + (stance === 'strike' ? 16 : 0), -long, s * r * 1.1]), 2.2, 0.8); });
     for (const [a, b] of [[5, 5], [-5, 5], [0, -7]] as const) kit.next().pipe([250, 206, 232], bend(7, [a, 2, b], [a + 7, -12, b + 4], [a - 7, -22, b - 4], [a + wave, down ? -14 : -34, b]), 4.6, 1.8);
     kit.next().sheet(JELLY, [rim(-2, 27, 4), rim(5, 27.4), rim(15, 24.4), rim(23, 18), rim(29, 9.4), rim(31, 0.4)]);
     kit.next().sheet(shade(JELLY, 0.62), [rim(-1, 26), rim(3, 14), rim(5, 0.4)]);
