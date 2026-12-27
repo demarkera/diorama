@@ -288,7 +288,8 @@ function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms 
   // A caster who strikes with nothing known has a staff; whoever fights with claws or fists needs none.
   const magic = beats.some((b) => (b.kind === 'cast' || (b.kind === 'strike' && !BY_NATURE.test(b.label))) && b.who === id);
   const theirs = struckWith(id, beats) ?? has?.weapon ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
-  // A caster's quarterstaff is the one with the gem.
+  // Between the stars the book says "Staff" and means their own. A caster's quarterstaff is the one with the gem.
+  if (theirs === 'staff' && has?.weapon === 'gravityStaff') return { weapon: 'gravityStaff', shield: false };
   const weapon = theirs === 'quarterstaff' && (CLASS_WEAPONS[art ?? ''] === 'staff' || beats.some((b) => b.kind === 'cast' && b.who === id)) ? 'staff' : theirs;
   return { weapon, shield: (has ? has.shield : !!art && SHIELDS.has(art)) && !NO_SHIELD.has(weapon) };
 }

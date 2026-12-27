@@ -161,7 +161,7 @@ const RED_RAY = '#ff5a46';
 const SPACE_PEOPLE: Record<string, Creature> = {
   'ray-gun': person({ outfit: 'flightsuit', cloth: '#7a4a34', skin: '#c98f66', beard: 'short', hairColor: '#2c1e18', grip: RED_RAY }, { weapon: 'rayGun', extras: ['finHelmet', 'neckScarf'] }),
   'comet-spark': person({ build: 'slim', outfit: 'robe', cloth: '#3a3478', hair: 'bald', skin: '#d9a47a' }, { weapon: 'laserKnife', cape: false, extras: ['cometMask'] }),
-  'samus-helmet': person({ build: 'strong', outfit: 'spacesuit', cloth: '#c3ccd8', hair: 'bald' }, { weapon: 'rayGun', shield: true, extras: ['goldVisor', 'energyShield'] }, 1.05),
+  'visored-helm': person({ build: 'strong', outfit: 'spacesuit', cloth: '#c3ccd8', hair: 'bald' }, { weapon: 'rayGun', shield: true, extras: ['goldVisor', 'energyShield'] }, 1.05),
   'target-laser': person({ build: 'slim', outfit: 'flightsuit', cloth: '#5c6a3e', skin: '#8a5a3c', hair: 'mohawk', hairColor: '#e08a3a', grip: RED_RAY }, { weapon: 'laserRifle', extras: ['redLens', 'jetpack'] }),
   'psychic-waves': person({ build: 'slim', outfit: 'robe', cloth: '#7c2f5c', skin: '#a8c4c0', hair: 'bald' }, { weapon: 'gravityStaff', cape: false, extras: ['thinkingCap'] }),
   'mechanical-arm': person({ build: 'huge', outfit: 'spacesuit', cloth: '#8a7a56', skin: '#a06a48', beard: 'long', hairColor: '#4a3a30' }, { weapon: 'dockingHook', extras: ['serviceArm', 'plateShoulder', 'eyePatch'] }, 1.1),
@@ -171,7 +171,7 @@ const SPACE_PEOPLE: Record<string, Creature> = {
 };
 const VOID: Record<string, Creature> = {
   squirrel: machine('jar-rat', 0.6), 'bat-wing': machine('rust-wings', 0.62, 0.5), direwolf: machine('two-tailed', 0.9), 'spider-bot': machine('shard-legs', 0.84), 'boar-tusks': machine('pitted-tusker', 1), 'venus-flytrap': machine('toothed-bloom', 1.05), asteroid: machine('boulder-back', 1.3),
-  'space-suit': machine('round-shoulders', 1.22), 'alien-skull': machine('bowl-bones', 1.05), 'astronaut-helmet': machine('thawed', 1.05), 'battery-pack': machine('wall-socket', 1.02), 'ghost-ally': machine('ticket-holder', 1.1, 0.2), 'black-hole-bolas': machine('hole-inside', 1.25, 0.15),
+  'space-suit': machine('broad-plates', 1.22), 'alien-skull': machine('bowl-bones', 1.05), 'astronaut-helmet': machine('thawed', 1.05), 'battery-pack': machine('wall-socket', 1.02), 'ghost-ally': machine('ticket-holder', 1.1, 0.2), 'black-hole-bolas': machine('hole-inside', 1.25, 0.15),
   'imp-laugh': machine('loose-screw', 0.68), 'alien-stare': machine('head-mirror', 0.72), 'alien-bug': machine('four-fists', 1.25), jellyfish: machine('bell-drifter', 1.1, 0.4), 'rock-golem': machine('stacked-stones', 1.5), 'transparent-slime': machine('lost-and-found', 1.35), 'triceratops-head': machine('three-horns', 1.3),
   'horned-reptile': machine('night-drake', 1.7), 'gooey-daemon': machine('jelly-crown', 1.45),
 };

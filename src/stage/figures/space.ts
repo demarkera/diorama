@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { DARK, GOLD, shade, STEEL } from '../people.js';
 import { BEAST_SHAPES, beastEyes, brush, cord, dog, ratOf, type BeastShape } from './beast.js';
-import { calm, hoop, round, upright, type Build } from './city.js';
+import { calm, round, upright, type Build } from './city.js';
 import { BOTH, buildHead, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
 import { fangs, maw, MONSTERS, vest, type Monster } from './monster.js';
@@ -486,28 +486,36 @@ const stackedStones: Monster = {
   },
   over({ kit }, arms) { arms.forEach(({ from, elbow, end }, i) => { const s = i ? -1 : 1; rock(kit, shade(CLIFF, 1.1), add(from, [0, 3, s * 3]), 11.4, 0.4 * s); rock(kit, shade(CLIFF, 0.9), between(from, elbow, 0.8), 8, 0.9); rock(kit, CLIFF, between(elbow, end, 0.6), 9, 0.2 * s); rock(kit, shade(CLIFF, 1.16), add(end, [2, 0, 0]), 10.4, 0.6); }); },
 };
-const PLATE: Rgb = [222, 190, 92];
-const roundShoulders: Monster = {
-  skin: PLATE, leg: 34, trunk: 30, arm: 14.5, limb: 6, shoulders: 16, waist: 10, stoop: 0.05, head: 0.98, weapon: 'laserSword', feet: 'plates', legs: [196, 96, 60], arms: [196, 96, 60], fists: RUBBER,
+const [PLATE, UNDER]: [Rgb, Rgb] = [[204, 212, 224], [58, 76, 124]];
+const broadPlates: Monster = {
+  skin: PLATE, leg: 34, trunk: 30, arm: 14.5, limb: 6, shoulders: 16, waist: 10, stoop: 0.05, head: 0.98, weapon: 'laserSword', feet: 'plates', legs: UNDER, arms: UNDER, fists: RUBBER,
   face(kit, hurt, _open) {
-    kit.next().ball([206, 74, 56], [0, 1, 0], [13, 13.6, 13]); kit.next().limb(RUBBER, [2, -12, 0], [2, -8, 0], 9.4, 10.4);
-    kit.next().plate([206, 74, 56], [[-1.6, 8], [1.6, 8], [1.6, 22], [-1.6, 14]], [-2, 0, 0], [0, 1, 0], [0, 0, 1], 15);
-    glows(kit, () => { const c: Rgb = hurt ? [70, 110, 90] : [126, 246, 160]; kit.next().ball(c, [5, 1.8, 0], [9.6, 3.2, 11]); kit.next().spike(c, [12, 1, 0], [12, -9, 0], 3, 0.6); });
-    for (const s of BOTH) kit.next().limb(PLATE, [-1, 0, s * 12], [-1, 0, s * 15], 4.6, 4);
+    // A helmet as broad as it is high, with two short fins and one long window of light.
+    kit.next().ball(PLATE, [0, 1, 0], [13, 12.6, 13]); kit.next().limb(RUBBER, [2, -12, 0], [2, -8, 0], 9.4, 10.4); kit.next().box(UNDER, [6, -7, 0], [15, 6, 17]);
+    kit.next().box(UNDER, [-1, 13, 0], [20, 3.4, 5]);
+    glows(kit, () => kit.next().ball(hurt ? [124, 92, 60] : [255, 190, 88], [4.6, 2, 0], [9.8, 2.8, 11.6]));
+    for (const s of BOTH) { kit.next().limb(UNDER, [-1, 1, s * 12], [-1, 1, s * 15], 4.6, 4); kit.next().spike(PLATE, [-4, 5, s * 13], [-15, 21, s * 17], 3.6, 0.5); }
   },
   dress(b) {
     const { kit, on, trunk } = b;
-    kit.next().ball(PLATE, on([3.4, trunk * 0.68, 0]), [11, trunk * 0.3, 15]); kit.next().limb([196, 96, 60], on([0, 0, 0]), on([0, trunk * 0.26, 0]), 10.6, 10.6, 0.86);
-    glows(kit, () => { for (const s of BOTH) kit.next().box([126, 246, 160], on([13.6, trunk * 0.7, s * 5]), [2, 2.4, 6], [s * 0.4, 0, 0]); });
+    kit.next().ball(PLATE, on([3.4, trunk * 0.68, 0]), [11, trunk * 0.3, 15]); kit.next().limb(UNDER, on([0, 0, 0]), on([0, trunk * 0.26, 0]), 10.6, 10.6, 0.86);
+    glows(kit, () => { kit.next().ball([255, 190, 88], on([13.6, trunk * 0.7, 0]), [2.4, 3.6, 3.6]); for (const s of BOTH) kit.next().box([255, 190, 88], on([12.6, trunk * 0.62, s * 8]), [2, 1.8, 6], [s * 0.4, 0, 0]); });
     kit.next().sheet(b.accent, [[0.36, 11], [0.1, 11.4], [-0.26, 11]].map(([y, x]) => [-4, 0, 4].map((z): V => on([x!, trunk * y!, z]))));
     for (const s of BOTH) { kit.next().bone(RUBBER, on([-11, trunk * 0.3, s * 6]), on([-12, trunk * 0.9, s * 6]), 5.4, 5); glows(kit, () => kit.next().spike(RAY, on([-11, trunk * 0.24, s * 6]), on([-13, -trunk * 0.16, s * 6.4]), 3.2)); }
   },
-  over({ kit }, arms) { arms.forEach(({ from, elbow, end }, i) => { const s = i ? -1 : 1; kit.next().ball(PLATE, add(from, [0, 4, s * 5]), [12.6, 12, 12]); hoop(kit, shade(PLATE, 0.6), add(from, [0, 2, s * 5]), 12.4, 1.4); kit.next().ball(PLATE, elbow, 6.4); if (i) { kit.next().bone([98, 170, 120], between(elbow, end, 0.2), add(end, add(end, elbow, -1), 0.16), 7.4, 7.4); kit.next().bone(PLATE, between(elbow, end, 0.9), add(end, add(end, elbow, -1), 0.3), 8.2, 8); } }); },
+  over({ kit, accent }, arms) {
+    arms.forEach(({ from, elbow, end }, i) => {
+      const s = i ? -1 : 1;
+      // Plates in two layers, as a roof has them.
+      for (const [k, w] of [16, 13].entries()) kit.next().box(k ? shade(PLATE, 0.86) : PLATE, add(from, [0, 6 - k * 6, s * (5 + k * 3)]), [w + 5, 5, w], [s * -0.4, 0, 0]);
+      kit.next().box(accent, add(from, [0, 9.4, s * 5]), [20, 1.8, 4], [s * -0.4, 0, 0]); kit.next().ball(PLATE, elbow, 6.2); kit.next().bone(PLATE, between(elbow, end, 0.3), between(elbow, end, 0.86), 6.8, 6.4);
+    });
+  },
 };
 
 export const SPACE = {
   'jar-rat': jarRat, 'rust-wings': wild(batOf([108, 96, 122], [206, 112, 78])), 'two-tailed': twoTailed, 'shard-legs': shardLegs, 'pitted-tusker': pittedTusker, 'toothed-bloom': toothedBloom, 'boulder-back': boulderBack,
-  'round-shoulders': upright(roundShoulders), 'bowl-bones': upright(bowlBones), thawed: upright(thawed), 'wall-socket': upright(wallSocket), 'ticket-holder': ticketHolder, 'hole-inside': holeInside,
+  'broad-plates': upright(broadPlates), 'bowl-bones': upright(bowlBones), thawed: upright(thawed), 'wall-socket': upright(wallSocket), 'ticket-holder': ticketHolder, 'hole-inside': holeInside,
   'loose-screw': upright(looseScrew), 'head-mirror': upright(headMirror), 'four-fists': upright(fourFists), 'bell-drifter': bellDrifter, 'stacked-stones': upright(stackedStones), 'lost-and-found': lostAndFound, 'three-horns': threeHorns,
   'night-drake': nightDrake, 'jelly-crown': jellyCrown,
 } satisfies Record<string, Build>;

@@ -21,12 +21,14 @@ export const isSpaceWear = (outfit: string): boolean => (SPACE_OUTFITS as readon
 export const goesCapeless = (outfit: string): boolean => isCityWear(outfit) || isWestWear(outfit) || isSeaWear(outfit) || isSpaceWear(outfit);
 
 /** What the table says of someone. */
+/** The settings of Crit and Run that have a cast here. */
+export type Setting = 'medieval' | 'cyberpunk' | 'wild-west' | 'buccaneering' | 'outer-space';
 export interface Known {
   race: string;
   /** "Cleric 5", "Warrior · Mystic"; for a monster its built-in art. */
   kind: string;
   /** The setting of the game: a captain at sea is not dressed as one between the stars. */
-  setting?: string | undefined;
+  setting?: Setting | undefined;
 }
 
 /** What race and class say; the colours are null where they don't. */
@@ -69,8 +71,8 @@ export function guessOf({ race, kind, setting }: Known): Guess {
     outfit: first<Guess['outfit']>(kind, [
       [calling('enforcer|engineer'), 'vest'], [calling('infiltrator'), 'jacket'], [calling('hacker'), 'coat'], [calling('handler|conjurer'), 'suit'],
       [calling('gunslinger'), 'duster'], [calling('brawler|sheriff|inventor'), 'waistcoat'],
-      [calling('star knight|mechanic'), 'spacesuit'], [calling('smuggler'), 'flightsuit'], [calling('psychic'), 'robe'], [calling('captain'), setting === 'outer-space' ? 'uniform' : 'frock'],
-      [calling('buccaneer|shipwright|scoundrel'), 'sailor'], [calling('stormcaller'), 'robe'],
+      [calling('star knight|mechanic'), 'spacesuit'], [calling('smuggler'), 'flightsuit'], [calling('psychic'), 'robe'],
+      [calling('buccaneer|shipwright|scoundrel'), 'sailor'], [calling('stormcaller'), 'robe'], [calling('captain'), setting === 'outer-space' ? 'uniform' : 'frock'],
       [/paladin|fighter|barbarian|warrior|knight|helm|guard|soldier|captain/i, 'plate'], [/cleric|priest|holy/i, 'mail'],
       [/wizard|sorcerer|warlock|mystic|mage|cult|lich/i, 'robe'], [/druid|ranger|shaman|leaf/i, 'fur'],
     ], 'leather'),

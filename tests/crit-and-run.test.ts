@@ -5,7 +5,7 @@ import { THINGS } from '../src/core/scenery.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
 import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, HEROES, readyNamed, SEA_ENEMIES, SEA_HEROES, SPACE_ENEMIES, SPACE_HEROES, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
 import { CREATURES } from '../src/stage/figures/index.js';
-import { guessOf } from '../src/core/recapLooks.js';
+import { guessOf, type Setting } from '../src/core/recapLooks.js';
 import { armsOf } from '../src/stage/sprites.js';
 
 it('each enemy of the book has a body of its own: one without would stand there as a plain person', () => {
@@ -39,7 +39,7 @@ it('a mercenary of the city is not the one with the halberd', () => {
 });
 
 it('a new hero of another setting wears the clothes of their calling, and a knight still wears plate', () => {
-  const clothes = (kind: string, setting?: string) => { const { outfit, wears } = guessOf({ race: '', kind, setting }); return [outfit, wears]; };
+  const clothes = (kind: string, setting?: Setting) => { const { outfit, wears } = guessOf({ race: '', kind, setting }); return [outfit, wears]; };
   expect(clothes('Hacker')).toEqual(['coat', 'visor']);
   expect(clothes('Enforcer')[0]).toBe('vest');
   expect(clothes('Infiltrator')[0]).toBe('jacket');
@@ -49,6 +49,8 @@ it('a new hero of another setting wears the clothes of their calling, and a knig
   expect(['Brawler', 'Gunslinger', 'Conjurer', 'Sheriff', 'Inventor'].map((kind) => clothes(kind))).toEqual([['waistcoat', 'nothing'], ['duster', 'wideHat'], ['suit', 'nothing'], ['waistcoat', 'wideHat'], ['waistcoat', 'nothing']]);
   expect(['Buccaneer', 'Scoundrel', 'Stormcaller', 'Captain', 'Shipwright'].map((kind) => clothes(kind))).toEqual([['sailor', 'nothing'], ['sailor', 'nothing'], ['robe', 'nothing'], ['frock', 'nothing'], ['sailor', 'nothing']]);
   expect(['Star Knight', 'Smuggler', 'Psychic', 'Captain', 'Mechanic'].map((kind) => clothes(kind, 'outer-space'))).toEqual([['spacesuit', 'nothing'], ['flightsuit', 'nothing'], ['robe', 'nothing'], ['uniform', 'nothing'], ['spacesuit', 'nothing']]);
+  // With two callings, the clothes of old games stay.
+  expect(['Captain · Buccaneer', 'Shipwright · Captain'].map((kind) => clothes(kind)[0])).toEqual(['sailor', 'sailor']);
   // By name on a map of another world: a token's picture, then its name.
   expect([' Siege engineer', ' Dog handler', 'light-helm Guard handler', ' Sheriff', ' Inventor', ' Guard captain'].map((kind) => clothes(kind)[0])).toEqual(['leather', 'leather', 'plate', 'leather', 'leather', 'plate']);
 });
@@ -60,4 +62,14 @@ it('a hero has their weapon before the first blow; what they strike with later w
   expect(armsOf(actor, [], tomas.arms)).toBe('spear true false');
   expect(armsOf(actor, [blow('Greatsword')], tomas.arms)).toBe('greatsword false false');
   expect(armsOf(actor, [])).toBe('none false false');
+});
+
+it('the cast of Outer Space holds what the book gives, with an energy shield where the hand is free', () => {
+  const holds = (name: string) => { const r = readyNamed(name, 'outer-space')!; const { weapon, shield, extras } = r.arms ?? (BESTIARY[r.art!.replace('enemies/', '')]!.who([0, 0, 0]) as { weapon: string; shield?: boolean; extras?: readonly string[] }); return `${weapon}${shield ? ` ${extras?.includes('energyShield') ? 'and shield' : 'and a shield of another world'}` : ''}`; };
+  expect(['Raider', 'Comet cultist', 'Station guard', 'Raider gunner', 'Rogue psychic', 'Mercenary', 'Shapeshifter', 'Raider King', 'Ghost ship captain'].map(holds)).toEqual(['rayGun', 'laserKnife', 'rayGun and shield', 'laserRifle', 'gravityStaff', 'dockingHook', 'laserKnife', 'laserSword', 'gravityStaff']);
+  expect(SPACE_HEROES.map(({ name }) => holds(name))).toEqual(['laserSword and shield', 'throwingDiscs and shield', 'gravityStaff and shield', 'energySpear and shield', 'plasmaRifle and shield', 'needleBlade and shield', 'cometFlail and shield', 'longLaser', 'giantLaserSword', 'gravityStaff and shield']);
+  const oona = readyNamed('Oona the Endless')!;
+  const struck = (label: string) => armsOf(actorOf(oona, 'o', { x: 0, y: 0 }), [{ kind: 'strike', who: 'o', target: 'x', label, style: 'blunt', outcome: 'hit', crit: false, hurts: [] } as unknown as Beat], oona.arms);
+  // Her page says "Staff".
+  expect([struck('Staff'), struck('Laser knife')]).toEqual(['gravityStaff false false', 'laserKnife true false']);
 });

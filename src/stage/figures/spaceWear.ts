@@ -138,7 +138,6 @@ export const SPACE_EXTRAS = {
       });
     },
   },
-  antennae: { head(kit, { accent }) { for (const s of BOTH) { kit.next().pipe(shade(accent, 0.7), [[1, 9, s * 4], [2, 17, s * 7], [6, 24, s * 9]], 1.2, 0.9); kit.next().ball(accent, [6.6, 26, s * 9], 3.2); } } },
   /** One half of the face is not theirs. */
   slippingFace: {
     head(kit, { hurt }) {
