@@ -12,7 +12,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 | | |
 |---|---|
-| **Places** | 301 things, 42 larger pieces and 28 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold; and for the stars: a station, starships whole and crashed, a moon base with its rover, crystals, and trees that nobody has a name for. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
+| **Places** | 355 things, 49 larger pieces and 31 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold; and for the stars: a station, starships whole and crashed, a moon base with its rover, crystals, and trees that nobody has a name for; and for a small town in Brazil: a June festival round its bonfire, painted houses and a chapel, a witch's cave, stilt houses on a brown river, and the animals of the rainforest. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
 | **Ready to use** | The 186 enemies and the 60 starter heroes of Crit and Run, for six settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space and Folclore; and five maps with their zones |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
@@ -41,6 +41,8 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 ![Two places of Buccaneering: the deck of a ship with its masts, cannons and rigging, and an island with a palm hut, a treasure, a stone head and a wreck](docs/pictures/sea-places.png)
 
 ![Four places of Outer Space: the dock of a station with a parked ship, a moon base with a rover and a landing pad, a bar, and a violet jungle with a crashed ship](docs/pictures/space-places.png)
+
+![Four places of Folclore: a June festival with a bandstand and a bonfire, a town square with painted houses and a chapel, a witch's cave with a bed of seven pillows, and a river village with houses on stilts and a boat](docs/pictures/folclore-places.png)
 
 ![66 of the 146 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
 

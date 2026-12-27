@@ -35,7 +35,7 @@ describe('what looks the right way by itself', () => {
     const scenery = [[thing, 2, 2] as const, ...others].reduce<Scenery | null>((s, [t, x, y]) => changeScenery(s, 5, 5, { do: 'put', thing: t, rect: { x, y, w: 1, h: 1 } }), null);
     return ownLook(scenery, 5, 2, 2, thing);
   };
-  it.each(['barrier', 'energyFence'] as const)('a column of %s is one line', (thing) => {
+  it.each(['barrier', 'energyFence', 'bunting', 'hangingVines'] as const)('a column of %s is one line', (thing) => {
     expect(look(thing, [thing, 2, 1], [thing, 2, 3])).toBe(2);
     expect(look(thing, [thing, 1, 2], [thing, 3, 2])).not.toBe(2);
   });

@@ -5,7 +5,7 @@ import { css, rgbOf, shade } from './people.js';
 import { dot, DOTS, line, oval, WOOD, worn, type Ctx } from './pens.js';
 
 export type Hat = 'none' | 'cap' | 'straw' | 'kettle' | 'beret' | 'coif' | 'wide' | 'tricorn' | 'kerchief' | 'toque' | 'bowl' | 'feelers';
-export type Tool = 'spear' | 'scales' | 'ledger' | 'sun' | 'none' | 'basket' | 'ball' | 'pitchfork' | 'hammer' | 'mug' | 'lute' | 'lasso' | 'star' | 'pick' | 'spyglass' | 'ladle';
+export type Tool = 'spear' | 'scales' | 'ledger' | 'sun' | 'none' | 'basket' | 'ball' | 'pitchfork' | 'hammer' | 'mug' | 'lute' | 'lasso' | 'star' | 'pick' | 'spyglass' | 'ladle' | 'accordion' | 'rod';
 export interface Folk {
   cloth: string;
   /** Trim, hat, shield. */
@@ -61,6 +61,10 @@ export const FOLK = {
   astronaut: kinds({ robe: false, hat: 'bowl', tool: 'none', outfit: 'spacesuit' }, ['#e6e2d6', '#d8843c', '#9ab0c8'], ['#d9762f', '#2f6f9c', '#e0b43c'], [BROWN, FAIR, TAN], [['short', BLACK], ['long', RED], ['short', GREY, 'short']]),
   pilot: kinds({ robe: false, hat: 'none', tool: 'mug', outfit: 'flightsuit' }, ['#5c6b4a', '#6a4434', '#3f4c66'], ['#d9a53a', '#c0392f', '#e0e0e8'], [TAN, DARK, FAIR], [['short', CHESTNUT], ['long', BLACK], ['short', STRAW, 'short']]),
   starTraveler: kinds({ robe: true, hat: 'feelers', tool: 'basket' }, ['#3f5a8a', '#7a3a6a', '#4a6a4a'], ['#e0b43c', '#7ad0c0', '#e08a4a'], ['#7fb86a', '#6fa6d8', '#b48ad0'], [['bald', BLACK], ['bald', BLACK], ['bald', BLACK]]),
+  accordionist: kinds({ robe: false, hat: 'straw', tool: 'accordion', outfit: 'checkered' }, ['#a8433a', '#3f6f9c', '#5a7a3a'], ['#c0392f', '#2f6fb0', '#e0a83a'], [BROWN, TAN, DARK], [['short', BLACK, 'short'], ['short', GREY, 'short'], ['long', BLACK]]),
+  festivalDancer: kinds({ robe: true, hat: 'straw', tool: 'none' }, ['#d2466a', '#e0a02c', '#3f8f9c'], ['#f0d060', '#c0392f', '#f2e6c8'], [TAN, DARK, FAIR], [['long', BLACK], ['long', BLACK], ['long', CHESTNUT]]),
+  foodSeller: kinds({ robe: true, hat: 'kerchief', tool: 'basket', apron: '#e8b84a' }, ['#f0e9da', '#ece2cc', '#f2ecdf'], ['#d8a02c', '#c0392f', '#3f7fb0'], [DARK, BROWN, DARK], [['long', BLACK], ['long', GREY], ['short', BLACK]]),
+  riverFisher: kinds({ robe: false, hat: 'straw', tool: 'rod' }, ['#4f7a6a', '#8a6a44', '#5a6f8c'], ['#c9a13b', '#3f7a6a', '#b8433a'], [BROWN, TAN, DARK], [['short', BLACK], ['short', GREY, 'long'], ['long', BLACK]]),
 } as const satisfies Partial<Record<Thing, Three<Folk>>>;
 export type FolkName = keyof typeof FOLK;
 export const FOLK_NAMES = Object.keys(FOLK) as FolkName[];
@@ -148,6 +152,8 @@ function toolFront(ctx: Ctx, x: number, chin: number, hips: number, h: number, h
     case 'lasso': for (const [r, c] of [[5.4, '#8a6a3a'], [4.4, '#d0ae74'], [2.6, '#8a6a3a']] as const) oval(ctx, c, hx + 1, hy + 4, r * 0.72, r); oval(ctx, tone(cloth, 0.6), hx + 1, hy + 4, 1.3, 2); break;
     case 'star': dot(ctx, GOLD, x - half * 0.7, chin + 5, 5, 2); dot(ctx, GOLD, x - half * 0.7 + 1, chin + 3, 3, 6); dot(ctx, '#ffe9a8', x - half * 0.7 + 2, chin + 5, 1, 2); break;
     case 'spyglass': line(ctx, '#8c6a20', hx - 1, hy + 1, hx + 9, hy - 6, 5); line(ctx, GOLD, hx - 1, hy, hx + 9, hy - 7, 3, 4); dot(ctx, '#ecd07a', hx + 3, hy - 5, 2, 4); break;
+    case 'accordion': for (let k = 0; k < 5; k++) dot(ctx, k % 2 ? tone(accent, 0.7) : accent, hx - 13 + k * 2.4, hy - 4, 2.4, 9); for (const x of [-16, -1]) { dot(ctx, INK, hx + x, hy - 5, 3, 11); dot(ctx, PAPER, hx + x + 1, hy - 4, 1, 9); } break;
+    case 'rod': line(ctx, WOOD[3]!, hx - 1, hy + 4, hx + 8, hy - 24, 1.6, 1); line(ctx, PAPER, hx + 8, hy - 24, hx + 10, hy - 6, 0.7); oval(ctx, STEEL, hx + 10, hy - 3, 1.8, 3.4); break;
     case 'ladle': line(ctx, IRON, hx, hy + 2, hx, hy - 9, 1.6); oval(ctx, IRON, hx + 1, hy - 11, 4, 3); oval(ctx, STEEL, hx + 1, hy - 12, 3.4, 2); break;
     case 'pick': line(ctx, WOOD[3]!, hx, hy + 9, hx, hy - 12, 2); line(ctx, IRON, hx - 7, hy - 9, hx, hy - 13, 2, 3); line(ctx, STEEL, hx, hy - 13, hx + 7, hy - 9, 3, 2); break;
     case 'none': break;
@@ -183,6 +189,8 @@ function above(ctx: Ctx, f: Folk, small: boolean) {
     case 'lasso': oval(ctx, '#8a6a3a', hx, hy + 1, 4.6); oval(ctx, '#d0ae74', hx, hy + 1, 3.7); oval(ctx, '#8a6a3a', hx, hy + 1, 2.4); oval(ctx, '#d0ae74', hx, hy + 1, 1.2); break;
     case 'star': dot(ctx, GOLD, m + 3, m + 4, 3, 3); dot(ctx, '#ffe9a8', m + 4, m + 5, 1, 1); break;
     case 'spyglass': line(ctx, '#8c6a20', hx, hy - 1, hx, hy + 6, 4); line(ctx, GOLD, hx, hy - 1, hx, hy + 6, 2.4); break;
+    case 'accordion': dot(ctx, INK, m - 8, hy - 1, 16, 4); for (let k = 0; k < 5; k++) dot(ctx, k % 2 ? tone(f.accent, 0.7) : f.accent, m - 5 + k * 2, hy - 1, 2, 4); break;
+    case 'rod': line(ctx, WOOD[3]!, hx, hy - 2, hx + 3, hy + 12, 1.6, 1); oval(ctx, STEEL, hx + 3, hy + 12, 1.6, 2.6); break;
     case 'ladle': line(ctx, IRON, hx, hy - 3, hx, hy + 1, 1.6); oval(ctx, IRON, hx, hy + 3, 3); oval(ctx, STEEL, hx, hy + 3, 2); break;
     case 'pick': line(ctx, WOOD[3]!, hx, hy - 3, hx, hy + 5, 2); line(ctx, STEEL, hx - 6, hy + 2, hx + 6, hy + 2, 2, 3); break;
     case 'none': break;

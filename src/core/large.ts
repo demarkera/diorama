@@ -11,10 +11,10 @@ export type Turn = 0 | 1 | 2 | 3;
 /** In squares from the piece's top left corner, before it is turned; tenths of a square, as fine as the 3D ground is. `z`: how high its top is. */
 export interface Box { x: number; y: number; w: number; h: number; z: number; side: Side }
 /** An upright picture that has holes, from one place to another. */
-export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd' | 'squareSail' | 'lightTower' | 'lightRoom' | 'rib' | 'brokenSide' | 'ropeSide' | 'raftSail' | 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishBack' | 'dishSide'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
+export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd' | 'squareSail' | 'lightTower' | 'lightRoom' | 'rib' | 'brokenSide' | 'ropeSide' | 'raftSail' | 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishBack' | 'dishSide' | 'bandRail' | 'bandGable' | 'bandPost' | 'chapelWall' | 'chapelBack' | 'reedWall' | 'bigTrunk' | 'oxWheel' | 'cartStakes' | 'boatSide' | 'boatEnd' | 'bedHead'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
 
 /** A slope over the ground, `from` this high at its top edge `to` this high at its lower one: nobody stands on it. */
-export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof' | 'shipTop' | 'shipGlass' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel'; x: number; y: number; w: number; h: number; from: number; to: number }
+export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof' | 'shipTop' | 'shipGlass' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel' | 'clayTiles'; x: number; y: number; w: number; h: number; from: number; to: number }
 
 interface LargeInfo {
   /** For ever: maps already built are read with it. */
@@ -40,7 +40,7 @@ const wheel = (x: number, y: number): Board => ({ picture: 'wheel', x0: x, y0: y
 const upright = (picture: Board['picture'], x0: number, y0: number, x1: number, y1: number, low: number, high: number): Board => ({ picture, x0, y0, x1, y1, low, high });
 const rail = (x: number, picture: 'rail' | 'parapet' = 'rail'): Board => upright(picture, x, 0, x, 3, 0.1, 0.75);
 /** Seen from every side. */
-const pole = (x: number, y: number, high: number, picture: 'pole' | 'steelPole' = 'pole', half = 0.05): Board[] => [upright(picture, x - half, y, x + half, y, 0, high), upright(picture, x, y - half, x, y + half, 0, high)];
+const pole = (x: number, y: number, high: number, picture: 'pole' | 'steelPole' | 'bandPost' = 'pole', half = 0.05): Board[] => [upright(picture, x - half, y, x + half, y, 0, high), upright(picture, x, y - half, x, y + half, 0, high)];
 /** One picture from two sides that cross in the middle of a round thing: seen from everywhere. */
 const crossed = (picture: Board['picture'], x: number, y: number, half: number, low: number, high: number): Board[] => [upright(picture, x - half, y, x + half, y, low, high), upright(picture, x, y - half, x, y + half, low, high)];
 /** What turns under a taxi of the air, seen from every side. */
@@ -226,6 +226,32 @@ export const LARGES = list({
     number: 41, name: 'Large dish', kind: 'Architecture', tags: ['Alien planet', 'Space station'], w: 2, h: 2, boxes: [box(0.6, 0.6, 0.8, 0.8, 0.4, 'steel')],
     boards: [...pole(1, 0.95, 2, 'steelPole', 0.1), upright('dishFace', 0.05, 1.2, 1.95, 1.2, 1.1, 3), upright('dishBack', 0.05, 1.17, 1.95, 1.17, 1.1, 3), upright('dishSide', 1, 0.6, 1, 1.95, 1.1, 3)],
   },
+  bandstand: {
+    number: 42, name: 'Bandstand', kind: 'Architecture', tags: ['Festival', 'Town'], w: 3, h: 3, boxes: [box(0.12, 0.12, 2.76, 2.76, 0.35, 'ashlar')],
+    boards: [
+      ...[0.24, 2.76].flatMap((x) => [0.24, 1.5, 2.76].flatMap((y) => pole(x, y, 2, 'bandPost'))), ...pole(1.5, 0.24, 2, 'bandPost'),
+      upright('bandRail', 0.2, 0.22, 2.8, 0.22, 0.35, 0.95), upright('bandRail', 0.22, 0.2, 0.22, 2.8, 0.35, 0.95), upright('bandRail', 2.78, 0.2, 2.78, 2.8, 0.35, 0.95), upright('bandGable', 0.12, 0.1, 0.12, 2.9, 2, 2.7), upright('bandGable', 2.88, 0.1, 2.88, 2.9, 2, 2.7),
+    ],
+    roofs: [{ picture: 'clayTiles', x: 0.02, y: 0.02, w: 2.96, h: 1.48, from: 1.94, to: 2.72 }, { picture: 'clayTiles', x: 0.02, y: 1.5, w: 2.96, h: 1.48, from: 2.72, to: 1.94 }],
+  },
+  chapelFront: { number: 43, name: 'Chapel front', kind: 'Architecture', tags: ['Town', 'Festival', 'Temple'], w: 3, h: 1, boxes: [box(0.04, 0.24, 2.92, 0.5, 0.3, 'ashlar')], boards: [upright('chapelBack', 0.02, 0.3, 2.98, 0.3, 0, 3.5), upright('chapelWall', 0.02, 0.7, 2.98, 0.7, 0, 3.5)] },
+  stiltHouse: {
+    number: 44, name: 'House on stilts', kind: 'Architecture', tags: ['River', 'Rainforest'], w: 3, h: 3, boxes: [box(0.12, 0.12, 2.76, 2.76, 0.4)],
+    boards: [...[0.3, 2.7].flatMap((x) => [0.3, 2.2].flatMap((y) => pole(x, y, 1.9))), upright('reedWall', 0.2, 0.24, 2.8, 0.24, 0.4, 1.9), upright('reedWall', 0.24, 0.2, 0.24, 2.3, 0.4, 1.9), upright('rail', 2.76, 0.2, 2.76, 2.8, 0.4, 1)],
+    roofs: [{ picture: 'thatch', x: 0, y: 0, w: 3, h: 1.25, from: 1.75, to: 2.7 }, { picture: 'thatch', x: 0, y: 1.25, w: 3, h: 1.25, from: 2.7, to: 1.75 }],
+  },
+  giantTree: { number: 45, name: 'Giant tree', kind: 'Outdoors', tags: ['Rainforest', 'Wilds'], w: 3, h: 3, boxes: [], boards: crossed('bigTrunk', 1.5, 1.5, 1.5, 0, 4.2) },
+  oxCart: {
+    number: 46, name: 'Ox cart', kind: 'Vehicles', tags: ['Ranch', 'Market', 'Town'], w: 2, h: 3, boxes: [box(0.42, 0.8, 1.16, 1.9, 0.6), box(0.92, 0.02, 0.16, 0.78, 0.5), box(0.4, 0.08, 1.2, 0.12, 0.6)],
+    boards: [upright('oxWheel', 0.3, 1.25, 0.3, 2.25, 0, 1), upright('oxWheel', 1.7, 1.25, 1.7, 2.25, 0, 1), upright('cartStakes', 0.42, 0.8, 0.42, 2.7, 0.55, 1.25), upright('cartStakes', 1.58, 0.8, 1.58, 2.7, 0.55, 1.25)],
+  },
+  riverBoat: {
+    number: 47, name: 'River boat', kind: 'Vehicles', tags: ['River', 'Rainforest', 'Harbor'], w: 2, h: 4,
+    boxes: [box(0.8, 0.08, 0.4, 0.3, 0.6), box(0.5, 0.38, 1, 0.34, 0.55), box(0.32, 0.72, 1.36, 2.9, 0.3), box(0.42, 0.9, 1.16, 0.16, 0.45)],
+    boards: [upright('boatSide', 0.31, 0.72, 0.31, 3.62, 0, 0.6), upright('boatSide', 1.69, 0.72, 1.69, 3.62, 0, 0.6), upright('boatEnd', 0.4, 3.64, 1.6, 3.64, 0, 0.6), upright('boatEnd', 0.5, 0.37, 1.5, 0.37, 0, 0.6), ...[0.36, 1.64].flatMap((x) => [1.56, 3.14].flatMap((y) => pole(x, y, 1.6)))],
+    roofs: [{ picture: 'thatch', x: 0.24, y: 1.46, w: 1.52, h: 0.9, from: 1.6, to: 1.85 }, { picture: 'thatch', x: 0.24, y: 2.36, w: 1.52, h: 0.9, from: 1.85, to: 1.6 }],
+  },
+  pillowBed: { number: 48, name: 'Bed with seven pillows', kind: 'Furniture', tags: ["Witch's cave", 'Castle', 'Town'], w: 2, h: 2, boxes: [box(0.08, 0.1, 1.84, 1.84, 0.45)], boards: [upright('bedHead', 0.08, 0.1, 1.92, 0.1, 0, 1.25)] },
 });
 export type Large = keyof typeof LARGES;
 export const LARGE_IDS = Object.keys(LARGES) as [Large, ...Large[]];
