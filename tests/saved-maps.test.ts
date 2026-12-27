@@ -24,6 +24,10 @@ it('the letters and numbers of saved maps stay what they are', () => {
   }).toMatchObject(SAVED);
 });
 
+it('nothing has a tag twice', () => {
+  expect(Object.entries({ ...THINGS, ...GROUNDS }).filter(([, { tags }]) => new Set<string>(tags).size !== tags.length).map(([id]) => id)).toEqual([]);
+});
+
 it('no thing, turned any way, has the letter of another one', () => {
   const rect = { x: 0, y: 0, w: 1, h: 1 };
   const ways = THING_IDS.flatMap((thing) => [undefined, ...(canTurn(thing) ? [0, 1, 2, 3, 4, 5, 6, 7] : [])].map((turn) => ({ thing, turn })));

@@ -32,9 +32,9 @@ export const TALE_DRAW: Record<TaleLarge, (pen: Pen, raised: boolean) => void> =
     round(GOLD[0], 1.5, 1.5, 0.13); round(GOLD[2], 1.48, 1.48, 0.08);
   },
   chapelFront({ fill, shade, slab }) {
-    shade(0.04, 0.24, 2.92, 0.6); slab(LIME, 0.04, 0.22, 2.92, 0.56); fill(BLUE[1], 0.04, 0.7, 2.92, 0.08); fill(BLUE[1], 0.04, 0.22, 2.92, 0.06);
-    slab(TILE_RED, 0.2, 0.32, 2.6, 0.3); for (let x = 0.3; x < 2.8; x += 0.14) fill(TILE_RED[0], x, 0.33, 0.03, 0.28);
-    slab(STONE, 1.1, 0.8, 0.8, 0.16); slab(LIME, 1.28, 0.28, 0.44, 0.4); fill(GOLD[1], 1.42, 0.4, 0.16, 0.16);
+    shade(0.04, 0.1, 2.92, 0.76); slab(STONE, 0.04, 0.32, 2.92, 0.5); fill(STONE[0], 0.04, 0.56, 2.92, 0.04);
+    slab(LIME, 0.02, 0.03, 2.96, 0.3); fill(BLUE[1], 0.02, 0.27, 2.96, 0.06); slab(TILE_RED, 0.1, 0.07, 2.8, 0.18); for (let x = 0.2; x < 2.88; x += 0.14) fill(TILE_RED[0], x, 0.08, 0.03, 0.16);
+    slab(LIME, 1.28, 0.03, 0.44, 0.26); fill(GOLD[1], 1.42, 0.08, 0.16, 0.14);
   },
   stiltHouse({ fill, shade, slab }, raised) {
     shade(0.12, 0.12, 2.8, 2.8); slab(OAK, 0.12, 0.12, 2.76, 2.76); for (let y = 0.3; y < 2.8; y += 0.24) fill(WOOD[1]!, 0.14, y, 2.72, 0.03); slab(DARK, 1.1, 2.82, 0.8, 0.16);
@@ -68,7 +68,7 @@ export const TALE_DRAW: Record<TaleLarge, (pen: Pen, raised: boolean) => void> =
   },
 };
 
-type TaleBoard = Extract<Board['picture'], 'bandRail' | 'bandGable' | 'bandPost' | 'chapelWall' | 'chapelBack' | 'reedWall' | 'bigTrunk' | 'oxWheel' | 'cartStakes' | 'boatSide' | 'boatEnd' | 'bedHead'>;
+type TaleBoard = Extract<Board['picture'], 'bandRail' | 'bandGable' | 'bandPost' | 'chapelWall' | 'chapelBack' | 'chapelEnd' | 'reedWall' | 'bigTrunk' | 'oxWheel' | 'cartStakes' | 'boatSide' | 'boatEnd' | 'bedHead'>;
 /** The front of the chapel: a round gable between two scrolls, a bell in its arch, a cross. */
 const chapel = (front: boolean) => (ctx: Ctx) => {
   for (let x = 0; x < 90; x++) { const q = Math.abs(x - 44.5); const top = q < 13 ? 12 + (q / 13) ** 2 * 5 : q < 30 ? 17 + ((q - 13) / 17) ** 0.6 * 21 : 40; dot(ctx, LIME[1], x, top, 1, 105 - top); dot(ctx, BLUE[1], x, top, 1, 4); dot(ctx, BLUE[2], x, top, 1, 1); }
@@ -86,6 +86,7 @@ export const TALE_BOARDS: Record<TaleBoard, { w: number; h: number; draw(ctx: Ct
   bandPost: { w: 4, h: 60, draw(ctx) { plate(ctx, LIME, 0, 0, 4, 60); dot(ctx, BLUE[1], 0, 0, 4, 4); dot(ctx, BLUE[1], 0, 54, 4, 6); } },
   chapelWall: { w: 90, h: 105, draw: chapel(true) },
   chapelBack: { w: 90, h: 105, draw: chapel(false) },
+  chapelEnd: { w: 8, h: 65, draw(ctx) { plate(ctx, LIME, 0, 0, 8, 65); dot(ctx, BLUE[1], 0, 0, 8, 3); dot(ctx, BLUE[1], 0, 55, 8, 10); dot(ctx, BLUE[2], 0, 55, 8, 1); } },
   // Palm leaves between posts, with a window.
   reedWall: { w: 78, h: 45, draw(ctx) { for (let k = 0; k < 39; k++) dot(ctx, PALM[Math.floor(chance(k, 111) * 4)]!, k * 2, 0, 2, 45); for (const y of [2, 21, 41]) { dot(ctx, WOOD[1]!, 0, y, 78, 3); dot(ctx, WOOD[3]!, 0, y, 78, 1); } for (const x of [0, 74]) dot(ctx, WOOD[2]!, x, 0, 4, 45); ctx.clearRect(30, 7, 18, 13); for (const [x, y, w, h] of [[29, 6, 20, 2], [29, 19, 20, 2], [29, 6, 2, 15], [47, 6, 2, 15]] as const) dot(ctx, WOOD[1]!, x, y, w, h); } },
   // Its roots are walls; far above, a crown as wide as a house.

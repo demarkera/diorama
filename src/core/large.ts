@@ -11,7 +11,7 @@ export type Turn = 0 | 1 | 2 | 3;
 /** In squares from the piece's top left corner, before it is turned; tenths of a square, as fine as the 3D ground is. `z`: how high its top is. */
 export interface Box { x: number; y: number; w: number; h: number; z: number; side: Side }
 /** An upright picture that has holes, from one place to another. */
-export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd' | 'squareSail' | 'lightTower' | 'lightRoom' | 'rib' | 'brokenSide' | 'ropeSide' | 'raftSail' | 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishBack' | 'dishSide' | 'bandRail' | 'bandGable' | 'bandPost' | 'chapelWall' | 'chapelBack' | 'reedWall' | 'bigTrunk' | 'oxWheel' | 'cartStakes' | 'boatSide' | 'boatEnd' | 'bedHead'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
+export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd' | 'squareSail' | 'lightTower' | 'lightRoom' | 'rib' | 'brokenSide' | 'ropeSide' | 'raftSail' | 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishBack' | 'dishSide' | 'bandRail' | 'bandGable' | 'bandPost' | 'chapelWall' | 'chapelBack' | 'chapelEnd' | 'reedWall' | 'bigTrunk' | 'oxWheel' | 'cartStakes' | 'boatSide' | 'boatEnd' | 'bedHead'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
 
 /** A slope over the ground, `from` this high at its top edge `to` this high at its lower one: nobody stands on it. */
 export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof' | 'shipTop' | 'shipGlass' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel' | 'clayTiles'; x: number; y: number; w: number; h: number; from: number; to: number }
@@ -234,7 +234,12 @@ export const LARGES = list({
     ],
     roofs: [{ picture: 'clayTiles', x: 0.02, y: 0.02, w: 2.96, h: 1.48, from: 1.94, to: 2.72 }, { picture: 'clayTiles', x: 0.02, y: 1.5, w: 2.96, h: 1.48, from: 2.72, to: 1.94 }],
   },
-  chapelFront: { number: 43, name: 'Chapel front', kind: 'Architecture', tags: ['Town', 'Festival', 'Temple'], w: 3, h: 1, boxes: [box(0.04, 0.24, 2.92, 0.5, 0.3, 'ashlar')], boards: [upright('chapelBack', 0.02, 0.3, 2.98, 0.3, 0, 3.5), upright('chapelWall', 0.02, 0.7, 2.98, 0.7, 0, 3.5)] },
+  chapelFront: {
+    // The wall is at the back of its squares, so who stands there is on the steps before it.
+    number: 43, name: 'Chapel front', kind: 'Architecture', tags: ['Town', 'Festival', 'Temple'], w: 3, h: 1, boxes: [box(0.04, 0.32, 2.92, 0.5, 0.3, 'ashlar')],
+    boards: [upright('chapelBack', 0.02, 0.05, 2.98, 0.05, 0, 3.5), upright('chapelWall', 0.02, 0.31, 2.98, 0.31, 0, 3.5), upright('chapelEnd', 0.03, 0.05, 0.03, 0.31, 0, 2.15), upright('chapelEnd', 2.97, 0.05, 2.97, 0.31, 0, 2.15)],
+    roofs: [{ picture: 'clayTiles', x: 0.03, y: 0.05, w: 2.94, h: 0.26, from: 2.14, to: 2.14 }],
+  },
   stiltHouse: {
     number: 44, name: 'House on stilts', kind: 'Architecture', tags: ['River', 'Rainforest'], w: 3, h: 3, boxes: [box(0.12, 0.12, 2.76, 2.76, 0.4)],
     boards: [...[0.3, 2.7].flatMap((x) => [0.3, 2.2].flatMap((y) => pole(x, y, 1.9))), upright('reedWall', 0.2, 0.24, 2.8, 0.24, 0.4, 1.9), upright('reedWall', 0.24, 0.2, 0.24, 2.3, 0.4, 1.9), upright('rail', 2.76, 0.2, 2.76, 2.8, 0.4, 1)],

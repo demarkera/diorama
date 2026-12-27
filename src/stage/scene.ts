@@ -419,7 +419,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   const gleam = keep(new THREE.CanvasTexture(glowPicture(true)));
   const flames = [0, 1, 2, 3].map((s) => keep(pixels(flamePicture(s))));
   const pane = keep(new THREE.PlaneGeometry(2, 2));
-  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, glow, of, looks, colors }: Relief['lights'][number], i: number) => {
+  const fireOf = ({ x, y, power, z = 0, tall = 0.5 + power * 0.7, glow, of, in: within, looks, colors }: Relief['lights'][number], i: number) => {
     // Painted, it shines in that color.
     const lamp = glow && ((of && dyeOf(of, colors)?.css(glow)) ?? glow);
     const base = ground(x, y) + z;
@@ -428,7 +428,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       : new THREE.Sprite(new THREE.SpriteMaterial({ map: flames[0]!, alphaTest: 0.5, fog: true }));
     if (!lamp) flame.scale.set(tall * 0.66, tall, 1);
     const way = looks === undefined ? null : wayOf(looks);
-    // In the mouth of its hearth.
+    // In the mouth of its hearth or stove.
     const foot = new THREE.Vector3(x + (way?.x ?? 0) * 0.15, ground(x, y), y + (way?.y ?? 0) * 0.15);
     flame.position.set(foot.x, base + tall / 2, foot.z);
     world.add(flame);
@@ -439,7 +439,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       flame.add(glow);
     }
     // On something that was built, it leans back with it.
-    return { flame, lamp, power, i, x, y, way, colors, foot, over: z ? z + tall / 2 : null, z: base + 0.9 };
+    return { flame, lamp, power, i, x, y, way, colors, foot, over: z ? z + tall / 2 : null, z: base + 0.9, within };
   };
   type Fire = ReturnType<typeof fireOf>;
   let fires: Fire[] = [];
@@ -1193,7 +1193,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
         // Right before the camera it would be all there is to see.
         const seen = !relief.hidden(f.x, f.y);
         // Its drawing, until there are photos, has the fire in front whoever looks.
-        const front = !f.way || !photosTaken('hearth', 0, f.colors) || [7, 0, 1].includes(sideSeen(f.way, { x: camera.position.x - f.x, y: camera.position.z - f.y }));
+        const front = !f.way || !photosTaken(f.within!, 0, f.colors) || [7, 0, 1].includes(sideSeen(f.way, { x: camera.position.x - f.x, y: camera.position.z - f.y }));
         f.flame.visible = seen && front && camera.position.distanceTo(f.flame.position) > 2.2;
       }
       const lit = fires.filter((f) => !relief.hidden(f.x, f.y));
