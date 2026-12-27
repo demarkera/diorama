@@ -75,12 +75,13 @@ it('a shadow has the size of who throws it: a wolf is lower than a person, and w
   const goblin = figureOf({ creature: 'goblin', accent: [0, 0, 0] });
   expect(high(wolf.shadow('idle'))).toBeLessThan(high(goblin.shadow('idle')));
   expect(high(goblin.shadow('down'))).toBeLessThan(high(goblin.shadow('idle')) / 2);
-  // What is only flat on the floor throws none, and each other thing one that begins on the ground.
+  // What is only flat on the floor throws none, and each other thing one that begins on the ground, but for what flies.
+  const flying: readonly Thing[] = ['bat', 'moth'];
   for (const thing of Object.keys(THINGS) as Thing[]) {
     const g = shadowOfThing(thing, 0);
     if (!g) continue;
     g.computeBoundingBox();
     expect(g.boundingBox!.max.y, thing).toBeGreaterThan(2);
-    expect(g.boundingBox!.min.y, thing).toBeLessThan(12);
+    expect(g.boundingBox!.min.y < 12, thing).toBe(!flying.includes(thing));
   }
 });

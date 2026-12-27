@@ -141,7 +141,8 @@ function seen(part: number, parts: number) {
       const { boxes, boards, roofs, deck } = infoOf(piece);
       const stands = !!(boards || roofs || deck !== undefined);
       const whole = look(put, 9);
-      return { piece, dots: other(boxes.length || stands ? look(put, 9, 'rises') : look([], 9), whole), standing: stands ? other(look(put, 9, 'stands'), whole) : null };
+      // What has no body is a drawing on the ground, with or without something that stands on it.
+      return { piece, dots: other(boxes.length ? look(put, 9, 'rises') : look([], 9), whole), standing: stands ? other(look(put, 9, 'stands'), whole) : null, bodiless: !boxes.length };
     }),
   };
 }

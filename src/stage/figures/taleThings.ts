@@ -40,9 +40,9 @@ const flames = (kit: Shaper, y: number, wide: number, high: number) => {
   kit.next().spike(HOT, [0, y, 0], [0, y + high, 0], wide * 0.56); for (const [x, z] of [[8, 7], [9, -6], [-7, 8]] as const) kit.next().spike(FLAME, [x, y, z], [x * 0.7, y + high * 0.68, z * 0.7], wide * 0.24);
 };
 /** Round and soft: smoke, steam, a crown of leaves. */
-const puffs = (kit: Shaper, c: Rgb, at: readonly (readonly [number, number, number, number])[]) => { for (const [k, [x, y, z, r]] of at.entries()) kit.next().ball(shade(c, 0.9 + (k % 3) * 0.1), [x, y, z], [r, r * 0.86, r]); };
+export const puffs = (kit: Shaper, c: Rgb, at: readonly (readonly [number, number, number, number])[]) => { for (const [k, [x, y, z, r]] of at.entries()) kit.next().ball(shade(c, 0.9 + (k % 3) * 0.1), [x, y, z], [r, r * 0.86, r]); };
 /** A wheel that turns about z. */
-const wheel = (kit: Shaper, x: number, y: number, z: number, r: number, c: Rgb = DARK_OAK) => { ring(kit.next(), c, [x, y, z], r, 'z', 2); for (let k = 0; k < 4; k++) { const [a, b] = [Math.cos(k * 0.785) * r, Math.sin(k * 0.785) * r]; kit.limb(c, [x - a, y - b, z], [x + a, y + b, z], 1.2, 1.2); } kit.next().limb(IRON, [x, y, z - 2.4], [x, y, z + 2.4], 3.4, 3.4); };
+export const wheel = (kit: Shaper, x: number, y: number, z: number, r: number, c: Rgb = DARK_OAK) => { ring(kit.next(), c, [x, y, z], r, 'z', 2); for (let k = 0; k < 4; k++) { const [a, b] = [Math.cos(k * 0.785) * r, Math.sin(k * 0.785) * r]; kit.limb(c, [x - a, y - b, z], [x + a, y + b, z], 1.2, 1.2); } kit.next().limb(IRON, [x, y, z - 2.4], [x, y, z + 2.4], 3.4, 3.4); };
 /** Four legs, a trunk, a neck: `skin` of who stands along x. */
 const legs = (kit: Shaper, c: Rgb, xs: readonly [number, number], z: number, high: number, r: number, foot: Rgb = shade(c, 0.6)) => { for (const x of xs) for (const s of BOTH) { kit.next().limb(c, [x, high, s * z], [x + 1, 4, s * z], r, r * 0.72); kit.next().ball(foot, [x + 2, 2.6, s * z], [r * 1.1, 2.8, r * 0.9]); } };
 
