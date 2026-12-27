@@ -78,7 +78,7 @@ export const SPACE_DRAW: Record<SpaceLarge, (pen: Pen, raised: boolean) => void>
   },
 };
 
-type SpaceBoard = Extract<Board['picture'], 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishSide'>;
+type SpaceBoard = Extract<Board['picture'], 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishBack' | 'dishSide'>;
 /** Drawn 30 dots a square; what is left out is seen through. The left end is the first one of the board. */
 export const SPACE_BOARDS: Record<SpaceBoard, { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void }> = {
   shipSide: { w: 108, h: 36, draw(ctx) {
@@ -124,6 +124,12 @@ export const SPACE_BOARDS: Record<SpaceBoard, { w: number; h: number; draw(ctx: 
     for (const [r, tone] of [[29.6, HULL[0]], [28, HULL[2]], [25, HULL[1]], [15, HULL[2]], [13.6, HULL[1]]] as const) oval(ctx, tone, 30, 30, r);
     for (let k = 0; k < 4; k++) { const t = (k * Math.PI) / 4; line(ctx, HULL[0], 30 - Math.cos(t) * 27, 30 - Math.sin(t) * 27, 30 + Math.cos(t) * 27, 30 + Math.sin(t) * 27, 1); }
     for (const [x, y] of [[10, 16], [50, 16], [30, 54]] as const) line(ctx, STEEL[1], x, y, 30, 30, 2); oval(ctx, STEEL[0], 30, 30, 4.4); oval(ctx, '#e05048', 30, 30, 2.6);
+  } },
+  // Ribs, and the joint it turns on.
+  dishBack: { w: 60, h: 60, draw(ctx) {
+    for (const [r, tone] of [[29.6, HULL[0]], [28, HULL[1]], [16, HULL[0]], [14.8, HULL[1]]] as const) oval(ctx, tone, 30, 30, r);
+    for (let k = 0; k < 6; k++) { const t = (k * Math.PI) / 6; line(ctx, STEEL[1], 30 - Math.cos(t) * 27, 30 - Math.sin(t) * 27, 30 + Math.cos(t) * 27, 30 + Math.sin(t) * 27, 1.6); }
+    plate(ctx, STEEL, 20, 22, 20, 16); dot(ctx, STEEL[0], 28, 38, 4, 21); for (const x of [23, 35]) oval(ctx, DARK[0], x, 30, 2);
   } },
   // The bowl from its side, open to the right, and the arm that holds it.
   dishSide: { w: 45, h: 60, draw(ctx) { for (let y = 1; y < 59; y++) { const q = (y - 30) / 29.5; const x = 10 + q * q * 17; dot(ctx, HULL[1], x, y, 4 + (1 - q * q) * 3, 1); dot(ctx, HULL[0], x, y, 1.6, 1); } plate(ctx, STEEL, 0, 25, 13, 12); line(ctx, STEEL[1], 27, 4, 42, 29, 2); line(ctx, STEEL[1], 27, 56, 42, 31, 2); oval(ctx, '#e05048', 42, 30, 3); } },

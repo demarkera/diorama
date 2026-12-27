@@ -299,7 +299,7 @@ export const THINGS = list({
   steamPipes: { letter: 'Ŵ', name: 'Steam pipes', kind: 'Architecture', tags: ['Starship', 'Space station', 'Sewer'], stands: { tall: 2.36 } },
   energyFence: { letter: 'ŵ', name: 'Energy fence', kind: 'Architecture', tags: ['Space station', 'Starship', 'Lab'], stands: { tall: 1.05 }, fire: { power: 0.25, z: 0.55, tall: 0.3, glow: '#54def6' } },
   captainChair: { letter: 'Ŷ', name: "Captain's chair", kind: 'Furniture', tags: ['Starship'], stands: { tall: 1.2 } },
-  eggChair: { letter: 'ŷ', name: 'Egg chair', kind: 'Furniture', tags: ['Space station', 'Bar'], stands: { tall: 1.2 } },
+  eggChair: { letter: 'ŷ', name: 'Round chair', kind: 'Furniture', tags: ['Space station', 'Bar'], stands: { tall: 1.2 } },
   foldingChair: { letter: 'Ÿ', name: 'Folding chair', kind: 'Furniture', tags: ['Camp', 'Town', 'Alien planet'], stands: { tall: 0.92 } },
   cargoBox: { letter: 'Ź', name: 'Cargo box', kind: 'Storage', tags: ['Starship', 'Space station', 'Alien planet'], stands: { tall: 0.72 } },
   fuelTanks: { letter: 'ź', name: 'Fuel tanks', kind: 'Storage', tags: ['Starship', 'Space station'], stands: { tall: 1.25 } },
