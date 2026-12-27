@@ -134,7 +134,7 @@ const OF_WOOD: Partial<Record<Weapon, readonly [string, string?]>> = {
   greatclub: ['Wood', 'Fittings'], quarterstaff: ['Wood', 'Fittings'], blowgun: ['Wood', 'Fittings'], whip: ['Leather'], net: ['Rope', 'Weights'],
   cane: ['Wood', 'Handle'], slingshot: ['Wood', 'Fittings'], lasso: ['Rope'], treeTrunk: ['Wood', 'Fittings'],
   belayingPin: ['Wood', 'Fittings'], oar: ['Wood', 'Fittings'], giantSlingshot: ['Wood', 'Fittings'], palmTree: ['Wood', 'Leaves'],
-  rollingPin: ['Wood', 'Fittings'], fishingSpear: ['Wood', 'Fittings'], walkingStick: ['Wood', 'Fittings'], giantPestle: ['Wood', 'Fittings'], canoePaddle: ['Wood', 'Fittings'], greasyPole: ['Wood', 'Fittings'], coconutRope: ['Wood', 'Fittings'], spinningTops: ['Wood', 'Tips'], firecracker: ['Stick', 'Bands'], spareBone: ['Grip', 'Wire'], bottleRocket: ['Wood', 'Fittings'], rocketTube: ['Wood', 'Fittings'],
+  rollingPin: ['Wood', 'Fittings'], fishingSpear: ['Wood', 'Fittings'], walkingStick: ['Wood', 'Fittings'], giantPestle: ['Wood', 'Fittings'], canoePaddle: ['Wood', 'Fittings'], greasyPole: ['Wood', 'Fittings'], coconutRope: ['Wood', 'Fittings'], spinningTops: ['Wood', 'Tips'], firecracker: ['Stick', 'Bands'], spareBone: ['Grip', 'Wire'], bottleRocket: ['Wood', 'Fittings'], rocketTube: ['Wood', 'Fittings'], curtainPole: ['Wood', 'Fittings'], curtainRope: ['Rope'],
 };
 /** Of steel, with lights on it in place of a grip. */
 const LIT: ReadonlySet<Weapon> = new Set<Weapon>(['switchblade', 'baton', 'shockSpear', 'powerFist', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars', 'silencedPistol', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'sniperRifle', 'railgun',

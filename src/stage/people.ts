@@ -22,6 +22,8 @@ export const WEAPONS = [
   'laserKnife', 'wrench', 'hullCutter', 'clawGlove', 'laserSword', 'laserAxe', 'energySpear', 'gravityStaff', 'magnetMace', 'asteroidDrill', 'giantLaserSword', 'dockingHook', 'needleBlade', 'cometFlail', 'throwingDiscs', 'dartGun', 'pocketLaser', 'laserRifle', 'rayGun', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon', 'tangleOrbs', 'screwdriver',
   // A town full of legends (figures/taleArms.ts).
   'pocketKnife', 'rollingPin', 'caneCutter', 'fishingSpear', 'walkingStick', 'giantPestle', 'canoePaddle', 'greasyPole', 'umbrella', 'coconutRope', 'spinningTops', 'firecracker', 'bottleRocket', 'horseshoe', 'rocketTube', 'spareBone',
+  // An old city at night (figures/nightArms.ts).
+  'letterOpener', 'candlestick', 'cleaver', 'kitchenKnife', 'firePoker', 'museumSword', 'whalingLance', 'swordCane', 'crowbar', 'silverKnives', 'revolver', 'armyRifle', 'sawedOff', 'elephantGun', 'harpoonGun', 'curtainRope', 'bigScissors', 'curtainPole', 'watchHook',
 ] as const;
 export type Weapon = (typeof WEAPONS)[number];
 /** Where the browser has no 3D, people are drawn by hand (`drawPerson`): the newer weapons as the one that is most like them. */
@@ -37,10 +39,11 @@ const FLAT_AS: Partial<Record<Weapon, Weapon>> = {
   laserKnife: 'dagger', wrench: 'club', hullCutter: 'handaxe', clawGlove: 'shortsword', laserSword: 'sword', laserAxe: 'axe', energySpear: 'spear', gravityStaff: 'staff', magnetMace: 'mace', asteroidDrill: 'greataxe', giantLaserSword: 'greatsword', dockingHook: 'halberd', needleBlade: 'rapier',
   cometFlail: 'flail', throwingDiscs: 'throwingKnives', dartGun: 'handCrossbow', pocketLaser: 'handCrossbow', laserRifle: 'crossbow', rayGun: 'handCrossbow', plasmaRifle: 'crossbow', scatterGun: 'crossbow', longLaser: 'heavyCrossbow', plasmaCannon: 'heavyCrossbow', tangleOrbs: 'bolas', screwdriver: 'dagger',
   pocketKnife: 'dagger', rollingPin: 'club', caneCutter: 'sword', fishingSpear: 'spear', walkingStick: 'staff', giantPestle: 'club', canoePaddle: 'club', greasyPole: 'spear', umbrella: 'rapier', coconutRope: 'flail', spinningTops: 'sling', firecracker: 'throwingKnives', bottleRocket: 'handCrossbow', horseshoe: 'sling', rocketTube: 'crossbow', spareBone: 'club',
+  letterOpener: 'dagger', candlestick: 'mace', cleaver: 'handaxe', kitchenKnife: 'shortsword', firePoker: 'mace', museumSword: 'greatsword', whalingLance: 'halberd', swordCane: 'rapier', crowbar: 'flail', silverKnives: 'throwingKnives', revolver: 'handCrossbow', armyRifle: 'crossbow', sawedOff: 'handCrossbow', elephantGun: 'heavyCrossbow', harpoonGun: 'heavyCrossbow', curtainRope: 'bolas', bigScissors: 'dagger', curtainPole: 'staff', watchHook: 'spear',
 };
 export const flatOf = (w: Weapon): Weapon => FLAT_AS[w] ?? w;
-const AT_SHOULDER = new Set<Weapon>(['crossbow', 'heavyCrossbow', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun', 'repeater', 'carbine', 'longRifle', 'buffaloRifle', 'blunderbuss', 'musket', 'laserRifle', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon']);
-const ARM_LONG = new Set<Weapon>(['handCrossbow', 'silencedPistol', 'magnum', 'smg', 'snareGun', 'blowgun', 'slingshot', 'derringer', 'flintlock', 'braceOfPistols', 'giantSlingshot', 'dartGun', 'pocketLaser', 'rayGun', 'bottleRocket', 'rocketTube']);
+const AT_SHOULDER = new Set<Weapon>(['crossbow', 'heavyCrossbow', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun', 'repeater', 'carbine', 'longRifle', 'buffaloRifle', 'blunderbuss', 'musket', 'laserRifle', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon', 'armyRifle', 'elephantGun', 'harpoonGun']);
+const ARM_LONG = new Set<Weapon>(['handCrossbow', 'silencedPistol', 'magnum', 'smg', 'snareGun', 'blowgun', 'slingshot', 'derringer', 'flintlock', 'braceOfPistols', 'giantSlingshot', 'dartGun', 'pocketLaser', 'rayGun', 'bottleRocket', 'rocketTube', 'revolver', 'sawedOff']);
 /** In the far hand, the near one on its string. */
 export const isBow = (w: Weapon) => w === 'bow' || w === 'longbow';
 /** At the shoulder, with both hands. */
@@ -51,7 +54,7 @@ export const isGlove = (w: Weapon) => w === 'powerFist' || w === 'clawGlove';
 export const isShot = (w: Weapon) => isBow(w) || isCrossbow(w) || ARM_LONG.has(w);
 
 /** Both hands are on it, or the other one could hold no shield beside it. */
-export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'greataxe', 'greatsword', 'halberd', 'greatclub', 'maul', 'glaive', 'pike', 'quarterstaff', 'chainsaw', 'plasmaBlade', 'arcGlaive', 'twoManSaw', 'scythe', 'shovel', 'treeTrunk', 'oar', 'anchor', 'frozenSwordfish', 'braceOfPistols', 'giantSlingshot', 'palmTree', 'shipBell', 'gravityStaff', 'asteroidDrill', 'giantLaserSword', 'dockingHook', 'giantPestle', 'canoePaddle', 'greasyPole', ...AT_SHOULDER]);
+export const NO_SHIELD: ReadonlySet<Weapon> = new Set<Weapon>(['staff', 'bow', 'longbow', 'greataxe', 'greatsword', 'halberd', 'greatclub', 'maul', 'glaive', 'pike', 'quarterstaff', 'chainsaw', 'plasmaBlade', 'arcGlaive', 'twoManSaw', 'scythe', 'shovel', 'treeTrunk', 'oar', 'anchor', 'frozenSwordfish', 'braceOfPistols', 'giantSlingshot', 'palmTree', 'shipBell', 'gravityStaff', 'asteroidDrill', 'giantLaserSword', 'dockingHook', 'giantPestle', 'canoePaddle', 'greasyPole', 'museumSword', 'whalingLance', 'curtainPole', ...AT_SHOULDER]);
 
 export const css = ([r, g, b]: Rgb) => `rgb(${r | 0},${g | 0},${b | 0})`;
 export const shade = (c: Rgb, by: number): Rgb => c.map((v) => Math.min(255, Math.max(0, by <= 1 ? v * by : v + (255 - v) * (by - 1)))) as Rgb;

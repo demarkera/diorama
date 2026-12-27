@@ -163,6 +163,8 @@ export const HOLDS: Record<Weapon, Holds> = {
   laserKnife: ONE_HAND, wrench: ONE_HAND, hullCutter: ONE_HAND, clawGlove: EMPTY, laserSword: ONE_HAND, laserAxe: ONE_HAND, energySpear: SPEAR, gravityStaff: POLE, magnetMace: ONE_HAND, asteroidDrill: HEAVY, giantLaserSword: HEAVY, dockingHook: HEAVY, needleBlade: ONE_HAND, cometFlail: ONE_HAND, throwingDiscs: ONE_HAND, tangleOrbs: ONE_HAND, screwdriver: ONE_HAND,
   dartGun: HANDBOW, pocketLaser: HANDBOW, rayGun: HANDBOW, laserRifle: CROSSBOW, plasmaRifle: CROSSBOW, scatterGun: CROSSBOW, longLaser: LONG_GUN, plasmaCannon: LONG_GUN,
   pocketKnife: ONE_HAND, rollingPin: ONE_HAND, caneCutter: ONE_HAND, fishingSpear: SPEAR, walkingStick: SPEAR, giantPestle: HEAVY, canoePaddle: HEAVY, greasyPole: SPEAR, umbrella: ONE_HAND, coconutRope: ONE_HAND, spinningTops: ONE_HAND, firecracker: ONE_HAND, horseshoe: ONE_HAND, spareBone: ONE_HAND, bottleRocket: HANDBOW, rocketTube: HANDBOW,
+  letterOpener: ONE_HAND, candlestick: ONE_HAND, cleaver: ONE_HAND, kitchenKnife: ONE_HAND, firePoker: ONE_HAND, museumSword: HEAVY, whalingLance: HEAVY, swordCane: ONE_HAND, crowbar: ONE_HAND, silverKnives: ONE_HAND, curtainRope: ONE_HAND, bigScissors: ONE_HAND, curtainPole: POLE, watchHook: SPEAR,
+  revolver: HANDBOW, sawedOff: HANDBOW, armyRifle: CROSSBOW, elephantGun: LONG_GUN, harpoonGun: LONG_GUN,
   flintlock: HANDBOW, braceOfPistols: HANDBOW, giantSlingshot: HANDBOW, blunderbuss: CROSSBOW, musket: LONG_GUN,
   slingshot: HANDBOW, derringer: HANDBOW, repeater: CROSSBOW, carbine: CROSSBOW, longRifle: LONG_GUN, buffaloRifle: LONG_GUN,
 };
