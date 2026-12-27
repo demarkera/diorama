@@ -67,11 +67,11 @@ export const NIGHT_EXTRAS = {
       kit.next().rod([54, 56, 66], [add(p, [-1, 5, -3]), add(p, [-1, 11, 0]), add(p, [-1, 5, 3])], 0.8);
     },
   },
-  /** Black outside, wine inside, and a collar that stands up behind the ears. */
+  /** Black outside, wine inside, and a collar that stands up behind the ears; on one knee it lies on the floor. */
   operaCape: {
     body(b) {
       const { kit, on, trunk, shoulder } = b;
-      const turn = (open: number, n: number, y: number, q: number, k = 0): V => { const t = open + (n / 16) * (Math.PI * 2 - open * 2); return on([Math.cos(t) * shoulder * q * 0.86 - k, trunk * y, Math.sin(t) * shoulder * q * (1 + (n % 2 ? 0.05 : -0.05) * k * 0.3)]); };
+      const turn = (open: number, n: number, y: number, q: number, k = 0): V => { const t = open + (n / 16) * (Math.PI * 2 - open * 2); const [px, py, pz] = on([Math.cos(t) * shoulder * q * 0.86 - k, trunk * y, Math.sin(t) * shoulder * q * (1 + (n % 2 ? 0.05 : -0.05) * k * 0.3)]); return [px, Math.max(2, py), pz]; };
       const falls = (g: number) => ([[1.04, 0.62, 0], [0.9, 1.16, 0], [0.3, 1.34, 2], [-0.4, 1.5, 4], [-0.92, 1.62, 6]] as const).map(([y, q, k], i) => Array.from({ length: 17 }, (_, n) => turn(0.95 + i * 0.1, n, y, q + g, k)));
       kit.next().sheet(NIGHT, falls(0.04)); kit.next().sheet(WINE, falls(-0.05));
       const collar = (g: number, c: Rgb) => kit.next().sheet(c, ([[0.98, 0.62], [1.24, 1.04], [1.62, 1.36]] as const).map(([y, q]) => Array.from({ length: 13 }, (_, n): V => { const t = 1.1 + (n / 12) * (Math.PI * 2 - 2.2); return on([Math.cos(t) * shoulder * (q + g) * 0.9, trunk * y, Math.sin(t) * shoulder * (q + g)]); })));
