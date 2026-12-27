@@ -12,7 +12,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 
 | | |
 |---|---|
-| **Places** | 217 things, 30 larger pieces and 23 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
+| **Places** | 257 things, 36 larger pieces and 25 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
 | **Ready to use** | The 124 enemies and the 40 starter heroes of Crit and Run, for four of its settings, Medieval, Cyberpunk, Wild West and Buccaneering; and five maps with their zones |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
@@ -37,6 +37,8 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 ![Six places of a city: a street with cars, a night market, a neon bar, a research lab, a server room and a rooftop with an air taxi](docs/pictures/city-places.png)
 
 ![Two places of the Wild West: a street with a saloon, a clock and a covered wagon, and a station with a locomotive and two cars](docs/pictures/west-places.png)
+
+![Two places of Buccaneering: the deck of a ship with its masts, cannons and rigging, and an island with a palm hut, a treasure, a stone head and a wreck](docs/pictures/sea-places.png)
 
 ![66 of the 105 weapons, each in a hand: swords, axes, hammers, polearms, bows, a whip and a net, then a chainsaw, a plasma blade, pistols and rifles](docs/pictures/weapons.png)
 

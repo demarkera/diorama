@@ -1,6 +1,6 @@
 /** The pictures of the Wild West's things that are not one solid thing: its walls, its swing doors, its hitching rail, its dry ground. The others are painted from their parts (solid.ts). */
 import type { Thing } from '../core/scenery.js';
-import { edge, halves, solidPictures, type Above } from './cityPlaces.js';
+import { edge, goesAcross, halves, solidPictures, type Above } from './cityPlaces.js';
 import { WEST_BUILDS } from './figures/westThings.js';
 import { blank, chance, dot, DOTS, once, oval, speckled, TILE, WOOD, type Ctx } from './pens.js';
 import { IRON } from './pieces.js';
@@ -62,7 +62,7 @@ export const WEST_ABOVES: Partial<Record<Thing, Above>> = {
   ...solid.aboves,
   plankWall(ctx, _, joins) {
     dot(ctx, WOOD[3]!, 0, 0, S, S);
-    const across = joins[0] || joins[1] || !(joins[2] || joins[3]);
+    const across = goesAcross(joins);
     for (let k = 0; k < 2; k++) { const c = k ? '#96693b' : WOOD[4]!; if (across) { dot(ctx, c, 0, k * 16, S, 15); dot(ctx, WOOD[1]!, 0, k * 16 + 15, S, 1); } else { dot(ctx, c, k * 16, 0, 15, S); dot(ctx, WOOD[1]!, k * 16 + 15, 0, 1, S); } }
     for (const a of [5, 21]) for (const b of [7, 23]) dot(ctx, WOOD[0]!, across ? a : b, across ? b : a, 1, 1);
     edge(ctx, WOOD[1]!, joins, 2);
