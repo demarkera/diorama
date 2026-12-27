@@ -1,7 +1,7 @@
 /** Monsters on two legs that are no people: a body by its measures, and a head and clothes of its own. */
 import * as THREE from 'three';
 import type { Look, Rgb } from '../looks.js';
-import { BONE, DARK, GOLD, isBow, isCrossbow, isShot, shade, STEEL, type Weapon } from '../people.js';
+import { BONE, DARK, GOLD, isBow, isCrossbow, isGlove, isShot, shade, STEEL, type Weapon } from '../people.js';
 import { BELOW, holdWeapon, quiver } from './arms.js';
 import { BOTH, buildHead, eyesOf } from './head.js';
 import { add, bend, joint, type Kit, type V } from './kit.js';
@@ -182,7 +182,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     } else if (pose === 'use' && holds !== HEAVY && holds !== POLE && !isCrossbow(weapon)) flask(kit, right);
     else {
       const deep = pose === 'down' ? 0 : (BELOW[weapon] ?? 0) * (way[1] / long) - right[1];
-      if (weapon === 'powerFist') holdWeapon(kit, weapon, { hand: right, d: fore, edge: Math.abs(fore[1]) > Math.hypot(fore[0], fore[2]) ? [1, 0, 0] : [0, 1, 0] }, colors);
+      if (isGlove(weapon)) holdWeapon(kit, weapon, { hand: right, d: fore, edge: Math.abs(fore[1]) > Math.hypot(fore[0], fore[2]) ? [1, 0, 0] : [0, 1, 0] }, colors);
       else holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, colors);
       if (pose === 'use') flask(kit, left);
     }

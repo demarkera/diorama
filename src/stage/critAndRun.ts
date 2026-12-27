@@ -4,6 +4,7 @@
  * Nothing in the engine imports this file: an app whose players must not know what enemies there are does not send it to them.
  */
 import type { Cell } from '../core/cells.js';
+import type { Setting } from '../core/recapLooks.js';
 import type { Actor } from '../core/story.js';
 import type { Look } from './looks.js';
 import type { Arms } from './sprites.js';
@@ -19,7 +20,7 @@ export interface Ready {
   arms?: Arms;
 }
 /** Each setting of the game has a cast of its own. */
-export type Setting = 'medieval' | 'cyberpunk' | 'wild-west' | 'buccaneering';
+export type { Setting };
 
 const enemies = (color: string, all: [name: string, art: string][]): Ready[] => all.map(([name, art]) => ({ name, color, art: `enemies/${art}` }));
 /** In the order of the book: beasts, people, undead, monsters, bosses. */
@@ -55,6 +56,15 @@ export const SEA_ENEMIES: readonly Ready[] = [
   ...enemies('#8f8fa8', [['Skeleton sailor', 'pirate-skull'], ['Drowned sailor', 'drowning'], ['Barnacle ghoul', 'ceiling-barnacle'], ["Ship's ghost", 'haunting'], ['Living fog', 'fog']]),
   ...enemies('#5a8a4a', [['Ship gremlin', 'evil-fork'], ['Gremlin cook', 'cook'], ['Shark pirate', 'shark-jaws'], ['Siren', 'mermaid'], ['Island giant', 'palm-tree'], ['Seaweed giant', 'fish-monster'], ['Narwhal knight', 'crested-helmet']]),
   ...enemies('#a03a5a', [['Pirate King', 'pirate-captain'], ['Ghost ship captain', 'ringing-bell'], ['Sea dragon', 'sea-serpent'], ['Kraken', 'giant-squid']]),
+];
+
+/** In the order of the book: critters, people, those of the ghost ship, aliens, bosses. */
+export const SPACE_ENEMIES: readonly Ready[] = [
+  ...enemies('#8a7a5a', [['Cargo rat', 'squirrel'], ['Hull bat', 'bat-wing'], ['Moon wolf', 'direwolf'], ['Crystal spider', 'spider-bot'], ['Crater boar', 'boar-tusks'], ['Snapping vine', 'venus-flytrap'], ['Asteroid bear', 'asteroid']]),
+  ...enemies('#a0523a', [['Raider', 'ray-gun'], ['Comet cultist', 'comet-spark'], ['Station guard', 'visored-helm'], ['Raider gunner', 'target-laser'], ['Rogue psychic', 'psychic-waves'], ['Mercenary', 'mechanical-arm'], ['Shapeshifter', 'duality-mask'], ['Battle suit duelist', 'space-suit']]),
+  ...enemies('#8f8fa8', [['Space skeleton', 'alien-skull'], ['Frozen astronaut', 'astronaut-helmet'], ['Battery ghoul', 'battery-pack'], ['Ghost passenger', 'ghost-ally'], ['Void wraith', 'black-hole-bolas']]),
+  ...enemies('#5a8a4a', [['Space gremlin', 'imp-laugh'], ['Gremlin medic', 'alien-stare'], ['Four-armed brawler', 'alien-bug'], ['Singing jellyfish', 'jellyfish'], ['Rock giant', 'rock-golem'], ['Goo monster', 'transparent-slime'], ['Horned charger', 'triceratops-head']]),
+  ...enemies('#a03a5a', [['Raider King', 'jetpack'], ['Ghost ship captain', 'ringed-planet'], ['Star dragon', 'horned-reptile'], ['Slime Empress', 'gooey-daemon']]),
 ];
 
 const PLAIN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
@@ -112,8 +122,21 @@ export const SEA_HEROES: readonly Ready[] = [
   hero('Old Tempest', 'Master Stormcaller', '#5a6ae0', { outfit: 'frock', hair: 'long', beard: 'long', hairColor: '#e6e2da', cloth: '#2c3666', skin: '#7a4a30' }, 'oar', false, ['littleCloud', 'pistolBelts']),
 ];
 
-const CASTS: Record<Setting, readonly Ready[]> = { medieval: [...HEROES, ...ENEMIES], cyberpunk: [...CITY_HEROES, ...CITY_ENEMIES], 'wild-west': [...WEST_HEROES, ...WEST_ENEMIES], buccaneering: [...SEA_HEROES, ...SEA_ENEMIES] };
-/** By the name in the book, whatever the letters' case, first in this setting. A mercenary is in two of them, and in each somebody else. */
+export const SPACE_HEROES: readonly Ready[] = [
+  hero('Orla Ironmoon', 'Star Knight', '#c8452f', { build: 'strong', outfit: 'spacesuit', hair: 'long', hairColor: '#1f1a20', cloth: '#d2d8e2', skin: '#a06a48' }, 'laserSword', true, ['epaulettes', 'energyShield']),
+  hero('Zip Calder', 'Smuggler', '#e0a03a', { build: 'slim', outfit: 'flightsuit', hairColor: '#8a4a24', cloth: '#6e4a30', skin: '#e8bf9c' }, 'throwingDiscs', true, ['goggles', 'energyShield']),
+  hero('Luma Vey', 'Psychic', '#b05ad0', { build: 'slim', outfit: 'robe', hair: 'long', hairColor: '#d6e6ee', cloth: '#4a3a8a', skin: '#8a5a3c' }, 'gravityStaff', true, ['littlePlanets', 'energyShield']),
+  hero('Bram Okoro', 'Captain', '#3f78c8', { outfit: 'uniform', beard: 'short', hairColor: '#1b181e', cloth: '#2f4a86', skin: '#5a3826' }, 'energySpear', true, ['officerCap', 'epaulettes', 'energyShield']),
+  hero('Pim Gasket', 'Mechanic', '#e8802c', { build: 'small', outfit: 'spacesuit', glasses: true, hairColor: '#c8642a', cloth: '#d08a3a', skin: '#f0cdb0' }, 'plasmaRifle', true, ['toolBelt', 'serviceArm', 'energyShield']),
+  hero('Count Velo', 'Duelist', '#a8305a', { build: 'slim', outfit: 'uniform', hair: 'long', beard: 'short', hairColor: '#c9c5ba', cloth: '#5a2440', skin: '#dcc0b0' }, 'needleBlade', true, ['mustache', 'energyShield']),
+  hero('Nurse Tanaka', "Ship's Medic", '#3fae8c', { outfit: 'uniform', hairColor: '#1b181e', cloth: '#dfe6e6', skin: '#e2b592' }, 'cometFlail', true, ['medicPack', 'crossLamp', 'energyShield']),
+  hero('Silent Ona', 'Hunter', '#7aa03a', { build: 'slim', outfit: 'flightsuit', hair: 'mohawk', hairColor: '#4ac0b0', cloth: '#48563a', skin: '#6b452f' }, 'longLaser', false, ['redLens', 'neckScarf']),
+  hero('Grandpa Gravity', 'Champion', '#5a78c8', { build: 'huge', outfit: 'spacesuit', hair: 'bald', beard: 'long', hairColor: '#f0ede4', cloth: '#6a7cae', skin: '#e0b090' }, 'giantLaserSword', false, ['bubbleHelmet', 'chestPanel']),
+  hero('Oona the Endless', 'Master Psychic', '#4a5ae6', { build: 'slim', outfit: 'robe', hair: 'bald', hairColor: '#e0ddd4', cloth: '#252c5c', skin: '#92a8d0' }, 'gravityStaff', true, ['starryShroud', 'littlePlanets', 'energyShield']),
+];
+
+const CASTS: Record<Setting, readonly Ready[]> = { medieval: [...HEROES, ...ENEMIES], cyberpunk: [...CITY_HEROES, ...CITY_ENEMIES], 'wild-west': [...WEST_HEROES, ...WEST_ENEMIES], buccaneering: [...SEA_HEROES, ...SEA_ENEMIES], 'outer-space': [...SPACE_HEROES, ...SPACE_ENEMIES] };
+/** By the name in the book, whatever the letters' case, first in this setting. A mercenary is in three of them, and in each somebody else. */
 export function readyNamed(name: string, setting: Setting = 'medieval'): Ready | undefined {
   return [CASTS[setting], ...Object.values(CASTS)].flat().find((r) => r.name.toLowerCase() === name.toLowerCase());
 }

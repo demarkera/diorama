@@ -219,12 +219,16 @@ function meanColour(c: HTMLCanvasElement, x: number, y: number, w: number, h: nu
 const CLASS_WEAPONS: Record<string, Weapon> = { barbarian: 'axe', 'holy-symbol': 'mace', 'oak-leaf': 'sickle', 'crossed-swords': 'sword', 'templar-shield': 'sword', archer: 'bow', 'hooded-assassin': 'dagger', 'wizard-face': 'staff', 'warlock-hood': 'staff', 'fire-ray': 'staff', lyre: 'rapier' };
 const SHIELDS = new Set(['holy-symbol', 'templar-shield', 'oak-leaf']);
 /** What a creature of the book may have in the hand instead of its own, once it is what they shoot or throw with. */
-const FROM_AFAR = (w: Weapon) => isShot(w) || w === 'throwingKnives' || w === 'throwingAxe' || w === 'javelin' || w === 'harpoon' || w === 'cannonball' || w === 'sling' || w === 'bolas' || w === 'dart' || w === 'net' || w === 'throwingStars' || w === 'lasso';
+const FROM_AFAR = (w: Weapon) => isShot(w) || w === 'throwingKnives' || w === 'throwingAxe' || w === 'javelin' || w === 'harpoon' || w === 'cannonball' || w === 'sling' || w === 'bolas' || w === 'dart' || w === 'net' || w === 'throwingStars' || w === 'lasso' || w === 'throwingDiscs' || w === 'tangleOrbs';
 
 /** Nothing in the hand: claws, teeth, fists. */
-const BY_NATURE = /\b(claws?|bite|slam|(?<!power[ -]?)fists?|talons?|tail|horns?|gore|ho(?:of|ove)s?|sting(?:er)?|beak|tusks?|tentacles?|pincers?|touch|unarmed|punch(?:es)?|kicks?|garras?|mordida|soco)\b/i;
+const BY_NATURE = /\b(claws?(?![ -]?glove)|bite|slam|(?<!power[ -]?)fists?|talons?|tail|horns?|gore|ho(?:of|ove)s?|sting(?:er)?|beak|tusks?|tentacles?|pincers?|touch|unarmed|punch(?:es)?|kicks?|garras?|mordida|soco)\b/i;
 /** The first that fits: a throwing axe before an axe. Names in English, D&D's "Crossbow, hand" too, and in Portuguese. */
 const NAMED: readonly [RegExp, Weapon][] = [
+  // Between the stars, first of all: a laser rifle before a rifle, a dart gun before a blowgun. "Laser saber" is the plasma blade.
+  [/\b(laser|ray) (knife|dagger)\b/i, 'laserKnife'], [/giant laser sword/i, 'giantLaserSword'], [/laser sword/i, 'laserSword'], [/laser axe/i, 'laserAxe'], [/laser rifle/i, 'laserRifle'], [/long laser/i, 'longLaser'], [/pocket laser/i, 'pocketLaser'], [/\bray[ -]?gun\b/i, 'rayGun'],
+  [/\bwrench\b|chave inglesa/i, 'wrench'], [/hull cutter/i, 'hullCutter'], [/claw glove/i, 'clawGlove'], [/energy spear/i, 'energySpear'], [/gravity staff/i, 'gravityStaff'], [/magnet mace/i, 'magnetMace'], [/asteroid drill/i, 'asteroidDrill'], [/docking hook/i, 'dockingHook'], [/needle blade/i, 'needleBlade'], [/comet flail/i, 'cometFlail'],
+  [/throwing dis[ck]s?/i, 'throwingDiscs'], [/\bdart[ -]?gun\b/i, 'dartGun'], [/plasma rifle/i, 'plasmaRifle'], [/scatter[ -]?gun/i, 'scatterGun'], [/plasma cannon/i, 'plasmaCannon'], [/tangle orbs?/i, 'tangleOrbs'], [/screw[ -]?driver|chave de fenda/i, 'screwdriver'],
   // The sea, before the plain ones: a brace of pistols before a pistol, a giant slingshot before a slingshot.
   [/belaying[ -]?pin/i, 'belayingPin'], [/\bhook[ -]?hand\b|gancho/i, 'hookHand'], [/gutting[ -]?knife/i, 'guttingKnife'], [/cutlass/i, 'cutlass'], [/\bboat[ -]?hook\b/i, 'boatHook'], [/\b(oars?|paddle|remo)\b/i, 'oar'], [/\bfrying[ -]?pan\b|frigideira/i, 'fryingPan'], [/\banchor\b|âncora/i, 'anchor'],
   [/swordfish|peixe-espada/i, 'frozenSwordfish'], [/ball (and|&) chain|bola de ferro/i, 'ballAndChain'], [/brace of pistols/i, 'braceOfPistols'], [/flintlock(?!.*\b(musket|rifle|carbine)\b)/i, 'flintlock'], [/harpoon(?!.*\bgun\b)|arp[aã]o/i, 'harpoon'], [/blunderbuss|bacamarte/i, 'blunderbuss'], [/cannon[ -]?ball/i, 'cannonball'],
@@ -232,7 +236,7 @@ const NAMED: readonly [RegExp, Weapon][] = [
   // A city of tomorrow, before the plain ones: a shock spear before a spear.
   [/switchblade|canivete/i, 'switchblade'], [/\bbaton\b|cassetete/i, 'baton'], [/machete|fac[aã]o/i, 'machete'], [/katana/i, 'katana'], [/\bfire[ -]?axe\b/i, 'fireAxe'], [/shock[ -]?spear/i, 'shockSpear'], [/steel[ -]?pipe/i, 'steelPipe'],
   [/power[ -]?fist/i, 'powerFist'], [/chain[ -]?saw|motosserra/i, 'chainsaw'], [/plasma[ -]?(blade|sword)|(light|laser|energy)[ -]?sab(er|re)|sabre de luz/i, 'plasmaBlade'], [/arc[ -]glaive/i, 'arcGlaive'], [/mono[ -]?wire/i, 'monowire'], [/shock[ -]?hammer/i, 'shockHammer'],
-  [/blow[ -]?gun|\bdart[ -]?gun\b|zarabatana/i, 'blowgun'], [/throwing[ -]stars?|shuriken/i, 'throwingStars'], [/\b(snare|net)[ -]?gun\b/i, 'snareGun'], [/silenced (pistol|handgun)/i, 'silencedPistol'], [/\b(magnum|pistols?|revolver|handgun|pistola)\b/i, 'magnum'], [/\b(smg|submachine gun|submetralhadora)\b/i, 'smg'],
+  [/blow[ -]?gun|zarabatana/i, 'blowgun'], [/throwing[ -]stars?|shuriken/i, 'throwingStars'], [/\b(snare|net)[ -]?gun\b/i, 'snareGun'], [/silenced (pistol|handgun)/i, 'silencedPistol'], [/\b(magnum|pistols?|revolver|handgun|pistola)\b/i, 'magnum'], [/\b(smg|submachine gun|submetralhadora)\b/i, 'smg'],
   // The Wild West, before the plain ones too.
   [/\bbowie\b/i, 'bowieKnife'], [/\bsab(er|re)\b(?![ -]?tooth)/i, 'saber'], [/\bwood(cutter'?s)?[ -]?axe\b|felling axe/i, 'woodAxe'], [/pitch[ -]?fork|forcado/i, 'pitchfork'], [/\bcane\b|bengala/i, 'cane'], [/branding[ -]?iron/i, 'brandingIron'],
   [/\btwo[ -]man[ -]saw\b/i, 'twoManSaw'], [/scythe/i, 'scythe'], [/sling[ -]?shot|estilingue/i, 'slingshot'], [/derringer/i, 'derringer'], [/\brepeater\b(?!.*crossbow)(?<!crossbow.*)|repeating rifle/i, 'repeater'], [/\blong rifle\b/i, 'longRifle'], [/buffalo rifle/i, 'buffaloRifle'],
@@ -284,7 +288,8 @@ function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms 
   // A caster who strikes with nothing known has a staff; whoever fights with claws or fists needs none.
   const magic = beats.some((b) => (b.kind === 'cast' || (b.kind === 'strike' && !BY_NATURE.test(b.label))) && b.who === id);
   const theirs = struckWith(id, beats) ?? has?.weapon ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
-  // A caster's quarterstaff is the one with the gem.
+  // Between the stars the book says "Staff" and means their own. A caster's quarterstaff is the one with the gem.
+  if (theirs === 'staff' && has?.weapon === 'gravityStaff') return { weapon: 'gravityStaff', shield: false };
   const weapon = theirs === 'quarterstaff' && (CLASS_WEAPONS[art ?? ''] === 'staff' || beats.some((b) => b.kind === 'cast' && b.who === id)) ? 'staff' : theirs;
   return { weapon, shield: (has ? has.shield : !!art && SHIELDS.has(art)) && !NO_SHIELD.has(weapon) };
 }

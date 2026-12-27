@@ -136,7 +136,8 @@ const OF_WOOD: Partial<Record<Weapon, readonly [string, string?]>> = {
   belayingPin: ['Wood', 'Fittings'], oar: ['Wood', 'Fittings'], giantSlingshot: ['Wood', 'Fittings'], palmTree: ['Wood', 'Leaves'],
 };
 /** Of steel, with lights on it in place of a grip. */
-const LIT: ReadonlySet<Weapon> = new Set<Weapon>(['switchblade', 'baton', 'shockSpear', 'powerFist', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars', 'silencedPistol', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'sniperRifle', 'railgun']);
+const LIT: ReadonlySet<Weapon> = new Set<Weapon>(['switchblade', 'baton', 'shockSpear', 'powerFist', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars', 'silencedPistol', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'sniperRifle', 'railgun',
+  'laserKnife', 'hullCutter', 'clawGlove', 'laserSword', 'laserAxe', 'energySpear', 'gravityStaff', 'magnetMace', 'giantLaserSword', 'dockingHook', 'needleBlade', 'cometFlail', 'throwingDiscs', 'pocketLaser', 'laserRifle', 'rayGun', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon', 'tangleOrbs']);
 /** The names of the parts of a weapon that have a color to choose: `blade` and `grip` in a look. */
 export const weaponParts = (weapon: Weapon): readonly [string, string?] | null => (weapon === 'none' ? null : OF_WOOD[weapon] ?? ['Metal', LIT.has(weapon) ? 'Lights' : 'Grip']);
 /** A weapon in the colors that were chosen; its string, its gem and its skull stay. */
