@@ -5,6 +5,7 @@ import { dressed, FOLK, FOLK_NAMES, type Folk, type FolkName, type Hat, type Too
 import { GOLD, rgbOf, shade, STEEL } from '../people.js';
 import { wideHat } from './head.js';
 import { tricornHat } from './seaWear.js';
+import { NIGHT_EXTRAS } from './nightWear.js';
 import { glassBowl } from './spaceWear.js';
 import { add, type Kit, type V } from './kit.js';
 import { buildPerson, type Hold, type Trade } from './person.js';
@@ -21,7 +22,7 @@ const LEANS: Hold = { right: [12, 14, 14], left: DOWN_LEFT, d: UP };
 const HOLDS: Record<Tool, Hold | undefined> = {
   spear: undefined, none: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, scales: SHOWS, mug: SHOWS, hammer: SHOWS, sun: LEANS, pitchfork: LEANS,
   ledger: { right: [16, 13, 6], left: [15, 11, -7], d: UP }, basket: { right: [10, 9, 14], left: DOWN_LEFT, d: UP }, ball: { right: [15, 12, 9], left: DOWN_LEFT, d: UP },
-  lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP }, lasso: { right: [12, 6, 14], left: DOWN_LEFT, d: UP }, star: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, pick: LEANS, spyglass: SHOWS, ladle: SHOWS, rod: LEANS,
+  lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP }, lasso: { right: [12, 6, 14], left: DOWN_LEFT, d: UP }, star: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, pick: LEANS, spyglass: SHOWS, ladle: SHOWS, rod: LEANS, lantern: SHOWS, lampPole: LEANS, papers: SHOWS, brush: LEANS, candle: SHOWS,
   accordion: { right: [17, 12, 14], left: [17, 12, -14], d: UP },
 };
 
@@ -129,6 +130,30 @@ function carry(kit: Kit, { tool, accent, apron, wide, painted }: Folk, { right, 
       kit.next().ball(STEEL, add(top, [18, -41, 0]), [2.6, 7, 3.6]); kit.next().spike(STEEL, add(top, [18, -46, 0]), add(top, [18, -54, 0]), 3.4, 0.4);
       break;
     }
+    case 'lantern': {
+      const top = add(right, [3, -2, 0]);
+      kit.next().rod([70, 74, 84], [right, add(top, [0, 0, -3]), add(top, [0, 0, 3]), right], 0.8);
+      kit.next().limb([56, 60, 70], add(top, [0, -2, 0]), add(top, [0, 0, 0]), 6, 3); kit.next().limb([255, 220, 130], add(top, [0, -12, 0]), add(top, [0, -2, 0]), 4.8, 4.8); kit.next().limb([56, 60, 70], add(top, [0, -14, 0]), add(top, [0, -12, 0]), 6, 6);
+      break;
+    }
+    case 'lampPole': {
+      const top = pole(WOOD, 104);
+      kit.next().limb([84, 90, 102], top, add(top, [0, 7, 0]), 2.4, 2.4); kit.next().spike([246, 158, 52], add(top, [0, 7, 0]), add(top, [0, 19, 0]), 3.6, 0.4); kit.next().ball([255, 232, 150], add(top, [0, 9, 0]), 2.2);
+      break;
+    }
+    case 'papers':
+      // One is held up, the others are under the arm.
+      kit.next().box(PAPER, add(right, [5, 9, 0]), [2, 21, 17]); kit.next().box([44, 38, 36], add(right, [6.4, 16, 0]), [0.8, 3.4, 14]); for (const y of [10, 6, 2]) kit.next().box([150, 140, 122], add(right, [6.4, y, 0]), [0.8, 1.4, 14]);
+      kit.next().box(shade(PAPER, 0.9), on([3, 3, -14]), [15, 11, 6]);
+      break;
+    case 'brush': {
+      const top = pole(WOOD, 88);
+      kit.next().ball([78, 82, 92], top, 2.8); for (let k = 0; k < 12; k++) { const t = (k / 12) * Math.PI * 2; kit.next().limb([38, 34, 36], top, add(top, [Math.cos(t) * 5 * (k % 2 ? 1 : -1), Math.sin(t) * 13, Math.cos(t) * 13]), 1.6, 1.2); }
+      break;
+    }
+    case 'candle':
+      kit.next().limb(GOLD, add(right, [3, 2, 0]), add(right, [3, 4, 0]), 6.4, 7); kit.next().limb(PAPER, add(right, [3, 4, 0]), add(right, [3, 16, 0]), 2.2, 2); kit.next().spike([248, 170, 60], add(right, [3, 16, 0]), add(right, [3, 24, 0]), 2, 0.3);
+      break;
     case 'ladle':
       kit.next().limb([112, 118, 130], add(right, [0, -6, 0]), add(right, [0, 17, 0]), 1.6, 1.6);
       kit.next().ball(STEEL, add(right, [4, 18, 0]), [6, 4.4, 5.6]);
@@ -173,6 +198,11 @@ function hat(kit: Kit, kind: Hat, c: Rgb, straw?: Rgb) {
     case 'kerchief':
       kit.next().ball(c, [-1, 5, 0], [12, 9.4, 12]); kit.next().limb(shade(c, 0.74), [-0.6, 3, 0], [-0.6, 6, 0], 12.4, 12.2);
       for (const s of [-1, 1]) kit.next().spike(c, [-11, 4, s], [-21, -5, s * 5], 3, 0.6);
+      break;
+    case 'helmet': NIGHT_EXTRAS.watchHelmet.head(kit); break;
+    case 'nightcap':
+      kit.next().ball(c, [-1, 5, 0], [12, 9.4, 12]); kit.next().limb([240, 238, 232], [-0.6, 2.6, 0], [-0.6, 6, 0], 12.6, 12.4);
+      kit.next().rod(c, [[-4, 11, 0], [-11, 18, 3], [-19, 12, 6], [-21, 2, 7]], 4); kit.next().ball([246, 244, 238], [-21, -1, 7], 4);
       break;
     case 'toque':
       kit.next().limb([232, 228, 216], [0, 4, 0], [0, 13, 0], 11.4, 11);

@@ -22,8 +22,8 @@ test('every thing is whole in each of its photos, and what has a front has anoth
   await ready(page);
   const all = await page.evaluate(() => engine.photos());
   expect(all.flatMap(({ name, sides }) => sides.flatMap((s, k) => (s.body < 60 || s.edge ? [`${name}, side ${k}: ${s.body} dots${s.edge ? ', cut' : ''}`] : [])))).toEqual([]);
-  // A clock with two faces, a trough, a post under a beam, a lantern, a grating, a sign and an energy fence have no back: a quarter of a turn is what shows.
-  const alike = ['waterTrough', 'porchPost', 'townClock', 'shipLantern', 'deckHatch', 'parkingSign', 'energyFence'];
+  // A clock with two faces, a trough, a post under a beam, a lantern, a grating, a sign, an energy fence and a string of lights have no back: a quarter of a turn is what shows.
+  const alike = ['waterTrough', 'porchPost', 'townClock', 'shipLantern', 'deckHatch', 'parkingSign', 'energyFence', 'fairLights'];
   const same = all.filter(({ name, sides }) => sides.length > 1 && sides[0]!.print === sides[alike.some((a) => name.startsWith(`${a} `)) ? 2 : 4]!.print).map(({ name }) => name);
   expect(same).toEqual([]);
   // Three kinds of bush are three bushes; what has one kind is photographed once.

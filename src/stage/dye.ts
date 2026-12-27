@@ -52,6 +52,7 @@ const NAMED: Partial<Record<Thing | Large, { colors: readonly string[]; tone: nu
   wall: { colors: ['#37322c', '#6d675f', '#8b8478'], tone: 105 }, castleWall: { colors: ['#3a3732', '#87827a', '#77736b'], tone: 112 }, battlement: { colors: ['#3a3732', '#6d685f'], tone: 90 },
   concreteWall: { colors: ['#5b5b58', '#3b3b39'], tone: 80 }, plankWall: { colors: ['#2a1b10', '#3b2716'], tone: 45 },
   caveWall: { colors: ['#25221e', '#36332f', '#46433e', '#3d3a35', '#4a4742', '#4c4943'], tone: 68 }, timberWall: { colors: ['#cbb890', '#bfa97f', '#d8c8a4', '#2a1b10', '#3b2716'], tone: 178 },
+  sootWall: { colors: ['#2f2a2c', '#463c3b', '#544743', '#63534d'], tone: 72 }, terraceFront: { colors: ['#2f2a2c', '#4c413f', '#544743', '#40373a', '#63534d'], tone: 70 },
   wheelbarrow: { colors: ['#5b4026', '#77552f', '#705036', '#846042'], tone: 82 }, sled: { colors: ['#8d6a49', '#a98560', '#6b4d32', '#8c623e', '#963c36'], tone: 105 },
 };
 /** From this bright on, leaves are the light ones. */

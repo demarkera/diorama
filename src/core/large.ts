@@ -11,10 +11,10 @@ export type Turn = 0 | 1 | 2 | 3;
 /** In squares from the piece's top left corner, before it is turned; tenths of a square, as fine as the 3D ground is. `z`: how high its top is. */
 export interface Box { x: number; y: number; w: number; h: number; z: number; side: Side }
 /** An upright picture that has holes, from one place to another. */
-export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd' | 'squareSail' | 'lightTower' | 'lightRoom' | 'rib' | 'brokenSide' | 'ropeSide' | 'raftSail' | 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishBack' | 'dishSide' | 'bandRail' | 'bandGable' | 'bandPost' | 'chapelWall' | 'chapelBack' | 'chapelEnd' | 'reedWall' | 'bigTrunk' | 'oxWheel' | 'cartStakes' | 'boatSide' | 'boatEnd' | 'bedHead'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
+export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd' | 'squareSail' | 'lightTower' | 'lightRoom' | 'rib' | 'brokenSide' | 'ropeSide' | 'raftSail' | 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishBack' | 'dishSide' | 'bandRail' | 'bandGable' | 'bandPost' | 'chapelWall' | 'chapelBack' | 'chapelEnd' | 'reedWall' | 'bigTrunk' | 'oxWheel' | 'cartStakes' | 'boatSide' | 'boatEnd' | 'bedHead' | 'terraceWall' | 'terraceBack' | 'terraceEnd' | 'cabSide' | 'cabBack' | 'cabApron' | 'cabWheel' | 'rideHorses' | 'rideTrim' | 'rideMast' | 'bedDrapes' | 'bedPost' | 'eyelid' | 'boneSide' | 'boneJaw' | 'boneHoop' | 'cabShaft' | 'rideGable' | 'stormCoil'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
 
 /** A slope over the ground, `from` this high at its top edge `to` this high at its lower one: nobody stands on it. */
-export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof' | 'shipTop' | 'shipGlass' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel' | 'clayTiles'; x: number; y: number; w: number; h: number; from: number; to: number }
+export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof' | 'shipTop' | 'shipGlass' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel' | 'clayTiles' | 'slateTiles' | 'stripedTop' | 'velvetTop' | 'cabTop'; x: number; y: number; w: number; h: number; from: number; to: number }
 
 interface LargeInfo {
   /** For ever: maps already built are read with it. */
@@ -40,7 +40,7 @@ const wheel = (x: number, y: number): Board => ({ picture: 'wheel', x0: x, y0: y
 const upright = (picture: Board['picture'], x0: number, y0: number, x1: number, y1: number, low: number, high: number): Board => ({ picture, x0, y0, x1, y1, low, high });
 const rail = (x: number, picture: 'rail' | 'parapet' = 'rail'): Board => upright(picture, x, 0, x, 3, 0.1, 0.75);
 /** Seen from every side. */
-const pole = (x: number, y: number, high: number, picture: 'pole' | 'steelPole' | 'bandPost' = 'pole', half = 0.05): Board[] => [upright(picture, x - half, y, x + half, y, 0, high), upright(picture, x, y - half, x, y + half, 0, high)];
+const pole = (x: number, y: number, high: number, picture: 'pole' | 'steelPole' | 'bandPost' | 'bedPost' = 'pole', half = 0.05): Board[] => [upright(picture, x - half, y, x + half, y, 0, high), upright(picture, x, y - half, x, y + half, 0, high)];
 /** One picture from two sides that cross in the middle of a round thing: seen from everywhere. */
 const crossed = (picture: Board['picture'], x: number, y: number, half: number, low: number, high: number): Board[] => [upright(picture, x - half, y, x + half, y, low, high), upright(picture, x, y - half, x, y + half, low, high)];
 /** What turns under a taxi of the air, seen from every side. */
@@ -257,6 +257,32 @@ export const LARGES = list({
     roofs: [{ picture: 'thatch', x: 0.24, y: 1.46, w: 1.52, h: 0.9, from: 1.6, to: 1.85 }, { picture: 'thatch', x: 0.24, y: 2.36, w: 1.52, h: 0.9, from: 1.85, to: 1.6 }],
   },
   pillowBed: { number: 48, name: 'Bed with seven pillows', kind: 'Furniture', tags: ["Witch's cave", 'Castle', 'Town'], w: 2, h: 2, boxes: [box(0.08, 0.1, 1.84, 1.84, 0.45)], boards: [upright('bedHead', 0.08, 0.1, 1.92, 0.1, 0, 1.25)] },
+  terraceFront: {
+    // As the chapel: the wall is at the back of its squares, and who stands there is on the steps.
+    number: 49, name: 'Old city house front', kind: 'Architecture', tags: ['Foggy street', 'Haunted house'], w: 3, h: 1, boxes: [box(1.08, 0.32, 0.84, 0.6, 0.25, 'ashlar')],
+    boards: [upright('terraceBack', 0.02, 0.05, 2.98, 0.05, 0, 3.5), upright('terraceWall', 0.02, 0.31, 2.98, 0.31, 0, 3.5), upright('terraceEnd', 0.03, 0.05, 0.03, 0.31, 0, 3.3), upright('terraceEnd', 2.97, 0.05, 2.97, 0.31, 0, 3.3)],
+    roofs: [{ picture: 'slateTiles', x: 0.03, y: 0.05, w: 2.94, h: 0.26, from: 3.28, to: 3.28 }],
+  },
+  hansomCab: {
+    number: 50, name: 'Hansom cab', kind: 'Vehicles', tags: ['Foggy street'], w: 2, h: 3, boxes: [box(0.5, 1, 1, 0.4, 0.35), box(0.42, 1.3, 1.16, 1.1, 0.4), box(0.7, 2.42, 0.6, 0.36, 0.95)],
+    boards: [upright('cabShaft', 0.64, 0.04, 0.64, 1.24, 0.3, 0.6), upright('cabShaft', 1.34, 0.04, 1.34, 1.24, 0.3, 0.6), upright('cabSide', 0.42, 1.25, 0.42, 2.45, 0.25, 1.75), upright('cabSide', 1.58, 1.25, 1.58, 2.45, 0.25, 1.75), upright('cabBack', 0.42, 2.41, 1.58, 2.41, 0.25, 1.75), upright('cabApron', 0.42, 1.29, 1.58, 1.29, 0.25, 1.75), upright('cabWheel', 0.24, 1.25, 0.24, 2.45, 0, 1.2), upright('cabWheel', 1.76, 1.25, 1.76, 2.45, 0, 1.2)],
+    roofs: [{ picture: 'cabTop', x: 0.38, y: 1.22, w: 1.24, h: 1.22, from: 1.68, to: 1.76 }],
+  },
+  carousel: {
+    number: 51, name: 'Merry-go-round', kind: 'Decor', tags: ['Night fair', 'Festival'], w: 3, h: 3, boxes: [box(0.35, 0.1, 2.3, 2.8, 0.25), box(0.1, 0.35, 0.25, 2.3, 0.25), box(2.65, 0.35, 0.25, 2.3, 0.25)],
+    boards: [
+      ...crossed('rideMast', 1.5, 1.5, 0.4, 0.25, 2.25), upright('rideHorses', 0.2, 0.42, 2.8, 0.42, 0.25, 1.85), upright('rideHorses', 0.2, 2.58, 2.8, 2.58, 0.25, 1.85), upright('rideHorses', 0.42, 0.2, 0.42, 2.8, 0.25, 1.85), upright('rideHorses', 2.58, 0.2, 2.58, 2.8, 0.25, 1.85),
+      upright('rideTrim', 0.1, 0.1, 2.9, 0.1, 1.75, 2.25), upright('rideTrim', 0.1, 2.9, 2.9, 2.9, 1.75, 2.25), upright('rideTrim', 0.1, 0.1, 0.1, 2.9, 1.75, 2.25), upright('rideTrim', 2.9, 0.1, 2.9, 2.9, 1.75, 2.25), upright('rideGable', 0.1, 0.1, 0.1, 2.9, 2.22, 2.95), upright('rideGable', 2.9, 0.1, 2.9, 2.9, 2.22, 2.95),
+    ],
+    roofs: [{ picture: 'stripedTop', x: 0.08, y: 0.08, w: 2.84, h: 1.42, from: 2.22, to: 2.95 }, { picture: 'stripedTop', x: 0.08, y: 1.5, w: 2.84, h: 1.42, from: 2.95, to: 2.22 }],
+  },
+  curtainedBed: {
+    number: 52, name: 'Bed with curtains', kind: 'Furniture', tags: ['Haunted house', 'Castle'], w: 2, h: 2, boxes: [box(0.08, 0.1, 1.84, 1.84, 0.45)],
+    boards: [upright('bedDrapes', 0.06, 0.08, 1.94, 0.08, 0, 2), ...[0.12, 1.88].flatMap((x) => pole(x, 1.86, 1.95, 'bedPost'))], roofs: [{ picture: 'velvetTop', x: 0.04, y: 0.04, w: 1.92, h: 0.7, from: 2, to: 1.94 }],
+  },
+  sleepingEye: { number: 53, name: 'Huge eye, nearly shut', kind: 'Decor', tags: ['Cult cellar', 'Sea cave'], w: 3, h: 3, boxes: [], boards: [upright('eyelid', 0.2, 0.78, 2.8, 0.78, 0, 0.5), upright('eyelid', 0.2, 2.24, 2.8, 2.24, 0, 0.5)] },
+  dinosaurBones: { number: 54, name: 'Skeleton of a dinosaur', kind: 'Decor', tags: ['Library', 'Mad laboratory', 'Desert'], w: 2, h: 4, boxes: [box(0.1, 0.06, 1.8, 3.88, 0.2)], boards: [upright('boneSide', 1, 0.1, 1, 3.9, 0.2, 2.7), upright('boneJaw', 0.6, 0.62, 1.4, 0.62, 0.2, 2.7), ...[1.5, 1.8, 2.1].map((y) => upright('boneHoop', 0.64, y, 1.36, y, 0.95, 1.72))] },
+  stormMachine: { number: 55, name: 'Lightning machine', kind: 'Decor', tags: ['Mad laboratory'], w: 2, h: 2, boxes: [box(0.1, 0.1, 1.8, 1.8, 0.4, 'steel')], boards: crossed('stormCoil', 1, 0.92, 0.9, 0.4, 3.3) },
 });
 export type Large = keyof typeof LARGES;
 export const LARGE_IDS = Object.keys(LARGES) as [Large, ...Large[]];
