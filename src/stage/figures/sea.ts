@@ -50,6 +50,8 @@ const longJaws: BeastShape = {
 /** Long: a little smaller than it is written, and it never stands on two legs. */
 const crawling: Build = (kit, stance, accent) => kit.within(new THREE.Matrix4().makeTranslation(4, 0, 0).multiply(new THREE.Matrix4().makeScale(0.88, 0.88, 0.88)), () => beast(longJaws, (s) => (s === 'windup' || s === 'use' ? 'cast' : s))(kit, stance, accent));
 
+/** What is as wide as its photo, with room for the line around it. */
+const smaller = (build: Build): Build => (kit, stance, accent) => kit.within(new THREE.Matrix4().makeScale(0.97, 0.97, 0.97), () => build(kit, stance, accent));
 /** Wide, its eyes on stalks, one claw larger than the other. */
 const wideCrab: Build = (kit, stance, accent) => {
   const [shell, pale]: [Rgb, Rgb] = [[204, 84, 54], [240, 192, 150]];
@@ -473,8 +475,8 @@ const hornedHelm: Monster = {
 };
 
 export const SEA = {
-  'ringed-rat': beast(ringed), 'cliff-bat': wild(batOf([88, 96, 112], [58, 62, 84])), capuchin: upright(capuchin), 'leaf-legs': wild(spiderOf([70, 118, 66], [236, 206, 84], true)), 'wide-claws': wideCrab, 'eight-arms': armed([196, 96, 82], [246, 206, 184], false),
+  'ringed-rat': beast(ringed), 'cliff-bat': wild(batOf([88, 96, 112], [58, 62, 84])), capuchin: upright(capuchin), 'leaf-legs': wild(spiderOf([70, 118, 66], [236, 206, 84], true)), 'wide-claws': smaller(wideCrab), 'eight-arms': armed([196, 96, 82], [246, 206, 184], false),
   'long-jaws': crawling, 'cutlass-bones': upright(cutlassBones), soaked: upright(soaked), crusted: upright(crusted), 'hammock-ghost': wild(hammockGhost), 'grey-cloud': greyCloud, 'fork-imp': upright(forkImp), 'ladle-imp': upright(ladleImp),
-  'grey-fin': upright(greyFin), 'wave-singer': waveSinger, 'flower-giant': upright(flowerGiant), weedy: upright(weedy), 'horned-helm': upright(hornedHelm), 'humped-serpent': humpedSerpent, 'many-arms': armed([136, 66, 104], [232, 176, 196], true),
+  'grey-fin': upright(greyFin), 'wave-singer': waveSinger, 'flower-giant': upright(flowerGiant), weedy: upright(weedy), 'horned-helm': upright(hornedHelm), 'humped-serpent': smaller(humpedSerpent), 'many-arms': armed([136, 66, 104], [232, 176, 196], true),
 } satisfies Record<string, Build>;
 export type SeaName = keyof typeof SEA;

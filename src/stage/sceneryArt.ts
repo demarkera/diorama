@@ -13,7 +13,7 @@ import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, 
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
-import { barPicture, CITY_ABOVES, CITY_FRONTS, CITY_GROUNDS, CITY_KINDS, concretePicture, meshPicture, railingPicture, shining, steelPicture } from './cityPlaces.js';
+import { barPicture, CITY_ABOVES, CITY_FRONTS, CITY_GROUNDS, CITY_KINDS, concretePicture, goesAcross, meshPicture, railingPicture, shining, steelPicture } from './cityPlaces.js';
 import { glassPicture, ribbedPicture } from './cityLarges.js';
 import { boardsPicture, hitchingPicture, swingFromAbove, swingPicture, WEST_ABOVES, WEST_FRONTS, WEST_GROUNDS, WEST_KINDS } from './westPlaces.js';
 import { bambooPicture, hullPicture, SEA_ABOVES, SEA_FRONTS, SEA_GROUNDS, SEA_KINDS } from './seaPlaces.js';
@@ -451,8 +451,6 @@ const JOINS: Partial<Record<Thing, readonly Thing[]>> = {
 };
 export const joinsOf = (s: Scenery, cols: number, x: number, y: number, thing: Thing) =>
   SIDES4.map(([dx, dy]) => { const other = thingAt(s, cols, x + dx, y + dy); return !!other && !!JOINS[thing]?.includes(other); }) as [boolean, boolean, boolean, boolean];
-/** Whether a doorway or a lone shelf goes across the map: along what it joins. */
-export const goesAcross = ([left, right, up, down]: readonly boolean[]) => !!(left || right || !(up || down));
 
 /** A wall from above where it goes on over a way, one square of it. */
 export const topOfWall = (wall: Wall, across: boolean, dye: Dye | null = null) => dyed(dye, () => once(`top ${wall} ${across}`, () => {
@@ -735,7 +733,7 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
     if (raised && isDeck(piece)) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(left, top, w, h); }
     else ctx.drawImage(largeAbove(piece, l.turn, raised, dyeOf(piece, colorsAt(s, cols, l.x, l.y))), left, top, w, h);
   }
-  const crown = (t: Thing) => t === 'tree' || t === 'pine' || t === 'deadTree';
+  const crown = (t: Thing) => t === 'tree' || t === 'pine' || t === 'deadTree' || t === 'palmTree';
   const over = (test: (t: Thing) => boolean) => {
     for (let y = Math.max(0, part.y - 1); y < Math.min(rows, part.y + part.h + 1); y++) for (let x = Math.max(0, part.x - 1); x < Math.min(cols, part.x + part.w + 1); x++) {
       const thing = thingAt(s, cols, x, y);

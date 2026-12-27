@@ -17,7 +17,7 @@ const PAPER: Rgb = [236, 224, 194];
 const INK: Rgb = [38, 34, 34];
 const RED: Rgb = [178, 48, 42];
 const ROPE: Rgb = [198, 168, 116];
-const SAND: Rgb = [222, 196, 146];
+const SAND: Rgb = [217, 200, 132]; // Of no stuff that is painted (dye.ts): what lies on it is.
 const STONE: Rgb = [142, 138, 126];
 const LEAF: Rgb = [74, 142, 62];
 const BAMBOO: Rgb = [206, 176, 92];
@@ -78,7 +78,7 @@ const shells: Solid = (kit) => {
   around(5, (c, s) => kit.next().limb([232, 126, 66], [16, 4, -20], [16 + c * 17, 2.4, -20 + s * 17], 5.4, 2), 0.3);
   kit.next().ball([244, 158, 92], [16, 5.4, -20], 4);
   for (let k = -3; k <= 3; k++) kit.next().limb(k % 2 ? [236, 178, 164] : SHELL, [-24, 3, 20], [-24 + Math.cos(k * 0.36) * 24, 6, 20 + Math.sin(k * 0.36) * 24], 1.6, 4.4);
-  for (let k = 0; k < 6; k++) kit.next().ball(k % 2 ? SHELL : [214, 160, 122], [20 - k * 4.6, 7 - k * 0.7, 27 + k * 2.2], 8.4 - k * 1.2);
+  for (let k = 0; k < 6; k++) kit.next().ball(k % 2 ? SHELL : [200, 164, 140], [20 - k * 4.6, 7 - k * 0.7, 27 + k * 2.2], 8.4 - k * 1.2);
   for (const [x, z] of [[-20, -24], [-8, -6], [34, 8]] as const) kit.next().ball(SAND, [x, 0.6, z], [9, 2, 7]);
 };
 const stoneHead: Solid = (kit) => {
@@ -103,7 +103,7 @@ const totemPole: Solid = (kit) => {
     if (wing) for (const s of BOTH) for (let k = 0; k < 4; k++) kit.next().limb(k % 2 ? RED : BRASS, [0, y + 44 - k * 7, s * 18], [-3, y + 52 - k * 13, s * (48 - k * 5)], 4.4, 3);
   };
   up(kit, DARK_OAK, 0, 0, 0, 12, 25);
-  face(12, [92, 132, 82], false); face(78, [182, 74, 52], true); face(144, [74, 124, 148], false);
+  face(12, [92, 132, 82], false); face(78, [186, 88, 44], true); face(144, [74, 124, 148], false);
   kit.next().limb(DARK_OAK, [0, 206, 0], [0, 213, 0], 24, 24);
   around(7, (c, s, k) => kit.next().limb(k % 2 ? RED : BRASS, [c * 12, 212, s * 12], [c * 20, 240 - Math.abs(s) * 6, s * 20], 4, 1.4));
 };
@@ -196,7 +196,7 @@ const chartTable: Solid = (kit) => {
   for (const s of BOTH) kit.next().limb(RED, [-15, 54.6, 19 - s * 5], [-7, 54.6, 19 + s * 5], 1.6, 1.6);
   for (const z of [-32, 40]) kit.next().limb(shade(PAPER, 0.9), [-26, 55, z], [28, 55, z - 3], 3, 3);
   kit.next().limb(BRASS, [22, 53, -36], [22, 57, -36], 7.4, 7.4); kit.next().limb([240, 236, 226], [22, 57, -36], [22, 57.8, -36], 6, 6); kit.next().limb(RED, [17, 58.4, -36], [27, 58.4, -35], 1, 0.6);
-  up(kit, PAPER, -24, -34, 52, 66, 3.4); kit.next().spike([255, 196, 82], [-24, 66, -34], [-24, 75, -34], 2.4);
+  up(kit, PAPER, -24, -34, 52, 66, 3.4); kit.next().spike([255, 214, 90], [-24, 66, -34], [-24, 75, -34], 2.4);
 };
 const barrelTable: Solid = (kit) => {
   kit.next(); lathe(kit, OAK, [[0, 21], [14, 25], [30, 27], [46, 25], [58, 21]]);
@@ -254,7 +254,7 @@ const pirateFlag: Solid = (kit) => {
   kit.next().ball(STONE, [0, 4, -30], [17, 9, 15]);
   const wave = (t: number) => Math.sin(t * 5) * 6 * t;
   for (let k = 0; k < 8; k++) kit.limb(INK, [wave(k / 8), 218, -27 + k * 9.6], [wave((k + 1) / 8), 218, -27 + (k + 1) * 9.6], 2, 2);
-  for (let k = 0; k < 8; k++) { const t = (k + 0.5) / 8; kit.box(shade([52, 46, 60], 0.94 + (k % 2) * 0.12), [wave(t), 221 - k * 0.5, -25 + k * 9.6], [3, 62, 10.4], [0, -Math.cos(t * 5) * 0.4, 0]); }
+  for (let k = 0; k < 8; k++) { const t = (k + 0.5) / 8; kit.box(shade([54, 44, 66], 0.94 + (k % 2) * 0.12), [wave(t), 221 - k * 0.5, -25 + k * 9.6], [3, 62, 10.4], [0, -Math.cos(t * 5) * 0.4, 0]); }
   // The skull and two bones, seen from both sides.
   for (const s of BOTH) {
     const x = s * 6;
@@ -279,7 +279,7 @@ const figurehead: Solid = (kit) => {
 const shipLantern: Solid = (kit) => {
   slab(kit, OAK, [0, 5, 0], [28, 10, 28]); up(kit, DARK_OAK, 0, 0, 10, 112, 4.6, 4);
   kit.next(); lathe(kit, BRASS, [[110, 6], [116, 15], [120, 15]]);
-  kit.next().limb([255, 214, 116], [0, 120, 0], [0, 146, 0], 11, 13);
+  kit.next().limb([255, 232, 176], [0, 120, 0], [0, 146, 0], 11, 13);
   around(6, (c, s) => kit.next().limb(BRASS, [c * 12, 118, s * 12], [c * 14.4, 148, s * 14.4], 1.6, 1.6));
   kit.next(); lathe(kit, BRASS, [[147, 17], [150, 17], [160, 6], [163, 3]]); ring(kit.next(), BRASS, [0, 167, 0], 4.6, 'z', 1.4, 8);
 };

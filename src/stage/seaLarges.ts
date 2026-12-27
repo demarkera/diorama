@@ -14,7 +14,7 @@ const BRASS: Tones = ['#8c6a20', '#c9a13b', '#ecd07a'];
 const WALL: Tones = ['#b9b2a2', '#e4ded0', '#f8f4ea'];
 const ROPE = '#c9b083';
 const PALM = ['#7a6a34', '#a08a44', '#c0a95a', '#d8c47a'] as const;
-const LAMP = '#f6e2a0';
+const LAMP = '#f8dc8c';
 
 type SeaLarge = 'sailMast' | 'lighthouse' | 'wreck' | 'ropeBridge' | 'raft' | 'palmHut';
 export const SEA_DRAW: Record<SeaLarge, (pen: Pen, raised: boolean) => void> = {

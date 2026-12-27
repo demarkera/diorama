@@ -78,6 +78,8 @@ export const barPicture = () => once('side bar', () => {
   return c;
 });
 
+/** Whether a doorway or a lone shelf goes across the map: along what it joins. */
+export const goesAcross = ([left, right, up, down]: readonly boolean[]) => !!(left || right || !(up || down));
 export const edge = (ctx: Ctx, color: string, joins: Joins, thick: number) => { for (const [on, x, y, w, h] of [[joins[0], 0, 0, thick, S], [joins[1], S - thick, 0, thick, S], [joins[2], 0, 0, S, thick], [joins[3], 0, S - thick, S, thick]] as const) if (!on) dot(ctx, color, x, y, w, h); };
 /** The halves of a square that something goes over: towards what it joins, or across if it stands alone. */
 export const halves = (joins: Joins, draw: (flat: boolean, from: number) => void) => (joins.some(Boolean) ? joins : [true, true, false, false]).forEach((on, k) => { if (on) draw(k < 2, k % 2 ? S / 2 : 0); });

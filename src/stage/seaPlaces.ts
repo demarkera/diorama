@@ -1,6 +1,6 @@
 /** The pictures of the sea's things that are not one solid thing: the side of a ship, a wall of bamboo, its grounds. The others are painted from their parts (solid.ts). */
 import type { Thing } from '../core/scenery.js';
-import { edge, solidPictures, type Above } from './cityPlaces.js';
+import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { SEA_BUILDS } from './figures/seaThings.js';
 import { blank, chance, dot, DOTS, once, oval, speckled, TILE, WOOD, type Ctx } from './pens.js';
 
@@ -41,12 +41,11 @@ export const bambooPicture = () => once('side bamboo', () => {
   return c;
 });
 
-const along = (joins: readonly boolean[]) => joins[0] || joins[1] || !(joins[2] || joins[3]);
 export const SEA_ABOVES: Partial<Record<Thing, Above>> = {
   ...solid.aboves,
   hullWall(ctx, _, joins) {
     dot(ctx, HULL[0]!, 0, 0, S, S);
-    const flat = along(joins);
+    const flat = goesAcross(joins);
     for (const [at, wide, tone] of [[0, 5, HULL[2]!], [5, 1, TAR], [6, 20, WOOD[3]!], [6, 1, WOOD[4]!], [26, 1, TAR], [27, 5, HULL[2]!]] as const) dot(ctx, tone, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
     for (const a of [7, 23]) dot(ctx, '#c9a13b', flat ? 0 : a + 1, flat ? a + 1 : 0, flat ? S : 1, flat ? 1 : S);
     for (const b of [6, 22]) dot(ctx, WOOD[1]!, flat ? b : 14, flat ? 14 : b, 2, 2);
@@ -54,7 +53,7 @@ export const SEA_ABOVES: Partial<Record<Thing, Above>> = {
   },
   bambooWall(ctx, _, joins) {
     dot(ctx, BAMBOO[0], 0, 0, S, S);
-    const flat = along(joins);
+    const flat = goesAcross(joins);
     for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) { const [a, b] = [k * 8 + 4, j * 10 + 6]; const [x, y] = flat ? [a, b] : [b, a]; oval(ctx, BAMBOO[1], x, y, 4); oval(ctx, BAMBOO[3], x - 0.4, y - 0.4, 3); oval(ctx, '#7d6428', x, y, 1.4); }
     edge(ctx, BAMBOO[0], joins, 2);
   },

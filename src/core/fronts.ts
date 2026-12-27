@@ -8,7 +8,7 @@ import { FRONTS, isWall, seenAt, shapeAt, thingAt, turnAt, type Scenery, type Th
 const SEATS: readonly Thing[] = ['chair', 'armchair', 'throne', 'rockingChair'];
 const TABLES: readonly (Thing | null)[] = ['table', 'desk', 'counter', 'alchemy', 'roundTable', 'barCounter', 'labBench', 'computerDesk', 'cardTable', 'chartTable', 'barrelTable'];
 /** They stand with their back to a wall, or to a bookshelf. */
-const AGAINST: readonly Thing[] = ['wardrobe', 'hearth', 'weaponRack', 'banner', 'armor', 'throne', 'armchair', 'ladder', 'chest', 'kegs', 'vending', 'arcade', 'wallScreen', 'airCon', 'bottleShelf', 'speakers', 'sofa', 'synthPod', 'powerBox', 'securityCamera', 'piano', 'safe', 'wantedBoard'];
+const AGAINST: readonly Thing[] = ['wardrobe', 'hearth', 'weaponRack', 'banner', 'armor', 'throne', 'armchair', 'ladder', 'chest', 'openChest', 'kegs', 'vending', 'arcade', 'wallScreen', 'airCon', 'bottleShelf', 'speakers', 'sofa', 'synthPod', 'powerBox', 'securityCamera', 'piano', 'safe', 'wantedBoard'];
 /** One of their three shapes is drawn the other way round (sceneryArt.ts). */
 const MIRRORED: readonly Thing[] = ['rat', 'cat', 'dog', 'pig', 'sheep', 'cow', 'horse', 'rabbit'];
 /** What a crowd stands behind to look over it. */
