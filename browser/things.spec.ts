@@ -13,7 +13,9 @@ for (let part = 0; part < PARTS; part++) test(`every thing and every larger piec
   const { things, larges } = await page.evaluate(([part, parts]) => engine.seen(part, parts), [part, PARTS] as const);
   expect(Math.min(things.length, larges.length)).toBeGreaterThan(10);
   expect(things.filter(([, dots]) => dots < 40)).toEqual([]);
-  expect(larges.filter(([, dots]) => dots < 150)).toEqual([]);
+  expect(larges.filter(({ dots }) => dots < 100)).toEqual([]);
+  // Its boards, roofs or deck: a bed with seven pillows shows little of its head.
+  expect(larges.filter(({ standing }) => standing !== null && standing < 10)).toEqual([]);
 });
 
 test('every thing is whole in each of its photos, and what has a front has another back', async ({ page }) => {

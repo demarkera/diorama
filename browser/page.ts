@@ -1,7 +1,8 @@
 /** What the tests in the browser ask of the engine: photos of figures and things, and a small map with something on it. */
-import { LARGE_IDS, largeSize, type Large } from '../src/core/large.js';
+import { infoOf, LARGE_IDS, largeSize, type Large } from '../src/core/large.js';
 import { flatRelief, withScenery } from '../src/core/mapRelief.js';
-import { changeScenery, THING_IDS, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
+import { changeScenery, THING_IDS, THINGS, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
+import { OUTFITS } from '../src/core/recapLooks.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
 import { BUILDS, takePhotos } from '../src/stage/figures/built.js';
 import { CREATURES, figureOf, STANCES, under } from '../src/stage/figures/index.js';
@@ -63,12 +64,14 @@ for (const name of ['drawElementsInstanced', 'drawArraysInstanced'] as const) {
 
 interface Put { thing: string; x: number; y: number; w?: number; h?: number; turn?: number }
 const [COLS, ROWS, WIDE, HIGH] = [21, 21, 480, 270];
-/** A small map with this on it, looked at from the south or from another way. */
-function open(changes: SceneryChange[], angle = Math.PI / 2, far = 4) {
+/**
+ * A small map with this on it, looked at from the south or from another way. The ground is always painted for all of it; `empty`: nothing
+ * `stands` there, or nothing `rises` at all. */
+function open(changes: SceneryChange[], angle = Math.PI / 2, far = 4, empty?: 'stands' | 'rises') {
   const scenery = changes.reduce<Scenery | null>((s, c) => changeScenery(s, COLS, ROWS, c), null);
   const stage = buildStage({
     recap: { cast: [], beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } },
-    relief: withScenery(flatRelief(COLS, ROWS), { cols: COLS, scenery }), scenery, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 8, scenery), cols: COLS, rows: ROWS, sprites: new Map(),
+    relief: withScenery(flatRelief(COLS, ROWS), { cols: COLS, scenery: empty === 'rises' ? null : scenery }), scenery: empty ? null : scenery, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 8, scenery), cols: COLS, rows: ROWS, sprites: new Map(),
   } as Parameters<typeof buildStage>[0]);
   stage.resize(WIDE, HIGH);
   const shoot = () => {
@@ -113,10 +116,13 @@ function without(put: Put[]) {
 }
 
 const SAND: SceneryChange = { do: 'ground', ground: 'sand', rect: { x: 0, y: 0, w: COLS, h: ROWS } };
-/** How many dots of the picture each thing and each larger piece changes, alone in the middle of a map of sand. */
+/**
+ * How many dots of the picture each thing and each larger piece has, alone in the middle of a map of sand. It is compared with its own ground
+ * without it: the shade that is painted under it would count as the thing. Only what lies flat is compared with bare sand.
+ */
 function seen(part: number, parts: number) {
-  const look = (more: SceneryChange[], far: number) => {
-    const { stage, shoot } = open([SAND, ...more], Math.PI / 2, far);
+  const look = (more: SceneryChange[], far: number, empty?: 'stands' | 'rises') => {
+    const { stage, shoot } = open([SAND, ...more], Math.PI / 2, far, empty);
     stage.settle();
     const { d } = shoot();
     stage.dispose();
@@ -124,13 +130,22 @@ function seen(part: number, parts: number) {
   };
   const other = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 60) n++; return n; };
   const mine = <T,>(all: readonly T[]) => all.filter((_, i) => i % parts === part);
-  const [near, away] = [look([], 4), look([], 9)];
+  const sand = look([], 4);
   return {
-    things: mine(THING_IDS).map((thing) => [thing, other(near, look(putting([{ thing, x: 10, y: 10 }]), 4))] as const),
-    larges: mine<Large>(LARGE_IDS).map((piece) => [piece, other(away, look([{ do: 'large', piece, turn: 1, rect: { x: 9, y: 8, ...largeSize(piece, 1) } }], 9))] as const),
+    things: mine(THING_IDS).map((thing) => {
+      const put = putting([{ thing, x: 10, y: 10 }]);
+      return [thing, other('flat' in THINGS[thing].stands ? sand : look(put, 4, 'tall' in THINGS[thing].stands ? 'stands' : 'rises'), look(put, 4))] as const;
+    }),
+    larges: mine<Large>(LARGE_IDS).map((piece) => {
+      const put: SceneryChange[] = [{ do: 'large', piece, turn: 1, rect: { x: 9, y: 8, ...largeSize(piece, 1) } }];
+      const { boxes, boards, roofs, deck } = infoOf(piece);
+      const stands = !!(boards || roofs || deck !== undefined);
+      const whole = look(put, 9);
+      return { piece, dots: other(boxes.length || stands ? look(put, 9, 'rises') : look([], 9), whole), standing: stands ? other(look(put, 9, 'stands'), whole) : null };
+    }),
   };
 }
 
-const engine = { STANCES, CREATURES, PEOPLE, sheet, photos, stage, without, seen };
+const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

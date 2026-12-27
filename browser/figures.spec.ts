@@ -28,7 +28,7 @@ test('nobody is cut by the edge of a photo, or sinks into the ground: every weap
     ...builds.flatMap((b) => long.map((weapon) => ({ weapon, cape: true, look: { build: b, outfit: weapon === 'staff' ? 'robe' : 'plate' } }))),
     ...['person', 'elf', 'dragon', 'orc', 'horned', 'beast', 'skull'].map((head) => ({ shield: true, cape: true, look: { head, hair: 'long', outfit: 'fur', build: 'huge' } })),
     ...['hood', 'hat', 'helmet', 'mask', 'visor', 'wideHat'].map((wears) => ({ look: { wears, beard: 'long', glasses: true, outfit: 'mail', build: 'small' } })),
-    ...['jacket', 'vest', 'coat', 'suit', 'duster', 'waistcoat', 'poncho', 'sailor', 'frock', 'spacesuit', 'flightsuit', 'uniform'].map((outfit) => ({ shield: true, look: { outfit, hair: 'mohawk', build: 'huge' } })),
+    ...(await page.evaluate(() => engine.OUTFITS)).map((outfit) => ({ shield: true, look: { outfit, hair: 'mohawk', build: 'huge' } })),
     ...['bandana', 'shadow', 'glow', 'kettle', 'feather', 'greatHelm', 'crown'].map((gear) => ({ gear, weapon: 'halberd' })),
     ...(await page.evaluate(() => engine.PEOPLE)),
   ];
