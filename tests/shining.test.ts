@@ -19,6 +19,7 @@ it('what shines takes the color its lamp or screen is painted with, and not that
   });
   expect(Object.fromEntries(changes)).toEqual({
     ledLight: 'Lamp', neonSign: 'Neon', lightTube: 'Light', paperLanterns: 'Paper', vending: 'Window', arcade: 'Screen', hologram: 'Light', computerDesk: 'Screens',
-    wallScreen: 'Screen', djDesk: 'Lights', growthTank: 'Fluid', synthPod: 'Light line', railSignal: 'Arm and lamp', trafficLight: '', shipLantern: '', // One is green and one is a flame behind glass, whatever their boxes are.
+    wallScreen: 'Screen', djDesk: 'Lights', growthTank: 'Fluid', synthPod: 'Light line', railSignal: 'Arm and lamp', beacon: 'Lamp', cryoPod: 'Fluid', crystalSpires: 'Crystal', energyFence: 'Rays', glowShrooms: 'Large caps', helmConsole: 'Screens', monolith: 'Signs', orbLamp: 'Lamp', parkingSign: 'Sign', reactor: 'Fire', starChart: 'Light', ticketMachine: 'Screen',
+    growShelf: '', trafficLight: '', shipLantern: '', // The lamps over the plants, the green light and the flame behind glass stay, whatever the rest is.
   });
 });

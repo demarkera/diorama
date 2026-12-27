@@ -4,6 +4,7 @@ import type { Colors } from '../core/colors.js';
 import { dyeOf, type Dye } from './dye.js';
 import { CITY_BOARDS, CITY_DRAW } from './cityLarges.js';
 import { SEA_BOARDS, SEA_DRAW, SEA_ROOFS } from './seaLarges.js';
+import { SPACE_BOARDS, SPACE_DRAW, SPACE_ROOFS } from './spaceLarges.js';
 import { WEST_BOARDS, WEST_DRAW, WEST_ROOFS } from './westLarges.js';
 import { blank, chance, dot, DOTS, dyed, GREYS, line, once, oval, WOOD, type Ctx } from './pens.js';
 
@@ -58,6 +59,7 @@ const DRAW: Record<Large, (pen: Pen, raised: boolean) => void> = {
   ...CITY_DRAW,
   ...WEST_DRAW,
   ...SEA_DRAW,
+  ...SPACE_DRAW,
   bed({ fill, shade, slab }) {
     shade(0.1, 0, 0.8, 2);
     slab(DARK, 0.1, 0, 0.8, 2);
@@ -266,10 +268,10 @@ export const isDeck = (piece: Large) => LARGES[piece].deck !== undefined;
 
 type Whole = { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void };
 const whole = ({ w, h, draw }: Whole) => { const [c, ctx] = blank(w, h); draw(ctx, w, h); return c; };
-const WHOLE: Partial<Record<Board['picture'], Whole>> = { ...CITY_BOARDS, ...WEST_BOARDS, ...SEA_BOARDS };
+const WHOLE: Partial<Record<Board['picture'], Whole>> = { ...CITY_BOARDS, ...WEST_BOARDS, ...SEA_BOARDS, ...SPACE_BOARDS };
 /** One picture from end to end; the others begin again on each square. */
 export const isWhole = (picture: Board['picture']) => picture in WHOLE;
-const SLOPES: Partial<Record<Roof['picture'], Whole>> = { ...WEST_ROOFS, ...SEA_ROOFS };
+const SLOPES: Partial<Record<Roof['picture'], Whole>> = { ...WEST_ROOFS, ...SEA_ROOFS, ...SPACE_ROOFS };
 
 /** What a slope is made of. */
 export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) => dyed(dye, () => once(`roof ${picture}`, () => {
