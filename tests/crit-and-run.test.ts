@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Beat } from '../src/core/story.js';
+import { creatureArt } from '../src/core/art.js';
 import { LARGES } from '../src/core/large.js';
 import { THINGS } from '../src/core/scenery.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
@@ -82,4 +83,10 @@ it('the cast of Folclore holds what the book gives, with a washboard where the h
   const lorota = readyNamed('Mestre Lorota')!;
   // His page says "Stick".
   expect(armsOf(actorOf(lorota, 'l', { x: 0, y: 0 }), [{ kind: 'strike', who: 'l', target: 'x', label: 'Stick', style: 'blunt', outcome: 'hit', crit: false, hurts: [] } as unknown as Beat], lorota.arms)).toBe('walkingStick true false');
+});
+
+it('a big animal is no giant, and a vampire bat no vampire: neither lends its picture to who has that name', () => {
+  const art = ([name, type]: readonly [string, string]) => creatureArt(name, type);
+  expect(([['Giant ant', ''], ['Giant Badger', 'beast'], ['Giant Rat', 'beast'], ['Hill Giant', 'giant'], ['Giant 2', ''], ['Giant of the pass', ''], ['Vampire bat', ''], ['Vampire', 'undead']] as const).map(art))
+    .toEqual([null, 'paw-print', 'rat', 'giant', 'giant', 'giant', 'bat', 'vampire-dracula']);
 });
