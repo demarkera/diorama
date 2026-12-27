@@ -14,7 +14,8 @@
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.example.json",
-    "test": "vitest run",
+    "test": "vitest run tests",
+    "test:browser": "playwright test -c browser",
     "example": "vite example",
     "example:build": "vite build example --outDir ../dist-example --emptyOutDir",
     "release": "node scripts/release.mjs",
@@ -22,6 +23,7 @@
   },
   "dependencies": { "three": "^0.188.0" },
   "devDependencies": {
+    "@playwright/test": "~1.65.1",
     "@types/node": "^26.6.11",
     "@types/three": "^0.188.0",
     "typescript": "^7.0.2",
