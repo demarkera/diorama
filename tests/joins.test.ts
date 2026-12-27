@@ -8,7 +8,7 @@ const between = (left: Thing, middle: Thing, right: Thing) =>
   joinsOf({ things: [left, middle, right].map((t) => THINGS[t].letter).join(''), ground: '...' }, 3, 1, 0, middle).slice(0, 2);
 
 it('a fence, a rail and a track go on where the next one stands, and a fence ends at a wall', () => {
-  for (const t of ['fence', 'ironFence', 'shipRail', 'rails', 'chainFence', 'railing', 'barCounter', 'hitchingRail', 'plankWall'] as const) expect(between(t, t, t), t).toEqual([true, true]);
+  for (const t of ['fence', 'ironFence', 'shipRail', 'rails', 'chainFence', 'railing', 'barCounter', 'hitchingRail', 'plankWall', 'hullWall', 'bambooWall'] as const) expect(between(t, t, t), t).toEqual([true, true]);
   expect(between('wall', 'ironFence', 'tombstone')).toEqual([true, false]);
   expect(between('wall', 'rails', 'ironFence')).toEqual([false, false]);
   expect(between('steelWall', 'railing', 'crate')).toEqual([true, false]);

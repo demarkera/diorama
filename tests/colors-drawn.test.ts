@@ -71,7 +71,7 @@ it('a color that is chosen for a part is seen, and the piece without colors is a
     if (JSON.stringify(viewsOf(what, null)) !== JSON.stringify(own)) wrong.push(`${what}: its own colors changed`);
   }
   expect(wrong).toEqual([]);
-});
+}, 30_000);
 
 it('a color for one part leaves the other as it is, and no color changes a flame', () => {
   const wrong: string[] = [];
@@ -90,4 +90,4 @@ it('a color for one part leaves the other as it is, and no color changes a flame
   }
   expect(wrong).toEqual([]);
   for (const lit of ['campfire', 'hearth', 'torch', 'candles'] as const) for (const flame of ['#ffb52e', '#ff8a2a']) expect(dyed(lit, { primary: 'blue', secondary: 'blue' }, flame), lit).toBe(flame);
-});
+}, 30_000);

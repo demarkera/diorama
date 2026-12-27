@@ -11,10 +11,10 @@ export type Turn = 0 | 1 | 2 | 3;
 /** In squares from the piece's top left corner, before it is turned; tenths of a square, as fine as the 3D ground is. `z`: how high its top is. */
 export interface Box { x: number; y: number; w: number; h: number; z: number; side: Side }
 /** An upright picture that has holes, from one place to another. */
-export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
+export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd' | 'squareSail' | 'lightTower' | 'lightRoom' | 'rib' | 'brokenSide' | 'ropeSide' | 'raftSail'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
 
 /** A slope over the ground, `from` this high at its top edge `to` this high at its lower one: nobody stands on it. */
-export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof'; x: number; y: number; w: number; h: number; from: number; to: number }
+export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof'; x: number; y: number; w: number; h: number; from: number; to: number }
 
 interface LargeInfo {
   /** For ever: maps already built are read with it. */
@@ -164,6 +164,33 @@ export const LARGES = list({
   },
   /** As wide as a train, which brings its own under it: one square has one larger piece. Rails of one square are for mine carts. */
   trainTrack: { number: 29, name: 'Train track', kind: 'Architecture', tags: ['Railway', 'Old West'], w: 2, h: 2, boxes: [] },
+  /** A mast is one square; this one has its yard and its sail, as wide as the deck. */
+  sailMast: {
+    number: 30, name: 'Mast with a sail', kind: 'Architecture', tags: ['Ship', 'Harbor'], w: 3, h: 1, boxes: [box(1.3, 0.3, 0.4, 0.4, 0.2)],
+    boards: [...pole(1.5, 0.5, 4.4, 'pole', 0.09), upright('squareSail', 0.05, 0.42, 2.95, 0.42, 1.2, 3.8)],
+  },
+  lighthouse: {
+    number: 31, name: 'Lighthouse', kind: 'Architecture', tags: ['Harbor', 'Island'], w: 2, h: 2, boxes: [box(0.1, 0.1, 1.8, 1.8, 0.3, 'ashlar')],
+    boards: [
+      upright('lightTower', 0.25, 0.4, 1.75, 0.4, 0.3, 3.7), upright('lightTower', 0.25, 1.6, 1.75, 1.6, 0.3, 3.7), upright('lightTower', 0.4, 0.25, 0.4, 1.75, 0.3, 3.7), upright('lightTower', 1.6, 0.25, 1.6, 1.75, 0.3, 3.7),
+      upright('lightRoom', 0.4, 0.5, 1.6, 0.5, 3.68, 4.4), upright('lightRoom', 0.4, 1.5, 1.6, 1.5, 3.68, 4.4), upright('lightRoom', 0.5, 0.4, 0.5, 1.6, 3.68, 4.4), upright('lightRoom', 1.5, 0.4, 1.5, 1.6, 3.68, 4.4),
+    ],
+    roofs: [{ picture: 'redRoof', x: 0.35, y: 0.35, w: 1.3, h: 0.65, from: 4.36, to: 4.9 }, { picture: 'redRoof', x: 0.35, y: 1, w: 1.3, h: 0.65, from: 4.9, to: 4.36 }],
+  },
+  wreck: {
+    number: 32, name: 'Shipwreck', kind: 'Outdoors', tags: ['Island', 'Sea cave', 'Harbor'], w: 3, h: 4, boxes: [box(1.4, 0.1, 0.2, 3.8, 0.3)],
+    boards: [...[0.56, 1.21, 1.86, 2.56, 3.26].map((y, i) => upright('rib', i % 2 ? 0.1 : 0.3, y, i % 2 ? 2.9 : 2.7, y, 0, [1, 1.4, 1.5, 1.3, 0.9][i]!)), upright('brokenSide', 0.36, 0.4, 0.36, 3.5, 0, 0.95), upright('brokenSide', 2.64, 3.5, 2.64, 0.4, 0, 0.8)],
+  },
+  ropeBridge: { number: 33, name: 'Rope bridge', kind: 'Architecture', tags: ['Island', 'Sea cave', 'Wilds'], w: 1, h: 3, boxes: [], boards: [upright('ropeSide', 0.1, 0, 0.1, 3, 0.1, 0.8), upright('ropeSide', 0.9, 0, 0.9, 3, 0.1, 0.8)], deck: 0.15 },
+  raft: {
+    number: 34, name: 'Raft', kind: 'Vehicles', tags: ['Island', 'River', 'Harbor'], w: 2, h: 2, boxes: [box(0.1, 0.1, 1.8, 1.8, 0.2)],
+    boards: [...pole(1, 0.95, 2.1), upright('raftSail', 0.35, 0.9, 1.65, 0.9, 0.6, 2)],
+  },
+  palmHut: {
+    number: 35, name: 'Palm hut', kind: 'Architecture', tags: ['Island'], w: 3, h: 3, boxes: [],
+    boards: [...pole(0.31, 0.31, 1.7, 'pole', 0.06), ...pole(2.71, 0.31, 1.7, 'pole', 0.06), ...pole(0.31, 2.71, 1.7, 'pole', 0.06), ...pole(2.71, 2.71, 1.7, 'pole', 0.06), upright('beam', 0.3, 0.31, 2.7, 0.31, 1.55, 1.7), upright('beam', 0.3, 2.71, 2.7, 2.71, 1.55, 1.7)],
+    roofs: [{ picture: 'thatch', x: 0, y: 0, w: 3, h: 1.5, from: 1.55, to: 2.6 }, { picture: 'thatch', x: 0, y: 1.5, w: 3, h: 1.5, from: 2.6, to: 1.55 }],
+  },
 });
 export type Large = keyof typeof LARGES;
 export const LARGE_IDS = Object.keys(LARGES) as [Large, ...Large[]];

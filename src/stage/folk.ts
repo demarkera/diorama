@@ -4,8 +4,8 @@ import type { Look } from './looks.js';
 import { css, rgbOf, shade } from './people.js';
 import { dot, DOTS, line, oval, WOOD, worn, type Ctx } from './pens.js';
 
-export type Hat = 'none' | 'cap' | 'straw' | 'kettle' | 'beret' | 'coif' | 'wide';
-export type Tool = 'spear' | 'scales' | 'ledger' | 'sun' | 'none' | 'basket' | 'ball' | 'pitchfork' | 'hammer' | 'mug' | 'lute' | 'lasso' | 'star' | 'pick';
+export type Hat = 'none' | 'cap' | 'straw' | 'kettle' | 'beret' | 'coif' | 'wide' | 'tricorn' | 'kerchief' | 'toque';
+export type Tool = 'spear' | 'scales' | 'ledger' | 'sun' | 'none' | 'basket' | 'ball' | 'pitchfork' | 'hammer' | 'mug' | 'lute' | 'lasso' | 'star' | 'pick' | 'spyglass' | 'ladle';
 export interface Folk {
   cloth: string;
   /** Trim, hat, shield. */
@@ -55,6 +55,9 @@ export const FOLK = {
   cowhand: kinds({ robe: false, hat: 'wide', tool: 'lasso', outfit: 'waistcoat' }, ['#6a4a34', '#4c5f74', '#7a5a2c'], ['#b03a30', '#c9a13b', '#3f7a6a'], [TAN, BROWN, FAIR], [['short', CHESTNUT, 'short'], ['long', BLACK], ['short', STRAW]]),
   sheriff: kinds({ robe: false, hat: 'wide', tool: 'star', outfit: 'duster' }, ['#7c6248', '#4a4e58', '#6a3f34'], ['#8c2f2a', '#2f5d7c', '#c9a13b'], [FAIR, DARK, TAN], [['short', GREY, 'short'], ['long', BLACK], ['short', CHESTNUT, 'short']]),
   prospector: kinds({ robe: false, hat: 'wide', tool: 'pick', outfit: 'waistcoat', wide: true }, ['#8a6a3c', '#66705a', '#84503c'], ['#a8442f', '#b8863a', '#4f6a7c'], [TAN, FAIR, BROWN], [['short', GREY, 'long'], ['bald', RED, 'long'], ['long', BLACK]]),
+  sailor: kinds({ robe: false, hat: 'kerchief', tool: 'lasso', outfit: 'sailor' }, ['#4a6484', '#6a4a3a', '#4f6a52'], ['#c0392f', '#2f6f9c', '#d9a53a'], [TAN, DARK, FAIR], [['short', CHESTNUT, 'short'], ['long', BLACK], ['short', STRAW]]),
+  seaCaptain: kinds({ robe: false, hat: 'tricorn', tool: 'spyglass', outfit: 'frock' }, ['#2f4680', '#7c2a30', '#2f5f56'], ['#d8b04a', '#e0c060', '#d8b04a'], [FAIR, BROWN, TAN], [['long', GREY, 'long'], ['long', BLACK], ['short', RED, 'short']]),
+  shipCook: kinds({ robe: false, hat: 'toque', tool: 'ladle', apron: '#ece6d6', wide: true, outfit: 'sailor' }, ['#5a6f86', '#8a5a3a', '#6a5a7a'], ['#b8433a', '#3f7a6a', '#c9a13b'], [BROWN, FAIR, TAN], [['short', BLACK, 'long'], ['bald', RED, 'short'], ['short', GREY, 'long']]),
 } as const satisfies Partial<Record<Thing, Three<Folk>>>;
 export type FolkName = keyof typeof FOLK;
 export const FOLK_NAMES = Object.keys(FOLK) as FolkName[];
@@ -103,6 +106,9 @@ function hatFront(ctx: Ctx, x: number, head: number, f: Folk) {
   if (hat === 'coif') { crown(accent, head + 1.6, 5, head - 2); for (const s of [-1, 1]) dot(ctx, tone(accent, 0.9), x + s * (head + 0.5) - 1, head - 2, 2, 8); }
   if (hat === 'straw') { crown(straw(f, '#d9b45c', 1), head * 0.85, 5, head - 4); oval(ctx, straw(f, '#b08a3a', 0.75), x, head - 1, head + 6, 2.4); oval(ctx, straw(f, '#e2c06c', 1.12), x, head - 2, head + 5.6, 1.8); dot(ctx, '#8a4436', x - head * 0.8, head - 4, head * 1.6, 1); }
   if (hat === 'wide') { crown('#7a5636', head * 0.95, 6, head - 5); dot(ctx, accent, x - head * 0.95, head - 3, head * 1.9, 2); oval(ctx, '#4a3220', x, head - 0.6, head + 6, 2.2); oval(ctx, '#8c6642', x, head - 1.6, head + 5.6, 1.6); }
+  if (hat === 'kerchief') { crown(accent, head + 0.8, 4.6, head - 2.6); dot(ctx, tone(accent, 0.7), x - head - 0.6, head - 1.6, head * 2 + 1.4, 2); line(ctx, accent, x - head, head - 1, x - head - 5, head + 4, 3, 1); }
+  if (hat === 'tricorn') { crown('#3a3440', head * 0.9, 5, head - 4); for (let k = -head - 5; k <= head + 5; k++) { const up = 5 - Math.abs(k) * 0.42; dot(ctx, '#2c2732', x + k, head - 1.6 - up, 1, up + 1.6); dot(ctx, accent, x + k, head - 2.2 - up, 1, 1); } }
+  if (hat === 'toque') { dot(ctx, '#e6e2d6', x - head * 0.9, head - 6, head * 1.8, 5); for (const [d, r] of [[-3.6, 3.4], [0, 4.2], [3.6, 3.4]] as const) oval(ctx, '#f6f3ea', x + d, head - 7, r, 3.2); }
   if (hat === 'kettle') { crown(STEEL, head, 5.4, head - 3); oval(ctx, IRON, x, head - 0.5, head + 3.4, 2); dot(ctx, '#e4eaf2', x - 3, head - 7, 2, 3); }
   if (hat === 'beret') { oval(ctx, tone(accent, 0.75), x + 1, head - 3, head + 2.6, 4); oval(ctx, accent, x, head - 4, head + 2, 3.2); line(ctx, '#f0ead8', x + head - 1, head - 4, x + head + 5, head - 8, 3, 1); }
 }
@@ -136,6 +142,8 @@ function toolFront(ctx: Ctx, x: number, chin: number, hips: number, h: number, h
     case 'lute': line(ctx, WOOD[1]!, x - 2, hips - 3, x + 12, chin + 4, 3); line(ctx, WOOD[2]!, x + 11, chin + 5, x + 15, chin + 5, 3, 2); oval(ctx, '#7a4a22', x - 4, hips - 2, 7, 5.6); oval(ctx, '#cf9a55', x - 4, hips - 2.5, 6, 4.6); oval(ctx, INK, x - 3, hips - 3, 1.6); break;
     case 'lasso': for (const [r, c] of [[5.4, '#8a6a3a'], [4.4, '#d0ae74'], [2.6, '#8a6a3a']] as const) oval(ctx, c, hx + 1, hy + 4, r * 0.72, r); oval(ctx, tone(cloth, 0.6), hx + 1, hy + 4, 1.3, 2); break;
     case 'star': dot(ctx, GOLD, x - half * 0.7, chin + 5, 5, 2); dot(ctx, GOLD, x - half * 0.7 + 1, chin + 3, 3, 6); dot(ctx, '#ffe9a8', x - half * 0.7 + 2, chin + 5, 1, 2); break;
+    case 'spyglass': line(ctx, '#8c6a20', hx - 1, hy + 1, hx + 9, hy - 6, 5); line(ctx, GOLD, hx - 1, hy, hx + 9, hy - 7, 3, 4); dot(ctx, '#ecd07a', hx + 3, hy - 5, 2, 4); break;
+    case 'ladle': line(ctx, IRON, hx, hy + 2, hx, hy - 9, 1.6); oval(ctx, IRON, hx + 1, hy - 11, 4, 3); oval(ctx, STEEL, hx + 1, hy - 12, 3.4, 2); break;
     case 'pick': line(ctx, WOOD[3]!, hx, hy + 9, hx, hy - 12, 2); line(ctx, IRON, hx - 7, hy - 9, hx, hy - 13, 2, 3); line(ctx, STEEL, hx, hy - 13, hx + 7, hy - 9, 3, 2); break;
     case 'none': break;
   }
@@ -169,6 +177,8 @@ function above(ctx: Ctx, f: Folk, small: boolean) {
     case 'lute': line(ctx, WOOD[1]!, m - 2, m + 7, m + 13, m + 4, 3, 2); oval(ctx, '#7a4a22', m - 4, m + 7.5, 5.6, 4); oval(ctx, '#cf9a55', m - 4, m + 7.5, 4.6, 3); oval(ctx, INK, m - 3, m + 7.5, 1.2); break;
     case 'lasso': oval(ctx, '#8a6a3a', hx, hy + 1, 4.6); oval(ctx, '#d0ae74', hx, hy + 1, 3.7); oval(ctx, '#8a6a3a', hx, hy + 1, 2.4); oval(ctx, '#d0ae74', hx, hy + 1, 1.2); break;
     case 'star': dot(ctx, GOLD, m + 3, m + 4, 3, 3); dot(ctx, '#ffe9a8', m + 4, m + 5, 1, 1); break;
+    case 'spyglass': line(ctx, '#8c6a20', hx, hy - 1, hx, hy + 6, 4); line(ctx, GOLD, hx, hy - 1, hx, hy + 6, 2.4); break;
+    case 'ladle': line(ctx, IRON, hx, hy - 3, hx, hy + 1, 1.6); oval(ctx, IRON, hx, hy + 3, 3); oval(ctx, STEEL, hx, hy + 3, 2); break;
     case 'pick': line(ctx, WOOD[3]!, hx, hy - 3, hx, hy + 5, 2); line(ctx, STEEL, hx - 6, hy + 2, hx + 6, hy + 2, 2, 3); break;
     case 'none': break;
   }
@@ -182,6 +192,9 @@ function above(ctx: Ctx, f: Folk, small: boolean) {
     case 'coif': oval(ctx, tone(f.accent, 0.85), m, m - 0.8, r + 0.4); oval(ctx, f.accent, m - 0.6, m - 1.4, r - 1); break;
     case 'straw': oval(ctx, straw(f, '#a8822f', 0.75), m, m, 8); oval(ctx, straw(f, '#dcb85e', 1), m - 0.4, m - 0.4, 7.2); oval(ctx, '#8a4436', m, m, 4.6); oval(ctx, straw(f, '#e8cb7e', 1.15), m - 0.4, m - 0.6, 3.8); break;
     case 'wide': oval(ctx, '#5e4229', m, m - 0.6, 7.4, 6); oval(ctx, '#8c6642', m - 0.4, m - 1, 6.6, 5.2); oval(ctx, f.accent, m, m - 1, 4.2, 4.4); oval(ctx, '#a8814f', m, m - 1.4, 3.4, 3.8); dot(ctx, '#6b4a2c', m - 1, m - 4, 2, 4); break;
+    case 'kerchief': oval(ctx, tone(f.accent, 0.75), m, m - 0.6, r + 0.5); oval(ctx, f.accent, m - 0.5, m - 1.2, r - 0.8); line(ctx, tone(f.accent, 0.85), m + 1, m - 5, m + 4, m - 9, 3, 1); break;
+    case 'tricorn': for (const [c, k] of [[f.accent, 1], ['#2c2732', 0.86]] as const) for (let i = 0; i < 12; i++) { const y = -5 * k + i * k; const half = 7.6 * k * (1 - i / 14); dot(ctx, c, m - half, m + y, half * 2, 1.4); } oval(ctx, '#4a4252', m, m - 1.4, 3.4); break;
+    case 'toque': oval(ctx, '#cfcabb', m, m - 0.6, r + 1.4); for (const [x, y] of [[-2.4, -2.4], [2.4, -2.4], [0, 1.6], [0, -1]] as const) oval(ctx, '#f6f3ea', m + x, m + y - 0.6, 2.8); break;
     case 'kettle': oval(ctx, IRON, m, m, 6.4); oval(ctx, '#9aa2ae', m, m, 5.6); oval(ctx, STEEL, m - 0.6, m - 0.8, 3.8); oval(ctx, '#e4eaf2', m - 1.4, m - 1.6, 1.4); break;
     case 'beret': oval(ctx, tone(f.accent, 0.75), m + 0.6, m, 6); oval(ctx, f.accent, m, m - 0.6, 4.8); line(ctx, '#f0ead8', m + 3, m - 1, m + 7, m - 6, 2, 1); break;
     case 'none': break;

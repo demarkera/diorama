@@ -4,6 +4,7 @@ import type { Rgb } from '../looks.js';
 import { dressed, FOLK, FOLK_NAMES, type Folk, type FolkName, type Hat, type Tool } from '../folk.js';
 import { GOLD, rgbOf, shade, STEEL } from '../people.js';
 import { wideHat } from './head.js';
+import { tricornHat } from './seaWear.js';
 import { add, type Kit, type V } from './kit.js';
 import { buildPerson, type Hold, type Trade } from './person.js';
 import type { Build } from './things.js';
@@ -19,7 +20,7 @@ const LEANS: Hold = { right: [12, 14, 14], left: DOWN_LEFT, d: UP };
 const HOLDS: Record<Tool, Hold | undefined> = {
   spear: undefined, none: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, scales: SHOWS, mug: SHOWS, hammer: SHOWS, sun: LEANS, pitchfork: LEANS,
   ledger: { right: [16, 13, 6], left: [15, 11, -7], d: UP }, basket: { right: [10, 9, 14], left: DOWN_LEFT, d: UP }, ball: { right: [15, 12, 9], left: DOWN_LEFT, d: UP },
-  lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP }, lasso: { right: [12, 6, 14], left: DOWN_LEFT, d: UP }, star: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, pick: LEANS,
+  lute: { right: [13, 6, 9], left: [15, 17, -16], d: UP }, lasso: { right: [12, 6, 14], left: DOWN_LEFT, d: UP }, star: { right: DOWN_RIGHT, left: DOWN_LEFT, d: UP }, pick: LEANS, spyglass: SHOWS, ladle: SHOWS,
 };
 
 function carry(kit: Kit, { tool, accent, apron, wide, painted }: Folk, { right, left, on }: Parameters<NonNullable<Trade['carry']>>[1]) {
@@ -110,6 +111,14 @@ function carry(kit: Kit, { tool, accent, apron, wide, painted }: Folk, { right, 
       kit.ball([255, 233, 168], add(badge, [1, 0, 0]), 1.5);
       break;
     }
+    case 'spyglass':
+      for (const [from, to, r] of [[-7, 2, 2.6], [2, 10, 3.2], [10, 17, 3.9]] as const) kit.next().limb(r > 3 ? GOLD : shade(GOLD, 0.8), add(right, [from, 2 + from * 0.3, 0]), add(right, [to, 2 + to * 0.3, 0]), r, r);
+      kit.next().limb([150, 200, 220], add(right, [17, 7.1, 0]), add(right, [17.6, 7.3, 0]), 3, 3);
+      break;
+    case 'ladle':
+      kit.next().limb([112, 118, 130], add(right, [0, -6, 0]), add(right, [0, 17, 0]), 1.6, 1.6);
+      kit.next().ball(STEEL, add(right, [4, 18, 0]), [6, 4.4, 5.6]);
+      break;
     case 'pick': {
       const top = pole(WOOD, 66);
       kit.next().rod([112, 118, 130], [add(top, [0, -5, -15]), add(top, [0, -1, -8]), add(top, [0, 0, 0]), add(top, [0, -1, 8]), add(top, [0, -5, 15])], 2.2);
@@ -144,6 +153,15 @@ function hat(kit: Kit, kind: Hat, c: Rgb, straw?: Rgb) {
       kit.next().sheet([244, 238, 222], [[[3, 11, 11], [1, 15, 11.6]], [[-9, 14, 14.6], [-10, 21, 14.6]], [[-21, 20, 15], [-23, 24, 15]]]);
       break;
     case 'wide': wideHat(kit, [122, 86, 54], c); break;
+    case 'tricorn': tricornHat(kit, [58, 50, 62], c); break;
+    case 'kerchief':
+      kit.next().ball(c, [-1, 5, 0], [12, 9.4, 12]); kit.next().limb(shade(c, 0.74), [-0.6, 3, 0], [-0.6, 6, 0], 12.4, 12.2);
+      for (const s of [-1, 1]) kit.next().spike(c, [-11, 4, s], [-21, -5, s * 5], 3, 0.6);
+      break;
+    case 'toque':
+      kit.next().limb([232, 228, 216], [0, 4, 0], [0, 13, 0], 11.4, 11);
+      kit.next(); for (let k = 0; k < 6; k++) kit.ball([246, 243, 234], [Math.cos(k * 1.05) * 7, 17, Math.sin(k * 1.05) * 7], 7);
+      break;
     case 'kettle':
     case 'none':
       break;

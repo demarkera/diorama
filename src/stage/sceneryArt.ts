@@ -16,6 +16,7 @@ import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPictu
 import { barPicture, CITY_ABOVES, CITY_FRONTS, CITY_GROUNDS, CITY_KINDS, concretePicture, meshPicture, railingPicture, shining, steelPicture } from './cityPlaces.js';
 import { glassPicture, ribbedPicture } from './cityLarges.js';
 import { boardsPicture, hitchingPicture, swingFromAbove, swingPicture, WEST_ABOVES, WEST_FRONTS, WEST_GROUNDS, WEST_KINDS } from './westPlaces.js';
+import { bambooPicture, hullPicture, SEA_ABOVES, SEA_FRONTS, SEA_GROUNDS, SEA_KINDS } from './seaPlaces.js';
 import { barsPicture, PLACE_ABOVES, PLACE_FRONTS, PLACE_GROUNDS } from './places.js';
 import { ashlarPicture, PIECE_ABOVES, PIECE_FRONTS, PIECE_GROUNDS, portcullisPicture, rockPicture, shutFromAbove, timberPicture } from './pieces.js';
 
@@ -24,7 +25,7 @@ const FRONT = 40;
 const SHAPES = 3;
 const GROWN: readonly Thing[] = ['tree', 'pine', 'deadTree', 'bush', 'rock', 'boulder', 'grass', 'stalagmites', 'caveWall', 'bones', 'counter', 'rat', 'cat', 'dog', 'chicken', 'pig', 'sheep', 'cow', 'horse', 'rabbit', 'snake',
   'guard', 'merchant', 'clerk', 'priest', 'townsman', 'townswoman', 'child', 'farmer', 'blacksmith', 'innkeeper', 'noble', 'minstrel',
-  'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers', 'tombstone', 'ore', 'mushrooms', 'slime', 'bartender', 'scientist', 'officeWorker', 'cowhand', 'sheriff', 'prospector', ...CITY_KINDS, ...WEST_KINDS];
+  'alchemy', 'desk', 'fruit', 'crystals', 'books', 'plant', 'blood', 'spectators', 'reeds', 'lilies', 'flowers', 'tombstone', 'ore', 'mushrooms', 'slime', 'bartender', 'scientist', 'officeWorker', 'cowhand', 'sheriff', 'prospector', 'sailor', 'seaCaptain', 'shipCook', ...CITY_KINDS, ...WEST_KINDS, ...SEA_KINDS];
 export const shapesOf = (t: Thing) => (GROWN.includes(t) ? SHAPES : 1);
 
 // ---------- from the front ----------
@@ -37,6 +38,7 @@ const FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, w: number, h:
   ...FOLK_FRONTS,
   ...CITY_FRONTS,
   ...WEST_FRONTS,
+  ...SEA_FRONTS,
   tree: {
     wide: 2.5,
     draw(ctx, w, h, seed) {
@@ -227,6 +229,8 @@ const SIDE_ART: Record<Side, { picture(): HTMLCanvasElement; long: number; tall:
   ribbed: { picture: ribbedPicture, long: 1, tall: 0.9 },
   glass: { picture: glassPicture, long: 1, tall: 0.9 },
   boards: { picture: boardsPicture, long: 1, tall: 2.6 },
+  hull: { picture: hullPicture, long: 2, tall: 2.6 },
+  bamboo: { picture: bambooPicture, long: 1, tall: 2.6 },
 };
 export const sidePicture = (side: Side, dye: Dye | null = null) => dyed(dye, () => once(`side of ${side}`, SIDE_ART[side].picture));
 /** How long and how high, in squares, one of those pictures is. */
@@ -310,6 +314,7 @@ const GROUND_TILES: Partial<Record<Ground, (ctx: Ctx) => void>> = {
   ...MORE_GROUNDS,
   ...CITY_GROUNDS,
   ...WEST_GROUNDS,
+  ...SEA_GROUNDS,
   grass: (ctx) => speckled(ctx, '#55793a', [['#496b31', 420, 3, 2], ['#61873f', 380, 2, 2], ['#77994a', 170, 1, 3], ['#3f5e2b', 130, 1, 2]]),
   dirt: (ctx) => speckled(ctx, '#7f6343', [['#72573a', 420, 4, 2], ['#8d7050', 340, 3, 2], ['#a08564', 70, 2, 2], ['#5f4830', 90, 2, 1]]),
   sand: (ctx) => {
@@ -352,7 +357,7 @@ const groundTile = (g: Ground) => once(`ground ${g}`, () => {
   return c;
 });
 /** What grows or lies loose goes a little over its neighbour's edge, the later over the earlier; what was laid ends straight. */
-const LOOSE: readonly Ground[] = ['water', 'sewage', 'lava', 'cave', 'dirt', 'gravel', 'sand', 'snow', 'moss', 'straw', 'grass'];
+const LOOSE: readonly Ground[] = ['water', 'sewage', 'lava', 'cave', 'dirt', 'gravel', 'sand', 'snow', 'moss', 'straw', 'grass', 'jungle'];
 /** Laid on the floor, with a border round all of it. */
 const LAID: readonly Ground[] = ['rug', 'carpet'];
 
@@ -456,7 +461,7 @@ export const topOfWall = (wall: Wall, across: boolean, dye: Dye | null = null) =
   return c;
 }));
 /** The two ends of a wall at each side of a way: dark, light. */
-const JAMBS: Record<Wall, readonly [string, string]> = { wall: ['#37322c', '#a39c8f'], caveWall: ['#25221e', '#6e6960'], timberWall: [WOOD[0]!, WOOD[4]!], castleWall: ['#3a3732', '#cfc9bc'], concreteWall: ['#3b3b39', '#a9a9a2'], steelWall: ['#23272d', '#8b95a1'], plankWall: [WOOD[1]!, '#b98d5c'] };
+const JAMBS: Record<Wall, readonly [string, string]> = { wall: ['#37322c', '#a39c8f'], caveWall: ['#25221e', '#6e6960'], timberWall: [WOOD[0]!, WOOD[4]!], castleWall: ['#3a3732', '#cfc9bc'], concreteWall: ['#3b3b39', '#a9a9a2'], steelWall: ['#23272d', '#8b95a1'], plankWall: [WOOD[1]!, '#b98d5c'], hullWall: ['#1f150e', '#8d6040'], bambooWall: ['#6d5620', '#dcc274'] };
 
 /** The same dots, so many eighths round with the clock: each full or not there, for the line that goes round them after. */
 function turnedDots(c: HTMLCanvasElement, eighths: number): HTMLCanvasElement {
@@ -497,6 +502,7 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
     FOLK_ABOVES[thing]?.(ctx, shape);
     CITY_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     WEST_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
+    SEA_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     switch (thing) {
       case 'tree': leaves(ctx, m, m, S * (0.72 + shape * 0.05), S * (0.7 + shape * 0.04), 6.5, 90, LEAF, shape); break;
       case 'pine': {
