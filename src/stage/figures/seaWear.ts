@@ -26,7 +26,7 @@ export function tricornHat(kit: Kit, felt: Rgb, trim: Rgb, wide = 1) {
   kit.ball(shade(felt, 1.12), [-0.4, 13, 0], [9.8, 5, 9.8]);
 }
 /** A string of weed: down from a place, blown a little. */
-export const weed = (kit: Kit, from: V, long: number, side: number, c: Rgb = WEED) => { kit.next().pipe(c, [from, add(from, [1.4, -long * 0.34, side * 1.6]), add(from, [-0.6, -long * 0.68, side * 0.6]), add(from, [1, -long, side * 2.4])], 1.9, 0.9); kit.ball(shade(c, 1.24), add(from, [1.4, -long * 0.4, side * 1.6]), [1.6, 2.6, 2.4]); };
+export const weed = (kit: Kit, from: V, long: number, side: number, c: Rgb = WEED) => { const on: V[] = [from, add(from, [1.4, -long * 0.34, side * 1.6]), add(from, [-0.6, -long * 0.68, side * 0.6]), add(from, [1, -long, side * 2.4])]; kit.next(); for (let i = 1; i < 4; i++) kit.limb(c, on[i - 1]!, on[i]!, 2.2 - i * 0.3, 1.9 - i * 0.3); kit.ball(shade(c, 1.24), add(from, [1.4, -long * 0.4, side * 1.6]), [1.6, 2.6, 2.4]); };
 export const barnacle = (kit: Kit, at: V, out: V, r = 2.6) => { kit.next().limb([206, 198, 180], at, add(at, out, r * 1.3), r, r * 0.6); kit.limb([84, 74, 72], add(at, out, r * 1.3), add(at, out, r * 1.36), r * 0.4, r * 0.4); };
 const necklace = ({ kit, on, trunk, shoulder }: Dressed, c: Rgb, low: number, r: number, n = 9) => { kit.next(); for (let k = 0; k < n; k++) { const q = (k / (n - 1)) * 2 - 1; kit.ball(c, on([shoulder * (0.86 - q * q * 0.32), trunk * (0.98 - (1 - q * q) * low), q * shoulder * 0.62]), r); } };
 

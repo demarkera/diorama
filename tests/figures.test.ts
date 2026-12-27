@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { CITY_OUTFITS, SEA_OUTFITS, WEST_OUTFITS } from '../src/core/recapLooks.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
 import { CITY_HEROES, HEROES, SEA_HEROES, WEST_HEROES } from '../src/stage/critAndRun.js';
@@ -8,6 +8,21 @@ import { figureFrame, Kit } from '../src/stage/figures/kit.js';
 import type { Look, Rgb } from '../src/stage/looks.js';
 
 // The figures as they are built, before a photo is taken: that needs no browser.
+
+it('whichever file of the figures loads first, a hand holds the weapons of every setting', async () => {
+  for (const file of ['extras', 'seaWear', 'moreArms', 'westArms', 'seaArms', 'arms', 'person']) {
+    vi.resetModules();
+    await import(`../src/stage/figures/${file}.ts`);
+    const { holdWeapon } = await import('../src/stage/figures/arms.js');
+    const kit = new (await import('../src/stage/figures/kit.js')).Kit();
+    for (const weapon of ['trident', 'lasso', 'anchor'] as const) expect(() => holdWeapon(kit, weapon, { hand: [0, 0, 0], d: [0, 1, 0], edge: [1, 0, 0] }), `${file}, ${weapon}`).not.toThrow();
+  }
+});
+
+it('no figure is much heavier than the others: a table with ten of them stays smooth', () => {
+  const triangles = Object.entries(BESTIARY).map(([art, { who }]) => [art, cornersOf(who(ACCENT), 'idle').length / 9] as const);
+  expect(triangles.filter(([, n]) => n > 45000)).toEqual([]);
+});
 
 const ACCENT: Rgb = [200, 60, 60];
 const cornersOf = (who: Somebody | Creature3d, stance: Stance) => {

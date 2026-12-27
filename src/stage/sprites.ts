@@ -227,7 +227,7 @@ const BY_NATURE = /\b(claws?|bite|slam|(?<!power[ -]?)fists?|talons?|tail|horns?
 const NAMED: readonly [RegExp, Weapon][] = [
   // The sea, before the plain ones: a brace of pistols before a pistol, a giant slingshot before a slingshot.
   [/belaying[ -]?pin/i, 'belayingPin'], [/\bhook[ -]?hand\b|gancho/i, 'hookHand'], [/gutting[ -]?knife/i, 'guttingKnife'], [/cutlass/i, 'cutlass'], [/\bboat[ -]?hook\b/i, 'boatHook'], [/\b(oars?|paddle|remo)\b/i, 'oar'], [/\bfrying[ -]?pan\b|frigideira/i, 'fryingPan'], [/\banchor\b|âncora/i, 'anchor'],
-  [/swordfish|peixe-espada/i, 'frozenSwordfish'], [/ball (and|&) chain|bola de ferro/i, 'ballAndChain'], [/brace of pistols/i, 'braceOfPistols'], [/flintlock/i, 'flintlock'], [/harpoon(?!.*\bgun\b)|arp[aã]o/i, 'harpoon'], [/blunderbuss|bacamarte/i, 'blunderbuss'], [/cannon[ -]?ball/i, 'cannonball'],
+  [/swordfish|peixe-espada/i, 'frozenSwordfish'], [/ball (and|&) chain|bola de ferro/i, 'ballAndChain'], [/brace of pistols/i, 'braceOfPistols'], [/flintlock(?!.*\b(musket|rifle|carbine)\b)/i, 'flintlock'], [/harpoon(?!.*\bgun\b)|arp[aã]o/i, 'harpoon'], [/blunderbuss|bacamarte/i, 'blunderbuss'], [/cannon[ -]?ball/i, 'cannonball'],
   [/giant sling[ -]?shot/i, 'giantSlingshot'], [/\b(musket|mosquete)\b/i, 'musket'], [/\bladle\b/i, 'ladle'], [/palm[ -]?tree/i, 'palmTree'], [/\bship'?s'? bell\b/i, 'shipBell'], [/\bdirk\b/i, 'dagger'], [/blow[ -]?pipe/i, 'blowgun'],
   // A city of tomorrow, before the plain ones: a shock spear before a spear.
   [/switchblade|canivete/i, 'switchblade'], [/\bbaton\b|cassetete/i, 'baton'], [/machete|fac[aã]o/i, 'machete'], [/katana/i, 'katana'], [/\bfire[ -]?axe\b/i, 'fireAxe'], [/shock[ -]?spear/i, 'shockSpear'], [/steel[ -]?pipe/i, 'steelPipe'],

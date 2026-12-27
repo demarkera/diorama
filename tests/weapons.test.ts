@@ -62,13 +62,13 @@ it('the other weapons of the SRD, and those of the other settings, each have a m
     [
       ['Dirk', 'pierce', 'dagger true'], ['Belaying pin', 'blunt', 'belayingPin true'], ['Hook hand', 'slash', 'hookHand true'], ['Gutting knife', 'slash', 'guttingKnife true'], ['Cutlass', 'slash', 'cutlass true'], ['Boarding axe', 'slash', 'axe true'],
       ['Boat hook', 'pierce', 'boatHook true'], ['Oar', 'blunt', 'oar false'], ['Frying pan', 'blunt', 'fryingPan true'], ['Anchor', 'slash', 'anchor false'], ['Frozen swordfish', 'slash', 'frozenSwordfish false'], ['Boarding pike', 'slash', 'pike false'],
-      ['Rapier', 'pierce', 'rapier true'], ['Ball and chain', 'blunt', 'ballAndChain true'], ['Throwing knives', 'arrow', 'throwingKnives true'], ['Blowpipe', 'arrow', 'blowgun true'], ['Flintlock', 'arrow', 'flintlock true'], ['Brace of pistols', 'arrow', 'braceOfPistols false'],
+      ['Rapier', 'pierce', 'rapier true'], ['Ball and chain', 'blunt', 'ballAndChain true'], ['Throwing knives', 'arrow', 'throwingKnives true'], ['Blowpipe', 'arrow', 'blowgun true'], ['Flintlock', 'arrow', 'flintlock true'], ['Flintlock musket', 'arrow', 'musket false'], ['Brace of pistols', 'arrow', 'braceOfPistols false'],
       ['Harpoon', 'throw', 'harpoon true'], ['Blunderbuss', 'arrow', 'blunderbuss false'], ['Cannonball', 'throw', 'cannonball true'], ['Giant slingshot', 'arrow', 'giantSlingshot false'], ['Musket', 'arrow', 'musket false'], ['Fishing net', 'arrow', 'net true'],
       // Of its enemies.
       ['Rusty cutlass', 'slash', 'cutlass true'], ['Fork', 'pierce', 'tableFork true'], ['Ladle', 'blunt', 'ladle true'], ['Palm tree', 'blunt', 'palmTree false'], ["Ship's bell", 'blunt', 'shipBell false'], ['Tentacles', 'claw', 'none true'], ['Horn', 'claw', 'none true'],
     ],
   ];
-  expect([srd!.length, city!.length, west!.length, sea!.length]).toEqual([16, 24, 24, 31]);
+  expect([srd!.length, city!.length, west!.length, sea!.length]).toEqual([16, 24, 24, 32]);
   for (const all of [srd!, city!, west!, sea!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
 });
 

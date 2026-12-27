@@ -30,7 +30,9 @@ export interface Tools {
   hilt(guard: number, long: number, wide?: number): void;
 }
 
-const OTHER_ARMS = { ...MORE_ARMS, ...WEST_ARMS, ...SEA_ARMS };
+/** Put together when the first is held: those files read this one too, and whichever loads first must not need the others yet. */
+const otherArms = () => ({ ...MORE_ARMS, ...WEST_ARMS, ...SEA_ARMS });
+let others: ReturnType<typeof otherArms> | undefined;
 /** How far a shaft goes on under the hand. */
 export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29, quarterstaff: 43, glaive: 37, pike: 37, trident: 35, lance: 22, maul: 31, shockSpear: 35, arcGlaive: 37, pitchfork: 35, scythe: 37, shovel: 31, boatHook: 35, oar: 41, harpoon: 29, shipBell: 42 };
 
@@ -266,7 +268,7 @@ function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string 
     case 'none':
       break;
     default:
-      OTHER_ARMS[weapon as keyof typeof OTHER_ARMS]({ kit, hand, d, way, edge, flat, at, shaft, blade, hilt, ...(string && { string }) });
+      (others ??= otherArms())[weapon as keyof ReturnType<typeof otherArms>]({ kit, hand, d, way, edge, flat, at, shaft, blade, hilt, ...(string && { string }) });
   }
 }
 

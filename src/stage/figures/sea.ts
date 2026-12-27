@@ -441,7 +441,7 @@ const weedy: Monster = {
   },
   dress(b) {
     const { kit, on, trunk } = b;
-    for (let k = 0; k < 3; k++) for (let n = 0; n < 11; n++) { const t = ((n + k / 2) / 11) * Math.PI * 2; const r = [15, 14, 12][k]!; const p = on([Math.cos(t) * r * 0.82, trunk * [0.96, 0.6, 0.2][k]!, Math.sin(t) * r * 1.12]); weed(kit, p, 15 + (n % 3) * 4, Math.sin(t) > 0 ? 1 : -1, (n + k) % 3 ? WEED : [106, 146, 66]); }
+    for (let k = 0; k < 3; k++) for (let n = 0; n < 9; n++) { const t = ((n + k / 2) / 9) * Math.PI * 2; const r = [15, 14, 12][k]!; const p = on([Math.cos(t) * r * 0.82, trunk * [0.96, 0.6, 0.2][k]!, Math.sin(t) * r * 1.12]); weed(kit, p, 15 + (n % 3) * 4, Math.sin(t) > 0 ? 1 : -1, (n + k) % 3 ? WEED : [106, 146, 66]); }
     kit.next().rod([196, 168, 116], [on([13, trunk * 0.92, -10]), on([15, trunk * 0.6, 0]), on([12, trunk * 0.24, 11])], 2); kit.next().ball(b.accent, on([16, trunk * 0.6, 0]), [4, 5, 5]); barnacle(kit, on([4, trunk * 0.98, 15]), [0, 1, 0.3], 4);
   },
   over({ kit }, arms) { arms.forEach(({ from, elbow, end }, i) => { for (const [p, n] of [[from, 0], [between(from, elbow, 0.6), 1], [elbow, 2], [between(elbow, end, 0.5), 3]] as const) weed(kit, add(p, [0, -2, i ? -3 : 3]), 13 + n * 2, i ? -1 : 1, n % 2 ? [106, 146, 66] : WEED); }); },
