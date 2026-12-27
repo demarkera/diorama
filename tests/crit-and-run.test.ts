@@ -4,29 +4,42 @@ import { creatureArt } from '../src/core/art.js';
 import { LARGES } from '../src/core/large.js';
 import { THINGS } from '../src/core/scenery.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, FOLK_ENEMIES, FOLK_HEROES, HEROES, readyNamed, SEA_ENEMIES, SEA_HEROES, SPACE_ENEMIES, SPACE_HEROES, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
+import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, FOLK_ENEMIES, FOLK_HEROES, HEROES, NIGHT_ENEMIES, NIGHT_HEROES, readyNamed, SEA_ENEMIES, SEA_HEROES, SPACE_ENEMIES, SPACE_HEROES, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
 import { CREATURES } from '../src/stage/figures/index.js';
 import { guessOf, type Setting } from '../src/core/recapLooks.js';
+import { EXTRAS } from '../src/stage/figures/extras.js';
+import { WEAPONS } from '../src/stage/people.js';
 import { armsOf } from '../src/stage/sprites.js';
 
 it('each enemy of the book has a body of its own: one without would stand there as a plain person', () => {
-  for (const cast of [ENEMIES, CITY_ENEMIES, WEST_ENEMIES, SEA_ENEMIES, SPACE_ENEMIES, FOLK_ENEMIES]) {
+  for (const cast of [ENEMIES, CITY_ENEMIES, WEST_ENEMIES, SEA_ENEMIES, SPACE_ENEMIES, FOLK_ENEMIES, NIGHT_ENEMIES]) {
     expect(cast).toHaveLength(31);
     expect(cast.filter((e) => !BESTIARY[e.art!.replace('enemies/', '')]).map((e) => e.name)).toEqual([]);
   }
+  // Found by the name that the book gives them.
+  expect(NIGHT_ENEMIES.map((e) => e.name).sort()).toEqual([
+    'Banshee', 'Black goat', 'Cellar rat', 'Cellar spider', 'Crawling ooze', 'Cult lookout', 'Cult singer', 'Dr. Jekyll',
+    'Drowned sailor', 'Empty armor', 'Fake medium', 'Fish brute', 'Fish priest', 'Fishling', 'Fog hound', 'Grave robber',
+    'Jack the Ripper', 'Masked guest', 'Mummy', 'Night watchman', 'Porcelain doll', 'Raven', 'Runaway orangutan', 'Sinister butler',
+    'Stitched giant', 'Tentacle', 'The Great One', 'Vampire', 'Weeping bride', 'Werewolf', 'Witch in the Walls',
+  ]);
   // No picture stands for two of them, also not one of each setting.
-  expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES, ...FOLK_ENEMIES].map((e) => e.art)).size).toBe(186);
+  expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES, ...FOLK_ENEMIES, ...NIGHT_ENEMIES].map((e) => e.art)).size).toBe(217);
 });
 
 it('what every page loads has no name of an enemy of another setting: players of another setting would read what comes', () => {
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z]+/g, '');
+  // Not a secret in these: what D&D has too, and pictures by their name at game-icons.net.
+  const common = ['raven', 'tentacle', 'mummy', 'vampire', 'werewolf', 'seadragon', 'spiderbot'];
+  const inside = [...WEAPONS, ...Object.keys(EXTRAS), ...Object.keys(BESTIARY)].map(plain);
   const open = [...CREATURES, ...[THINGS, LARGES].flatMap((all) => Object.entries(all).flatMap(([id, { name }]) => [id, name]))].map(plain);
-  const names = [...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES, ...FOLK_ENEMIES].map((e) => plain(e.name));
+  const names = [...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES, ...FOLK_ENEMIES, ...NIGHT_ENEMIES].map((e) => plain(e.name));
   expect(names.filter((name) => open.some((text) => text.includes(name)))).toEqual([]);
+  expect(names.filter((name) => !common.includes(name) && inside.some((text) => text.includes(name)))).toEqual([]);
 });
 
 it('what flies in the book is in the air, in each setting', () => {
-  const flyers = ['Giant bat', 'Harpy', 'Ghost', 'Micro drone', 'Siren drone', 'Living hologram', 'Mine bat', 'Singing buzzard', 'Saloon ghost', 'Cave bat', 'Siren', "Ship's ghost", 'Hull bat', 'Ghost passenger', 'Singing jellyfish', 'Vampire bat', 'Bradador', 'Matinta Pereira'];
+  const flyers = ['Giant bat', 'Harpy', 'Ghost', 'Micro drone', 'Siren drone', 'Living hologram', 'Mine bat', 'Singing buzzard', 'Saloon ghost', 'Cave bat', 'Siren', "Ship's ghost", 'Hull bat', 'Ghost passenger', 'Singing jellyfish', 'Vampire bat', 'Bradador', 'Matinta Pereira', 'Raven', 'Weeping bride', 'Banshee'];
   expect(flyers.filter((name) => !BESTIARY[readyNamed(name)!.art!.replace('enemies/', '')]!.flies)).toEqual([]);
 });
 
@@ -36,7 +49,7 @@ it('a mercenary of the city is not the one with the halberd', () => {
   expect(readyNamed('Pixel')).toBe(CITY_HEROES[1]);
   expect(readyNamed('mercenary', 'outer-space')!.art).toBe('enemies/mechanical-arm');
   expect(readyNamed('steam bull', 'wild-west')).toBe(WEST_ENEMIES[26]);
-  expect(new Set([HEROES, CITY_HEROES, WEST_HEROES, SEA_HEROES, SPACE_HEROES, FOLK_HEROES].flat().map((h) => readyNamed(h.name))).size).toBe(60);
+  expect(new Set([HEROES, CITY_HEROES, WEST_HEROES, SEA_HEROES, SPACE_HEROES, FOLK_HEROES, NIGHT_HEROES].flat().map((h) => readyNamed(h.name))).size).toBe(70);
 });
 
 it('a new hero of another setting wears the clothes of their calling, and a knight still wears plate', () => {
@@ -51,6 +64,7 @@ it('a new hero of another setting wears the clothes of their calling, and a knig
   expect(['Buccaneer', 'Scoundrel', 'Stormcaller', 'Captain', 'Shipwright'].map((kind) => clothes(kind))).toEqual([['sailor', 'nothing'], ['sailor', 'nothing'], ['robe', 'nothing'], ['frock', 'nothing'], ['sailor', 'nothing']]);
   expect(['Star Knight', 'Smuggler', 'Psychic', 'Captain', 'Mechanic'].map((kind) => clothes(kind, 'outer-space'))).toEqual([['spacesuit', 'nothing'], ['flightsuit', 'nothing'], ['robe', 'nothing'], ['uniform', 'nothing'], ['spacesuit', 'nothing']]);
   expect(['Cowhand', 'Trickster', 'Storyteller', 'Dance Caller', 'Tinkerer'].map((kind) => clothes(kind, 'folclore'))).toEqual([['cowhide', 'nothing'], ['checkered', 'nothing'], ['robe', 'nothing'], ['checkered', 'nothing'], ['checkered', 'nothing']]);
+  expect(['Survivor', 'Cat Burglar', 'Occultist', 'Detective', 'Professor'].map((kind) => clothes(kind, 'nightmare'))).toEqual([['suit', 'nothing'], ['overcoat', 'nothing'], ['overcoat', 'nothing'], ['overcoat', 'nothing'], ['suit', 'nothing']]);
   // With two callings, the clothes of old games stay.
   expect(['Captain · Buccaneer', 'Shipwright · Captain'].map((kind) => clothes(kind)[0])).toEqual(['sailor', 'sailor']);
   // By name on a map of another world: a token's picture, then its name.
@@ -84,6 +98,13 @@ it('the cast of Folclore holds what the book gives, with a washboard where the h
   // His page says "Stick"; what he strikes with most is in his hand.
   const struck = (...labels: string[]) => armsOf(actorOf(lorota, 'l', { x: 0, y: 0 }), labels.map((label) => ({ kind: 'strike', who: 'l', target: 'x', label, style: 'blunt', outcome: 'hit', crit: false, hurts: [] }) as unknown as Beat), lorota.arms);
   expect([struck('Stick'), struck('Stick', 'Pocket knife', 'Pocket knife')]).toEqual(['walkingStick true false', 'pocketKnife true false']);
+});
+
+it('the cast of Nightmare holds what the book gives, with a silver tray where the hand is free', () => {
+  const holds = (name: string) => { const r = readyNamed(name, 'nightmare')!; const { weapon, shield, extras } = r.arms ?? (BESTIARY[r.art!.replace('enemies/', '')]!.who([0, 0, 0]) as { weapon: string; shield?: boolean; extras?: readonly string[] }); return `${weapon}${shield ? ` ${extras?.includes('silverTray') ? 'and tray' : 'and a shield of another world'}` : ''}`; };
+  expect(['Grave robber', 'Cult singer', 'Night watchman', 'Cult lookout', 'Fake medium', 'Sinister butler', 'Masked guest', 'Vampire', 'Dr. Jekyll'].map(holds)).toEqual(['shovel', 'candlestick', 'watchHook', 'armyRifle', 'cane', 'curtainPole', 'letterOpener', 'none', 'cane']);
+  // A shovel, a rifle and the museum's sword need both hands.
+  expect(NIGHT_HEROES.map(({ name }) => holds(name))).toEqual(['saber and tray', 'silverKnives and tray', 'shovel', 'pitchfork and tray', 'armyRifle', 'swordCane and tray', 'crowbar and tray', 'elephantGun', 'museumSword', 'shovel']);
 });
 
 it('a big animal is no giant, and a vampire bat no vampire: neither lends its picture to who has that name', () => {

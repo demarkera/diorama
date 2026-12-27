@@ -29,7 +29,7 @@ it('who strikes with a weapon of Crit and Run is seen with that one, and with a 
 
 it('names of D&D, and in Portuguese, find theirs too; claws and what is not known stay as they were', () => {
   const others: [string, Style, string][] = [
-    ['Crossbow, hand', 'arrow', 'handCrossbow'], ['Crossbow, heavy', 'arrow', 'heavyCrossbow'], ['Light Crossbow', 'arrow', 'crossbow'], ['Shortbow', 'arrow', 'bow'], ['Longsword', 'slash', 'sword'], ['Battleaxe', 'slash', 'axe'],
+    ['Crossbow, hand', 'arrow', 'handCrossbow'], ['Club with nails', 'blunt', 'club'], ['Crossbow, heavy', 'arrow', 'heavyCrossbow'], ['Light Crossbow', 'arrow', 'crossbow'], ['Shortbow', 'arrow', 'bow'], ['Longsword', 'slash', 'sword'], ['Battleaxe', 'slash', 'axe'],
     ['Machadinha', 'slash', 'handaxe'], ['Espada curta', 'slash', 'shortsword'], ['Mangual', 'blunt', 'flail'], ['Funda', 'arrow', 'sling'], ['Arco longo', 'arrow', 'longbow'], ['Besta', 'arrow', 'crossbow'], ['Machado', 'slash', 'axe'],
     ['Off-hand axe', 'slash', 'axe'], ['Hand-axe', 'slash', 'handaxe'], ['Two hand crossbow', 'arrow', 'crossbow'], ['Flailing arms', 'claw', 'none'],
     ['Tridente', 'pierce', 'trident'], ['Chicote', 'slash', 'whip'], ['Lança', 'pierce', 'spear'], ['Martelo de guerra', 'blunt', 'warhammer'], ['Cimitarra', 'slash', 'scimitar'],
@@ -41,7 +41,7 @@ it('names of D&D, and in Portuguese, find theirs too; claws and what is not know
 });
 
 it('the other weapons of the SRD, and those of the other settings, each have a model of their own', () => {
-  const [srd, city, west, sea, space, town]: [string, Style, string][][] = [
+  const [srd, city, west, sea, space, town, night]: [string, Style, string][][] = [
     [
       ['Greatclub', 'blunt', 'greatclub false'], ['Light hammer', 'blunt', 'lightHammer true'], ['Warhammer', 'blunt', 'warhammer true'], ['Maul', 'blunt', 'maul false'], ['Morningstar', 'pierce', 'morningstar true'], ['War pick', 'pierce', 'warPick true'],
       ['Scimitar', 'slash', 'scimitar true'], ['Glaive', 'slash', 'glaive false'], ['Pike', 'pierce', 'pike false'], ['Lance', 'pierce', 'lance true'], ['Trident', 'pierce', 'trident true'], ['Quarterstaff', 'blunt', 'quarterstaff false'],
@@ -57,7 +57,7 @@ it('the other weapons of the SRD, and those of the other settings, each have a m
       ['Boot knife', 'pierce', 'dagger true'], ['Billy club', 'blunt', 'club true'], ['Hatchet', 'slash', 'handaxe true'], ['Bowie knife', 'slash', 'bowieKnife true'], ['Saber', 'slash', 'saber true'], ['Wood axe', 'slash', 'woodAxe true'],
       ['Pitchfork', 'pierce', 'pitchfork true'], ['Walking cane', 'blunt', 'cane true'], ['Branding iron', 'blunt', 'brandingIron true'], ['Sledgehammer', 'slash', 'maul false'], ['Two-man saw', 'slash', 'twoManSaw false'], ['Scythe', 'slash', 'scythe false'],
       ['Bullwhip', 'pierce', 'whip true'], ['Pickaxe', 'blunt', 'pickaxe true'], ['Throwing knives', 'arrow', 'throwingKnives true'], ['Slingshot', 'arrow', 'slingshot true'], ['Derringer', 'arrow', 'derringer true'], ['Repeater', 'arrow', 'repeater false'],
-      ['Revolver', 'throw', 'magnum true'], ['Carbine', 'arrow', 'carbine false'], ['Coach gun', 'slash', 'shotgun false'], ['Long rifle', 'arrow', 'longRifle false'], ['Buffalo rifle', 'arrow', 'buffaloRifle false'], ['Lasso', 'arrow', 'lasso true'],
+      ['Revolver', 'throw', 'revolver true'], ['Carbine', 'arrow', 'carbine false'], ['Coach gun', 'slash', 'shotgun false'], ['Long rifle', 'arrow', 'longRifle false'], ['Buffalo rifle', 'arrow', 'buffaloRifle false'], ['Lasso', 'arrow', 'lasso true'],
     ],
     [
       ['Dirk', 'pierce', 'dagger true'], ['Belaying pin', 'blunt', 'belayingPin true'], ['Hook hand', 'slash', 'hookHand true'], ['Gutting knife', 'slash', 'guttingKnife true'], ['Cutlass', 'slash', 'cutlass true'], ['Boarding axe', 'slash', 'axe true'],
@@ -83,9 +83,17 @@ it('the other weapons of the SRD, and those of the other settings, each have a m
       // What its enemies hold.
       ['Big stick', 'blunt', 'club true'], ['Spare bone', 'blunt', 'spareBone true'], ['Pitchfork', 'pierce', 'pitchfork true'], ['Scythe', 'slash', 'scythe false'], ['Hooves', 'claw', 'none true'], ['Tusks', 'claw', 'none true'], ['Teeth', 'claw', 'none true'], ['Talons', 'claw', 'none true'],
     ],
+    [
+      ['Letter opener', 'pierce', 'letterOpener true'], ['Candlestick', 'blunt', 'candlestick true'], ['Cleaver', 'slash', 'cleaver true'], ['Big knife', 'slash', 'kitchenKnife true'], ['Saber', 'slash', 'saber true'], ['Fire axe', 'slash', 'fireAxe true'],
+      ['Pitchfork', 'pierce', 'pitchfork true'], ['Shovel', 'blunt', 'shovel false'], ['Fire poker', 'blunt', 'firePoker true'], ["Ship's anchor", 'slash', 'anchor false'], ['Museum sword', 'slash', 'museumSword false'], ['Whaling lance', 'slash', 'whalingLance false'],
+      ['Sword cane', 'pierce', 'swordCane true'], ['Crowbar', 'blunt', 'crowbar true'], ['Silver knives', 'arrow', 'silverKnives true'], ['Slingshot', 'arrow', 'slingshot true'], ['Pocket pistol', 'arrow', 'derringer true'], ['Hunting rifle', 'arrow', 'longRifle false'],
+      ['Revolver', 'throw', 'revolver true'], ['Army rifle', 'arrow', 'armyRifle false'], ['Rifle', 'arrow', 'armyRifle false'], ['Sawed-off', 'arrow', 'sawedOff true'], ['Elephant gun', 'arrow', 'elephantGun false'], ['Harpoon gun', 'arrow', 'harpoonGun false'], ['Curtain rope', 'arrow', 'curtainRope true'],
+      // What its enemies hold.
+      ['Big scissors', 'pierce', 'bigScissors true'], ['Curtain pole', 'slash', 'curtainPole false'], ['Long hook', 'pierce', 'watchHook true'], ['Long knife', 'slash', 'kitchenKnife true'], ['Cane', 'blunt', 'cane true'], ['Nails', 'slash', 'none true'], ['Slap', 'blunt', 'none true'], ['Splash', 'blunt', 'none true'],
+    ],
   ];
-  expect([srd!.length, city!.length, west!.length, sea!.length, space!.length, town!.length]).toEqual([16, 24, 24, 32, 32, 32]);
-  for (const all of [srd!, city!, west!, sea!, space!, town!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
+  expect([srd!.length, city!.length, west!.length, sea!.length, space!.length, town!.length, night!.length]).toEqual([16, 24, 24, 32, 32, 32, 33]);
+  for (const all of [srd!, city!, west!, sea!, space!, town!, night!]) expect(all.map(([label, style]) => [label, holds(label, style)])).toEqual(all.map(([label, , drawn]) => [label, drawn]));
 });
 
 it('the quarterstaff of whoever casts has a gem', () => {

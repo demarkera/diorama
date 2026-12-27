@@ -12,7 +12,7 @@ const BOTH = [1, -1] as const;
 const hoop = ({ kit }: Tools, c: Rgb, middle: V, a: V, b: V, r: number, thick: number, n = 14) =>
   kit.next().rod(c, Array.from({ length: n + 1 }, (_, k): V => { const t = (k / n) * Math.PI * 2; return onGround(add(add(middle, a, Math.cos(t) * r), b, Math.sin(t) * r)); }), thick);
 /** Stock, lock and barrel, `long` from the hand; `lever`: the loop under the hand. */
-function longGun({ kit, at }: Tools, { long, wide = 1.7, wood, lock, lever }: { long: number; wide?: number; wood: number; lock: Rgb; lever?: true }) {
+export function longGun({ kit, at }: Tools, { long, wide = 1.7, wood, lock, lever }: { long: number; wide?: number; wood: number; lock: Rgb; lever?: true }) {
   kit.next().limb(BLUED, at(5, 2), at(long, 2), wide * 1.15, wide);
   kit.limb(DULL, at(long - 2.4, 2), at(long, 2), wide + 0.6, wide + 0.6);
   kit.next().limb(WALNUT, at(8, 0.4), at(wood, 0.8), 2.9, 2.3);

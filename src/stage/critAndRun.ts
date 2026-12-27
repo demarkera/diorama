@@ -157,7 +157,29 @@ export const FOLK_HEROES: readonly Ready[] = [
   hero('Mestre Lorota', 'Master Storyteller', '#4a5ae6', { build: 'slim', outfit: 'robe', beard: 'long', hairColor: '#f0ede4', cloth: '#34407e', skin: '#c08a62' }, 'walkingStick', true, ['panama', 'garlicBraid', 'washboard']),
 ];
 
-const CASTS: Record<Setting, readonly Ready[]> = { medieval: [...HEROES, ...ENEMIES], cyberpunk: [...CITY_HEROES, ...CITY_ENEMIES], 'wild-west': [...WEST_HEROES, ...WEST_ENEMIES], buccaneering: [...SEA_HEROES, ...SEA_ENEMIES], 'outer-space': [...SPACE_HEROES, ...SPACE_ENEMIES], folclore: [...FOLK_HEROES, ...FOLK_ENEMIES] };
+/** In the order of the book: animals, people, the dead, monsters, bosses. */
+export const NIGHT_ENEMIES: readonly Ready[] = [
+  ...enemies('#8a7a5a', [['Cellar rat', 'cheese-wedge'], ['Raven', 'raven'], ['Fog hound', 'sniffing-dog'], ['Cellar spider', 'hanging-spider'], ['Black goat', 'goat'], ['Tentacle', 'suckered-tentacle'], ['Runaway orangutan', 'banana-peeled']]),
+  ...enemies('#a0523a', [['Grave robber', 'hasty-grave'], ['Cult singer', 'sing'], ['Night watchman', 'custodian-helmet'], ['Cult lookout', 'hunter-eyes'], ['Fake medium', 'crystal-ball'], ['Sinister butler', 'bow-tie'], ['Masked guest', 'carnival-mask'], ['Empty armor', 'heavy-helm']]),
+  ...enemies('#8f8fa8', [['Porcelain doll', 'matryoshka-dolls'], ['Drowned sailor', 'ship-wreck'], ['Mummy', 'egyptian-urns'], ['Weeping bride', 'tear-tracks'], ['Vampire', 'vampire-dracula']]),
+  ...enemies('#5a8a4a', [['Fishling', 'angler-fish'], ['Fish priest', 'octoman'], ['Fish brute', 'anchor'], ['Banshee', 'screaming'], ['Stitched giant', 'frankenstein-creature'], ['Crawling ooze', 'slime'], ['Werewolf', 'moon-claws']]),
+  ...enemies('#a03a5a', [['Jack the Ripper', 'cloak-dagger'], ['Dr. Jekyll', 'potion-of-madness'], ['The Great One', 'sunken-eye'], ['Witch in the Walls', 'spooky-house']]),
+];
+
+export const NIGHT_HEROES: readonly Ready[] = [
+  hero('Nora Grimshaw', 'Survivor', '#c8452f', { build: 'strong', outfit: 'suit', hair: 'long', hairColor: '#8a3a24', cloth: '#6a3a40', skin: '#e8bf9c' }, 'saber', true, ['paddedVest', 'headscarf', 'silverTray']),
+  hero('Felix Nightly', 'Cat Burglar', '#e0a03a', { build: 'slim', outfit: 'overcoat', hairColor: '#1b181e', cloth: '#3a3c50', skin: '#8a5a3c' }, 'silverKnives', true, ['flatCap', 'bullLantern', 'silverTray']),
+  hero('Ivy Thorne', 'Occultist', '#9a5ad0', { build: 'slim', outfit: 'overcoat', hair: 'long', hairColor: '#241c2a', cloth: '#4c3866', skin: '#d9b49a', glasses: true }, 'shovel', false, ['chainedBook', 'shawl']),
+  hero('Barnaby Crane', 'Detective', '#3f78c8', { outfit: 'suit', hairColor: '#6a4a30', cloth: '#6e5a42', skin: '#e0ac86' }, 'pitchfork', true, ['deerstalker', 'mustache', 'paddedVest', 'silverTray']),
+  hero('Edith Moth', 'Professor', '#4f9a58', { outfit: 'gown', hair: 'long', hairColor: '#d8d2cc', cloth: '#3f5e4c', skin: '#c98f66', glasses: true }, 'armyRifle', false, ['paddedVest', 'goggles']),
+  hero('Vesper Lane', 'Cat Burglar', '#d8488a', { build: 'slim', outfit: 'overcoat', hair: 'short', hairColor: '#c9b48a', cloth: '#5a2c44', skin: '#e2c2aa' }, 'swordCane', true, ['tallHat', 'silverTray']),
+  hero('Hattie Graves', 'Night Nurse', '#2f9ab0', { build: 'strong', outfit: 'gown', hairColor: '#1f1916', cloth: '#5c8092', skin: '#6b452f' }, 'crowbar', true, ['nurseCap', 'doctorBag', 'paddedVest', 'silverTray']),
+  hero('Silas Fenn', 'Monster Hunter', '#c09a4a', { outfit: 'overcoat', beard: 'short', hairColor: '#8a8078', cloth: '#5a4a36', skin: '#b9805a' }, 'elephantGun', false, ['leatherHat', 'garlicBraid']),
+  hero('Mabel Stone', 'Survivor', '#e8802c', { build: 'strong', outfit: 'suit', hair: 'short', hairColor: '#3a261a', cloth: '#58607a', skin: '#a06a48' }, 'museumSword', false, ['paddedVest', 'neckScarf']),
+  hero('Osric Hale', 'Master Occultist', '#4a5ae6', { build: 'slim', outfit: 'overcoat', beard: 'long', hairColor: '#e8e4dc', cloth: '#2e3454', skin: '#c08a62' }, 'shovel', false, ['tallHat', 'chainedBook', 'shawl']),
+];
+
+const CASTS: Record<Setting, readonly Ready[]> = { medieval: [...HEROES, ...ENEMIES], cyberpunk: [...CITY_HEROES, ...CITY_ENEMIES], 'wild-west': [...WEST_HEROES, ...WEST_ENEMIES], buccaneering: [...SEA_HEROES, ...SEA_ENEMIES], 'outer-space': [...SPACE_HEROES, ...SPACE_ENEMIES], folclore: [...FOLK_HEROES, ...FOLK_ENEMIES], nightmare: [...NIGHT_HEROES, ...NIGHT_ENEMIES] };
 /** By the name in the book, whatever the letters' case, first in this setting. A mercenary is in three of them, and in each somebody else. */
 export function readyNamed(name: string, setting: Setting = 'medieval'): Ready | undefined {
   return [CASTS[setting], ...Object.values(CASTS)].flat().find((r) => r.name.toLowerCase() === name.toLowerCase());

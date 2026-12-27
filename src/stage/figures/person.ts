@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { BUILD, type Look, type Rgb } from '../looks.js';
 import { blend, GOLD, isBow, isCrossbow, isGlove, isShot, rgbOf, shade, STEEL, type Weapon } from '../people.js';
-import { goesCapeless, isCityWear, isSeaWear, isSpaceWear, isTaleWear, isWestWear } from '../../core/recapLooks.js';
+import { goesCapeless, isCityWear, isNightWear, isSeaWear, isSpaceWear, isTaleWear, isWestWear } from '../../core/recapLooks.js';
 import { BELOW, holdRiotShield, holdShield, holdStoveLid, holdWeapon, quiver } from './arms.js';
 import { extraOf, type ExtraName } from './extras.js';
 import { starAt } from './spaceWear.js';
@@ -163,6 +163,8 @@ export const HOLDS: Record<Weapon, Holds> = {
   laserKnife: ONE_HAND, wrench: ONE_HAND, hullCutter: ONE_HAND, clawGlove: EMPTY, laserSword: ONE_HAND, laserAxe: ONE_HAND, energySpear: SPEAR, gravityStaff: POLE, magnetMace: ONE_HAND, asteroidDrill: HEAVY, giantLaserSword: HEAVY, dockingHook: HEAVY, needleBlade: ONE_HAND, cometFlail: ONE_HAND, throwingDiscs: ONE_HAND, tangleOrbs: ONE_HAND, screwdriver: ONE_HAND,
   dartGun: HANDBOW, pocketLaser: HANDBOW, rayGun: HANDBOW, laserRifle: CROSSBOW, plasmaRifle: CROSSBOW, scatterGun: CROSSBOW, longLaser: LONG_GUN, plasmaCannon: LONG_GUN,
   pocketKnife: ONE_HAND, rollingPin: ONE_HAND, caneCutter: ONE_HAND, fishingSpear: SPEAR, walkingStick: SPEAR, giantPestle: HEAVY, canoePaddle: HEAVY, greasyPole: SPEAR, umbrella: ONE_HAND, coconutRope: ONE_HAND, spinningTops: ONE_HAND, firecracker: ONE_HAND, horseshoe: ONE_HAND, spareBone: ONE_HAND, bottleRocket: HANDBOW, rocketTube: HANDBOW,
+  letterOpener: ONE_HAND, candlestick: ONE_HAND, cleaver: ONE_HAND, kitchenKnife: ONE_HAND, firePoker: ONE_HAND, museumSword: HEAVY, whalingLance: HEAVY, swordCane: ONE_HAND, crowbar: ONE_HAND, silverKnives: ONE_HAND, curtainRope: ONE_HAND, bigScissors: ONE_HAND, curtainPole: POLE, watchHook: SPEAR,
+  revolver: HANDBOW, sawedOff: HANDBOW, armyRifle: CROSSBOW, elephantGun: LONG_GUN, harpoonGun: LONG_GUN,
   flintlock: HANDBOW, braceOfPistols: HANDBOW, giantSlingshot: HANDBOW, blunderbuss: CROSSBOW, musket: LONG_GUN,
   slingshot: HANDBOW, derringer: HANDBOW, repeater: CROSSBOW, carbine: CROSSBOW, longRifle: LONG_GUN, buffaloRifle: LONG_GUN,
 };
@@ -225,7 +227,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !go
     };
 
     // ---- legs ----
-    const trousers = outfit === 'plate' ? shade(metal, 0.84) : outfit === 'fur' ? ([104, 72, 46] as Rgb) : outfit === 'suit' ? shade(cloth, 0.84) : city ? blend(cloth, [40, 42, 52], 0.78) : west ? blend(cloth, [74, 70, 72], 0.66) : outfit === 'sailor' ? blend(cloth, [84, 82, 86], 0.7) : outfit === 'frock' ? blend(cloth, [214, 200, 172], 0.8) : outfit === 'spacesuit' ? shade(cloth, 0.94) : outfit === 'flightsuit' ? blend(cloth, [70, 76, 96], 0.74) : outfit === 'cowhide' ? shade(cloth, 0.8) : outfit === 'checkered' ? blend(cloth, [74, 98, 146], 0.8) : shade(cloth, 0.62);
+    const trousers = outfit === 'plate' ? shade(metal, 0.84) : outfit === 'fur' ? ([104, 72, 46] as Rgb) : outfit === 'suit' ? shade(cloth, 0.84) : city ? blend(cloth, [40, 42, 52], 0.78) : west ? blend(cloth, [74, 70, 72], 0.66) : outfit === 'sailor' ? blend(cloth, [84, 82, 86], 0.7) : outfit === 'frock' ? blend(cloth, [214, 200, 172], 0.8) : outfit === 'spacesuit' ? shade(cloth, 0.94) : outfit === 'flightsuit' ? blend(cloth, [70, 76, 96], 0.74) : outfit === 'gown' ? cloth : outfit === 'overcoat' ? blend(cloth, [58, 56, 66], 0.76) : outfit === 'cowhide' ? shade(cloth, 0.8) : outfit === 'checkered' ? blend(cloth, [74, 98, 146], 0.8) : shade(cloth, 0.62);
     for (const [i, side] of [[0, 1], [1, -1]] as const) {
       const hip = add(hips, [0, 0, side * 5.2 * thick]);
       const foot = FEET[pose][i]!;
@@ -261,7 +263,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !go
     tube(chest, 0, trunk * 0.3, shoulder * 0.78, shoulder * 0.76);
     tube(chest, trunk * 0.28, trunk * 0.84, shoulder * 0.76, shoulder * 0.98);
     kit.ball(chest, on([0, trunk * 0.84, 0]), [shoulder * 0.68, trunk * 0.17, shoulder * 0.96]);
-    kit.ball(robe ? cloth : trousers, hips, [6.8 * thick, 5, 8.8 * thick]);
+    kit.ball(robe || outfit === 'gown' ? cloth : trousers, hips, [6.8 * thick, 5, 8.8 * thick]);
     if (outfit === 'plate') kit.next().ball(shade(metal, 1.2), on([shoulder * 0.26, trunk * 0.68, 0]), [shoulder * 0.54, trunk * 0.22, shoulder * 0.74]);
 
     // A skirt: to the floor for a robe, over the thighs for mail and fur.
@@ -427,6 +429,40 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !go
       kit.next().box([248, 204, 70], place(0.3, 0.76, 2), [2, 6.4, 6], [0, -0.6 + twist, 0.16]);
       neckerchief();
     }
+    if (outfit === 'overcoat') {
+      // To under the knee, shut over the chest with two rows of buttons, and a short cape of its own that keeps the rain off.
+      const [r, l] = FEET[pose];
+      const low = leg * (pose === 'down' ? 0.34 : 0.32);
+      const spread = Math.abs(r[0] - l[0]) * 0.38;
+      const rows = (grow: number) => [0, 0.35, 0.7, 1].map((k) => Array.from({ length: 15 }, (_, n): V => { const t = 0.26 + k * 0.24 + (n / 14) * (Math.PI * 2 - 0.52 - k * 0.48); return [hips[0] * (1 - k * 0.6) + Math.cos(t) * (7.8 * thick + grow + (4.8 * thick + spread) * k) - k * 1.6, hips[1] + 6 + (low - hips[1] - 6) * k, Math.sin(t) * (9.8 * thick + grow + 4 * thick * k) * (1 + (n % 2 ? 0.04 : -0.04) * k)]; }));
+      kit.next().sheet(cloth, rows(0.9)); kit.next().sheet(shade(cloth, 0.6), rows(-0.5));
+      const side = (y: number, q: number, open: number) => Array.from({ length: 15 }, (_, n): V => { const t = open + (n / 14) * (Math.PI * 2 - open * 2); return on([Math.cos(t) * shoulder * q * 0.82, trunk * y, Math.sin(t) * shoulder * q]); });
+      kit.next().sheet(cloth, [side(0, 0.9, 0.1), side(0.3, 0.88, 0.06), side(0.62, 0.98, 0.16), side(0.95, 0.96, 0.62)]);
+      kit.next().sheet(shade(cloth, 1.16), [side(1.06, 0.62, 0.74), side(0.92, 1.1, 0.7), side(0.6, 1.24, 0.66)]); kit.next().rod(shade(cloth, 0.72), side(0.6, 1.25, 0.66), 0.8);
+      // Linen and a tie above, lapels, a belt, and gold on the chest.
+      kit.next().sheet([238, 234, 224], [[1.02, 4.6], [0.84, 3.6], [0.66, 0.6]].map(([y, z]) => [-1, 0, 1].map((s): V => on([shoulder * (0.62 + (1 - y!) * 0.62) + 0.6, trunk * y!, s * z! * thick]))));
+      kit.next().limb(accent, on([shoulder * 0.72, trunk * 0.95, 0]), on([shoulder * 0.9, trunk * 0.68, 0]), 1.6, 2.3);
+      for (const s of [1, -1]) kit.next().sheet(shade(cloth, 1.3), [[1.02, 5.4, 9.4], [0.82, 4, 8.4], [0.6, 0.4, 2.4]].map(([y, a, b]) => [a!, b!].map((z): V => on([shoulder * (0.68 + (1 - y!) * 0.6) + 1.5 - z * 0.1, trunk * y!, s * z * thick]))));
+      kit.next().limb(shade(cloth, 0.62), on([0, trunk * 0.1, 0]), on([0, trunk * 0.22, 0]), shoulder * 0.94, shoulder * 0.92, 0.84, twist);
+      for (const y of [0.32, 0.48]) for (const s of [1, -1]) kit.next().ball(GOLD, on([shoulder * 0.76, trunk * y, s * 4 * thick]), 1.3);
+      kit.next().box(GOLD, on([shoulder * 0.8, trunk * 0.16, 0]), [1.4, 4, 4.4], [0, twist, -lean]);
+    }
+    if (outfit === 'gown') {
+      // A narrow waist, a skirt to the floor with its folds behind, and lace at the neck.
+      const [r, l] = FEET[pose];
+      const low = pose === 'down' ? leg * 0.18 : 2.4;
+      const spread = Math.abs(r[0] - l[0]) * 0.4;
+      const row = (k: number, g = 0) => Array.from({ length: 19 }, (_, n): V => { const t = (n / 18) * Math.PI * 2; const back = Math.max(0, -Math.cos(t)); const pleat = 1 + (n % 2 ? 0.055 : -0.055) * k; return [hips[0] * (1 - k * 0.6) + Math.cos(t) * (7.4 * thick + g + (8.6 * thick + spread) * k ** 0.6 + back * 5 * Math.sin(Math.min(1, k * 1.5) * Math.PI * 0.6)) * pleat + ((r[0] + l[0]) / 2) * k * 0.6, hips[1] + 5 + (low - hips[1] - 5) * k, Math.sin(t) * (8.4 * thick + g + 7.4 * thick * k ** 0.8) * pleat]; });
+      kit.next().sheet(cloth, [0, 0.12, 0.35, 0.7, 1].map((k) => row(k)));
+      kit.next().sheet(shade(cloth, 1.26), [row(0.8, 0.7), row(0.87, 1.6)]); kit.next().sheet(shade(accent, 0.9), [row(0.92, 0.7), row(1, 1.5)]);
+      // An apron of the same cloth, caught up behind.
+      kit.next().sheet(shade(cloth, 1.18), [0, 0.18, 0.36].map((k) => row(k, 1).slice(0, 6).reverse().concat(row(k, 1).slice(13, 18).reverse()))); kit.next().ball(accent, add(hips, [-9.4 * thick, 3, 0]), [3, 4, 5]); for (const s of [1, -1]) kit.next().spike(accent, add(hips, [-9.4 * thick, 3, 0]), add(hips, [-13 * thick, -13, s * 4]), 2.8, 0.5);
+      kit.next().limb(accent, on([0, trunk * 0.1, 0]), on([0, trunk * 0.24, 0]), shoulder * 0.74, shoulder * 0.72, 0.8, twist);
+      for (const s of [1, -1]) kit.next().rod(shade(cloth, 0.7), [on([shoulder * 0.62, trunk * 0.26, s * 2.4]), on([shoulder * 0.72, trunk * 0.56, s * 5.4 * thick]), on([shoulder * 0.62, trunk * 0.9, s * 7 * thick])], 0.8);
+      for (const y of [0.34, 0.48, 0.62, 0.76]) kit.next().ball([240, 236, 224], on([shoulder * 0.74, trunk * y, 0]), 1.1);
+      kit.next().limb([242, 238, 228], on([0.6, trunk * 0.96, 0]), on([1, trunk * 1.14, 0]), 7 * thick, 6 * thick); for (let k = 0; k < 9; k++) { const t = -1.3 + (k / 8) * 2.6; kit.next().ball([242, 238, 228], on([Math.cos(t) * 7 * thick + 0.8, trunk * 0.95, Math.sin(t) * 7.4 * thick]), [2, 2.6, 2.2]); }
+      kit.next().ball(accent, on([8 * thick, trunk * 1.0, 0]), [1.4, 2.4, 2]);
+    }
     if (outfit === 'poncho') {
       // A square of cloth with a hole for the head: a corner before, one behind, and the arms under the others.
       const ring = (q: number): V[] => Array.from({ length: 21 }, (_, n) => { const t = (n / 20) * Math.PI * 2; const [c, s] = [Math.cos(t), Math.sin(t)]; const corner = Math.abs(c) ** 1.5; return on([c * (5 + q * 9.4) * thick, trunk * (1.08 - q * (0.32 + corner * 0.86) - (q > 0 ? 0.04 : 0)), s * (6 * thick + q * shoulder * 1.05)]); });
@@ -505,6 +541,8 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !go
       if (outfit === 'spacesuit') { for (const [a, b, q] of [[from, elbow, 0.2], [from, elbow, 0.62], [elbow, end, 0.3]] as const) kit.next().limb(q === 0.62 ? accent : shade(cloth, 1.12), between(a, b, q), between(a, b, q + 0.2), 5.9 * thick, 5.8 * thick); kit.next().limb([104, 110, 126], between(elbow, end, 0.7), end, 5.2 * thick, 4.8 * thick); }
       if (outfit === 'flightsuit') { kit.next().limb(shade(cloth, 0.7), between(elbow, end, 0.66), between(elbow, end, 0.86), 4.8 * thick, 4.5 * thick); kit.next().limb(accent, between(from, elbow, 0.5), between(from, elbow, 0.66), 5.3 * thick, 5.2 * thick); }
       if (outfit === 'cowhide') { kit.next().limb(shade(cloth, 1.18), between(elbow, end, 0.46), between(elbow, end, 0.86), 5 * thick, 5.6 * thick); for (const q of [0.3, 0.6, 0.9]) { const p = between(from, elbow, q); kit.next().spike(shade(cloth, 1.2), add(p, [-2, -3, side * 2]), add(p, [-4, -11, side * 3]), 2.4 * thick, 0.5); } }
+      if (outfit === 'overcoat') { kit.next().limb(shade(cloth, 1.2), between(elbow, end, 0.5), between(elbow, end, 0.86), 4.9 * thick, 5.6 * thick); kit.next().ball(GOLD, add(between(elbow, end, 0.68), [0, 0, side * 5.2 * thick]), 1.1); }
+      if (outfit === 'gown') { kit.next().ball(shade(cloth, 1.1), add(from, [0, 1.4, side * 1.6]), [6.6 * thick, 6.4 * thick, 6 * thick]); kit.next().limb([242, 238, 228], between(elbow, end, 0.7), between(elbow, end, 0.92), 4.2 * thick, 5.6 * thick); }
       if (outfit === 'checkered') for (const q of [0.12, 0.44, 0.76]) kit.next().limb(shade(cloth, 1.5), between(from, elbow, q), between(from, elbow, q + 0.13), 5.5 * thick, 5.3 * thick);
       if (outfit === 'uniform') { kit.next().limb([228, 230, 236], between(elbow, end, 0.4), between(elbow, end, 0.92), 4.6 * thick, 7.2 * thick); kit.next().limb(accent, between(elbow, end, 0.84), between(elbow, end, 0.93), 7.2 * thick, 7.4 * thick); }
       if (outfit === 'vest') kit.next().ball(accent, add(from, [0, 1, side * 1.2]), [5.6 * thick, 4.8 * thick, 4.6 * thick]);
@@ -534,7 +572,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !go
     trade.carry?.(kit, { right, left, on });
     const [a, b] = [joints[0]!, joints[1]!];
     for (const m of more) m.body?.({ kit, on, trunk, shoulder, thick, shoulders: [a.from, b.from], elbows: [a.elbow, b.elbow], hands: [a.end, b.end], accent, cloth });
-    if (shield) (more.find((m) => m.shield)?.shield ?? (city ? holdRiotShield : west ? holdStoveLid : isSpaceWear(look.outfit) ? extraOf('energyShield').shield! : isTaleWear(look.outfit) ? extraOf('washboard').shield! : holdShield))(kit, left, pose === 'cast' ? [0.2, 0.2, -1] : pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent);
+    if (shield) (more.find((m) => m.shield)?.shield ?? (city ? holdRiotShield : west ? holdStoveLid : isSpaceWear(look.outfit) ? extraOf('energyShield').shield! : isTaleWear(look.outfit) ? extraOf('washboard').shield! : isNightWear(look.outfit) ? extraOf('silverTray').shield! : holdShield))(kit, left, pose === 'cast' ? [0.2, 0.2, -1] : pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent);
   });
 }
 
