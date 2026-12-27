@@ -118,9 +118,9 @@ const MACHINES: Record<string, Creature> = {
 };
 /** Those of the Wild West. */
 const WEST_PEOPLE: Record<string, Creature> = {
-  'western-hat': person({ outfit: 'duster', wears: 'wideHat', cloth: '#7c6248', skin: '#c98f66', hairColor: '#2c1e18' }, { weapon: 'magnum', extras: ['faceScarf'] }),
+  'western-hat': person({ outfit: 'duster', wears: 'wideHat', cloth: '#7c6248', skin: '#c98f66', hairColor: '#2c1e18' }, { weapon: 'revolver', extras: ['faceScarf'] }),
   molotov: person({ build: 'slim', outfit: 'waistcoat', cloth: '#6a3a34', skin: '#e2b592', hairColor: '#b0522a' }, { weapon: 'dagger', extras: ['derby', 'bottleBelt', 'mustache'] }),
-  'police-badge': person({ build: 'strong', outfit: 'waistcoat', wears: 'wideHat', cloth: '#3f5670', skin: '#d9a47a', hairColor: '#4a2f20' }, { weapon: 'magnum', extras: ['star', 'mustache'] }, 1.05),
+  'police-badge': person({ build: 'strong', outfit: 'waistcoat', wears: 'wideHat', cloth: '#3f5670', skin: '#d9a47a', hairColor: '#4a2f20' }, { weapon: 'revolver', extras: ['star', 'mustache'] }, 1.05),
   'winchester-rifle': person({ build: 'slim', outfit: 'poncho', wears: 'wideHat', cloth: '#6f7d4c', skin: '#a06a48', beard: 'short', hairColor: '#221a18' }, { weapon: 'repeater' }),
   'magic-hat': person({ build: 'slim', outfit: 'suit', cloth: '#5a3a70', skin: '#e6c0a4', hairColor: '#1b181e' }, { weapon: 'cane', extras: ['tallHat', 'cards', 'mustache'] }),
   scythe: person({ build: 'huge', outfit: 'waistcoat', cloth: '#80705c', skin: '#d99a74', hair: 'bald', hairColor: '#3a2418' }, { weapon: 'scythe', extras: ['suspenders', 'mustache'] }, 1.1),
@@ -198,7 +198,7 @@ const NIGHT_PEOPLE: Record<string, Creature> = {
   'crystal-ball': person({ outfit: 'gown', hair: 'long', cloth: '#5e3478', skin: '#c98f66', hairColor: '#d8d2cc' }, { weapon: 'cane', extras: ['headscarf', 'goldEarring', 'shawl', 'seersBall'] }),
   'bow-tie': person({ build: 'slim', outfit: 'suit', hair: 'short', cloth: '#26262e', skin: '#dfd0c4', hairColor: '#8e8a90' }, { weapon: 'curtainPole', extras: ['bowTie', 'whiteTowel'] }, 1.12),
   'carnival-mask': person({ build: 'slim', outfit: 'gown', hair: 'long', cloth: '#7a2438', skin: '#e2c2aa', hairColor: '#2a1a1c' }, { weapon: 'letterOpener', extras: ['carnivalMask'] }, 1.04),
-  'ship-wreck': person({ build: 'strong', outfit: 'sailor', cloth: '#3a5a72', skin: '#8fb4a4', beard: 'long', hairColor: '#3a5a4c' }, { weapon: 'belayingPin', extras: ['knitCap', 'seaweedBeard', 'drippingWeed'] }, 1.05),
+  'ship-wreck': person({ build: 'strong', outfit: 'sailor', cloth: '#3a5a72', skin: '#8fb4a4', beard: 'long', hairColor: '#3a5a4c' }, { extras: ['knitCap', 'seaweedBeard', 'drippingWeed'] }, 1.05),
   'vampire-dracula': person({ build: 'slim', outfit: 'suit', hair: 'short', cloth: '#2a2430', skin: '#dcdce6', hairColor: '#17151c' }, { extras: ['operaCape', 'fangs'] }, 1.12),
   'potion-of-madness': person({ build: 'strong', outfit: 'suit', hair: 'mohawk', cloth: '#4c5a44', skin: '#c8c49a', hairColor: '#3a3428' }, { weapon: 'cane', extras: ['goggles', 'brewArm'] }, 1.3),
 };

@@ -222,12 +222,12 @@ const SHIELDS = new Set(['holy-symbol', 'templar-shield', 'oak-leaf']);
 const FROM_AFAR = (w: Weapon) => isShot(w) || w === 'throwingKnives' || w === 'throwingAxe' || w === 'javelin' || w === 'harpoon' || w === 'cannonball' || w === 'sling' || w === 'bolas' || w === 'dart' || w === 'net' || w === 'throwingStars' || w === 'lasso' || w === 'throwingDiscs' || w === 'tangleOrbs' || w === 'spinningTops' || w === 'firecracker' || w === 'horseshoe' || w === 'silverKnives' || w === 'curtainRope';
 
 /** Nothing in the hand: claws, teeth, fists. */
-const BY_NATURE = /\b(claws?(?![ -]?glove)|bite|slam|(?<!power[ -]?)fists?|talons?|tail|horns?|gore|ho(?:of|ove)s?|sting(?:er)?|beak|tusks?|tentacles?|pincers?|touch|unarmed|punch(?:es)?|kicks?|nails|slap|splash|garras?|mordida|soco)\b/i;
+const BY_NATURE = /\b(claws?(?![ -]?glove)|bite|slam|(?<!power[ -]?)fists?|talons?|tail|horns?|gore|ho(?:of|ove)s?|sting(?:er)?|beak|tusks?|tentacles?|pincers?|touch|unarmed|punch(?:es)?|kicks?|garras?|mordida|soco)\b|^(?:nails|slap|splash)$/i;
 /** The first that fits: a throwing axe before an axe. Names in English, D&D's "Crossbow, hand" too, and in Portuguese. */
 const NAMED: readonly [RegExp, Weapon][] = [
   // An old city at night, before a cane, a knife, a gun and a lance.
   [/letter[ -]?opener|abridor de cartas/i, 'letterOpener'], [/candle[ -]?stick|castiçal/i, 'candlestick'], [/cleaver|cutelo/i, 'cleaver'], [/\b(big|long|kitchen) knife\b|faca de cozinha/i, 'kitchenKnife'], [/\bpoker\b|atiçador/i, 'firePoker'], [/museum sword/i, 'museumSword'], [/whaling lance/i, 'whalingLance'], [/(sword|blade) cane|cane sword/i, 'swordCane'],
-  [/crow[ -]?bar|pé de cabra/i, 'crowbar'], [/silver knives|facas de prata/i, 'silverKnives'], [/\brevolver\b/i, 'revolver'], [/army rifle/i, 'armyRifle'], [/hunting rifle/i, 'longRifle'], [/pocket pistol/i, 'derringer'], [/sawed[ -]?off/i, 'sawedOff'], [/elephant gun/i, 'elephantGun'], [/harpoon gun/i, 'harpoonGun'], [/curtain rope/i, 'curtainRope'],
+  [/crow[ -]?bar|pé de cabra/i, 'crowbar'], [/silver knives|facas de prata/i, 'silverKnives'], [/\brevolver\b/i, 'revolver'], [/army rifle|^rifle$/i, 'armyRifle'], [/hunting rifle/i, 'longRifle'], [/pocket pistol/i, 'derringer'], [/sawed[ -]?off/i, 'sawedOff'], [/elephant gun/i, 'elephantGun'], [/harpoon gun/i, 'harpoonGun'], [/curtain rope/i, 'curtainRope'],
   [/scissors|tesoura/i, 'bigScissors'], [/curtain pole/i, 'curtainPole'], [/\blong hook\b/i, 'watchHook'],
   // A town full of legends, before a cane, a spear and a knife.
   [/pocket[ -]?knife/i, 'pocketKnife'], [/rolling[ -]?pin|rolo de massa/i, 'rollingPin'], [/cane[ -]?cutter|podão/i, 'caneCutter'], [/fishing[ -]?spear|\bfisga\b/i, 'fishingSpear'], [/walking[ -]?stick/i, 'walkingStick'], [/\bpestle\b|mão de pilão/i, 'giantPestle'], [/canoe[ -]?paddle/i, 'canoePaddle'], [/greasy[ -]?pole|pau de sebo/i, 'greasyPole'],

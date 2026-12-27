@@ -7,6 +7,8 @@ import { BESTIARY } from '../src/stage/bestiary.js';
 import { actorOf, CITY_ENEMIES, CITY_HEROES, ENEMIES, FOLK_ENEMIES, FOLK_HEROES, HEROES, NIGHT_ENEMIES, NIGHT_HEROES, readyNamed, SEA_ENEMIES, SEA_HEROES, SPACE_ENEMIES, SPACE_HEROES, WEST_ENEMIES, WEST_HEROES } from '../src/stage/critAndRun.js';
 import { CREATURES } from '../src/stage/figures/index.js';
 import { guessOf, type Setting } from '../src/core/recapLooks.js';
+import { EXTRAS } from '../src/stage/figures/extras.js';
+import { WEAPONS } from '../src/stage/people.js';
 import { armsOf } from '../src/stage/sprites.js';
 
 it('each enemy of the book has a body of its own: one without would stand there as a plain person', () => {
@@ -14,15 +16,26 @@ it('each enemy of the book has a body of its own: one without would stand there 
     expect(cast).toHaveLength(31);
     expect(cast.filter((e) => !BESTIARY[e.art!.replace('enemies/', '')]).map((e) => e.name)).toEqual([]);
   }
+  // Found by the name that the book gives them.
+  expect(NIGHT_ENEMIES.map((e) => e.name).sort()).toEqual([
+    'Banshee', 'Black goat', 'Cellar rat', 'Cellar spider', 'Crawling ooze', 'Cult lookout', 'Cult singer', 'Dr. Jekyll',
+    'Drowned sailor', 'Empty armor', 'Fake medium', 'Fish brute', 'Fish priest', 'Fishling', 'Fog hound', 'Grave robber',
+    'Jack the Ripper', 'Masked guest', 'Mummy', 'Night watchman', 'Porcelain doll', 'Raven', 'Runaway orangutan', 'Sinister butler',
+    'Stitched giant', 'Tentacle', 'The Great One', 'Vampire', 'Weeping bride', 'Werewolf', 'Witch in the Walls',
+  ]);
   // No picture stands for two of them, also not one of each setting.
   expect(new Set([...ENEMIES, ...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES, ...FOLK_ENEMIES, ...NIGHT_ENEMIES].map((e) => e.art)).size).toBe(217);
 });
 
 it('what every page loads has no name of an enemy of another setting: players of another setting would read what comes', () => {
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z]+/g, '');
+  // Not a secret in these: what D&D has too, and pictures by their name at game-icons.net.
+  const common = ['raven', 'tentacle', 'mummy', 'vampire', 'werewolf', 'seadragon', 'spiderbot'];
+  const inside = [...WEAPONS, ...Object.keys(EXTRAS), ...Object.keys(BESTIARY)].map(plain);
   const open = [...CREATURES, ...[THINGS, LARGES].flatMap((all) => Object.entries(all).flatMap(([id, { name }]) => [id, name]))].map(plain);
   const names = [...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES, ...FOLK_ENEMIES, ...NIGHT_ENEMIES].map((e) => plain(e.name));
   expect(names.filter((name) => open.some((text) => text.includes(name)))).toEqual([]);
+  expect(names.filter((name) => !common.includes(name) && inside.some((text) => text.includes(name)))).toEqual([]);
 });
 
 it('what flies in the book is in the air, in each setting', () => {
@@ -89,7 +102,7 @@ it('the cast of Folclore holds what the book gives, with a washboard where the h
 
 it('the cast of Nightmare holds what the book gives, with a silver tray where the hand is free', () => {
   const holds = (name: string) => { const r = readyNamed(name, 'nightmare')!; const { weapon, shield, extras } = r.arms ?? (BESTIARY[r.art!.replace('enemies/', '')]!.who([0, 0, 0]) as { weapon: string; shield?: boolean; extras?: readonly string[] }); return `${weapon}${shield ? ` ${extras?.includes('silverTray') ? 'and tray' : 'and a shield of another world'}` : ''}`; };
-  expect(['Grave robber', 'Cult singer', 'Night watchman', 'Cult lookout', 'Fake medium', 'Sinister butler', 'Masked guest', 'Drowned sailor', 'Vampire', 'Dr. Jekyll'].map(holds)).toEqual(['shovel', 'candlestick', 'watchHook', 'armyRifle', 'cane', 'curtainPole', 'letterOpener', 'belayingPin', 'none', 'cane']);
+  expect(['Grave robber', 'Cult singer', 'Night watchman', 'Cult lookout', 'Fake medium', 'Sinister butler', 'Masked guest', 'Vampire', 'Dr. Jekyll'].map(holds)).toEqual(['shovel', 'candlestick', 'watchHook', 'armyRifle', 'cane', 'curtainPole', 'letterOpener', 'none', 'cane']);
   // A shovel, a rifle and the museum's sword need both hands.
   expect(NIGHT_HEROES.map(({ name }) => holds(name))).toEqual(['saber and tray', 'silverKnives and tray', 'shovel', 'pitchfork and tray', 'armyRifle', 'swordCane and tray', 'crowbar and tray', 'elephantGun', 'museumSword', 'shovel']);
 });

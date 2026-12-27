@@ -159,7 +159,7 @@ export const FOLK_HEROES: readonly Ready[] = [
 
 /** In the order of the book: animals, people, the dead, monsters, bosses. */
 export const NIGHT_ENEMIES: readonly Ready[] = [
-  ...enemies('#8a7a5a', [['Giant rat', 'cheese-wedge'], ['Raven', 'raven'], ['Fog hound', 'sniffing-dog'], ['Cellar spider', 'hanging-spider'], ['Black goat', 'goat'], ['Tentacle', 'suckered-tentacle'], ['Runaway orangutan', 'banana-peeled']]),
+  ...enemies('#8a7a5a', [['Cellar rat', 'cheese-wedge'], ['Raven', 'raven'], ['Fog hound', 'sniffing-dog'], ['Cellar spider', 'hanging-spider'], ['Black goat', 'goat'], ['Tentacle', 'suckered-tentacle'], ['Runaway orangutan', 'banana-peeled']]),
   ...enemies('#a0523a', [['Grave robber', 'hasty-grave'], ['Cult singer', 'sing'], ['Night watchman', 'custodian-helmet'], ['Cult lookout', 'hunter-eyes'], ['Fake medium', 'crystal-ball'], ['Sinister butler', 'bow-tie'], ['Masked guest', 'carnival-mask'], ['Empty armor', 'heavy-helm']]),
   ...enemies('#8f8fa8', [['Porcelain doll', 'matryoshka-dolls'], ['Drowned sailor', 'ship-wreck'], ['Mummy', 'egyptian-urns'], ['Weeping bride', 'tear-tracks'], ['Vampire', 'vampire-dracula']]),
   ...enemies('#5a8a4a', [['Fishling', 'angler-fish'], ['Fish priest', 'octoman'], ['Fish brute', 'anchor'], ['Banshee', 'screaming'], ['Stitched giant', 'frankenstein-creature'], ['Crawling ooze', 'slime'], ['Werewolf', 'moon-claws']]),
