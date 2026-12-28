@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CELL_H, CELL_W, cutSprite, FALLEN, FLOOR, gridOf, hasSides, joinSprite, POSE_STANDING, posesWithSides, sidesAt, withoutSides, type CutSprite, type Pixels } from '../src/core/spriteSheet.js';
+import { CELL_H, CELL_W, cutSprite, FALLEN, FLOOR, gridOf, hasSides, joinSprite, POSE_STANDING, posesWithSides, sidesAt, withoutSides, type CutSprite, type Pixels, STANDING, standsIn } from '../src/core/spriteSheet.js';
 
 type Rgb = [number, number, number];
 const GREEN: Rgb = [0, 255, 0];
@@ -251,6 +251,16 @@ describe('a sheet of eight sides in a pose', () => {
     for (const c of cells(raised.sprite)) expect([Math.round(c.height / 5), c.feet]).toEqual([Math.round((POSE_STANDING * 1.5) / 5), FLOOR]);
     const bent = sprite(round(same(60, 75)), { kind: 'sides', pose: 4, shares: Array(8).fill(0.75) });
     for (const c of cells(bent.sprite)) expect(Math.abs(c.height - POSE_STANDING * 0.75)).toBeLessThanOrEqual(2);
+  });
+
+  it('a snake, four times as long as it is high, is as large in its poses as it stands', () => {
+    const [stands, strikes] = [sprite(round(same(180, 44)), { kind: 'sides' }), (stands?: number) => sprite(round(same(180, 44)), { kind: 'sides', pose: 4, ...(stands && { stands }) })];
+    const high = standsIn(joinSprite(null, stands))!;
+    expect(high).toBeLessThan(120);
+    expect(high).toBe(cell(stands.sprite, 2).height);
+    // The scene shows the poses 1.4 times as large.
+    expect(Math.abs((cell(strikes(high).sprite, 2).height * STANDING) / POSE_STANDING - high)).toBeLessThanOrEqual(3);
+    expect(standsIn(sprite(eight()).sprite)).toBeUndefined();
   });
 
   it('by eye: larger and smaller', () => {

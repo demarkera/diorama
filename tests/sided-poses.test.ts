@@ -13,6 +13,8 @@ it('from behind, who does something shows it from behind', () => {
   const all = drawn('step1', 'step2', 'windup', 'strike', 'cast', 'hurt', 'down');
   expect((['windup', 'strike', 'cast', 'hurt', 'dodge'] as const).map((pose) => at(all, { pose }))).toEqual(['windup 4', 'strike 4', 'cast 4', 'hurt 4', 'hurt 4']);
   expect(at(all, { pose: 'fall', lies: true })).toBe('down 4');
+  // Up again: hurt, then on their feet, and never the first sheet's picture between them.
+  expect([0.5, 0.9].map((part) => at(all, { pose: 'rise', part }))).toEqual(['hurt 4', 'stands']);
 });
 
 it('a walk puts one foot forward, then the other, and the feet together between them', () => {
