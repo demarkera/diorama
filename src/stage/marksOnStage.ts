@@ -38,6 +38,8 @@ export function marksOnStage(world: THREE.Scene, footing: (at: Spot, squares: nu
   });
 
   let used = 0;
+  /** An area leaves room for the other marks. */
+  let most = MOST;
   const colour = new THREE.Color();
   let alpha = 1;
   const pen = (c: string, a = 1) => {
@@ -50,7 +52,7 @@ export function marksOnStage(world: THREE.Scene, footing: (at: Spot, squares: nu
     used++;
   };
   const triangle = (a: Corner, b: Corner, c: Corner, over: number) => {
-    if (used + 3 <= MOST) for (const p of [a, b, c]) corner(p, over);
+    if (used + 3 <= most) for (const p of [a, b, c]) corner(p, over);
   };
   const four = (a: Corner, b: Corner, c: Corner, d: Corner, over: number) => {
     triangle(a, b, c, over);
@@ -88,19 +90,24 @@ export function marksOnStage(world: THREE.Scene, footing: (at: Spot, squares: nu
 
   /** Each square as high as its own middle, and its edge with it. */
   const area = ({ cells, color, fill = 0.16, dashes, eye }: Extract<Mark, { kind: 'area' }>) => {
-    const inside = new Set(cells.map((c) => `${c.x},${c.y}`));
     const box = (x: number, y: number, w: number, h: number, z: number, over: number) => four({ x, y, z }, { x: x + w, y, z }, { x: x + w, y: y + h, z }, { x, y: y + h, z }, over);
+    const high = new Map(cells.map((c) => [`${c.x},${c.y}`, footing({ x: c.x + 0.5, y: c.y + 0.5 }, 1)]));
     for (const { x, y } of cells) {
-      const z = footing({ x: x + 0.5, y: y + 0.5 }, 1);
-      pen(color, fill);
-      box(x, y, 1, 1, z, 0.03);
+      const z = high.get(`${x},${y}`)!;
+      // Neighbors of one height in a row are one strip.
+      if (high.get(`${x - 1},${y}`) !== z) {
+        let w = 1;
+        while (high.get(`${x + w},${y}`) === z) w++;
+        pen(color, fill);
+        box(x, y, w, 1, z, 0.03);
+      }
       pen(color, 0.95);
       const parts = dashes ? [[0.08, 0.2], [0.4, 0.2], [0.72, 0.2]] as const : [[0, 1]] as const;
       for (const [from, long] of parts) {
-        if (!inside.has(`${x},${y - 1}`)) box(x + from, y, long, 0.07, z, 0.04);
-        if (!inside.has(`${x},${y + 1}`)) box(x + from, y + 0.93, long, 0.07, z, 0.04);
-        if (!inside.has(`${x - 1},${y}`)) box(x, y + from, 0.07, long, z, 0.04);
-        if (!inside.has(`${x + 1},${y}`)) box(x + 0.93, y + from, 0.07, long, z, 0.04);
+        if (!high.has(`${x},${y - 1}`)) box(x + from, y, long, 0.07, z, 0.04);
+        if (!high.has(`${x},${y + 1}`)) box(x + from, y + 0.93, long, 0.07, z, 0.04);
+        if (!high.has(`${x - 1},${y}`)) box(x, y + from, 0.07, long, z, 0.04);
+        if (!high.has(`${x + 1},${y}`)) box(x + 0.93, y + from, 0.07, long, z, 0.04);
       }
     }
     if (!eye || !cells.length) return;
@@ -124,7 +131,11 @@ export function marksOnStage(world: THREE.Scene, footing: (at: Spot, squares: nu
     draw(marks: readonly Mark[], second: number) {
       used = 0;
       for (const m of marks) {
-        if (m.kind === 'area') area(m);
+        if (m.kind === 'area') {
+          most = MOST * 0.8;
+          area(m);
+          most = MOST;
+        }
         else if (m.kind === 'ring') {
           // Round somebody, a little wider than they are.
           const squares = Math.floor(m.r * 2);

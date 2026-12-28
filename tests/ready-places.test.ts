@@ -7,6 +7,8 @@ it('one can walk from one side to the other in every ready place, over dry groun
   for (const place of READY_PLACES) {
     const { name, cols, rows, hero, monster } = place;
     const scenery = sceneryOf(place)!;
+    // A square without a floor is a hole in the map.
+    expect(scenery.ground, name).not.toContain('.');
     const { heights, width } = withScenery(flatRelief(cols, rows), { cols, scenery });
     const free = (x: number, y: number) => {
       const thing = thingAt(scenery, cols, x, y);

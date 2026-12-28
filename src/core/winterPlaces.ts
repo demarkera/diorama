@@ -110,11 +110,11 @@ export const WINTER_PLACES: readonly ReadyPlace[] = [
     ],
   },
   {
-    id: 'caveHome', name: 'Home for children in a cave', cols: 28, rows: 22, hero: { x: 13, y: 20 }, monster: { x: 23, y: 8 }, hour: 'dusk',
+    id: 'caveHome', name: 'Cave hall with bunk beds', cols: 28, rows: 22, hero: { x: 13, y: 20 }, monster: { x: 23, y: 8 }, hour: 'dusk',
     strokes: [
       ...room('caveWall', 'wood', 0, 0, 28, 22), put('openDoor', 13, 21), ground('rug', 10, 6, 8, 11), put('table', 11, 8, 1, 8), put('table', 16, 8, 1, 8), ...[8, 10, 12, 14].flatMap((y) => each('stool', [10, y], [12, y], [15, y], [17, y])),
-      facing('hearth', 14, 1, 4), put('armchair', 11, 3), ...each('candles', [1, 1], [26, 1], [1, 20], [26, 20], [9, 19], [18, 19]), ...each('lantern', [10, 5], [18, 5], [8, 12], [20, 12]), put('candleHeap', 6, 19), put('cauldron', 17, 2), put('kegs', 19, 1), put('sacks', 20, 1),
-      // Where the children sleep.
+      facing('hearth', 14, 1, 4), put('armchair', 11, 3), ...each('candles', [6, 1], [26, 1], [1, 20], [26, 20], [9, 19], [18, 19]), ...each('lantern', [10, 5], [18, 5], [8, 12], [20, 12]), put('candleHeap', 6, 19), put('cauldron', 17, 2), put('kegs', 19, 1), put('sacks', 20, 1),
+      // To sleep in.
       put('caveWall', 7, 1, 1, 6), put('doorway', 7, 4), ...[1, 4, 7, 10, 13, 16].map((y) => large('bunkBed', 1, y)), ...[9, 12, 15].map((y) => large('bunkBed', 5, y)), put('rockingHorse', 4, 19), put('dollHouse', 3, 7),
       // A corner to study in, and a stair behind it.
       put('caveWall', 20, 4, 1, 7), put('doorway', 20, 8), put('caveWall', 20, 11, 7, 1), put('shelf', 22, 4, 4, 1), put('desk', 23, 7, 2, 1), put('alchemy', 26, 5), put('crystalBall', 25, 7), put('books', 26, 8), put('globe', 21, 5), put('stairs', 25, 18), put('caveWall', 22, 15, 1, 6), put('caveWall', 22, 15, 5, 1), put('openDoor', 22, 18),
@@ -131,7 +131,7 @@ export const WINTER_PLACES: readonly ReadyPlace[] = [
     id: 'barrowThrone', name: 'Barrow: throne of the queen', cols: 22, rows: 18, hero: { x: 10, y: 14 }, monster: { x: 10, y: 4 }, hour: 'dusk',
     strokes: [
       ...room('castleWall', 'marble', 0, 0, 22, 18), put('stairs', 10, 16), ground('carpet', 10, 4, 2, 12), put('throne', 10, 2), put('throne', 11, 2), ...each('pillar', [6, 5], [15, 5], [6, 10], [15, 10]), ...each('statue', [4, 2], [17, 2]), ...each('candelabra', [8, 3], [13, 3]),
-      ...each('urn', [2, 14], [19, 14], [2, 8], [19, 8]), large('coffin', 3, 10), large('coffin', 18, 10), put('fountain', 3, 5), put('harp', 17, 5), put('door', 20, 1), put('castleWall', 19, 1, 1, 2),
+      ...each('urn', [2, 14], [19, 14], [2, 8], [19, 8]), large('coffin', 3, 10), large('coffin', 18, 10), put('fountain', 3, 5), put('harp', 17, 5), put('castleWall', 19, 1, 1, 2),
       put('castleWall', 20, 3), put('stairs', 20, 2), put('openDoor', 19, 2), put('castleWall', 20, 1),
     ],
   },
@@ -156,7 +156,7 @@ export const WINTER_PLACES: readonly ReadyPlace[] = [
   {
     id: 'longWayOut', name: 'Four halls and a way out', cols: 52, rows: 14, hero: { x: 6, y: 7 }, monster: { x: 46, y: 6 }, hour: 'dusk',
     strokes: [
-      put('caveWall', 0, 0, 52, 14),
+      ground('cave', 0, 0, 52, 14), put('caveWall', 0, 0, 52, 14),
       ...([[1, 4, 12, 6], [14, 2, 10, 10], [26, 3, 9, 8], [37, 2, 11, 9], [49, 5, 3, 3]] as const).map(([x, y, w, h]): SceneryChange => ({ do: 'erase', rect: { x, y, w, h } })),
       ...([[13, 6], [24, 6], [25, 6], [35, 6], [36, 6], [48, 6]] as const).map(([x, y]): SceneryChange => ({ do: 'erase', rect: { x, y, w: 1, h: 2 } })),
       ground('cave', 1, 4, 12, 6), ground('stone', 13, 2, 12, 10), ground('marble', 25, 3, 11, 8), ground('flagstones', 36, 2, 13, 9), ground('dirt', 49, 5, 3, 3),
@@ -177,7 +177,7 @@ export const WINTER_PLACES: readonly ReadyPlace[] = [
     id: 'longBridge', name: 'Long bridge over black water', cols: 40, rows: 16, hero: { x: 1, y: 7 }, monster: { x: 19, y: 7 }, hour: 'dusk',
     strokes: [
       ...winter(11, 40, 16, 12), ground('dirt', 0, 7, 40, 2), ground('blackWater', 12, 0, 16, 16), ground('wood', 12, 6, 16, 4), put('fence', 12, 5, 16, 1), put('fence', 12, 10, 16, 1),
-      ground('blackWater', 12, 5, 16, 1), ground('blackWater', 12, 10, 16, 1), put('barrel', 27, 9), put('powderKeg', 27, 6), ...each('lampPost', [11, 5], [28, 5]), ...each('reeds', [11, 2], [11, 13], [28, 2], [28, 13], [29, 14]), ...each('pine', [31, 2], [34, 4], [37, 2], [33, 12], [36, 13], [39, 11], [30, 11], [38, 5]), ...each('bush', [4, 3], [6, 12], [32, 5]), ...each('rock', [8, 3], [3, 13]),
+      put('barrel', 27, 9), put('powderKeg', 27, 6), ...each('lampPost', [11, 5], [28, 5]), ...each('reeds', [11, 2], [11, 13], [28, 2], [28, 13], [29, 14]), ...each('pine', [31, 2], [34, 4], [37, 2], [33, 12], [36, 13], [39, 11], [30, 11], [38, 5]), ...each('bush', [4, 3], [6, 12], [32, 5]), ...each('rock', [8, 3], [3, 13]),
     ],
   },
   {

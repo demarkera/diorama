@@ -278,10 +278,10 @@ const DRAGONS: [RegExp, DragonHide][] = [
   [/\b(blue|azul)\b/i, 'blue'], [/\b(green|verde)\b/i, 'green'], [/\b(black|shadow|negro|preto)\b/i, 'black'], [/\b(white|branco)\b/i, 'white'], [/\b(brass|lat[aã]o)\b/i, 'brass'],
   [/\bbronze\b/i, 'bronze'], [/\b(copper|cobre)\b/i, 'copper'], [/\b(gold|golden|dourado|ouro)\b/i, 'gold'], [/\b(silver|prata|prateado)\b/i, 'silver'],
 ];
-/** By their name on the map: their pictures are only of their kind. A mimic is a chest until somebody calls it one. */
+/** By their name on the map, with the picture that their kind has or, but for the angels, none: Angel is a person's name too. */
 const NAMED: [RegExp, CreatureName, number, RegExp?][] = [
-  [/\b(mimics?|m[ií]mico)\b/i, 'mimic', 0.9], [/\b(swarm of coins|living coins|enxame de moedas|moedas vivas)\b/i, 'coins', 0.9],
-  [/\b(angels?|deva|planetar|solar|seraph|anjo|serafim)\b/i, 'angel', 1, /^angel-wings$/],
+  [/\b(mimics?|m[ií]micos?)\b/i, 'mimic', 0.9, /^(hydra)?$/], [/\b(swarm of coins|living coins|enxame de moedas|moedas vivas)\b/i, 'coins', 0.9],
+  [/\b(angels?|devas?|planetars?|solars?|seraph(im)?|anjos?|serafi[mn]s?)\b/i, 'angel', 1, /^angel-wings$/],
 ];
 /** `oneself`: with a portrait of their own, or played by a player: an orc is then a person with an orc's head, as anybody can change them. */
 export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself }: { weapon?: Weapon | undefined; oneself?: boolean | undefined } = {}): { who: Creature3d; tall: number; upright: boolean } | null {
@@ -290,7 +290,7 @@ export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself
   // "Dragon cultist" and "Snake priest" are no dragon and no snake.
   if (!folk && /cultist|priest|knight|rider|hunter|slayer|mage|guard|dragonborn/i.test(name) && /^(dragon-head|snake-tongue)$/.test(slug)) return null;
   if (FOUR_LEGS.has(slug)) return { who: { creature: animalOf(slug), accent }, tall: 0.95, upright: false };
-  const named = oneself || /cultist|priest|knight|rider|hunter|slayer|mage|guard/i.test(name) ? undefined : NAMED.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
+  const named = oneself || /\b(cultist|priest(ess)?|knight|rider|hunter|slayer|mage|guard)s?\b/i.test(name) ? undefined : NAMED.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
   if (named) return { who: { creature: named[1], accent, ...(weapon && { weapon }) }, tall: named[2], upright: false };
   const [own, tall = 1] = folk ?? KIN[slug] ?? [];
   if (!own) return null;

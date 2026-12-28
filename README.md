@@ -18,7 +18,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
-| **Figures** | 182 bodies of creatures and machines, and people with 7 heads, 6 builds and 21 outfits, from plate to a combat vest, a duster, a frock coat, a space suit, the leather of a cowhand and a dress to the floor |
+| **Figures** | 185 bodies of creatures and machines, and people with 7 heads, 6 builds and 21 outfits, from plate to a combat vest, a duster, a frock coat, a space suit, the leather of a cowhand and a dress to the floor |
 | **Weapons** | 165: every weapon of the D&D 5e SRD, and those of seven settings of Crit and Run, from a sling to a railgun, a lasso, an anchor, a laser sword, an umbrella and a candlestick. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
 | **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
@@ -215,10 +215,10 @@ stage.draw(now, seconds, cam);
 
 ## Winter places and treasure that bites
 
-![Six more of the ready places: a market town with squares that a guard watches, a cellar with a mimic and living coins, two angels at a great crystal, a dead king with a crown of candles, a wolf of light in a ring of stones, and a duel on a long bridge](docs/pictures/winter.png)
+![Six more of the ready places: a market town with squares that a guard watches, a cellar with a mimic and living coins, two angels at a great crystal, a skeleton with a crown of candles, a wolf of light in a ring of stones, and a duel on a long bridge](docs/pictures/winter.png)
 
 - **Sixteen more ready places** (`WINTER_PLACES`): a walled town, shops, an inn and its cellar, a barrow of three halls, a cavern with a great crystal, winter roads, a bridge and a camp.
-- **Three bodies by name**: a mimic, living coins, and the angels (deva, planetar, solar).
+- **Three bodies by name**: a mimic, living coins, and the angels (deva, planetar, solar). An angel also needs its picture, `art: creatureArt(name, 'celestial')`: Angel is a person's name too.
 - **A crown of candles**: `extras: ['candleCrown']` in the `Arms` of `spriteOf`.
 - **A figure made of light**, for a spirit or a vision: `ofLight(sprite, [120, 200, 255])` from `stage/ofLight`.
 - **Marked squares**: `{ kind: 'area', cells, color, dashes: true, eye: true }` in the marks of `stage.draw`. One edge goes round all of them; the eye says that somebody watches them.

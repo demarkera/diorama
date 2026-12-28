@@ -184,7 +184,7 @@ export const EXTRAS = {
   glowArms: { body({ kit, shoulders, elbows, hands, thick }) { shines(kit, () => { for (const i of [0, 1] as const) { const o: V = [2, 0, (i ? -1 : 1) * 4.6 * thick]; kit.next().rod([255, 96, 176], [add(shoulders[i], o), add(elbows[i], o), add(between(elbows[i], hands[i], 0.86), o)], 1); } }); } },
   crossLamp: { body({ kit, on, trunk, shoulder }) { shines(kit, () => { kit.next().box(GREEN, on([shoulder * 0.78, trunk * 0.66, 0]), [2, 11, 4]); kit.box(GREEN, on([shoulder * 0.78, trunk * 0.66, 0]), [2, 4, 11]); }); } },
   headCables: { head(kit) { for (const z of [-5, 0, 5]) kit.next().pipe(shade(BLACK, 1.3), bend(5, [-9, 2 - Math.abs(z) * 0.3, z], [-20, 0, z * 1.4], [-19, -16, z * 1.6], [-13, -26, z * 1.9]), 1.8, 1.8); } },
-  /** Candle ends in a ring of brass, all of them lit: for a king under a hill. */
+  /** Candle ends in a ring of brass, all of them lit: for a king of the dead. */
   candleCrown: {
     head(kit) {
       const round = (k: number, of: number, r = 12): V => { const t = (k / of) * Math.PI * 2; return [Math.cos(t) * r - 0.6, 8, Math.sin(t) * r]; };
