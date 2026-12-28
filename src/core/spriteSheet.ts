@@ -13,7 +13,7 @@ export const CELL_W = 336;
 export const CELL_H = 208;
 /** Where the feet stand, from the top of a cell, and how high a standing figure is. */
 export const FLOOR = 204;
-const STANDING = 168;
+export const STANDING = 168;
 /** In the sheet's order. */
 export const POSES = ['Standing', 'Walking', 'Walking, other foot', 'Weapon raised', 'Striking', 'Casting', 'Being hit', 'Fallen'] as const;
 /** The third row, after the poses. */
@@ -287,9 +287,11 @@ export interface CutHow {
   shares?: readonly number[];
   /** Larger or smaller than that, by eye. */
   size?: number;
+  /** How high they stand in the sheet of the standing sides (`standsIn`): a snake, which had to be made lower to fit, is as much lower here. */
+  stands?: number;
 }
 /** Refused when the picture has no plain background, or nobody on it. */
-export function cutSprite(picture: Pixels, { kind, flip = false, pose = 0, shares, size = 1 }: CutHow = {}): CutSprite | 'no background' | 'empty' {
+export function cutSprite(picture: Pixels, { kind, flip = false, pose = 0, shares, size = 1, stands = STANDING }: CutHow = {}): CutSprite | 'no background' | 'empty' {
   const { width, height } = picture;
   const source: Pixels = { data: new Uint8ClampedArray(picture.data), width, height };
   const screen = clearBackground(source);
@@ -347,7 +349,7 @@ export function cutSprite(picture: Pixels, { kind, flip = false, pose = 0, share
   const usual = fallen ? Math.max(...boxes.map((b, n) => (poses[n]!.length ? (b.x1 - b.x0) / Math.max(...SIDES.map((_, s) => shareOf(s))) : 0)))
     : round ? middle(poses.flatMap((p, n) => (p.length ? [upright(n)] : []))) : standing[0]!;
   const even = boxes.map((_, n) => (round && !fallen ? usual / Math.min(Math.max(upright(n), usual / 1.25), usual * 1.25) : 1));
-  let common = ((posed ? POSE_STANDING : STANDING) / usual) * size;
+  let common = ((posed ? (POSE_STANDING * stands) / STANDING : STANDING) / usual) * size;
   boxes.slice(0, POSES.length).forEach((b, n) => {
     if (!poses[n]!.length) return;
     common = Math.min(common, (FLOOR - 2) / b.high / even[n]!, (CELL_W / 2 - 2) / Math.max(middles[n]! - b.x0, b.x1 - middles[n]!) / even[n]!);
@@ -384,6 +386,19 @@ export function cutSprite(picture: Pixels, { kind, flip = false, pose = 0, share
     for (const i of pixels) mine[i] = 0;
   });
   return { sprite: out, kind: as, ...(posed && { pose }), missing: poses.flatMap((p, n) => (p.length ? [] : [n])) };
+}
+
+/** How high they stand, seen from the side, in what is stored; undefined without standing sides. The scene goes by the same side. */
+export function standsIn(stored: Pixels): number | undefined {
+  const { width } = stored;
+  if (gridOf(stored).down * ACROSS < sidesAt(1)) return undefined;
+  const high = (n: number) => {
+    const [left, above] = [(n % ACROSS) * CELL_W, Math.floor(n / ACROSS) * CELL_H];
+    let [top, foot] = [CELL_H, -1];
+    for (let y = 0; y < CELL_H; y++) for (let x = 0; x < CELL_W; x++) if (stored.data[((above + y) * width + left + x) * 4 + 3]! > 100) { top = Math.min(top, y); foot = y; break; }
+    return foot - top + 1;
+  };
+  return [2, 6, 3, 1, 4, 0, 5, 7].map((side) => high(SIDES_AT + side)).find((h) => h > 0);
 }
 
 /** A thing for the map (ownThings.ts), cut out of its plain background; null when it has none, or nothing is on it. */

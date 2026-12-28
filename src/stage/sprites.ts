@@ -8,7 +8,7 @@ import { COLORS, type Color } from '../core/colors.js';
 import { BUILDS, FLYERS, FOUR_LEGS, STANDS, type MonsterSprite } from '../core/monsterSprite.js';
 import type { Actor, Beat } from '../core/story.js';
 import type { Pose } from '../core/recapFilm.js';
-import { CELL_H, CELL_W, FALLEN, FLOOR, gridOf, hasSides, POSE_STANDING, SIDES, SIDES_AT, sidesAt } from '../core/spriteSheet.js';
+import { CELL_H, CELL_W, FALLEN, FLOOR, gridOf, hasSides, POSE_STANDING, STANDING, SIDES, SIDES_AT, sidesAt } from '../core/spriteSheet.js';
 import { guessOf, type Guess } from '../core/recapLooks.js';
 import { BESTIARY, inHand, kinOf } from './bestiary.js';
 import { bodyPartsOf, figureOf, type Creature3d, type ExtraName, type Figure, type Somebody, type Stance } from './figures/index.js';
@@ -331,8 +331,8 @@ function coloursOf(pic: HTMLCanvasElement) {
   };
 }
 
-/** A sprite as it was uploaded (spriteSheet.ts): one pose for everything, or a cell for each. An empty cell takes the pose nearest to it. */
-function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' | 'posed' | 'room' | 'lies' | 'still' | 'magic'> {
+/** A sprite as it was uploaded (spriteSheet.ts): one pose for everything, or a cell for each. An empty cell takes the pose nearest to it. Null when there is nobody who stands: then they are who they are without it. */
+function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' | 'posed' | 'room' | 'lies' | 'still' | 'magic'> | null {
   const { across, down } = gridOf(picture);
   const cellOf = (n: number) => {
     if (n >= across * down) return null;
@@ -343,14 +343,16 @@ function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' |
   const all = Array.from({ length: Math.min(across * down, sidesAt(1)) }, (_, n) => cellOf(n));
   const cells = all.slice(0, SHOWN.length);
   const pose = cells.find(Boolean) ?? undefined;
-  const sides = hasSides(picture) ? allSides(all.slice(SIDES_AT), cells[0] ?? pose) : undefined;
+  const turned = hasSides(picture) ? allSides(all.slice(SIDES_AT), cells[0] ?? pose) : undefined;
+  if (!pose && !turned) return null;
+  const sides = turned?.sides;
   // Without a first sheet there is only how they stand: from half in front, as the sheet would be.
   const any = pose ?? sides?.[1] ?? canvasOf(CELL_W, CELL_H);
   const of = (...places: number[]) => places.map((n) => cells[n]).find(Boolean) ?? any;
   const [idle, hurt] = [of(0), of(6, 0)];
   const posed = sides && allPoses(cellOf);
   return {
-    ...(sides && { sides, posed: posed!, room: boxOf(sides[2]!).high / POSE_STANDING }),
+    ...(sides && { sides, posed: posed!, room: (STANDING / POSE_STANDING) * turned!.by }),
     frames: { idle, step1: of(1, 2, 0), step2: of(2, 0), windup: of(3, 0), strike: of(4, 0), cast: of(5, 0), hurt, down: of(7, 6, 0) },
     lies: Boolean(cells[FALLEN] || posed?.('down', 1)),
     magic: Object.fromEntries(MAGIC.flatMap((m, n) => { const c = all[SHOWN.length + n]; return c ? [[m, c]] : []; })),
@@ -405,22 +407,22 @@ function boxOf(c: HTMLCanvasElement) {
  * The second sheet, with no side missing: the opposite one turned round, or the nearest. Its figures are as high as the
  * one standing on the first, which a raised weapon there may have made smaller: nobody shrinks when they strike.
  */
-function allSides(cells: (HTMLCanvasElement | null)[], standing?: HTMLCanvasElement): HTMLCanvasElement[] | undefined {
+function allSides(cells: (HTMLCanvasElement | null)[], standing?: HTMLCanvasElement): { sides: HTMLCanvasElement[]; /** So much larger than they were drawn. */ by: number } | undefined {
   const there = SIDES.map((_, n) => cells[n] ?? null);
   if (!there.some(Boolean)) return undefined;
   const sides = there.map((side, n) => {
     const opposite = there[(8 - n) % 8];
     return side ?? (opposite ? mirrored(opposite) : [1, 7, 2, 6, 3, 5, 4].map((by) => there[(n + by) % 8]).find(Boolean)!);
   });
-  if (!standing) return sides;
+  if (!standing) return { sides, by: 1 };
   const boxes = sides.map(boxOf);
   const by = Math.min(boxOf(standing).high / boxes[2]!.high, ...boxes.map((b) => Math.min(FLOOR / (FLOOR - b.top), CELL_W / 2 / Math.max(CELL_W / 2 - b.left, b.right - CELL_W / 2))));
-  if (Math.abs(by - 1) < 0.02) return sides;
-  return sides.map((c) => {
+  if (Math.abs(by - 1) < 0.02) return { sides, by: 1 };
+  return { by, sides: sides.map((c) => {
     const out = canvasOf(CELL_W, CELL_H);
     pen(out).drawImage(c, (CELL_W / 2) * (1 - by), FLOOR * (1 - by), CELL_W * by, CELL_H * by);
     return out;
-  });
+  }) };
 }
 
 /** `guess` is what the server says of a player's character; `change` what the watcher changed of it; `own` the sprite that was uploaded, and `monster` how that stands when it is a monster's; `has` what a hero holds before the fight shows another weapon. */
@@ -452,10 +454,10 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   // A gnome's token may be small or medium, on the map it is the same square: the build says how high they stand.
   const heightOf = (build: Look['build']) => (build === 'average' && !actor.hero ? tall : Math.max(tall, SIZES.medium)) * BUILD[build].tall;
 
-  if (own) {
-    const frames = ownFrames(own);
-    if (monster) return { ...drawn, ...frames, face: faceOf(frames.frames.idle), tall: tall * BUILDS[monster.build], flies: STANDS[monster.stands] };
-    return { ...drawn, ...frames, face: faceOf(frames.frames.idle), tall: heightOf(change.build ?? lookOf(kin, {}, actor.color).build) };
+  const uploaded = own && ownFrames(own);
+  if (uploaded) {
+    if (monster) return { ...drawn, ...uploaded, face: faceOf(uploaded.frames.idle), tall: tall * BUILDS[monster.build], flies: STANDS[monster.stands] };
+    return { ...drawn, ...uploaded, face: faceOf(uploaded.frames.idle), tall: heightOf(change.build ?? lookOf(kin, {}, actor.color).build) };
   }
 
   if (cut && !cut.flat) return { ...drawn, frames: same(finish(standUp(cut.body), 0.5)), face: pic!, still: true };
@@ -526,6 +528,8 @@ export function sideShown({ sides, still }: Pick<Sprite, 'sides' | 'still'>, sid
 export function posedShown({ posed }: Pick<Sprite, 'posed'>, side: number, does: { pose: Pose; part: number; second: number; lies: boolean }): HTMLCanvasElement | 'stands' | null {
   if (!posed) return null;
   if (does.lies) return posed('down', side);
+  // Up again, in the middle of standing up: from their own side to their own side, not by way of the first sheet.
+  if (does.pose === 'rise' && frameOf('rise', does.part, does.second) === 'idle') return posed('hurt', side) && 'stands';
   if (does.pose !== 'walk') return posed(frameOf(does.pose, does.part, does.second), side);
   const [one, two] = [posed('step1', side), posed('step2', side)];
   if (!one && !two) return null;
