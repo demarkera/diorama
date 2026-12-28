@@ -80,6 +80,12 @@ test('no creature looks like another', async ({ page }) => {
   expect(twins).toEqual([]);
 });
 
+test('a satyr walks and a sprite flies under one picture, and who serves a kraken is a person, not its sign', async ({ page }) => {
+  await ready(page);
+  const seen = await page.evaluate(() => Promise.all(([['Satyr', 'fairy'], ['Sprite', 'fairy'], ['Kraken priest', 'squid']] as const).map(([name, art]) => engine.standing(name, art))));
+  expect(seen).toEqual([{ flies: 0, still: false }, { flies: 0.45, still: false }, { flies: 0, still: false }]);
+});
+
 test('a photo that fails is made again when the browser has taken the drawing context away', async ({ page }) => {
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { ALL_ART, creatureArt } from '../src/core/art.js';
 import { kinOf } from '../src/stage/bestiary.js';
-import { buildAnyone, CREATURES, STANCES, type CreatureName, type Stance } from '../src/stage/figures/index.js';
+import { buildAnyone, CREATURES, figureOf, STANCES, type CreatureName, type Stance } from '../src/stage/figures/index.js';
 import { Kit } from '../src/stage/figures/kit.js';
 
 // The monsters of D&D that were one flat picture: who gets which body, and that every body moves.
@@ -19,9 +19,29 @@ it('kinds that share a picture have each their own body, in English and in Portu
     .toEqual(['behir', 'kobold', 'lizard', 'lizardfolk', 'long-jaws', 'salamander', 'many-arms', 'hollow-steel', 'rug']);
   expect(who([['Earth Elemental', 'elemental'], ['Water Elemental', 'elemental'], ['Fire Elemental', 'elemental'], ['Air Elemental', 'elemental'], ['Ice Mephit', 'elemental'], ['Xorn', 'elemental'], ['Black Pudding', 'ooze'], ['Merrow', 'monstrosity'], ['Shrieker', 'plant']]))
     .toEqual(['earth-elemental', 'water-elemental', 'fire-elemental', 'air-elemental', 'ice-mephit', 'xorn', 'black-pudding', 'merrow', 'shrieker']);
-  expect(who([['Quimera', 'monstrosity'], ['Basilisco 2', 'monstrosity'], ['Elemental da Terra', 'elemental'], ['Sátiro', 'fey']])).toEqual(['chimera', 'basilisk', 'earth-elemental', 'satyr']);
-  // Who has a trade is a person, unless the kind has trades.
-  expect(who([['Hydra cultist', 'monstrosity'], ['Kobold priest', 'humanoid']])).toEqual([undefined, 'kobold']);
+  expect(who([['Quimera', 'monstrosity'], ['Sátiro', 'fey'], ['Elemental da Terra', 'elemental'], ['Elemental da Água', 'elemental'], ['Mephit de Pó', 'elemental'], ['Ifrit', 'elemental'], ['Ginoesfinge', 'monstrosity'], ['Doppelgänger', 'monstrosity'], ['Armaduras Animadas', 'construct']]))
+    .toEqual(['chimera', 'satyr', 'earth-elemental', 'water-elemental', 'dust-mephit', 'efreeti', 'gynosphinx', 'face-taker', 'hollow-steel']);
+  // Their picture is that of their type: a paw, a tree.
+  expect(who([['Lagarto Gigante', 'beast'], ['Escorpião Gigante', 'beast'], ['Fungo Violeta', 'plant'], ['Giant Fire Beetle', 'beast'], ['Lizard King', 'humanoid']])).toEqual(['lizard', 'scorpion', 'violet-fungus', 'beast', 'lizardfolk']);
+});
+
+it('who has a trade is a person, unless their kind has trades', () => {
+  const who = (list: [string, string][]) => list.map(([name, type]) => body(name, type)?.who.creature);
+  expect(who([['Hydra cultist 2', 'monstrosity'], ['Priest of the Kraken', 'humanoid'], ['Pegasus Knight', 'humanoid']])).toEqual([undefined, undefined, undefined]);
+  expect(who([['Kobold priest', 'humanoid'], ['Guard Scorpion', 'beast'], ['Homunculus of the mage', 'construct']])).toEqual(['kobold', 'scorpion', 'homunculus']);
+  // A player leads it: it stays what it is.
+  expect(kinOf('hydra', 'Mimic', [0, 0, 0], { oneself: true })?.who.creature).toBe('mimic');
+});
+
+it('a kobold is about as high as a goblin and holds what it struck with; two with different weapons do not share photos', () => {
+  const [kobold, goblin] = [kinOf('lizardman', 'Kobold', [0, 0, 0], { weapon: 'sling' })!, body('Goblin', 'humanoid')!];
+  expect(kobold.who.weapon).toBe('sling');
+  expect([kobold.upright, Math.abs(kobold.tall - goblin.tall) < 0.1]).toEqual([goblin.upright, true]);
+  expect(body('Tarrasque', 'monstrosity')!.tall).toBeGreaterThan(body('Cockatrice', 'monstrosity')!.tall);
+  expect(figureOf(kobold.who)).not.toBe(figureOf({ ...kobold.who, weapon: 'dagger' }));
+  // Five oozes of five colors are one set of photos.
+  const ooze = body('Gray Ooze', 'ooze')!.who;
+  expect(figureOf(ooze)).toBe(figureOf({ ...ooze, accent: [9, 99, 9] }));
 });
 
 it('a satyr and an earth elemental walk, whatever flies under the same picture', () => {

@@ -10,7 +10,7 @@ import type { Actor, Beat } from '../core/story.js';
 import type { Pose } from '../core/recapFilm.js';
 import { CELL_H, CELL_W, FALLEN, FLOOR, gridOf, hasSides, POSE_STANDING, STANDING, SIDES, SIDES_AT, sidesAt } from '../core/spriteSheet.js';
 import { guessOf, type Guess } from '../core/recapLooks.js';
-import { BESTIARY, inHand, kinOf } from './bestiary.js';
+import { BESTIARY, inHand, isPerson, kinOf } from './bestiary.js';
 import { bodyPartsOf, figureOf, type Creature3d, type ExtraName, type Figure, type Somebody, type Stance } from './figures/index.js';
 import { BUILD, lookOf, type Look, type Rgb } from './looks.js';
 import { css, drawBeast, drawImp, drawPerson, finish, H, isShot, NO_SHIELD, rgbOf, shade, W, type Emblem, type Weapon } from './people.js';
@@ -490,7 +490,7 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
     return { ...drawn, parts: [BODY[0]], frames, face: faceOf(frames.idle), flies: 0.45 };
   }
   const people = slug && /^(hooded-assassin|skeleton)$/.test(slug);
-  if (!actor.hero && slug && BODIES.has(slug) && !people) {
+  if (!actor.hero && slug && BODIES.has(slug) && !people && !isPerson(slug, actor.name)) {
     const art = cut?.flat ? cut.body : await load(`${settings.art}/${slug}.svg`).then((img) => img && draw(img, 160));
     if (art) {
       const body = finish(colourIn(standUp(art), shade(flat, 1.1)));

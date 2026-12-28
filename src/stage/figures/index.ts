@@ -81,9 +81,11 @@ function buildCreature(kit: Kit, who: Creature3d, asked: Stance) {
   if (creature in WILD) return WILD[creature as WildName](kit, stance, accent, hide);
   buildBeast(kit, BEAST_SHAPES[creature as BeastName], stance);
 }
+/** Of those without a weapon, these wear the token's color. */
+const WEAR = new Set<CreatureName>(['angel', 'gynosphinx', 'flying-sword', 'rug']);
 /** Only what is seen of them: three wolves with three colours of token share their photos. */
 const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
-  if (!('creature' in who) || who.creature in MONSTERS || who.creature in CITY || who.creature in WEST || who.creature in SEA || who.creature in SPACE || who.creature in LEGENDS || who.creature in DREADS || who.creature in FAR || who.creature in OLD_BEASTS || who.creature in OLD_FOLK || who.creature === 'angel') return who;
+  if (!('creature' in who) || who.creature in MONSTERS || who.creature in CITY || who.creature in WEST || who.creature in SEA || who.creature in SPACE || who.creature in LEGENDS || who.creature in DREADS || who.creature in FAR || who.creature in OLD_FOLK || WEAR.has(who.creature)) return who;
   const { creature, accent, hide, primary, secondary } = who;
   return { creature, accent: creature === 'imp' ? accent : [0, 0, 0], ...(hide && { hide }), ...(primary && { primary }), ...(secondary && { secondary }) };
 };

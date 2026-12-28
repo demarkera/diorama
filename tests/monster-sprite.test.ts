@@ -15,6 +15,7 @@ describe('which sprite a monster wears', () => {
   it('starts as its kind stands today: a bat in the air, a wolf low, an ogre on two legs', () => {
     expect(['Giant bat', 'Wolf 2', 'Ogre'].map((n) => startsAs(n))).toEqual([{ stands: 'hover', build: 'normal' }, { stands: 'ground', build: 'low' }, { stands: 'ground', build: 'normal' }]);
     // The film draws these by their type.
+    expect(['Satyr 2', 'Earth Elemental', 'Air Elemental', 'Homunculus'].map((n) => startsAs(n).stands)).toEqual(['ground', 'ground', 'hover', 'hover']);
     expect([bodyOf('Seraph', 'celestial'), bodyOf('Badger', 'beast'), bodyOf('Seraph')]).toEqual(['flying', 'four', 'two']);
   });
 });

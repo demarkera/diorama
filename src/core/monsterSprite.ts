@@ -33,11 +33,15 @@ export const FLYERS = /^(imp|bat|ghost|spectre|harpy|fairy|wyvern|pegasus|barn-o
 export const FOUR_LEGS = new Set(['wolf-head', 'bear-head', 'boar', 'lion', 'tiger-head', 'saber-toothed-cat-head', 'horse-head', 'deer-head', 'goat', 'hyena-head', 'elephant-head', 'paw-print', 'unicorn']);
 const LOW = new Set(['spider-alt', 'rat', 'snake-tongue', 'scorpion', 'crab', 'frog', 'slime', 'sea-serpent']);
 
+/** Kinds that share a picture with others who fly, or who don't. */
+const WALKS = /satyr|dryad|(earth|water|fire) elemental|salamander|xorn/i;
+const FLIES = /homunculus|darkmantle|flying sword/i;
+
 export type Body = 'two' | 'four' | 'flying';
 /** `type`: "beast", "celestial", where it is known: a monster of the game master's own may have a name that says nothing. */
 export function bodyOf(name: string, type = ''): Body {
   const art = creatureArt(name, type) ?? '';
-  return FLYERS.test(art) ? 'flying' : FOUR_LEGS.has(art) || LOW.has(art) ? 'four' : 'two';
+  return (FLYERS.test(art) && !WALKS.test(name)) || FLIES.test(name) ? 'flying' : FOUR_LEGS.has(art) || LOW.has(art) ? 'four' : 'two';
 }
 /** How a new sprite stands until the game master says otherwise: a bat stays in the air when it gets one. */
 export const startsAs = (name: string, body: Body = bodyOf(name)): Pick<MonsterSprite, 'stands' | 'build'> => ({ stands: body === 'flying' ? 'hover' : 'ground', build: body === 'four' ? 'low' : 'normal' });
