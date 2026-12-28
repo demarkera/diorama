@@ -1159,8 +1159,10 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     },
     lens(degrees, up = 0) {
       camera.fov = degrees;
-      // In parts of the picture: so it holds after a change of size.
+      // In parts of the picture: so it holds after a change of size. three.js takes the shape of the picture from it too: not here.
+      const { aspect } = camera;
       if (up) camera.setViewOffset(1, 1, 0, up, 1, 1); else camera.clearViewOffset();
+      camera.aspect = aspect;
       camera.updateProjectionMatrix();
     },
     showGrid(on) { lines.value = on ? 1 : 0; },

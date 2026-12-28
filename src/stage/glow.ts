@@ -132,8 +132,7 @@ export function fontLamp() {
   return { object, dispose() { for (const d of [foot, bowl, globe, stone, white]) d.dispose(); dropGlow(halo); light.dispose(); } };
 }
 
-/** A tower with a white fire, to be seen far off on the horizon. */
-
+/** A tower with a light, to be seen far off on the horizon. */
 export function beaconTower(tall = 5) {
   const object = new THREE.Group();
   const stone = new THREE.MeshBasicMaterial({ color: '#15121c', fog: false });

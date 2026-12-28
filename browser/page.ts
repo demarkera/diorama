@@ -1,4 +1,5 @@
 /** What the tests in the browser ask of the engine: photos of figures and things, and a small map with something on it. */
+import * as THREE from 'three';
 import { infoOf, LARGE_IDS, largeSize, type Large } from '../src/core/large.js';
 import { flatRelief, withScenery } from '../src/core/mapRelief.js';
 import { changeScenery, THING_IDS, THINGS, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
@@ -9,6 +10,8 @@ import { CREATURES, figureOf, STANCES, under } from '../src/stage/figures/index.
 import { paintMap } from '../src/stage/mapPicture.js';
 import { buildStage } from '../src/stage/scene.js';
 import { shapesOf } from '../src/stage/sceneryArt.js';
+import { spriteOf } from '../src/stage/sprites.js';
+import { surroundings } from '../src/stage/surroundings.js';
 
 type Figured = Parameters<typeof figureOf>[0];
 type Stance = (typeof STANCES)[number];
@@ -147,19 +150,23 @@ function seen(part: number, parts: number) {
   };
 }
 
-/** A room of stone with a red rug at (10, 10), looked at over its south wall; `does` changes the stage before a picture. The dots of the rug that are seen, of the lines on it, and how light all is. */
-function behindWall() {
+/** A room of stone with a red rug at (10, 10), on a stage of its own. `pit`: the rug lies ten feet down. */
+function room({ pit = false } = {}) {
   const changes: SceneryChange[] = [
     { do: 'ground', ground: 'flagstones', rect: { x: 0, y: 0, w: COLS, h: ROWS } }, { do: 'put', thing: 'wall', hollow: true, rect: { x: 6, y: 6, w: 9, h: 7 } }, { do: 'ground', ground: 'rug', rect: { x: 8, y: 8, w: 5, h: 4 } },
   ];
   const scenery = changes.reduce<Scenery | null>((s, c) => changeScenery(s, COLS, ROWS, c), null);
+  const map = paintMap(null, { cols: COLS, rows: ROWS }, 16, scenery);
+  const relief = withScenery(flatRelief(COLS, ROWS), { cols: COLS, scenery });
+  if (pit) for (let y = 80; y < 120; y++) relief.heights.fill(-2, y * relief.width + 80, y * relief.width + 130);
   const stage = buildStage({
     recap: { cast: [], beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } },
-    relief: withScenery(flatRelief(COLS, ROWS), { cols: COLS, scenery }), scenery, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 16, scenery), cols: COLS, rows: ROWS, sprites: new Map(), grid: true,
+    relief, scenery, own: {}, map, cols: COLS, rows: ROWS, sprites: new Map(), grid: true,
   } as Parameters<typeof buildStage>[0]);
   stage.resize(WIDE, HIGH);
-  const shoot = () => {
-    stage.draw({ index: 0, part: 0, shot: { start: 0, seconds: 1, beat: null }, actors: [] } as unknown as Parameters<typeof stage.draw>[0], 0, { x: 10.5, y: 10.5, z: 0.5, angle: Math.PI / 2, far: 7, high: 3.4 });
+  /** The dots of red that are seen, and how light all is. */
+  const shoot = (high = 3.4, far = 7) => {
+    stage.draw({ index: 0, part: 0, shot: { start: 0, seconds: 1, beat: null }, actors: [] } as unknown as Parameters<typeof stage.draw>[0], 0, { x: 10.5, y: 10.5, z: 0.5, angle: Math.PI / 2, far, high });
     const c = Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH });
     const ctx = c.getContext('2d')!;
     ctx.drawImage(stage.canvas, 0, 0);
@@ -168,8 +175,14 @@ function behindWall() {
     for (let i = 0; i < d.length; i += 4) { if (d[i]! > 60 && d[i]! > d[i + 1]! * 1.8 && d[i]! > d[i + 2]! * 1.5) red++; light += d[i]! + d[i + 1]! + d[i + 2]!; }
     return { red, light: Math.round(light / (d.length / 4)), print: printOf(d) };
   };
+  return { stage, shoot, map };
+}
+const HOLE = { eye: { x: 10.5, y: 17.5 }, foci: [{ x: 10.5, y: 10.5 }] };
+
+function behindWall() {
+  const { stage, shoot } = room();
   const whole = shoot();
-  stage.cutAway({ eye: { x: 10.5, y: 17.5 }, foci: [{ x: 10.5, y: 10.5 }] });
+  stage.cutAway(HOLE);
   const cut = shoot();
   stage.showGrid(false);
   const plain = shoot();
@@ -179,11 +192,74 @@ function behindWall() {
   stage.hour('dark');
   const dark = shoot();
   stage.hour('day', true);
-  const room = shoot();
+  const lit = shoot();
   stage.dispose();
-  return { whole, cut, plain, again, dark, room };
+  return { whole, cut, plain, again, dark, lit };
 }
 
-const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall };
+/** The picture after a change of lens, and the one that a new size gives: the same, or the lens has stretched it. */
+function lens() {
+  const { stage, shoot } = room();
+  const before = shoot();
+  stage.lens(52, 0.2);
+  const after = shoot();
+  stage.resize(WIDE, HIGH);
+  const sized = shoot();
+  stage.dispose();
+  return { before, after, sized };
+}
+
+/** Two red things of the app's own before the wall, one of them an instance; the same material on one stage after the other. */
+function ownWall() {
+  const material = new THREE.MeshBasicMaterial({ color: '#ff0000' });
+  const shape = new THREE.BoxGeometry(1.2, 1, 0.2);
+  const seen = [0, 1].map(() => {
+    const { stage, shoot } = room();
+    const plain = shoot().red;
+    const one = new THREE.Mesh(shape, material);
+    one.position.set(9.9, 1.8, 13.5);
+    const many = new THREE.InstancedMesh(shape, material, 1);
+    many.setMatrixAt(0, new THREE.Matrix4().makeTranslation(11.2, 1.8, 13.5));
+    stage.world.add(one, many);
+    stage.cutsWith(material);
+    const whole = shoot().red;
+    stage.cutAway(HOLE);
+    stage.world.remove(one, many);
+    const without = shoot().red;
+    stage.world.add(one, many);
+    const cut = shoot().red;
+    stage.dispose();
+    return { stands: whole > plain + 1000, left: cut - without };
+  });
+  shape.dispose();
+  material.dispose();
+  return seen;
+}
+
+/** How much one sees of a rug down in a pit, alone and with land round the map. */
+function pit() {
+  const { stage, shoot, map } = room({ pit: true });
+  const down = () => shoot(12, 4).red;
+  const alone = down();
+  const around = (['room', 'open'] as const).map((kind) => {
+    const land = surroundings({ cols: COLS, rows: ROWS, kind, map, plain: { x: 0, y: 0 }, hour: 'day' });
+    stage.world.add(land.object);
+    const red = down();
+    stage.world.remove(land.object);
+    land.dispose();
+    return red;
+  });
+  stage.dispose();
+  return { alone, around };
+}
+
+/** The portrait of a guard with this on the shield, as an app gets it. */
+async function guard(emblem?: 'cross' | 'nail' | 'boss' | 'none') {
+  const actor = { id: 'g', name: 'Guard', size: 'medium', color: '#7b2f33', imageUrl: '', art: null, hero: true, by: null, start: { x: 0, y: 0 }, health: 4, down: false, dead: false } as unknown as Parameters<typeof spriteOf>[0];
+  const { frames } = await spriteOf(actor, [], null, { outfit: 'mail' }, null, undefined, { weapon: 'sword', shield: true, emblem });
+  return frames.idle.toDataURL();
+}
+
+const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

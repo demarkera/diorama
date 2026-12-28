@@ -63,11 +63,13 @@ export function surroundings({ cols, rows, kind, map, plain, hour }: Around): { 
   ground.colorSpace = THREE.SRGBColorSpace;
   ground.magFilter = THREE.NearestFilter;
   ground.wrapS = ground.wrapT = THREE.RepeatWrapping;
-  const [wide, deep] = [cols + 90, rows + 90];
-  ground.repeat.set(wide, deep);
-  const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(wide, deep)), keep(kind === 'room' ? new THREE.MeshBasicMaterial({ color: VOID, fog: false }) : new THREE.MeshLambertMaterial({ map: ground, color: '#c4c4c4' })));
+  // Only round the map: under it there may be pits. A little under its edge, or the sky shows between. One picture of the ground for each square.
+  const under = 0.12;
+  const land = new THREE.Shape([[-45, -45], [cols + 45, -45], [cols + 45, rows + 45], [-45, rows + 45]].map(([x, y]) => new THREE.Vector2(x, y)));
+  land.holes.push(new THREE.Path([[under, under], [under, rows - under], [cols - under, rows - under], [cols - under, under]].map(([x, y]) => new THREE.Vector2(x, y))));
+  const floor = new THREE.Mesh(keep(new THREE.ShapeGeometry(land)), keep(kind === 'room' ? new THREE.MeshBasicMaterial({ color: VOID, fog: false }) : new THREE.MeshLambertMaterial({ map: ground, color: '#c4c4c4' })));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(cols / 2, -0.04, rows / 2);
+  floor.position.set(0, -0.04, rows);
   object.add(floor);
 
   if (kind === 'room') return { object, dispose: () => trash.forEach((t) => t.dispose()) };

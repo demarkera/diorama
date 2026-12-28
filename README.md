@@ -13,7 +13,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | | |
 |---|---|
 | **Places** | 414 things, 56 larger pieces and 35 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold; and for the stars: a station, starships whole and crashed, a moon base with its rover, crystals, and trees that nobody has a name for; and for a small town in Brazil: a June festival round its bonfire, painted houses and a chapel, a witch's cave, stilt houses on a brown river, and the animals of the rainforest; and for a foggy city of gas light: rows of houses and a hansom cab, a haunted house, the cellar of a cult, a theater, a night fair with its carousel, and a mad laboratory. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
-| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, an abbey, a crypt, a cave of crystals |
+| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, a flooded cloister, a crypt, a cave of crystals |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
@@ -185,14 +185,14 @@ requestAnimationFrame(function draw(ms) {
 
 ## Behind a hero
 
-![Six of the ready places, seen from behind three heroes: a road of logs in the fen with a toad and a frog, a maze of reeds at night, a cave of crystals, a drowned abbey, an inn and a village on stilts](docs/pictures/third-person.png)
+![Six of the ready places, seen from behind three heroes: a road of logs in the fen with a toad and a frog, a maze of reeds at night, a cave of crystals, a flooded cloister, an inn and a village on stilts](docs/pictures/third-person.png)
 
 ```ts
 import { READY_PLACES, sceneryOf } from '@demarkera/diorama/core/readyPlaces';
 import { behind, camOfRig } from '@demarkera/diorama/stage/thirdPerson';
 
 const place = READY_PLACES.find((p) => p.id === 'fenVillage')!;
-const scenery = sceneryOf(place); // For `buildStage`, as above.
+const scenery = sceneryOf(place); // For `buildStage`, as above, and there with `grid: true`.
 stage.hour(place.hour);
 stage.showGrid(false); // The lines are for a fight.
 

@@ -1,5 +1,5 @@
 /**
- * Whole places, built of Diorama's own things: a fen with its village, an inn, a chapel, an abbey under water, a crypt, a
+ * Whole places, built of Diorama's own things: a fen with its village, an inn, a chapel, a flooded cloister, a crypt, a
  * cave of crystals. No picture goes with them: `sceneryOf` gives what stands there, and paintMap (stage/mapPicture.ts)
  * the ground. They are ordinary scenery: an app can change every square.
  */
@@ -153,21 +153,21 @@ export const READY_PLACES: readonly ReadyPlace[] = [
     ],
   },
   {
-    id: 'drownedAbbey', name: 'Drowned abbey', cols: 36, rows: 31, hero: { x: 17, y: 30 }, monster: { x: 19, y: 22 }, hour: 'night',
+    id: 'floodedCloister', name: 'Flooded cloister', cols: 36, rows: 31, hero: { x: 17, y: 30 }, monster: { x: 19, y: 22 }, hour: 'night',
     strokes: [
       ground('blackWater', 0, 0, 36, 31), ground('dirt', 14, 27, 8, 4),
       ...room('wall', 'flagstones', 13, 20, 10, 8), ...room('wall', 'flagstones', 10, 8, 16, 13), ...room('wall', 'flagstones', 0, 8, 11, 13), ...room('wall', 'flagstones', 25, 8, 11, 8), ...room('wall', 'flagstones', 14, 0, 9, 9),
       ...([[17, 27], [18, 27], [17, 20], [18, 20], [10, 13], [10, 14], [25, 11], [25, 12], [17, 8], [18, 8], [25, 18]] as const).map(([x, y]) => put('doorway', x, y)),
       put('portcullis', 12, 8), rough('shallows', 11, 9, 14, 11), rough('shallows', 1, 9, 5, 4),
-      // Cloister.
+      // The court.
       ...each('pillar', [13, 11], [22, 11], [13, 17], [22, 17]), ground('grass', 16, 12, 4, 4), put('well', 17, 13), put('plant', 19, 15), facing('statue', 23, 9, 4), facing('lectern', 21, 9, 4),
       // Gatehouse.
       put('weaponRack', 14, 21), put('barrel', 21, 21), facing('banner', 14, 24, 2), put('brazier', 21, 26), put('bones', 20, 24),
-      // Infirmary.
+      // A room of beds.
       large('bed', 3, 9), large('bed', 5, 9), large('bed', 7, 9), large('bed', 5, 18), large('bed', 7, 18), put('table', 2, 18, 2, 1), put('candles', 8, 16), put('urn', 1, 19),
       // Bell tower.
       facing('bell', 28, 9, 4), facing('bell', 31, 9, 4), facing('bell', 34, 9, 4), put('stairs', 34, 14), put('bones', 27, 14),
-      // Record room, with a stair down.
+      // A room of books, with a stair down.
       put('shelf', 15, 1, 4, 1), put('shelf', 15, 3, 1, 4), put('desk', 18, 4, 2, 1), put('books', 17, 6), put('candles', 20, 4), put('stairs', 21, 1),
       // Landing.
       ground('wood', 26, 17, 6, 3), put('rowboat', 30, 20), put('lampPost', 31, 17),

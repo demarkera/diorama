@@ -60,9 +60,7 @@ export function brassPlate() {
   });
 }
 
-/** A wall painting never finished: robed healers with light at their fingers, their faces scraped off. Two squares wide. */
-
-/** `gone`: two of the figures have left, and their places are bare. */
+/** An old wall painting of four figures in robes, two squares wide. `gone`: without the two in the middle. */
 export function wallPainting(gone = false) {
   return surface(2.2, 1.6, 132, 96, (ctx) => {
     ctx.fillStyle = '#2b2119';
@@ -85,7 +83,7 @@ export function wallPainting(gone = false) {
       ctx.lineTo(x + 20, 86);
       ctx.lineTo(x, 86);
       ctx.fill();
-      // The face is scraped away.
+      // A face without features.
       ctx.fillStyle = '#e4dccb';
       ctx.fillRect(x + 5, 24, 10, 11);
       ctx.fillStyle = '#7d6c55';
@@ -96,8 +94,7 @@ export function wallPainting(gone = false) {
   });
 }
 
-/** A flat shadow on a wall: a bent shape with a small head and hands of far too many fingers. */
-
+/** A flat shadow on a wall: a bent shape with long hands. */
 export function handShadow() {
   return surface(2.2, 2.2, 128, 128, (ctx) => {
     ctx.fillStyle = ctx.strokeStyle = 'rgba(6, 4, 10, 0.78)';
