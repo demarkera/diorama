@@ -56,7 +56,7 @@ it('the main color goes on the hide in light and shade, the second on the mane; 
 });
 
 it('every creature there is can be painted, and all but the plainest in two colors', () => {
-  expect(CREATURES.filter((creature) => bodyPartsOf({ creature }).length < 2)).toEqual(['elephant']);
+  expect(CREATURES.filter((creature) => bodyPartsOf({ creature }).length < 2)).toEqual(['elephant', 'gray-ooze', 'ochre-jelly']);
 });
 
 it('the same parts of a creature are painted whatever color its token has', () => {

@@ -271,6 +271,12 @@ async function light() {
   return { before, lit, after: photo(plain), again: photo(await wolf()) };
 }
 
-const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light };
+/** How far off the ground a monster stands in the scene, in squares, and whether it is one flat picture. */
+async function standing(name: string, art: string) {
+  const { flies, still } = await spriteOf({ id: 'm', name, size: 'medium', color: '#7b2f33', imageUrl: '', art, hero: false, by: null, start: { x: 0, y: 0 }, health: 4, down: false, dead: false } as Parameters<typeof spriteOf>[0], []);
+  return { flies, still: !!still };
+}
+
+const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

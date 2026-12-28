@@ -45,6 +45,8 @@ export interface Monster {
   over?(b: Body, arms: { from: V; elbow: V; end: V }[]): void;
   /** Bones, with air between them. */
   bones?: true;
+  /** Only from the hips up: the rest is another body, and whoever builds that says where this one is. */
+  rides?: true;
   sleeves?: Rgb;
 }
 
@@ -70,9 +72,9 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
   const pose: Pose = stance === 'strike' && shoots ? 'shoot' : stance;
   const aims = shoots && (pose === 'windup' || pose === 'shoot');
   // As high as everyone in a photo; who bends is as much lower as they would be.
-  const size = 94 / (m.leg + m.trunk + 28 * m.head);
+  const size = m.rides ? 1 : 94 / (m.leg + m.trunk + 28 * m.head);
   const whole = new THREE.Matrix4();
-  if (pose === 'down') whole.makeRotationZ(Math.PI / 2 - 0.05).setPosition(42, (m.lies ?? Math.max(m.waist, m.shoulders * 0.75)) * size, 0);
+  if (pose === 'down' && !m.rides) whole.makeRotationZ(Math.PI / 2 - 0.05).setPosition(42, (m.lies ?? Math.max(m.waist, m.shoulders * 0.75)) * size, 0);
   whole.multiply(new THREE.Matrix4().makeScale(size, size, size));
   const roars = pose === 'windup' || pose === 'strike' || pose === 'cast';
 
@@ -87,7 +89,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
 
     // ---- legs ----
     const bare = m.legs ?? (m.sleeves && m.feet === 'boots' ? m.sleeves : skin);
-    for (const [i, side] of [[0, 1], [1, -1]] as const) {
+    if (!m.rides) for (const [i, side] of [[0, 1], [1, -1]] as const) {
       const hip = add(hips, [0, 0, side * m.waist * 0.55]);
       const foot = FEET[pose][i]!;
       const half = m.leg / 2 - 0.4;
@@ -195,7 +197,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
 // ---------- what they wear ----------
 
 /** A belt, and a rag from it before and behind; `long` of it. */
-function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
+export function loincloth({ kit, on, hips, pose }: Body, c: Rgb, r: number, long: number, belt: Rgb = [70, 46, 30]) {
   const low = pose === 'down' ? hips[1] - long : Math.max(3, hips[1] - long);
   const sway = at({ step1: 3, step2: -3, strike: -4, hurt: 3 }, pose);
   for (const s of BOTH) kit.next().sheet(shade(c, s > 0 ? 1 : 0.8), [[0, 0.9], [0.5, 1], [1, 0.7]].map(([q, w]) => [-1, -0.5, 0, 0.5, 1].map((z): V => [hips[0] + s * (r * 0.82 + q! * 2) * Math.sqrt(1 - z * z * 0.5) - sway * q!, hips[1] + 3 + (low - hips[1] - 3) * q! * (1 - Math.abs(z % 1) * 0.3), z * r * w!])));
@@ -207,7 +209,7 @@ export function vest({ kit, on, trunk }: Body, c: Rgb, waist: number, shoulders:
   kit.next().limb(c, on([0, trunk * from, 0]), on([0, trunk * to, 0]), r(from), r(to), 0.78);
 }
 /** Over one shoulder to the other hip. */
-function strap({ kit, on, trunk }: Body, r: number, wide = 2, c: Rgb = [74, 50, 34]) {
+export function strap({ kit, on, trunk }: Body, r: number, wide = 2, c: Rgb = [74, 50, 34]) {
   for (const s of BOTH) kit.next().rod(c, Array.from({ length: 9 }, (_, n): V => { const t = (n / 8) * Math.PI; return on([s * Math.sin(t) * r * 0.86, trunk * (0.98 - (n / 8) * 0.8), r * (0.7 - (n / 8) * 1.45)]); }), wide);
 }
 /** To the ground, in rags. */

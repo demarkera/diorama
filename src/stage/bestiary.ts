@@ -7,7 +7,7 @@ import { DARK, drawPerson, GOLD, NO_SHIELD, shade, STEEL, tools, type Ctx, type 
 import { drawFigure, FIGURES, type Figure } from './monsterFigures.js';
 import { BEASTS } from './monsterBeasts.js';
 import type { Shown } from './sprites.js';
-import { animalOf, type Creature3d, type CreatureName, type DragonHide, type Somebody } from './figures/index.js';
+import { animalOf, isFolk, type Creature3d, type CreatureName, type DragonHide, type Somebody } from './figures/index.js';
 import { FOUR_LEGS } from '../core/monsterSprite.js';
 
 export interface Creature {
@@ -283,15 +283,64 @@ const NAMED: [RegExp, CreatureName, number, RegExp?][] = [
   [/\b(mimics?|m[ií]micos?)\b/i, 'mimic', 0.9, /^(hydra)?$/], [/\b(swarm of coins|living coins|enxame de moedas|moedas vivas)\b/i, 'coins', 0.9],
   [/\b(angels?|devas?|planetars?|solars?|seraph(im)?|anjos?|serafi[mn]s?)\b/i, 'angel', 1, /^angel-wings$/],
 ];
+/** Whole words, with a plural: \b knows no letter with an accent ("Água"). */
+const words = (list: string) => new RegExp(`(?<!\\p{L})(?:${list})(?:e?s)?(?!\\p{L})`, 'iu');
+/** Pictures that many kinds share, or that were one flat sign: who it is when the name says nothing. */
+const SHARED: Record<string, [CreatureName, number?]> = {
+  hydra: ['hydra'], lizardman: ['lizardfolk'], 'dinosaur-rex': ['tyrannosaurus', 1.1], 'robot-golem': ['shield-guardian'], 'fire-silhouette': ['fire-elemental'], 'magic-swirl': ['air-elemental'], slime: ['ochre-jelly', 0.9], fairy: ['sprite'], mermaid: ['merfolk'],
+  squid: ['many-arms'], octopus: ['eight-arms', 0.9], crab: ['wide-claws', 0.9], 'sea-serpent': ['humped-serpent', 1.1], scorpion: ['scorpion', 0.9], 'barn-owl': ['owl', 0.9], centaur: ['centaur', 1.28], gargoyle: ['gargoyle'], pegasus: ['pegasus'], 'angel-wings': ['angel'], mushrooms: ['shrieker', 0.9],
+};
+/** Kinds without a name of their own in art.ts have the picture of their type. There a Portuguese name is looked for too. */
+const BY_TYPE = new Set(['paw-print', 'tree-face']);
+const ELEMENTS = /^(magic-swirl|fire-silhouette)$/;
+/** Whom the names mean, with one of those pictures. The first that fits; in English and in Portuguese. */
+const KINDS: [RegExp, CreatureName, number, RegExp?][] = [
+  [words('andro ?(?:sphinx|esfinge)'), 'androsphinx', 1], [words('(?:g[yi]no ?)?(?:sphinx|esfinge)'), 'gynosphinx', 1], [words('ankheg|anquegue'), 'ankheg', 1], [words('basilisk|basilisco'), 'basilisk', 1], [words('behir'), 'behir', 1], [words('bulette'), 'bulette', 1],
+  [words('chimera|quimera'), 'chimera', 1], [words('cockatrice|cocatriz'), 'cockatrice', 0.9], [words('darkmantle|manto negro'), 'darkmantle', 0.9], [words('doppelg[aä]nger'), 'face-taker', 1], [words('drider'), 'drider', 1], [words('gorgon|g[oó]rgona?'), 'gorgon', 1],
+  [words('grick'), 'grick', 0.9], [words('hippogriff|hipogrifo|grifo'), 'hippogriff', 1], [words('l[aâ]mia'), 'lamia', 1.05], [words('manticore|mant[ií]cora'), 'manticore', 1], [words('purple worm|vermes? p[uú]rpura'), 'purple-worm', 1.1], [words('remorhaz|remorraz'), 'remorhaz', 1.1],
+  [words('roper'), 'roper', 1], [words('rust monster|monstros? da ferrugem'), 'rust-monster', 1], [words('tarrasque|tarrasca'), 'tarrasque', 1.1], [words('hydra|hidra'), 'hydra', 1], [words('minotauro'), 'minotaur', 1.24], [words('harpia'), 'harpy', 1],
+  [words('kobold'), 'kobold', 0.62], [words('crocodile|crocodilo|alligator|jacar[eé]'), 'long-jaws', 0.9], [words('salamander|salamandra'), 'salamander', 1.05], [words('lizard(?![ -]?(?:folk|king|queen|man|men|woman|shaman))|lagarto'), 'lizard', 0.9],
+  [words('triceratops|tricer[aá]topo|ankylosaurus|anquilossauro'), 'three-horns', 1], [words('plesiosaurus|plesiossauro'), 'plesiosaurus', 1], [words('pteranodon(?:te)?|pterod[aá][ck]t[iy]lo?'), 'wyvern', 0.9], [words('tyrannosaurus|tiranossauro'), 'tyrannosaurus', 1.1],
+  [words('animated armou?r|armaduras? animada'), 'hollow-steel', 1], [words('flying sword|espadas? voadora'), 'flying-sword', 1], [words('rug|carpet|tapete'), 'rug', 1], [words('homuncul(?:us|i)|hom[uú]nculo'), 'homunculus', 1],
+  [words('azer'), 'azer', 1], [words('efreeti?|ifrit'), 'efreeti', 1], [words('magmin'), 'magmin', 1], [words('djinni?|g[eê]nio'), 'djinni', 1], [words('invisible stalker|perseguidor(?:es)? invis[ií]ve(?:l|is)'), 'stalker', 1], [words('xorn'), 'xorn', 1], [words('g[aá]rgula'), 'gargoyle', 1],
+  [words('dust mephit|mephit.*(?:poeira|p[oó])'), 'dust-mephit', 1], [words('ice mephit|mephit.*gelo'), 'ice-mephit', 1], [words('magma mephit|mephit.*(?:magma|lava)'), 'magma-mephit', 1], [words('mephit'), 'steam-mephit', 1],
+  [words('earth|stone|terra|pedra'), 'earth-elemental', 1, ELEMENTS], [words('water|[aá]gua'), 'water-elemental', 1, ELEMENTS], [words('fire|fogo'), 'fire-elemental', 1, ELEMENTS],
+  [words('black pudding|pudi(?:m|ns) negro'), 'black-pudding', 0.9], [words('gr[ae]y ooze|(?:lodo|limo)s? cinzento'), 'gray-ooze', 0.9], [words('gelatinous cube|cubos? gelatinoso|cube|cubo'), 'gelatinous-cube', 1.1, /^slime$/],
+  [words('dryad|dr[ií]ade'), 'dryad', 1], [words('satyr|s[aá]tiro|fauno?'), 'satyr', 1], [words('merrow'), 'merrow', 1], [words('sahuagin'), 'sahuagin', 1], [words('couatl'), 'couatl', 1], [words('unic[oó]rnio'), 'unicorn', 0.95], [words('p[eé]gaso'), 'pegasus', 1], [words('centauro'), 'centaur', 1.28],
+  [words('violet fung(?:us|i)|fungos? violeta'), 'violet-fungus', 0.9], [words('escorpi(?:ão|ao|ões|oes)'), 'scorpion', 0.9], [words('coruja'), 'owl', 0.9], [words('polvo'), 'eight-arms', 0.9], [words('caranguejo'), 'wide-claws', 0.9],
+];
+/** Off the ground, in squares: these, whatever their picture says. A dryad has the picture of the fairies. */
+const ALOFT: Partial<Record<CreatureName, number>> = {
+  sprite: 0.45, pegasus: 0.45, couatl: 0.45, owl: 0.45, angel: 0.45, 'dust-mephit': 0.45, 'ice-mephit': 0.45, 'magma-mephit': 0.45, 'steam-mephit': 0.45, homunculus: 0.45, darkmantle: 0.45, wyvern: 0.45, harpy: 0.45,
+  'flying-sword': 0.2, 'air-elemental': 0.15, stalker: 0.15, djinni: 0.1,
+};
+/** A trade, if the name ends with it: "Hydra cultist", "Priest of the Kraken" and "Kraken priest 2", but not "Guard scorpion" or "Homunculus of the mage". */
+const TRADE = /(?<!\p{L})(cultist|cult fanatic|priest(ess)?|knight|rider|hunter|slayer|mage|guard|cultista|sacerdot(e|isa)|cavaleir[oa]|ca[cç]ador(a)?|mag[oa]|guarda)s?[\s\d#]*$/iu;
+const hasTrade = (name: string) => TRADE.test(name.replace(/(?<!\p{L})(of|from|do|da|de|dos|das)(?!\p{L}).*$|\(.*$/iu, ''));
+const kindOf = (slug: string, name: string): [CreatureName, number] | null => {
+  const [own, high = 1] = SHARED[slug] ?? [];
+  if (!own && !BY_TYPE.has(slug)) return null;
+  const kind = KINDS.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
+  return kind ? [kind[1], kind[2]] : own ? [own, high] : null;
+};
+/** The picture is of what they serve, ride or hunt: they are a person. A kobold priest is a kobold. */
+export const isPerson = (slug: string, name: string): boolean => { const kind = kindOf(slug, name); return !!kind && hasTrade(name) && !isFolk(kind[0]); };
 /** `oneself`: with a portrait of their own, or played by a player: an orc is then a person with an orc's head, as anybody can change them. */
-export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself }: { weapon?: Weapon | undefined; oneself?: boolean | undefined } = {}): { who: Creature3d; tall: number; upright: boolean } | null {
+export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself }: { weapon?: Weapon | undefined; oneself?: boolean | undefined } = {}): { who: Creature3d; tall: number; upright: boolean; flies?: number } | null {
   const folk = FOLK[slug];
   if (folk && (oneself || /half-?\s?orc|meio-?\s?orc/i.test(name))) return null;
   // "Dragon cultist" and "Snake priest" are no dragon and no snake.
   if (!folk && /cultist|priest|knight|rider|hunter|slayer|mage|guard|dragonborn/i.test(name) && /^(dragon-head|snake-tongue)$/.test(slug)) return null;
+  // A player's own Angel is a person, unless the picture says more.
+  const named = (oneself && !slug) || hasTrade(name) ? undefined : NAMED.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
+  const kind = isPerson(slug, name) ? null : named ? ([named[1], named[2]] as const) : kindOf(slug, name);
+  if (kind) {
+    const [creature, tall] = kind;
+    // Small folk are as high on a medium token as on a small one: a kobold beside a goblin.
+    return { who: { creature, accent, ...(weapon && { weapon }) }, tall, upright: creature === 'kobold', flies: ALOFT[creature] ?? 0 };
+  }
+  if (SHARED[slug]) return null;
   if (FOUR_LEGS.has(slug)) return { who: { creature: animalOf(slug), accent }, tall: 0.95, upright: false };
-  const named = oneself || /\b(cultist|priest(ess)?|knight|rider|hunter|slayer|mage|guard)s?\b/i.test(name) ? undefined : NAMED.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
-  if (named) return { who: { creature: named[1], accent, ...(weapon && { weapon }) }, tall: named[2], upright: false };
   const [own, tall = 1] = folk ?? KIN[slug] ?? [];
   if (!own) return null;
   // One drawing for both.

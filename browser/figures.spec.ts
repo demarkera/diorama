@@ -46,12 +46,13 @@ for (const half of [0, 1]) test(`nobody is cut by the edge of a photo, or sinks 
   expect(wrong).toEqual([]);
 });
 
-for (const half of [0, 1]) test(`every creature has all poses from all sides, none cut or sunk, half ${half + 1}`, async ({ page }) => {
+// In five parts: each has to be done in time on GitHub's computers.
+for (const part of [0, 1, 2, 3, 4]) test(`every creature has all poses from all sides, none cut or sunk, part ${part + 1} of 5`, async ({ page }) => {
   await ready(page);
   const names = await page.evaluate(() => engine.CREATURES);
   expect(names.length).toBeGreaterThan(30);
   const wrong: string[] = [];
-  for (const creature of names.filter((_, i) => i % 2 === half)) {
+  for (const creature of names.filter((_, i) => i % 5 === part)) {
     const photos = await sheet(page, { creature });
     for (const { stance, side, body, edge, lowest } of photos) {
       const where = `${creature} ${stance} ${side}`;
@@ -78,6 +79,12 @@ test('no creature looks like another', async ({ page }) => {
     standing.set(print, creature);
   }
   expect(twins).toEqual([]);
+});
+
+test('a satyr walks and a sprite flies under one picture, and who serves a kraken is a person, not its sign', async ({ page }) => {
+  await ready(page);
+  const seen = await page.evaluate(() => Promise.all(([['Satyr', 'fairy'], ['Sprite', 'fairy'], ['Kraken priest', 'squid']] as const).map(([name, art]) => engine.standing(name, art))));
+  expect(seen).toEqual([{ flies: 0, still: false }, { flies: 0.45, still: false }, { flies: 0, still: false }]);
 });
 
 test('a photo that fails is made again when the browser has taken the drawing context away', async ({ page }) => {

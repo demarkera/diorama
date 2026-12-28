@@ -17,7 +17,7 @@ const CLAW: Rgb = [214, 204, 184];
 const AMBER: Rgb = [255, 160, 46];
 
 /** As a potter would: along these points, each so thick. */
-const swell = (kit: Kit, c: Rgb, points: V[], r: (q: number) => number) => {
+export const swell = (kit: Kit, c: Rgb, points: V[], r: (q: number) => number) => {
   const n = points.length - 1;
   points.forEach((p, i) => { kit.ball(c, p, r(i / n)); if (i) kit.limb(c, points[i - 1]!, p, r((i - 1) / n), r(i / n)); });
 };
@@ -55,11 +55,11 @@ function manyLegs(kit: Kit, stance: Stance, c: Rgb, { x, y, wide, rows, thigh, s
 // ---------- on four legs ----------
 
 /** With a head like that, nobody drinks from the ground: it would leave its photo. */
-const headUp = (s: Stance): Stance => (s === 'use' ? 'cast' : s);
+export const headUp = (s: Stance): Stance => (s === 'use' ? 'cast' : s);
 const LEAF: Rgb = [92, 138, 62];
 const frond = (kit: Kit, c: Rgb, from: V, to: V, wide: number) => { const m = between(from, to, 0.5); kit.next().sheet(c, [[add(from, [0, 0, -wide * 0.3]), add(from, [0, 0, wide * 0.3])], [add(m, [-1, 2, -wide]), add(m, [-1, 2, wide])], [to, to]]); };
 /** Long jaws on a flat head; the lower one falls open. */
-const longJaws = (kit: Kit, c: Rgb, long: number, r: number, open: boolean, belly: Rgb) => {
+export const longJaws = (kit: Kit, c: Rgb, long: number, r: number, open: boolean, belly: Rgb) => {
   kit.limb(c, [2, 0, 0], [long, -1.6, 0], r, r * 0.6, 0.72, Math.PI / 2); kit.ball(c, [long, -1.6, 0], [r * 0.6, r * 0.44, r * 0.6]);
   for (const s of BOTH) kit.ball(DARK, [long + 1.4, 1.2, s * r * 0.3], 1);
   const drop = open ? long * 0.44 : 3;

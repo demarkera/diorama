@@ -15,7 +15,7 @@ const [TOOTH, MOUTH, WHITE]: [Rgb, Rgb, Rgb] = [[248, 243, 226], [104, 24, 38], 
 const [HOT, FLAME, DEEP]: [Rgb, Rgb, Rgb] = [[255, 146, 50], [255, 230, 130], [232, 78, 40]];
 const [LEAF, STRAW]: [Rgb, Rgb] = [[88, 146, 70], [226, 190, 108]];
 /** Fire that blows back, from here. */
-const fire = (kit: Kit, p: V, r: number, up: number, back = 0.4, side = 0) => {
+export const fire = (kit: Kit, p: V, r: number, up: number, back = 0.4, side = 0) => {
   kit.next().spike(DEEP, add(p, [-r * 0.5, 0, 0]), add(p, [-up * back - r * 0.4, up, side]), r * 0.9);
   for (const s of BOTH) { kit.next().spike(HOT, add(p, [r * 0.1, 0, s * r * 0.5]), add(p, [-up * back * 0.6, up * 0.8, side + s * r * 0.7]), r * 0.74); kit.next().spike(FLAME, add(p, [r * 0.5, 0, s * r * 0.62]), add(p, [-up * back * 0.2, up * 0.52, side * 0.6 + s * r * 0.9]), r * 0.56); }
 };

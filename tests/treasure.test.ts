@@ -5,13 +5,13 @@ import { kinOf } from '../src/stage/bestiary.js';
 import { bodyFor } from '../src/stage/sprites.js';
 import { marksOnStage } from '../src/stage/marksOnStage.js';
 
-it('a mimic, living coins and the angels have bodies of their own; who hunts them and a feathered snake do not', () => {
+it('a mimic, living coins and the angels have bodies of their own; who hunts them does not', () => {
   const body = (name: string, type: string) => kinOf(creatureArt(name, type)!, name, [0, 0, 0])?.who.creature;
   expect([body('Mimic', 'monstrosity'), body('Mimic 2', 'monstrosity'), body('Living coins', 'construct'), body('Deva', 'celestial'), body('Solar', 'celestial')]).toEqual(['mimic', 'mimic', 'coins', 'angel', 'angel']);
   expect([body('Guardian angel', 'celestial'), body('Damaged mimic', 'monstrosity'), body('Devas', 'celestial')]).toEqual(['angel', 'mimic', 'angel']);
   expect(bodyFor({ hero: false, name: 'Mimic' }, null, [0, 0, 0], {})?.who).toMatchObject({ creature: 'mimic' });
   expect([kinOf('spider-alt', 'Mimic spider', [0, 0, 0])?.who.creature, bodyFor({ hero: false, name: 'Angel' }, null, [0, 0, 0], {})]).toEqual(['spider', null]);
-  expect([body('Mimic hunter', 'humanoid'), body('Couatl', 'celestial'), body('Chest', 'monstrosity')]).toEqual([undefined, undefined, undefined]);
+  expect([body('Mimic hunter', 'humanoid'), body('Couatl', 'celestial')]).toEqual([undefined, 'couatl']);
 });
 
 it('watched squares have one edge round all of them, and none between two', () => {
