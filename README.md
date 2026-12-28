@@ -13,17 +13,18 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | | |
 |---|---|
 | **Places** | 414 things, 56 larger pieces and 35 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold; and for the stars: a station, starships whole and crashed, a moon base with its rover, crystals, and trees that nobody has a name for; and for a small town in Brazil: a June festival round its bonfire, painted houses and a chapel, a witch's cave, stilt houses on a brown river, and the animals of the rainforest; and for a foggy city of gas light: rows of houses and a hansom cab, a haunted house, the cellar of a cult, a theater, a night fair with its carousel, and a mad laboratory. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
-| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; and five maps with their zones |
+| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, an abbey, a crypt, a cave of crystals |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
-| **Figures** | 156 bodies of creatures and machines, and people with 7 heads, 6 builds and 21 outfits, from plate to a combat vest, a duster, a frock coat, a space suit, the leather of a cowhand and a dress to the floor |
+| **Figures** | 158 bodies of creatures and machines, and people with 7 heads, 6 builds and 21 outfits, from plate to a combat vest, a duster, a frock coat, a space suit, the leather of a cowhand and a dress to the floor |
 | **Weapons** | 165: every weapon of the D&D 5e SRD, and those of seven settings of Crit and Run, from a sling to a railgun, a lasso, an anchor, a laser sword, an umbrella and a candlestick. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
 | **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
 | **A story as a film** | Give it what happened in a fight: it plays it with its own camera, and the browser can save it as a video |
+| **Third person** | A camera behind a hero, as in a game that one plays alone: it eases after them, stays out of the walls, and cuts a hole in the wall that hides them. Day, dusk, night and dark, a world round the map, and lights that go along |
 | **Ready for a game** | It says which figure or square was clicked. It draws arrows, rings and areas, and gives you a camera to follow or to fly |
 
 ![A knight and a wolf, each from eight sides](docs/pictures/eight-sides.png)
@@ -182,12 +183,36 @@ requestAnimationFrame(function draw(ms) {
 
 `example/main.ts` has the rest: figures, a camera that turns, and clicks.
 
+## Behind a hero
+
+![Six of the ready places, seen from behind three heroes: a road of logs in the fen with a toad and a frog, a maze of reeds at night, a cave of crystals, a drowned abbey, an inn and a village on stilts](docs/pictures/third-person.png)
+
+```ts
+import { READY_PLACES, sceneryOf } from '@demarkera/diorama/core/readyPlaces';
+import { behind, camOfRig } from '@demarkera/diorama/stage/thirdPerson';
+
+const place = READY_PLACES.find((p) => p.id === 'fenVillage')!;
+const scenery = sceneryOf(place); // For `buildStage`, as above.
+stage.hour(place.hour);
+stage.showGrid(false); // The lines are for a fight.
+
+// Each picture: `hero` walks to the east.
+const cam = camOfRig({ x: hero.x, y: hero.y, z: 1, yaw: behind(1, 0), back: 7, tilt: 28 });
+stage.cutAway({ eye: { x: cam.x + Math.cos(cam.angle) * cam.far, y: cam.y + Math.sin(cam.angle) * cam.far }, foci: [hero] });
+stage.draw(now, seconds, cam);
+```
+
+- `turnToward` and `eased` turn the camera slowly, and `wallBack` tells how far back it can stand.
+- `stage.world` is the three.js scene, for what a game adds: `surroundings` puts land and sky round the map, `glow` has lights that go with a hero, float over a fen or burn in crystals, and `wallArt` and `chain` have things to hang up. What you add you also take away and `dispose()`.
+- `cutsWith(material)` lets the hole go through a wall of your own too.
+- A shield bears a cross. `emblem` in the `Arms` of `spriteOf` gives it a nail, a boss or nothing.
+
 ## The two doors
 
 | Import | What | Needs |
 |---|---|---|
-| `@demarkera/diorama/core/…` | The data: what is built (`scenery`, `large`), heights (`mapRelief`), a story and its film (`story`, `recapFilm`), sprite sheets (`spriteSheet`) | Nothing: a server can use it |
-| `@demarkera/diorama/stage/…` | The drawing: the flat map (`mapPicture`, `sceneryArt`), the 3D stage (`scene`), figures (`sprites`, `figures/`), the camera (`viewCamera`) | A browser; `scene` and `figures/` need three.js |
+| `@demarkera/diorama/core/…` | The data: what is built (`scenery`, `large`), heights (`mapRelief`), a story and its film (`story`, `recapFilm`), sprite sheets (`spriteSheet`), places to begin with (`readyPlaces`) | Nothing: a server can use it |
+| `@demarkera/diorama/stage/…` | The drawing: the flat map (`mapPicture`, `sceneryArt`), the 3D stage (`scene`), figures (`sprites`, `figures/`), the cameras (`viewCamera`, `thirdPerson`) | A browser; `scene` and `figures/` need three.js |
 
 Import the file that you need. There is no index on purpose: with one, the flat map would load three.js too. `stage/settings.ts` has what an app may change: the folder of its creature drawings, and the letters of the titles.
 

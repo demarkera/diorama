@@ -147,6 +147,43 @@ function seen(part: number, parts: number) {
   };
 }
 
-const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen };
+/** A room of stone with a red rug at (10, 10), looked at over its south wall; `does` changes the stage before a picture. The dots of the rug that are seen, of the lines on it, and how light all is. */
+function behindWall() {
+  const changes: SceneryChange[] = [
+    { do: 'ground', ground: 'flagstones', rect: { x: 0, y: 0, w: COLS, h: ROWS } }, { do: 'put', thing: 'wall', hollow: true, rect: { x: 6, y: 6, w: 9, h: 7 } }, { do: 'ground', ground: 'rug', rect: { x: 8, y: 8, w: 5, h: 4 } },
+  ];
+  const scenery = changes.reduce<Scenery | null>((s, c) => changeScenery(s, COLS, ROWS, c), null);
+  const stage = buildStage({
+    recap: { cast: [], beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } },
+    relief: withScenery(flatRelief(COLS, ROWS), { cols: COLS, scenery }), scenery, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 16, scenery), cols: COLS, rows: ROWS, sprites: new Map(), grid: true,
+  } as Parameters<typeof buildStage>[0]);
+  stage.resize(WIDE, HIGH);
+  const shoot = () => {
+    stage.draw({ index: 0, part: 0, shot: { start: 0, seconds: 1, beat: null }, actors: [] } as unknown as Parameters<typeof stage.draw>[0], 0, { x: 10.5, y: 10.5, z: 0.5, angle: Math.PI / 2, far: 7, high: 3.4 });
+    const c = Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH });
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(stage.canvas, 0, 0);
+    const { data: d } = ctx.getImageData(0, 0, WIDE, HIGH);
+    let [red, light] = [0, 0];
+    for (let i = 0; i < d.length; i += 4) { if (d[i]! > 60 && d[i]! > d[i + 1]! * 1.8 && d[i]! > d[i + 2]! * 1.5) red++; light += d[i]! + d[i + 1]! + d[i + 2]!; }
+    return { red, light: Math.round(light / (d.length / 4)), print: printOf(d) };
+  };
+  const whole = shoot();
+  stage.cutAway({ eye: { x: 10.5, y: 17.5 }, foci: [{ x: 10.5, y: 10.5 }] });
+  const cut = shoot();
+  stage.showGrid(false);
+  const plain = shoot();
+  stage.cutAway(null);
+  stage.showGrid(true);
+  const again = shoot();
+  stage.hour('dark');
+  const dark = shoot();
+  stage.hour('day', true);
+  const room = shoot();
+  stage.dispose();
+  return { whole, cut, plain, again, dark, room };
+}
+
+const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

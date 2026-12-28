@@ -1,13 +1,13 @@
 /** Somebody on two legs, from their look, in every pose of the scene: what is here is a person, or nearly one. */
 import * as THREE from 'three';
 import { BUILD, type Look, type Rgb } from '../looks.js';
-import { blend, GOLD, isBow, isCrossbow, isGlove, isShot, rgbOf, shade, STEEL, type Weapon } from '../people.js';
+import { blend, GOLD, isBow, isCrossbow, isGlove, isShot, rgbOf, shade, STEEL, type Emblem, type Weapon } from '../people.js';
 import { goesCapeless, isCityWear, isNightWear, isSeaWear, isSpaceWear, isTaleWear, isWestWear } from '../../core/recapLooks.js';
-import { BELOW, holdRiotShield, holdShield, holdStoveLid, holdWeapon, quiver } from './arms.js';
+import { BELOW, holdRiotShield, holdShield, holdStoveLid, holdWeapon, nailOn, quiver } from './arms.js';
 import { extraOf, type ExtraName } from './extras.js';
 import { starAt } from './spaceWear.js';
 import { buildHead, type Gear } from './head.js';
-import { add, between, joint, type Kit, type V } from './kit.js';
+import { add, between, joint, unit, type Kit, type V } from './kit.js';
 
 export const STANCES = ['idle', 'step1', 'step2', 'windup', 'strike', 'cast', 'hurt', 'down', 'dodge', 'kneel', 'use'] as const;
 export type Stance = (typeof STANCES)[number];
@@ -20,6 +20,8 @@ export interface Somebody {
   accent: Rgb;
   weapon: Weapon;
   shield: boolean;
+  /** Without a word, a cross. */
+  emblem?: Emblem;
   /** Without a word, who wears the clothes of a city or of the Wild West has none. */
   cape?: boolean;
   gear?: Gear;
@@ -194,7 +196,7 @@ export interface Trade {
   hat?(kit: Kit): void;
 }
 
-export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !goesCapeless(look.outfit), gear, extras = [] }: Somebody, stance: Stance, trade: Trade = {}) {
+export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = 'cross', cape = !goesCapeless(look.outfit), gear, extras = [] }: Somebody, stance: Stance, trade: Trade = {}) {
   const more = extras.map(extraOf);
   const [city, west, sea] = [isCityWear(look.outfit), isWestWear(look.outfit), isSeaWear(look.outfit)];
   const { wide, body, head } = BUILD[look.build];
@@ -288,9 +290,12 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !go
     if (outfit === 'plate') strip(accent, [[trunk * 0.84, shoulder * 0.7], [trunk * 0.5, shoulder * 0.78], [6, 9 * thick], [-10, 10 * thick]], 4 * thick);
     if (outfit === 'mail') {
       strip(accent, [[trunk * 0.9, shoulder * 0.66], [trunk * 0.5, shoulder * 0.76], [5, 9 * thick], [-12, 11.4 * thick]], 6 * thick);
-      kit.next();
-      kit.box([240, 228, 190], on([shoulder * 0.78 + 0.6, trunk * 0.58, 0]), [1.4, 13, 3], [0, twist, -lean]);
-      kit.box([240, 228, 190], on([shoulder * 0.78 + 0.7, trunk * 0.66, 0]), [1.4, 3, 9], [0, twist, -lean]);
+      if (emblem === 'nail') nailOn(kit, on([shoulder * 0.78 + 1.6, trunk * 0.58, 0]), unit(add(on([0, trunk, 0]), on([0, 0, 0]), -1)));
+      if (emblem === 'cross') {
+        kit.next();
+        kit.box([240, 228, 190], on([shoulder * 0.78 + 0.6, trunk * 0.58, 0]), [1.4, 13, 3], [0, twist, -lean]);
+        kit.box([240, 228, 190], on([shoulder * 0.78 + 0.7, trunk * 0.66, 0]), [1.4, 3, 9], [0, twist, -lean]);
+      }
     }
     if (robe) strip(accent, [[trunk * 0.9, shoulder * 0.66], [trunk * 0.5, shoulder * 0.72], [5, 8.4 * thick], [-4, 9.4 * thick]], 2.6 * thick);
     if (outfit === 'leather') {
@@ -572,7 +577,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, cape = !go
     trade.carry?.(kit, { right, left, on });
     const [a, b] = [joints[0]!, joints[1]!];
     for (const m of more) m.body?.({ kit, on, trunk, shoulder, thick, shoulders: [a.from, b.from], elbows: [a.elbow, b.elbow], hands: [a.end, b.end], accent, cloth });
-    if (shield) (more.find((m) => m.shield)?.shield ?? (city ? holdRiotShield : west ? holdStoveLid : isSpaceWear(look.outfit) ? extraOf('energyShield').shield! : isTaleWear(look.outfit) ? extraOf('washboard').shield! : isNightWear(look.outfit) ? extraOf('silverTray').shield! : holdShield))(kit, left, pose === 'cast' ? [0.2, 0.2, -1] : pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent);
+    if (shield) (more.find((m) => m.shield)?.shield ?? (city ? holdRiotShield : west ? holdStoveLid : isSpaceWear(look.outfit) ? extraOf('energyShield').shield! : isTaleWear(look.outfit) ? extraOf('washboard').shield! : isNightWear(look.outfit) ? extraOf('silverTray').shield! : holdShield))(kit, left, pose === 'cast' ? [0.2, 0.2, -1] : pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent, emblem);
   });
 }
 
