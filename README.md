@@ -213,6 +213,16 @@ stage.draw(now, seconds, cam);
 - `cutsWith(material)` lets the hole go through a wall of your own too.
 - A shield bears a cross. `emblem` in the `Arms` of `spriteOf` gives it a nail, a boss or nothing.
 
+## Winter places and treasure that bites
+
+![Six more of the ready places: a market town with squares that a guard watches, a cellar with a mimic and living coins, two angels at a great crystal, a dead king with a crown of candles, a wolf of light in a ring of stones, and a duel on a long bridge](docs/pictures/winter.png)
+
+- **Sixteen more ready places** (`WINTER_PLACES`): a walled town, shops, an inn and its cellar, a barrow of three halls, a cavern with a great crystal, winter roads, a bridge and a camp.
+- **Three bodies by name**: a mimic, living coins, and the angels (deva, planetar, solar).
+- **A crown of candles**: `extras: ['candleCrown']` in the `Arms` of `spriteOf`.
+- **A figure made of light**, for a spirit or a vision: `ofLight(sprite, [120, 200, 255])` from `stage/ofLight`.
+- **Marked squares**: `{ kind: 'area', cells, color, dashes: true, eye: true }` in the marks of `stage.draw`. One edge goes round all of them; the eye says that somebody watches them.
+
 ## The two doors
 
 | Import | What | Needs |

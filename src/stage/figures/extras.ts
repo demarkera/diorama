@@ -184,6 +184,18 @@ export const EXTRAS = {
   glowArms: { body({ kit, shoulders, elbows, hands, thick }) { shines(kit, () => { for (const i of [0, 1] as const) { const o: V = [2, 0, (i ? -1 : 1) * 4.6 * thick]; kit.next().rod([255, 96, 176], [add(shoulders[i], o), add(elbows[i], o), add(between(elbows[i], hands[i], 0.86), o)], 1); } }); } },
   crossLamp: { body({ kit, on, trunk, shoulder }) { shines(kit, () => { kit.next().box(GREEN, on([shoulder * 0.78, trunk * 0.66, 0]), [2, 11, 4]); kit.box(GREEN, on([shoulder * 0.78, trunk * 0.66, 0]), [2, 4, 11]); }); } },
   headCables: { head(kit) { for (const z of [-5, 0, 5]) kit.next().pipe(shade(BLACK, 1.3), bend(5, [-9, 2 - Math.abs(z) * 0.3, z], [-20, 0, z * 1.4], [-19, -16, z * 1.6], [-13, -26, z * 1.9]), 1.8, 1.8); } },
+  /** Candle ends in a ring of brass, all of them lit: for a king under a hill. */
+  candleCrown: {
+    head(kit) {
+      const round = (k: number, of: number, r = 12): V => { const t = (k / of) * Math.PI * 2; return [Math.cos(t) * r - 0.6, 8, Math.sin(t) * r]; };
+      kit.next().rod([150, 116, 52], Array.from({ length: 17 }, (_, k) => round(k, 16)), 2);
+      for (let k = 0; k < 8; k++) {
+        const [foot, tall] = [round(k, 8), 6.4 + ((k * 5) % 7)];
+        kit.next().limb([232, 222, 190], foot, add(foot, [0, tall, 0]), 2.6, 2.3);
+        shines(kit, () => kit.next().ball(AMBER, add(foot, [0, tall + 3.6, 0]), [1.7, 3.6, 1.7]));
+      }
+    },
+  },
   smallScreens: { head(kit) { for (const [x, z, turn] of [[8, 19, 0.5], [-3, 0, 0], [8, -19, -0.5]] as const) { const y = z ? 14 : 27; kit.next().box([40, 46, 74], [x, y, z], [1.6, 9, 13], [0, turn, 0]); shines(kit, () => kit.next().box([110, 170, 255], [x + 1.2, y, z], [1.2, 6.6, 10.4], [0, turn, 0])); } } },
 } satisfies Record<string, Extra>;
 export type ExtraName = keyof typeof EXTRAS;

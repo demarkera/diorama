@@ -4,9 +4,10 @@
  * the ground. They are ordinary scenery: an app can change every square.
  */
 import type { Cell } from './cells.js';
-import type { Colors } from './colors.js';
+import { changeScenery, type Ground, type Rough, type Scenery, type SceneryChange, type Thing } from './scenery.js';
 import { LARGES } from './large.js';
-import { changeScenery, type Ground, type Rough, type Scenery, type SceneryChange, type Thing, type Wall } from './scenery.js';
+import { each, facing, ground, large, paint, put, room, rough } from './strokes.js';
+import { WINTER_PLACES } from './winterPlaces.js';
 
 export interface ReadyPlace {
   id: string;
@@ -20,22 +21,6 @@ export interface ReadyPlace {
   /** The time of day it was made for: `Stage.hour`. */
   hour: 'day' | 'dusk' | 'night' | 'dark';
 }
-
-const ground = (g: Ground, x: number, y: number, w = 1, h = 1): SceneryChange => ({ do: 'ground', rect: { x, y, w, h }, ground: g });
-const rough = (r: Rough | null, x: number, y: number, w = 1, h = 1): SceneryChange => ({ do: 'rough', rect: { x, y, w, h }, rough: r });
-const put = (thing: Thing, x: number, y: number, w = 1, h = 1): SceneryChange => ({ do: 'put', rect: { x, y, w, h }, thing });
-const facing = (thing: Thing, x: number, y: number, turn: number): SceneryChange => ({ do: 'put', rect: { x, y, w: 1, h: 1 }, thing, turn });
-const each = (thing: Thing, ...cells: [number, number][]) => cells.map(([x, y]) => put(thing, x, y));
-const room = (wall: Wall, floor: Ground, x: number, y: number, w: number, h: number): SceneryChange[] => [ground(floor, x, y, w, h), { do: 'put', rect: { x, y, w, h }, thing: wall, hollow: true }];
-/** A quarter turn changes its width and its depth. */
-function large(piece: keyof typeof LARGES, x: number, y: number, turn: 0 | 1 | 2 | 3 = 0): SceneryChange {
-  const { w, h } = LARGES[piece];
-  return { do: 'large', piece, turn, rect: { x, y, w: turn % 2 ? h : w, h: turn % 2 ? w : h } };
-}
-
-/** What is there already in these colors. */
-const paint = (colors: Colors, x: number, y: number, w: number, h: number): SceneryChange => ({ do: 'color', rect: { x, y, w, h }, colors });
-
 
 /** The road is drawn, a letter for each square. */
 const LETTERS: Record<string, { ground: Ground; thing?: Thing; rough?: Rough }> = {
@@ -200,6 +185,7 @@ export const READY_PLACES: readonly ReadyPlace[] = [
       ...each('reeds', [3, 3], [7, 10], [12, 11], [15, 2], [26, 11], [30, 2], [35, 10], [9, 1], [22, 12], [38, 3]), ...each('bush', [6, 4], [13, 9], [30, 4], [34, 9]), ...each('rock', [10, 4], [25, 9]), put('deadTree', 37, 9), ...each('lilies', [18, 11], [5, 12], [33, 1]),
     ],
   },
+  ...WINTER_PLACES,
 ];
 
 export const sceneryOf = ({ cols, rows, strokes }: Pick<ReadyPlace, 'cols' | 'rows' | 'strokes'>): Scenery | null => strokes.reduce<Scenery | null>((s, change) => changeScenery(s, cols, rows, change), null);

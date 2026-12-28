@@ -9,6 +9,8 @@ export type Mark =
   | { kind: 'arrow'; from: Spot; to: Spot; cut: [number, number]; color: string; runs?: boolean; solid?: boolean }
   /** `dashes`: how many, and they go round. `fill`: how much of the colour is inside it. */
   | { kind: 'ring'; at: Spot; r: number; wide: number; color: string; dashes?: number; fill?: number }
+  /** Squares, each by its own corner, with one edge round all of them. `dashes`: a broken edge, read without its color too. `eye`: somebody watches them. */
+  | { kind: 'area'; cells: readonly Spot[]; color: string; fill?: number; dashes?: boolean; eye?: boolean }
   /** `age` in seconds. */
   | { kind: 'ping'; at: Spot; age: number; color: string }
   /** Who will stand there, or stood there, half seen. `looks`: which way; without it, the way from where they are. */
@@ -84,11 +86,46 @@ export function marksOnStage(world: THREE.Scene, footing: (at: Spot, squares: nu
     }
   };
 
+  /** Each square as high as its own middle, and its edge with it. */
+  const area = ({ cells, color, fill = 0.16, dashes, eye }: Extract<Mark, { kind: 'area' }>) => {
+    const inside = new Set(cells.map((c) => `${c.x},${c.y}`));
+    const box = (x: number, y: number, w: number, h: number, z: number, over: number) => four({ x, y, z }, { x: x + w, y, z }, { x: x + w, y: y + h, z }, { x, y: y + h, z }, over);
+    for (const { x, y } of cells) {
+      const z = footing({ x: x + 0.5, y: y + 0.5 }, 1);
+      pen(color, fill);
+      box(x, y, 1, 1, z, 0.03);
+      pen(color, 0.95);
+      const parts = dashes ? [[0.08, 0.2], [0.4, 0.2], [0.72, 0.2]] as const : [[0, 1]] as const;
+      for (const [from, long] of parts) {
+        if (!inside.has(`${x},${y - 1}`)) box(x + from, y, long, 0.07, z, 0.04);
+        if (!inside.has(`${x},${y + 1}`)) box(x + from, y + 0.93, long, 0.07, z, 0.04);
+        if (!inside.has(`${x - 1},${y}`)) box(x, y + from, 0.07, long, z, 0.04);
+        if (!inside.has(`${x + 1},${y}`)) box(x + 0.93, y + from, 0.07, long, z, 0.04);
+      }
+    }
+    if (!eye || !cells.length) return;
+    // In the square nearest to the middle of them all.
+    const [mx, my] = [cells.reduce((n, c) => n + c.x, 0) / cells.length, cells.reduce((n, c) => n + c.y, 0) / cells.length];
+    const mid = cells.reduce((best, c) => (Math.hypot(c.x - mx, c.y - my) < Math.hypot(best.x - mx, best.y - my) ? c : best));
+    const c = { x: mid.x + 0.5, y: mid.y + 0.5 };
+    const z = footing(c, 1);
+    const lid = (wide: number, high: number, over: number) => {
+      for (let i = 0; i < 12; i++) {
+        const [a, b] = [i, i + 1].map((k) => { const t = k / 6 - 1; return { x: c.x + t * wide, up: (1 - t * t) * high }; }) as [{ x: number; up: number }, { x: number; up: number }];
+        four({ x: a.x, y: c.y - a.up, z }, { x: b.x, y: c.y - b.up, z }, { x: b.x, y: c.y + b.up, z }, { x: a.x, y: c.y + a.up, z }, over);
+      }
+    };
+    pen('#ffd9d0'); lid(0.4, 0.24, 0.05);
+    pen('#2a0a07'); lid(0.31, 0.17, 0.055);
+    pen('#ffd9d0'); ring(c, 0.1, 0.1, 0.06, 1);
+  };
+
   return {
     draw(marks: readonly Mark[], second: number) {
       used = 0;
       for (const m of marks) {
-        if (m.kind === 'ring') {
+        if (m.kind === 'area') area(m);
+        else if (m.kind === 'ring') {
           // Round somebody, a little wider than they are.
           const squares = Math.floor(m.r * 2);
           if (m.fill) {
