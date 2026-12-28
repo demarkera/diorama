@@ -14,10 +14,10 @@ const HORN: Rgb = [232, 220, 190];
 export const roars = (s: Stance) => s === 'windup' || s === 'strike' || s === 'cast';
 export const shut = (s: Stance) => s === 'hurt' || s === 'down';
 /** Wings: 1 is raised, -1 is beaten down. */
-const BEAT: Partial<Record<Stance, number>> = { idle: 0.45, step1: 1, step2: -0.7, windup: 1, strike: 0.5, cast: 0.85, hurt: -0.8, down: -0.1, dodge: 0.9, kneel: -0.5, use: 0.3 };
+export const BEAT: Partial<Record<Stance, number>> = { idle: 0.45, step1: 1, step2: -0.7, windup: 1, strike: 0.5, cast: 0.85, hurt: -0.8, down: -0.1, dodge: 0.9, kneel: -0.5, use: 0.3 };
 
 /** A skin between bones, on both sides: from the shoulder over the wrist to the tip. `back`: how far the wing sweeps back. */
-function skinWings(kit: Kit, c: Rgb, web: Rgb, from: V, span: number, deep: number, up: number, back: number, r: number) {
+export function skinWings(kit: Kit, c: Rgb, web: Rgb, from: V, span: number, deep: number, up: number, back: number, r: number) {
   for (const s of BOTH) {
     const p = (q: number, y: number, x = 0): V => [from[0] - back * q + x, from[1] + y, s * (from[2] + span * q)];
     const wrist = p(0.42, 4 + up * span * 0.4, 5);

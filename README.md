@@ -13,12 +13,12 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | | |
 |---|---|
 | **Places** | 414 things, 56 larger pieces and 35 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold; and for the stars: a station, starships whole and crashed, a moon base with its rover, crystals, and trees that nobody has a name for; and for a small town in Brazil: a June festival round its bonfire, painted houses and a chapel, a witch's cave, stilt houses on a brown river, and the animals of the rainforest; and for a foggy city of gas light: rows of houses and a hansom cab, a haunted house, the cellar of a cult, a theater, a night fair with its carousel, and a mad laboratory. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
-| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, a flooded cloister, a crypt, a cave of crystals |
+| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; the 20 people and the 24 creatures of Alpha Cephei; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, a flooded cloister, a crypt, a cave of crystals |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
-| **Figures** | 158 bodies of creatures and machines, and people with 7 heads, 6 builds and 21 outfits, from plate to a combat vest, a duster, a frock coat, a space suit, the leather of a cowhand and a dress to the floor |
+| **Figures** | 182 bodies of creatures and machines, and people with 7 heads, 6 builds and 21 outfits, from plate to a combat vest, a duster, a frock coat, a space suit, the leather of a cowhand and a dress to the floor |
 | **Weapons** | 165: every weapon of the D&D 5e SRD, and those of seven settings of Crit and Run, from a sling to a railgun, a lasso, an anchor, a laser sword, an umbrella and a candlestick. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
 | **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
@@ -111,6 +111,12 @@ Nightmare, an old city at night:
 ![The ten starter heroes of Crit and Run Nightmare: silver trays for shields, long coats, a detective in a deerstalker, a night nurse with a crowbar, a hunter with an elephant gun, a sword from a museum](docs/pictures/nightmare-heroes.png)
 
 ![The 31 enemies of Crit and Run Nightmare: a raven, an orangutan, a night watchman, a butler with a curtain pole, an empty armor, a porcelain doll, a mummy, a weeping bride, a vampire, fish people, a werewolf in a top hat, the Great One and a witch in a wall](docs/pictures/nightmare-enemies.png)
+
+And those of **Alpha Cephei**, a science fiction game by Rafael Lopes Vivian (`stage/alphaCephei.ts`):
+
+![The 20 people of Alpha Cephei: a belter in a glass helmet, a bodyguard, a diplomat, guards, a journalist, a mercenary with a pulse rifle, a noble with a saber, police, a scientist, crew of a ship, a thug and a trader](docs/pictures/cephei-people.png)
+
+![The 24 creatures of Alpha Cephei: a shark with arms, a stinger on stilts, a horned star, a lizard with leaves on its back, red grass that cuts, a pale butterfly as large as a man, a head under a mushroom, a tangle of arms with teeth, and smaller ones](docs/pictures/cephei-creatures.png)
 
 ```ts
 import { actorOf, readyNamed } from '@demarkera/diorama/stage/critAndRun';
@@ -235,4 +241,5 @@ It knows no players, no server and no rules of a game. Your app gives it a scene
 ## Good to know
 
 - The enemies and heroes of Crit and Run are here with the permission of its author, riboniOE. Only names and looks: no rules and no numbers. The names belong to the author: ask them before you use the names in a project of your own. Nothing in the engine loads the list of names (`stage/critAndRun.ts`), so your players do not get it unless your app sends it.
+- The people and creatures of Alpha Cephei are here with the permission of its author, Rafael Lopes Vivian. Only names and looks: no rules and no numbers, and no picture of the book. The names belong to the author and are not part of the MIT licence: ask them before you use the names in a project of your own.
 - The names of creature drawings in `core/art.ts` are those of game-icons.net (CC BY 3.0). The drawings are not in this repo: the app has them, and credits them.
