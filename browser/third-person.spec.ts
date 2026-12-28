@@ -39,3 +39,10 @@ test('a shield bears what it is told: a cross, a nail, a boss or nothing', async
   expect(new Set(told).size).toBe(4);
   expect(usual).toBe(told[0]);
 });
+
+test('a wolf of light is another one than the wolf, which stays as it was', async ({ page }) => {
+  await open(page);
+  const { before, lit, after, again } = await page.evaluate(() => engine.light());
+  expect(lit).not.toBe(before);
+  expect([after, again]).toEqual([before, before]);
+});

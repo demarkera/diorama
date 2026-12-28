@@ -286,7 +286,7 @@ function heldApart({ blade, grip, ...dress }: Partial<Look>) {
 /** The body of a monster's own kind, with its weapon in the colors that were chosen; null for whoever is drawn as a person: heroes, and those somebody dressed. Another color of the weapon alone makes nobody a person. */
 export function bodyFor(actor: Pick<Actor, 'hero' | 'name'>, slug: string | null | undefined, accent: Rgb, change: Partial<Look>, how: Parameters<typeof kinOf>[3] = {}): ReturnType<typeof kinOf> {
   const { held, dress } = heldApart(change);
-  const kin = actor.hero || !slug || Object.keys(dress).length ? null : kinOf(slug, actor.name, accent, how);
+  const kin = actor.hero || Object.keys(dress).length ? null : kinOf(slug ?? '', actor.name, accent, how);
   return kin && { ...kin, who: { ...kin.who, ...held } };
 }
 /** What somebody has in the hands, and what else is on them. */

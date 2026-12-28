@@ -10,6 +10,7 @@ import { CREATURES, figureOf, STANCES, under } from '../src/stage/figures/index.
 import { paintMap } from '../src/stage/mapPicture.js';
 import { buildStage } from '../src/stage/scene.js';
 import { shapesOf } from '../src/stage/sceneryArt.js';
+import { ofLight } from '../src/stage/ofLight.js';
 import { spriteOf } from '../src/stage/sprites.js';
 import { surroundings } from '../src/stage/surroundings.js';
 
@@ -260,6 +261,16 @@ async function guard(emblem?: 'cross' | 'nail' | 'boss' | 'none') {
   return frames.idle.toDataURL();
 }
 
-const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard };
+/** A wolf, before and after another one like it is made of light, and that one. */
+async function light() {
+  const wolf = () => spriteOf({ id: 'w', name: 'Wolf', size: 'medium', color: '#7b2f33', imageUrl: '', art: 'wolf-head', hero: false, by: null, start: { x: 0, y: 0 }, health: 4, down: false, dead: false } as Parameters<typeof spriteOf>[0], []);
+  const photo = (s: Awaited<ReturnType<typeof wolf>>) => { const c = s.figure!.photo('idle', 1)!; return printOf(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data); };
+  const plain = await wolf();
+  const before = photo(plain);
+  const lit = photo(ofLight(plain, [120, 200, 255]));
+  return { before, lit, after: photo(plain), again: photo(await wolf()) };
+}
+
+const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light };
 export type Engine = typeof engine;
 Object.assign(window, { engine });
