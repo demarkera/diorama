@@ -10,6 +10,7 @@ import { bodyDye, partsOfBody, piecesOf, type BodyPart } from './body.js';
 import { buildPerson, type Somebody, type Stance } from './person.js';
 import { CITY, type CityName } from './city.js';
 import { DREADS, type DreadName } from './dread.js';
+import { FAR, type FarName } from './farWorlds.js';
 import { LEGENDS, type LegendName } from './legends.js';
 import { SEA, type SeaName } from './sea.js';
 import { SPACE, type SpaceName } from './space.js';
@@ -22,7 +23,7 @@ export { STANCES, type Somebody, type Stance } from './person.js';
 export { animalOf } from './beast.js';
 export type { DragonHide } from './wild.js';
 export type { ExtraName } from './extras.js';
-export type CreatureName = MonsterName | BeastName | WildName | CityName | WestName | SeaName | SpaceName | LegendName | DreadName;
+export type CreatureName = MonsterName | BeastName | WildName | CityName | WestName | SeaName | SpaceName | LegendName | DreadName | FarName;
 export interface Creature3d {
   creature: CreatureName;
   /** The token's colour, for what they wear. */
@@ -37,7 +38,7 @@ export interface Creature3d {
   primary?: string;
   secondary?: string;
 }
-export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD), ...Object.keys(CITY), ...Object.keys(WEST), ...Object.keys(SEA), ...Object.keys(SPACE), ...Object.keys(LEGENDS), ...Object.keys(DREADS)] as CreatureName[];
+export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD), ...Object.keys(CITY), ...Object.keys(WEST), ...Object.keys(SEA), ...Object.keys(SPACE), ...Object.keys(LEGENDS), ...Object.keys(DREADS), ...Object.keys(FAR)] as CreatureName[];
 
 const bodies = new Map<string, BodyPart[]>();
 /** A token's color like no hide: with their own, two goblins would have different parts. */
@@ -64,12 +65,13 @@ function buildCreature(kit: Kit, who: Creature3d, stance: Stance) {
   if (creature in SPACE) return SPACE[creature as SpaceName](kit, stance, accent, weapon, held);
   if (creature in LEGENDS) return LEGENDS[creature as LegendName](kit, stance, accent, weapon, held);
   if (creature in DREADS) return DREADS[creature as DreadName](kit, stance, accent, weapon, held);
+  if (creature in FAR) return FAR[creature as FarName](kit, stance, accent, weapon, held);
   if (creature in WILD) return WILD[creature as WildName](kit, stance, accent, hide);
   buildBeast(kit, BEAST_SHAPES[creature as BeastName], stance);
 }
 /** Only what is seen of them: three wolves with three colours of token share their photos. */
 const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
-  if (!('creature' in who) || who.creature in MONSTERS || who.creature in CITY || who.creature in WEST || who.creature in SEA || who.creature in SPACE || who.creature in LEGENDS || who.creature in DREADS) return who;
+  if (!('creature' in who) || who.creature in MONSTERS || who.creature in CITY || who.creature in WEST || who.creature in SEA || who.creature in SPACE || who.creature in LEGENDS || who.creature in DREADS || who.creature in FAR) return who;
   const { creature, accent, hide, primary, secondary } = who;
   return { creature, accent: creature === 'imp' ? accent : [0, 0, 0], ...(hide && { hide }), ...(primary && { primary }), ...(secondary && { secondary }) };
 };

@@ -32,6 +32,8 @@ export interface Monster {
   /** How far it bends forward, as an angle. */
   stoop: number;
   head: number;
+  /** How high its middle is when it is dead, for a head or a back that is thicker than the body. */
+  lies?: number;
   face(kit: Kit, hurt: boolean, roars: boolean): void;
   dress?(b: Body): void;
   weapon?: Weapon;
@@ -70,7 +72,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
   // As high as everyone in a photo; who bends is as much lower as they would be.
   const size = 94 / (m.leg + m.trunk + 28 * m.head);
   const whole = new THREE.Matrix4();
-  if (pose === 'down') whole.makeRotationZ(Math.PI / 2 - 0.05).setPosition(42, Math.max(m.waist, m.shoulders * 0.75) * size, 0);
+  if (pose === 'down') whole.makeRotationZ(Math.PI / 2 - 0.05).setPosition(42, (m.lies ?? Math.max(m.waist, m.shoulders * 0.75)) * size, 0);
   whole.multiply(new THREE.Matrix4().makeScale(size, size, size));
   const roars = pose === 'windup' || pose === 'strike' || pose === 'cast';
 

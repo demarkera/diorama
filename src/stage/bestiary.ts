@@ -215,6 +215,38 @@ const OLD_TALES: Record<string, Creature> = {
   werewolf: machine('seventh-son', 1.4), 'burning-eye': machine('burning-coils', 1.7), gecko: machine('scaled-witch', 1.45),
 };
 
+/** Those of the worlds round a far star (alphaCephei.ts): working people, most of them, with what they carry. */
+const FAR_PEOPLE: Record<string, Creature> = {
+  'mining-helmet': person({ build: 'strong', outfit: 'spacesuit', cloth: '#a8683c', skin: '#b9805a', beard: 'short', hairColor: '#2c1e18' }, { weapon: 'sword', extras: ['bubbleHelmet', 'toolBelt', 'backTank'] }, 1.05),
+  sunglasses: person({ build: 'huge', outfit: 'suit', wears: 'visor', cloth: '#2e3440', skin: '#8a5a3c', hair: 'bald' }, { weapon: 'silencedPistol', cape: false }, 1.08),
+  'shaking-hands': person({ build: 'slim', outfit: 'suit', cloth: '#d8dce6', skin: '#e0b494', hair: 'long', hairColor: '#7a4a2a' }, { weapon: 'derringer', cape: false, extras: ['baronSash', 'goldEarring'] }),
+  microphone: person({ build: 'slim', outfit: 'jacket', cloth: '#c23c8c', skin: '#c08a62', hair: 'long', hairColor: '#46d0d8' }, { cape: false, extras: ['microphone', 'glowArms', 'goldEarring'] }),
+  'brass-knuckles': person({ build: 'strong', outfit: 'coat', cloth: '#6a2430', skin: '#d9a47a', beard: 'short', hairColor: '#1b181e' }, { weapon: 'magnum', cape: false, extras: ['furCollar', 'goldChains', 'eyePatch'] }, 1.05),
+  guards: person({ build: 'strong', outfit: 'vest', cloth: '#4c5a4a', skin: '#c98f66', hairColor: '#2c1e18' }, { weapon: 'assaultRifle', cape: false, extras: ['roundHelmet', 'neckScarf'] }),
+  medal: person({ build: 'strong', outfit: 'vest', cloth: '#39463c', skin: '#a06a48', beard: 'short', hairColor: '#c9c9c4' }, { weapon: 'assaultRifle', cape: false, extras: ['officerCap', 'plateShoulder', 'armStripes', 'eyePatch'] }, 1.04),
+  'photo-camera': person({ build: 'slim', outfit: 'jacket', cloth: '#c8a24a', skin: '#e2b592', hairColor: '#8a3a24' }, { weapon: 'derringer', cape: false, extras: ['headset', 'laptop', 'spyglass'] }),
+  compass: person({ outfit: 'poncho', cloth: '#8a6a44', skin: '#7a4a30', beard: 'short', hairColor: '#1b1614' }, { weapon: 'armyRifle', extras: ['goggles', 'neckScarf', 'leatherHat'] }),
+  'samus-helmet': person({ build: 'huge', outfit: 'spacesuit', cloth: '#5a6238', skin: '#c08a62', hair: 'mohawk', hairColor: '#2a1d16' }, { weapon: 'plasmaRifle', extras: ['redEye', 'plateShoulder', 'bandolier', 'backTank'] }, 1.1),
+  'jewel-crown': person({ build: 'slim', outfit: 'frock', cloth: '#5a2f86', skin: '#e6c0a4', hair: 'long', hairColor: '#e2d6b4' }, { weapon: 'saber', cape: true, extras: ['epaulettes'] }, 1.02),
+  'magnifying-glass': person({ outfit: 'overcoat', wears: 'wideHat', cloth: '#a08a66', skin: '#d9a47a', beard: 'short', hairColor: '#5a4636' }, { weapon: 'magnum', extras: ['neckScarf'] }),
+  'police-officer-head': person({ outfit: 'vest', cloth: '#2c4a86', skin: '#8a5a3c', hairColor: '#1b181e' }, { weapon: 'dartGun', cape: false, extras: ['officerCap', 'star', 'armStripes'] }),
+  microscope: person({ build: 'slim', outfit: 'coat', cloth: '#eef0f2', skin: '#c98f66', hair: 'long', hairColor: '#3a2620', glasses: true }, { cape: false, extras: ['smallScreens'] }),
+  'plane-pilot': person({ outfit: 'spacesuit', cloth: '#2f7a86', skin: '#d9a47a', hairColor: '#b0522a' }, { weapon: 'silencedPistol', extras: ['headset', 'toolBelt'] }),
+  // On the bridge, where the space suit of the book hangs on its hook.
+  'star-medal': person({ outfit: 'uniform', cloth: '#2c3a6c', skin: '#6b452f', hairColor: '#1b1614' }, { weapon: 'cutlass', extras: ['officerCap', 'epaulettes'] }, 1.03),
+  'monkey-wrench': person({ build: 'stout', outfit: 'spacesuit', cloth: '#8a4e2c', skin: '#e0ac86', beard: 'long', hairColor: '#d6d2c8' }, { weapon: 'magnum', extras: ['chestPanel', 'toolBelt', 'helperArm'] }),
+  toolbox: person({ build: 'small', outfit: 'vest', cloth: '#d8842c', skin: '#a9714c', hairColor: '#2c1e18' }, { weapon: 'wrench', cape: false, extras: ['goggles', 'toolBelt'] }),
+  'headband-knot': person({ build: 'strong', outfit: 'cowhide', cloth: '#35323a', skin: '#e6bc98', hair: 'mohawk', hairColor: '#c23c3c' }, { weapon: 'baton', cape: false, extras: ['spikedShoulders'] }),
+  'cargo-crate': person({ build: 'stout', outfit: 'waistcoat', cloth: '#3f7a5c', skin: '#c08a62', hairColor: '#4a382c' }, { extras: ['mustache', 'laptop', 'goldChains', 'plainCap'] }),
+};
+/** What lives there, wild. */
+const FAR_LIFE: Record<string, Creature> = {
+  'evil-wings': machine('cliff-thief', 0.74, 0.5), 'tropical-fish': machine('striped-fish', 0.62), eel: machine('deep-jaws', 1.6), 'dripping-goo': machine('dripping-dark', 1.12), 'worried-eyes': machine('lamp-eyes', 0.5), 'sea-star': machine('horned-star', 1.25),
+  'earth-worm': machine('ringed-shell', 0.6), 'insect-jaws': machine('stilt-stinger', 1.7), 'lizard-tongue': machine('leafy-lizard', 1.05), 'interlaced-tentacles': machine('mud-coils', 1.4), 'bestial-fangs': machine('bog-hulk', 1.5), 'high-grass': machine('red-blades', 0.95),
+  centipede: machine('many-feet', 0.66), butterfly: machine('pale-wings', 1.1, 0.35), 'leeching-worm': machine('red-feelers', 0.7), toucan: machine('bright-beak', 0.56, 0.6), 'mushroom-gills': machine('cap-head', 1.4), 'needle-jaws': machine('toothed-tangle', 0.7),
+  'rhinoceros-horn': machine('plated-back', 1.25), 'thorny-vine': machine('bramble-bear', 1.35), 'stegosaurus-scales': machine('yellow-spines', 1), bison: machine('folded-hide', 1.4), 'carnivore-mouth': machine('digging-legs', 1.25), 'sharped-teeth-skull': machine('black-ribs', 1.3),
+};
+
 export const BESTIARY: Record<string, Creature> = {
   ...PEOPLE,
   ...CITY_PEOPLE,
@@ -229,6 +261,8 @@ export const BESTIARY: Record<string, Creature> = {
   ...OLD_TALES,
   ...NIGHT_PEOPLE,
   ...DREAD,
+  ...FAR_PEOPLE,
+  ...FAR_LIFE,
   ...Object.fromEntries(Object.entries(FIGURES).map(([art, [tall, spec]]) => [art, figure(tall, spec, art as CreatureName)])),
   ...Object.fromEntries(Object.entries(BEASTS).map(([art, beast]) => [art, { ...beast, who: (accent: Rgb) => ({ creature: BEAST_OF[art] ?? (art as CreatureName), accent }) }])),
 };
