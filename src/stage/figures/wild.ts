@@ -345,8 +345,9 @@ const dragon = (own?: Rgb): Wild => (kit, stance, _accent, named = 'red') => {
   });
 };
 
-const imp: Wild = (kit, stance, accent) => {
-  const skin = blend(accent, [190, 44, 40], 0.5);
+/** `own`: of a color of its own, whatever its token has. */
+export const impOf = (own?: Rgb): Wild => (kit, stance, accent) => {
+  const skin = own ?? blend(accent, [190, 44, 40], 0.5);
   const down = stance === 'down';
   const y = down ? 10 : at({ idle: 40, step1: 44, step2: 37, windup: 46, strike: 38, cast: 42, hurt: 38, dodge: 47, kneel: 26, use: 40 }, stance);
   const whole = new THREE.Matrix4().makeTranslation(at({ windup: -6, strike: 8, hurt: -6, dodge: -8 }, stance), y, 0).multiply(new THREE.Matrix4().makeRotationZ(down ? 1.4 : -at({ idle: 0.04, step1: 0.14, step2: 0.14, windup: -0.25, strike: 0.4, hurt: -0.3 }, stance)));
@@ -424,7 +425,7 @@ export const hopperOf = (skin: Rgb, belly: Rgb, eye: Rgb, warts?: Rgb): Wild => 
 
 export const WILD = {
   toad: hopperOf([84, 90, 46], [146, 122, 82], [170, 142, 62], [74, 62, 36]), frog: hopperOf([98, 150, 58], [214, 220, 154], [244, 214, 80]),
-  bat: batOf([98, 78, 104], [70, 46, 66]), spider: spiderOf([84, 62, 70], [206, 62, 50]), cobra: snakeOf([92, 140, 74], [222, 208, 140]), harpy, imp,
+  bat: batOf([98, 78, 104], [70, 46, 66]), spider: spiderOf([84, 62, 70], [206, 62, 50]), cobra: snakeOf([92, 140, 74], [222, 208, 140]), harpy, imp: impOf(),
   ghost: spirit([150, 190, 206], false),
   wraith: spirit([56, 50, 72], true),
   dragon: dragon(),

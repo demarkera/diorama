@@ -45,6 +45,8 @@ export interface Monster {
   over?(b: Body, arms: { from: V; elbow: V; end: V }[]): void;
   /** Bones, with air between them. */
   bones?: true;
+  /** Only from the hips up: the rest is another body, and whoever builds that says where this one is. */
+  rides?: true;
   sleeves?: Rgb;
 }
 
@@ -70,9 +72,9 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
   const pose: Pose = stance === 'strike' && shoots ? 'shoot' : stance;
   const aims = shoots && (pose === 'windup' || pose === 'shoot');
   // As high as everyone in a photo; who bends is as much lower as they would be.
-  const size = 94 / (m.leg + m.trunk + 28 * m.head);
+  const size = m.rides ? 1 : 94 / (m.leg + m.trunk + 28 * m.head);
   const whole = new THREE.Matrix4();
-  if (pose === 'down') whole.makeRotationZ(Math.PI / 2 - 0.05).setPosition(42, (m.lies ?? Math.max(m.waist, m.shoulders * 0.75)) * size, 0);
+  if (pose === 'down' && !m.rides) whole.makeRotationZ(Math.PI / 2 - 0.05).setPosition(42, (m.lies ?? Math.max(m.waist, m.shoulders * 0.75)) * size, 0);
   whole.multiply(new THREE.Matrix4().makeScale(size, size, size));
   const roars = pose === 'windup' || pose === 'strike' || pose === 'cast';
 
@@ -87,7 +89,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
 
     // ---- legs ----
     const bare = m.legs ?? (m.sleeves && m.feet === 'boots' ? m.sleeves : skin);
-    for (const [i, side] of [[0, 1], [1, -1]] as const) {
+    if (!m.rides) for (const [i, side] of [[0, 1], [1, -1]] as const) {
       const hip = add(hips, [0, 0, side * m.waist * 0.55]);
       const foot = FEET[pose][i]!;
       const half = m.leg / 2 - 0.4;
