@@ -460,12 +460,19 @@ function drawHead(ctx: Ctx, look: Look, hurt: boolean, accent: Rgb) {
   }
 }
 
+/** On a shield, and on the chest of who wears mail. */
+export const EMBLEMS = ['cross', 'nail', 'boss', 'none'] as const;
+export type Emblem = (typeof EMBLEMS)[number];
+export const IRON_NAIL: Rgb = [34, 30, 34];
+
 export interface Person {
   look: Look;
   /** The token's colour: cape and trim. */
   accent: Rgb;
   weapon: Weapon;
   shield: boolean;
+  /** Without a word, a cross. */
+  emblem?: Emblem;
   /** Drawn over the head, neck at (0, 0): a helm, a crown. */
   gear?: (ctx: Ctx, hurt: boolean) => void;
   cape?: boolean;
@@ -531,7 +538,7 @@ export function swingOf(weapon: Weapon, frame: Frame): { arm: number; turn: numb
   return { arm, turn: { idle: 1, step1: 1.1, step2: 0.85, windup: long ? -1.25 : -0.75, strike: 1.7, cast: long ? 1.15 : 0.15, hurt: -0.5 }[frame] };
 }
 
-export function drawPerson({ look, accent, weapon: held, shield, gear, cape = !goesCapeless(look.outfit) }: Person, frame: Frame): HTMLCanvasElement {
+export function drawPerson({ look, accent, weapon: held, shield, emblem = 'cross', gear, cape = !goesCapeless(look.outfit) }: Person, frame: Frame): HTMLCanvasElement {
   const weapon = flatOf(held);
   const c = canvasOf();
   const ctx = penOf(c);
@@ -648,7 +655,8 @@ export function drawPerson({ look, accent, weapon: held, shield, gear, cape = !g
   } else if (outfit === 'mail') {
     for (let r = 0; r < 6; r++) for (let k = 0; k < 6; k++) box(cx - 9 + lean + k * 4 + (r % 2) * 2, top + 3 + r * 4, 2, 1, shade(metal, r % 2 ? 0.62 : 1.25));
     shape(accent, cx - 4 + lean, top, cx + 8 + lean, top, cx + 7 + lean * 0.7, hip + 11, cx - 4 + lean * 0.7, hip + 11);
-    box(cx + 1 + lean, top + 6, 3, 13, [240, 228, 190]); box(cx - 2 + lean, top + 9, 9, 3, [240, 228, 190]);
+    if (emblem === 'cross') { box(cx + 1 + lean, top + 6, 3, 13, [240, 228, 190]); box(cx - 2 + lean, top + 9, 9, 3, [240, 228, 190]); }
+    if (emblem === 'nail') { box(cx - 2 + lean, top + 6, 9, 3, IRON_NAIL); box(cx + 1 + lean, top + 9, 3, 11, IRON_NAIL); }
   } else if (outfit === 'leather') {
     box(cx + 2 + lean, top + 2, 1, 24, shade(cloth, 0.5));
     for (let r = 0; r < 5; r++) box(cx - 1 + lean, top + 4 + r * 5, 7, 1, shade(cloth, 1.4));
@@ -712,7 +720,9 @@ export function drawPerson({ look, accent, weapon: held, shield, gear, cape = !g
     plain();
     shape(shade(STEEL, 0.8), sx - 12, sy - 17, sx + 13, sy - 17, sx + 13, sy + 5, sx, sy + 20, sx - 12, sy + 5);
     shape(accent, sx - 9, sy - 14, sx + 10, sy - 14, sx + 10, sy + 4, sx, sy + 16, sx - 9, sy + 4);
-    box(sx - 1, sy - 12, 4, 23, [240, 228, 190]); box(sx - 7, sy - 6, 15, 4, [240, 228, 190]);
+    if (emblem === 'cross') { box(sx - 1, sy - 12, 4, 23, [240, 228, 190]); box(sx - 7, sy - 6, 15, 4, [240, 228, 190]); }
+    if (emblem === 'nail') { box(sx - 6, sy - 11, 14, 4, IRON_NAIL); box(sx - 1, sy - 7, 4, 18, IRON_NAIL); }
+    if (emblem === 'boss') shape(STEEL, sx - 4, sy - 6, sx + 5, sy - 6, sx + 7, sy - 1, sx + 5, sy + 4, sx - 4, sy + 4, sx - 6, sy - 1);
     built();
   }
 

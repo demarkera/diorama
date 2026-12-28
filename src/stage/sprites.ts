@@ -13,7 +13,7 @@ import { guessOf, type Guess } from '../core/recapLooks.js';
 import { BESTIARY, inHand, kinOf } from './bestiary.js';
 import { bodyPartsOf, figureOf, type Creature3d, type ExtraName, type Figure, type Somebody, type Stance } from './figures/index.js';
 import { BUILD, lookOf, type Look, type Rgb } from './looks.js';
-import { css, drawBeast, drawImp, drawPerson, finish, H, isShot, NO_SHIELD, rgbOf, shade, W, type Weapon } from './people.js';
+import { css, drawBeast, drawImp, drawPerson, finish, H, isShot, NO_SHIELD, rgbOf, shade, W, type Emblem, type Weapon } from './people.js';
 import { settings } from './settings.js';
 
 export type Frame = 'idle' | 'step1' | 'step2' | 'windup' | 'strike' | 'cast' | 'hurt';
@@ -290,7 +290,7 @@ export function bodyFor(actor: Pick<Actor, 'hero' | 'name'>, slug: string | null
   return kin && { ...kin, who: { ...kin.who, ...held } };
 }
 /** What somebody has in the hands, and what else is on them. */
-export interface Arms { weapon: Weapon; shield: boolean; extras?: readonly ExtraName[] }
+export interface Arms { weapon: Weapon; shield: boolean; /** On the shield and on a coat of mail; without a word, a cross. */ emblem?: Emblem; extras?: readonly ExtraName[] }
 
 function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms {
   // A caster who strikes with nothing known has a staff; whoever fights with claws or fists needs none.
@@ -469,7 +469,7 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   // Only a real portrait has colours worth taking: not a sign in two colours.
   const look = { ...lookOf(kin, pic && !cut ? coloursOf(pic) : {}, actor.color), ...change };
   const { weapon, shield } = weaponOf(actor, beats, has);
-  const who = { look: { ...look, ...(painted.primary && { cloth: painted.primary }) }, accent: painted.secondary ? rgbOf(painted.secondary) : accent, weapon, shield, ...(has?.extras && { extras: has.extras }) };
+  const who = { look: { ...look, ...(painted.primary && { cloth: painted.primary }) }, accent: painted.secondary ? rgbOf(painted.secondary) : accent, weapon, shield, ...(has?.emblem && { emblem: has.emblem }), ...(has?.extras && { extras: has.extras }) };
   const photos = inPhotos(who);
   const frames = photos?.frames ?? all((f) => drawPerson(who, f));
   return { ...drawn, ...(!actor.hero && { parts: WORN }), face: faceOf(frames.idle), ...photos, frames, look, tall: heightOf(look.build) };

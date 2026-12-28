@@ -384,7 +384,46 @@ const imp: Wild = (kit, stance, accent) => {
   });
 };
 
+/** Low on four legs, wide, with eyes on top. `warts`: a toad has them, a frog is smooth and wet. */
+export const hopperOf = (skin: Rgb, belly: Rgb, eye: Rgb, warts?: Rgb): Wild => (kit, stance) => {
+  const down = stance === 'down';
+  const up = at({ idle: 0, step1: 9, step2: 2, windup: -5, strike: 6, cast: 3, hurt: -4, dodge: 14, kneel: -4 }, stance);
+  const lean = at({ step1: 0.22, windup: -0.12, strike: 0.16, cast: 0.3, hurt: -0.18, dodge: 0.3 }, stance);
+  const x = at({ windup: -9, strike: 9, hurt: -7, dodge: -12 }, stance);
+  /** The hind legs push it off the ground. */
+  const reach = at({ step1: 15, strike: 9, dodge: 12 }, stance);
+  // Dead ones lie on their backs.
+  const whole = new THREE.Matrix4().makeTranslation(x, down ? 46 : 0, 0).multiply(new THREE.Matrix4().makeRotationX(down ? Math.PI : 0)).multiply(new THREE.Matrix4().makeScale(2.1, 2.1, 2.1));
+  kit.within(whole, () => {
+    const lift = (y: number, px: number) => y + (up + Math.sin(lean) * px * 2) / 2.1;
+    const p = (px: number, y: number, z: number): V => [px, lift(y, px), z];
+    kit.next().ball(skin, p(-2, 10, 0), [13, 8.4, 11]);
+    kit.ball(skin, p(7, 14, 0), [9.4, 7, 10]);
+    kit.next().ball(belly, p(7, 8, 0), [8.4, 5.4, 8]);
+    // It blows up its throat before it does something.
+    if (stance === 'cast' || stance === 'windup') kit.next().ball(shade(belly, 1.08), p(12, 7, 0), [6, 5.4, 7]);
+    for (const s of BOTH) {
+      kit.next().ball(shade(skin, 0.88), p(-8, 8, s * 11), [10, 6.4, 5]);
+      kit.next().bone(shade(skin, 0.86), p(-12, 6, s * 12), [-6 - reach, 2, s * 14], 2.6, 1.8);
+      kit.next().ball(shade(skin, 0.8), [2 - reach, 1.6, s * 13], [8, 1.7, 3.4]);
+      kit.next().bone(shade(skin, 0.92), p(9, 9, s * 8), [12 + (stance === 'step2' ? 3 * s : 0), 1.6, s * 10], 2.4, 1.9);
+      kit.next().ball(skin, p(9, 21, s * 5.6), 4);
+      kit.kept(() => {
+        if (shut(stance)) return kit.box(DARK, p(12.4, 21.4, s * 6.4), [1, 0.9, 3.6]);
+        kit.next().ball(eye, p(11.6, 21.6, s * 6.4), 2.4);
+        kit.ball(DARK, p(13.4, 21.6, s * 6.8), [0.9, 1.4, 1.4]);
+      });
+    }
+    kit.next().rod(shade(skin, 0.5), [p(13, 12.6, -7.4), p(16.4, 13, 0), p(13, 12.6, 7.4)], 0.7);
+    if (warts) for (const [a, b, c, r] of [[-4, 18, 2, 1], [-9, 16, -5, 1.2], [1, 18.5, -5, 0.8], [-2, 17, 8, 1], [-11, 14, 4, 0.9], [4, 20, 4, 0.7], [-7, 17.5, -1, 0.8], [-6, 13, -9, 0.8], [-12, 12, -3, 0.8], [8, 20.5, -1, 0.6], [-9, 12, 14, 0.7], [-9, 12, -14, 0.7]] as const) kit.next().ball(warts, p(a, b, c), r);
+    else for (const [a, b, c] of [[-6, 17, 3], [-4, 17.6, -4], [2, 19, 1]] as const) kit.next().ball(shade(skin, 0.62), p(a, b, c), [2.6, 0.8, 2]);
+    // The tongue.
+    if (stance === 'strike') kit.kept(() => { kit.next().limb([206, 84, 96], p(16, 13, 0), p(36, 12, 0), 1.2, 1.5); kit.ball([206, 84, 96], p(37, 12, 0), 2.6); });
+  });
+};
+
 export const WILD = {
+  toad: hopperOf([84, 90, 46], [146, 122, 82], [170, 142, 62], [74, 62, 36]), frog: hopperOf([98, 150, 58], [214, 220, 154], [244, 214, 80]),
   bat: batOf([98, 78, 104], [70, 46, 66]), spider: spiderOf([84, 62, 70], [206, 62, 50]), cobra: snakeOf([92, 140, 74], [222, 208, 140]), harpy, imp,
   ghost: spirit([150, 190, 206], false),
   wraith: spirit([56, 50, 72], true),

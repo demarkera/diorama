@@ -236,7 +236,7 @@ export const BESTIARY: Record<string, Creature> = {
 /** The other tokens (art.ts), those of D&D: only the pictures of what has a body here, and how high they are for their token. */
 const KIN: Record<string, [CreatureName, number?]> = {
   skeleton: ['skeleton'], 'shambling-zombie': ['shambling-zombie'], imp: ['imp'], bat: ['bat'], rat: ['rat'], 'spider-alt': ['spider'], 'snake-tongue': ['cobra'],
-  ghost: ['ghost'], spectre: ['wraith'], harpy: ['harpy'], 'dragon-head': ['dragon'], wyvern: ['wyvern'],
+  frog: ['frog'], ghost: ['ghost'], spectre: ['wraith'], harpy: ['harpy'], 'dragon-head': ['dragon'], wyvern: ['wyvern'],
 };
 /** These have a name, a face and a trade as people do. */
 const FOLK: Record<string, [CreatureName, number]> = { 'goblin-head': ['goblin-head', 0.6], 'orc-head': ['orc-head', 1.1], ogre: ['ogre', 1.24], troll: ['troll', 1.24], minotaur: ['minotaur', 1.24] };
@@ -251,8 +251,10 @@ export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself
   // "Dragon cultist" and "Snake priest" are no dragon and no snake.
   if (!folk && /cultist|priest|knight|rider|hunter|slayer|mage|guard|dragonborn/i.test(name) && /^(dragon-head|snake-tongue)$/.test(slug)) return null;
   if (FOUR_LEGS.has(slug)) return { who: { creature: animalOf(slug), accent }, tall: 0.95, upright: false };
-  const [creature, tall = 1] = folk ?? KIN[slug] ?? [];
-  if (!creature) return null;
+  const [own, tall = 1] = folk ?? KIN[slug] ?? [];
+  if (!own) return null;
+  // One drawing for both.
+  const creature = own === 'frog' && /\btoad\b/i.test(name) ? 'toad' : own;
   const holds = weapon ?? (creature === 'goblin-head' ? 'sword' : undefined);
   const hide = creature === 'dragon' && DRAGONS.find(([word]) => word.test(name))?.[1];
   return { who: { creature, accent, ...(holds && { weapon: holds }), ...(hide && { hide }) }, tall, upright: !!folk };

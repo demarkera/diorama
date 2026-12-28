@@ -11,6 +11,9 @@ import { dyeOf } from './dye.js';
 import { sceneryOnStage } from './scenery3d.js';
 import { brickPicture, earthPicture, sidePicture, sideSize } from './sceneryArt.js';
 import { aboveGround, insideHall, solid, type Cam } from './viewCamera.js';
+import { cutter } from './cutter.js';
+import { HOURS, VOID, type Hour } from './hours.js';
+import type { CutAway } from './thirdPerson.js';
 import { marksOnStage, type Mark } from './marksOnStage.js';
 import { photosTaken } from './figures/built.js';
 import { CASTERS_ONLY, castersIn } from './shadows.js';
@@ -95,7 +98,7 @@ const withGrid = (own: Record<string, THREE.IUniform>) => (shader: { uniforms: R
     .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = position;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;\nuniform sampler2D drawn;\nuniform vec2 squares;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;\nuniform sampler2D drawn;\nuniform vec2 squares;\nuniform float lines;')
     .replace('#include <map_fragment>', `#include <map_fragment>
       vec3 upwards = normalize(cross(dFdx(vSpot), dFdy(vSpot)));
       if (abs(upwards.y) > 0.9) {
@@ -104,7 +107,7 @@ const withGrid = (own: Record<string, THREE.IUniform>) => (shader: { uniforms: R
         vec2 line = (1.0 - min(off, 1.0)) * clamp(1.2 - wide * 3.0, 0.0, 1.0);
         // Dark on snow and sand, light on the rest.
         vec3 ink = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)) > 0.4 ? vec3(0.0) : vec3(1.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, ink, max(line.x, line.y) * 0.3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ink, max(line.x, line.y) * 0.3 * lines);
         vec4 over = texture2D(drawn, vec2(vSpot.x / squares.x, 1.0 - vSpot.z / squares.y));
         diffuseColor.rgb = mix(diffuseColor.rgb, over.rgb, over.a);
       }`);
@@ -194,6 +197,18 @@ export interface Stage {
   /** The place again, of the same map: other fog, something built, or floor where somebody stands. The map's picture may have been painted on. */
   raise(relief: Relief, scenery: Scenery | null, repainted: boolean, own: OwnByNumber): void;
   resize(wide: number, high: number): void;
+  /** `degrees` from the top to the bottom of the picture, 52 without a word: an upright phone needs more to show the same squares. `up`: the picture is moved up by this part of its height, so that what it looks at stands clear of a panel below. */
+  lens(degrees: number, up?: number): void;
+  /** The lines of the squares on and off, in a stage that was built with `grid`: on for a fight, off for a walk. */
+  showGrid(on: boolean): void;
+  /** For a camera behind somebody (thirdPerson.ts), with each picture: the upper part of a wall between the eye and those it must show is left out. Null: all walls are whole. */
+  cutAway(view: CutAway | null): void;
+  /** The sky and how much light there is; `room`: with a roof or rock over it, there is no sky. Lamps and fires keep theirs. */
+  hour(now: Hour, room?: boolean): void;
+  /** The scene itself, for things of one's own: the map's x and y are its x and z, and y is up. Take out what you put in before `dispose`. */
+  world: THREE.Scene;
+  /** What hangs on a wall goes with the part of it that is cut away. */
+  cutsWith(material: THREE.Material): void;
   /** How many milliseconds the last picture takes with all its shadows, waiting for the graphics card: an app that finds it slow builds a stage without `shadows`. Draw once before. */
   cost(): number;
   dispose(): void;
@@ -242,7 +257,12 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   };
   const seenAt = (fx: number, fy: number) => !relief.hidden(fx / FINE, fy / FINE);
   /** Lit as it was painted: what is dark lies deeper. */
-  const surface = (t: THREE.Texture) => keep(new THREE.MeshLambertMaterial({ map: t, vertexColors: true, side: THREE.DoubleSide, ...(shadows && { bumpMap: t, bumpScale: 1.6 }) }));
+  const holes = cutter();
+  const surface = (t: THREE.Texture) => {
+    const made = keep(new THREE.MeshLambertMaterial({ map: t, vertexColors: true, side: THREE.DoubleSide, ...(shadows && { bumpMap: t, bumpScale: 1.6 }) }));
+    holes.add(made);
+    return made;
+  };
   const picture = keep(pixels(map));
   const shown = surface(picture);
   const blank = () => pixels(Object.assign(document.createElement('canvas'), { width: 1, height: 1 }));
@@ -251,7 +271,8 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   const over = new THREE.Mesh(new THREE.BufferGeometry(), keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })));
   over.visible = false;
   if (grid) world.add(over);
-  if (grid) shown.onBeforeCompile = withGrid({ drawn, squares: { value: new THREE.Vector2(cols, rows) } });
+  const lines = { value: 1 };
+  if (grid) shown.onBeforeCompile = withGrid({ drawn, lines, squares: { value: new THREE.Vector2(cols, rows) } });
   const brick = keep(pixels(relief.leafy ? leafPicture() : brickPicture()));
   brick.wrapS = brick.wrapT = THREE.RepeatWrapping;
   // The walls take the map's own colour, brought up: maps draw them near black.
@@ -415,6 +436,8 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     moon.position.set(-6, 14, 9);
     world.add(new THREE.AmbientLight('#fff1dd', 2.5), moon);
   }
+  /** The light of the sky, as strong as it is by day. */
+  const daylight = world.children.flatMap((o) => (o instanceof THREE.AmbientLight || o instanceof THREE.HemisphereLight || o instanceof THREE.DirectionalLight ? [{ lamp: o as THREE.Light, full: o.intensity }] : []));
   const halo = shadows ? keep(new THREE.SpriteMaterial({ map: keep(new THREE.CanvasTexture(glowPicture())), opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })) : null;
   const gleam = keep(new THREE.CanvasTexture(glowPicture(true)));
   const flames = [0, 1, 2, 3].map((s) => keep(pixels(flamePicture(s))));
@@ -1134,6 +1157,24 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       camera.aspect = wide / high;
       camera.updateProjectionMatrix();
     },
+    lens(degrees, up = 0) {
+      camera.fov = degrees;
+      // In parts of the picture: so it holds after a change of size. three.js takes the shape of the picture from it too: not here.
+      const { aspect } = camera;
+      if (up) camera.setViewOffset(1, 1, 0, up, 1, 1); else camera.clearViewOffset();
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+    },
+    showGrid(on) { lines.value = on ? 1 : 0; },
+    cutAway: (view) => holes.set(view),
+    cutsWith: (material) => holes.add(material),
+    hour(now, room = false) {
+      const { sky, light } = HOURS[now];
+      (world.background as THREE.Color).set(room ? VOID : sky);
+      haze.color.set(room ? VOID : sky);
+      for (const { lamp, full } of daylight) lamp.intensity = full * light;
+    },
+    world,
     onGround(canvas) {
       if (canvas && drawn.value.image === canvas) {
         drawn.value.needsUpdate = true;

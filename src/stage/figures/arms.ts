@@ -1,5 +1,5 @@
 /** What the hands hold, as small solid things: from the hand along `d`, with the blade's edge towards `edge`. */
-import { shade, STEEL, GOLD, BONE, type Weapon } from '../people.js';
+import { shade, STEEL, GOLD, BONE, IRON_NAIL, type Emblem, type Weapon } from '../people.js';
 import { weaponDye } from '../dye.js';
 import type { Look, Rgb } from '../looks.js';
 import { add, cross, unit, type Kit, type V } from './kit.js';
@@ -275,15 +275,25 @@ function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string 
   }
 }
 
+/** Across and up: what a shield bears, and with which paint. */
+const SIGNS: Record<Exclude<Emblem, 'none'>, { paint: Rgb; outline: [number, number][] }> = {
+  cross: { paint: [240, 228, 190], outline: [[-1.8, 12], [1.8, 12], [1.8, 5.5], [7.5, 5.5], [7.5, 2], [1.8, 2], [1.8, -12], [-1.8, -12], [-1.8, 2], [-7.5, 2], [-7.5, 5.5], [-1.8, 5.5]] },
+  /** A broad head and a shaft that tapers. */
+  nail: { paint: IRON_NAIL, outline: [[-7.5, 11], [7.5, 11], [7.5, 7.5], [2.4, 7.5], [1.4, -9], [0, -13], [-1.4, -9], [-2.4, 7.5], [-7.5, 7.5]] },
+  boss: { paint: [170, 178, 190], outline: [[-3, 6], [3, 6], [6, 3], [6, -3], [3, -6], [-3, -6], [-6, -3], [-6, 3]] },
+};
+/** A nail on the chest, where mail has its cross. */
+export const nailOn = (kit: Kit, at: V, up: V) => kit.next().plate(IRON_NAIL, SIGNS.nail.outline.map(([a, b]) => [a * 0.8, b * 0.8]), at, up, [0, 0, 1], 1.4);
+
 /** A shield at the hand, with the token's colour, seen from outside along `out`. */
-export function holdShield(kit: Kit, hand: V, out: V, color: Rgb) {
+export function holdShield(kit: Kit, hand: V, out: V, color: Rgb, emblem: Emblem = 'cross') {
   const front = unit(out);
   const across = cross([0, 1, 0], front);
   const up = cross(front, across);
   const layer = (c: Rgb, outline: [number, number][], off: number) => kit.next().plate(c, outline, add(hand, front, off), up, across, 1.8);
   layer(shade(STEEL, 0.82), [[-13, 17], [13, 17], [13, -4], [0, -20], [-13, -4]], 5);
   layer(color, [[-10, 14], [10, 14], [10, -3], [0, -16], [-10, -3]], 6.4);
-  layer([240, 228, 190], [[-1.8, 12], [1.8, 12], [1.8, 5.5], [7.5, 5.5], [7.5, 2], [1.8, 2], [1.8, -12], [-1.8, -12], [-1.8, 2], [-7.5, 2], [-7.5, 5.5], [-1.8, 5.5]], 7.6);
+  if (emblem !== 'none') layer(SIGNS[emblem].paint, SIGNS[emblem].outline, 7.6);
   kit.next().limb(GRIP, add(hand, up, -7), add(hand, up, 7), 1.6, 1.6);
 }
 
