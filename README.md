@@ -22,7 +22,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Weapons** | 165: every weapon of the D&D 5e SRD, and those of seven settings of Crit and Run, from a sling to a railgun, a lasso, an anchor, a laser sword, an umbrella and a candlestick. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
 | **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
-| **Your own art** | A sprite sheet for a hero or a monster, a picture for a thing |
+| **Your own art** | A sprite sheet for a hero or a monster, from eight sides in every pose if you like; a picture for a thing |
 | **A story as a film** | Give it what happened in a fight: it plays it with its own camera, and the browser can save it as a video |
 | **Third person** | A camera behind a hero, as in a game that one plays alone: it eases after them, stays out of the walls, and cuts a hole in the wall that hides them. Day, dusk, night and dark, a world round the map, and lights that go along |
 | **Ready for a game** | It says which figure or square was clicked. It draws arrows, rings and areas, and gives you a camera to follow or to fly |

@@ -2,7 +2,7 @@
 import type { BufferGeometry } from 'three';
 import type { Rgb } from '../looks.js';
 import { H, W } from '../people.js';
-import { HIGH, type Kit, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from './kit.js';
+import { figureFrame, HIGH, Kit, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from './kit.js';
 import type { Weapon } from '../people.js';
 import { BEAST_SHAPES, buildBeast, type BeastName } from './beast.js';
 import { buildMonster, MONSTERS, type MonsterName } from './monster.js';
@@ -89,6 +89,28 @@ export interface Figure {
   high(): number;
   /** Head and shoulders, for the bar with the heroes. */
   face(): HTMLCanvasElement | null;
+}
+
+/**
+ * How high somebody is in a pose from each side, for how high they stand; for who lies, how wide. For the cutter of an
+ * uploaded sheet (`shares` of cutSprite), whose template is this figure. It needs no browser.
+ */
+export function sharesOf(who: Somebody | Creature3d, stance: Stance): number[] {
+  const seen = (of: Stance, side: number) => {
+    const { pitch } = figureFrame(of === 'down');
+    const kit = new Kit();
+    buildAnyone(kit, who, of);
+    const at = kit.shapes().figure.getAttribute('position').array;
+    const [cos, sin] = [Math.cos((side / 8) * Math.PI * 2), Math.sin((side / 8) * Math.PI * 2)];
+    let [left, right, low, high] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let i = 0; i < at.length; i += 3) {
+      const across = at[i]! * sin - at[i + 2]! * cos;
+      const up = at[i + 1]! * Math.cos(pitch) - (at[i]! * cos + at[i + 2]! * sin) * Math.sin(pitch);
+      [left, right, low, high] = [Math.min(left, across), Math.max(right, across), Math.min(low, up), Math.max(high, up)];
+    }
+    return { wide: right - left, high: high - low };
+  };
+  return Array.from({ length: 8 }, (_, side) => (stance === 'down' ? seen('down', side % 4 ? side : side + 1).wide : seen(stance, side).high) / seen('idle', side).high);
 }
 
 /** Two who look the same share their photos, for as long as one of them is there. */

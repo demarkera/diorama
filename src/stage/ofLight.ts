@@ -24,10 +24,10 @@ export function ofLight(drawn: Sprite, color: Rgb): Sprite {
     lit.set(from, c);
     return c as T;
   };
-  const { figure, sides } = drawn;
+  const { figure, sides, posed } = drawn;
   const all = <K extends string>(of: Partial<Record<K, HTMLCanvasElement>>) => Object.fromEntries(Object.entries(of).map(([k, c]) => [k, light(c as HTMLCanvasElement)]));
   return {
-    ...drawn, face: light(drawn.face), frames: all(drawn.frames) as Sprite['frames'], magic: all(drawn.magic), ...(sides && { sides: sides.map(light) }),
+    ...drawn, face: light(drawn.face), frames: all(drawn.frames) as Sprite['frames'], magic: all(drawn.magic), ...(sides && { sides: sides.map(light) }), ...(posed && { posed: (frame, side) => light(posed(frame, side)) }),
     ...(figure && { figure: { ...figure, photo: (stance, side) => light(figure.photo(stance, side)), face: () => light(figure.face()), portrait: () => light(figure.portrait()) } }),
   };
 }

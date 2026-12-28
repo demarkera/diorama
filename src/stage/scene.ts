@@ -18,8 +18,9 @@ import { marksOnStage, type Mark } from './marksOnStage.js';
 import { photosTaken } from './figures/built.js';
 import { CASTERS_ONLY, castersIn } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
+import { CELL_H, FLOOR } from '../core/spriteSheet.js';
 import { HIGH as FIGURE_HIGH, PHOTO_H, PHOTO_W, type Stance, under } from './figures/index.js';
-import { FRAME_SHAPE, frameOf, sideShown, SIZES, stanceOf, type Magic, type Sprite } from './sprites.js';
+import { FRAME_SHAPE, frameOf, posedShown, sideShown, SIZES, stanceOf, type Magic, type Sprite } from './sprites.js';
 
 /** Drawn this small and shown large: the look of an old 3D game, and quick on any computer. */
 const WIDE = 480;
@@ -39,6 +40,8 @@ const chance = (...n: number[]) => {
   const v = Math.sin(n.reduce((a, x, i) => a + x * [127.1, 311.7, 74.7, 269.5][i % 4]!, 0.5)) * 43758.5453;
   return v - Math.floor(v);
 };
+/** How much of a frame is under the feet. */
+const UNDER_FEET = 1 - FLOOR / CELL_H;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const ease = (k: number) => k * k * (3 - 2 * k);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -1024,20 +1027,24 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     const { photo } = p;
     const lies = a.lying || (sprite.lies && down > 0.5);
     const side = sprite.sides && p.side;
-    const own = side === undefined ? null : sideShown(sprite, side, { pose: a.pose, lies });
+    const does = side === undefined ? null : posedShown(sprite, side, { pose: a.pose, part: a.part, second, lies });
+    const posed = does === 'stands' ? null : does;
+    const own = side === undefined ? null : (posed ?? (does ? sprite.sides![side]! : sideShown(sprite, side, { pose: a.pose, lies })));
     const picture = photo?.picture ?? own ?? sprite.frames[lies ? 'down' : frameOf(a.pose, a.part, second)];
     material.map = a.held === 'stone' ? stoneOf(p, picture) : textureOf(p, picture);
     // A pose looks the way the side before it did.
     const flip = side === undefined || side % 4 === 0 ? sideOf(a, scene) : side < 4 ? 1 : -1;
     const tall = sprite.tall;
-    const wide = tall * FRAME_SHAPE;
+    // A picture of the pose leaves more room round the figure: the frame is larger, and the feet stay where they were.
+    const frame = tall * (posed ? sprite.room! : 1);
+    const wide = frame * FRAME_SHAPE;
     // A picture that is always the same moves as a whole: it leans back, lunges, and shakes.
     let [tilt, forward, up] = [0, 0, 0];
     // Turned over as they fall, unless they are drawn lying.
     const fall = sprite.lies ? 0 : down;
     const k = Math.sin(Math.PI * Math.min(1, a.part));
     // To or from the camera a body leans forward, not to its side.
-    const much = own && side! % 4 === 0 ? 0.3 : sprite.still || own ? 1 : 0.45;
+    const much = own && side! % 4 === 0 ? 0.3 : does ? 0.45 : sprite.still || own ? 1 : 0.45;
     if (a.pose === 'idle' && !a.held) up = Math.sin(second * 2.6 + chance(p.actor.name.length, tall) * 6) * 0.018 * tall;
     if (a.pose === 'walk') { up = Math.abs(Math.sin(second * 11)) * 0.07 * tall; tilt = Math.sin(second * 11) * 0.05 * much; }
     if (a.pose === 'windup') { tilt = 0.24 * ease(a.part) * much; forward = -0.12 * a.part; }
@@ -1055,8 +1062,8 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     // Seen from high up they lean back, or there would only be their edge.
     const lean = leanNow() * (1 - down);
     mesh.rotation.x = -fall * 0.42 - lean;
-    mesh.scale.set(own ? wide : wide * flip, tall * (a.pose === 'windup' && sprite.still ? 0.96 : 1), 1);
-    const half = tall / 2;
+    mesh.scale.set(own ? wide : wide * flip, frame * (a.pose === 'windup' && sprite.still && !posed ? 0.96 : 1), 1);
+    const half = frame / 2 - (frame - tall) * UNDER_FEET;
     const back = Math.sin(lean) * half;
     mesh.position.set(px - Math.sin(yaw) * back, s.z + fly + up + mix(half * Math.cos(lean), tall * 0.18, fall) + lean * 0.05, py - Math.cos(yaw) * back);
     // A photo has its own lean and fall, and is never mirrored: the weapon stays in the right hand.

@@ -8,7 +8,7 @@ import { COLORS, type Color } from '../core/colors.js';
 import { BUILDS, FLYERS, FOUR_LEGS, STANDS, type MonsterSprite } from '../core/monsterSprite.js';
 import type { Actor, Beat } from '../core/story.js';
 import type { Pose } from '../core/recapFilm.js';
-import { CELL_H, CELL_W, FLOOR, gridOf, hasSides, SIDES, SIDES_AT } from '../core/spriteSheet.js';
+import { CELL_H, CELL_W, FALLEN, FLOOR, gridOf, hasSides, POSE_STANDING, SIDES, SIDES_AT, sidesAt } from '../core/spriteSheet.js';
 import { guessOf, type Guess } from '../core/recapLooks.js';
 import { BESTIARY, inHand, kinOf } from './bestiary.js';
 import { bodyPartsOf, figureOf, type Creature3d, type ExtraName, type Figure, type Somebody, type Stance } from './figures/index.js';
@@ -32,6 +32,10 @@ export interface Sprite {
   figure?: Figure;
   /** Uploaded, in `sideSeen`'s order: shown as they are, never mirrored. */
   sides?: HTMLCanvasElement[];
+  /** Uploaded too: a pose from one of the sides, cut when it is first seen; null where there is none. */
+  posed?: (frame: Shown, side: number) => HTMLCanvasElement | null;
+  /** How much larger those are shown than the others: they leave room for a raised sword. */
+  room?: number;
   /** `down` is drawn lying: the scene doesn't turn it over. */
   lies: boolean;
   magic: Partial<Record<Magic, HTMLCanvasElement>>;
@@ -328,13 +332,15 @@ function coloursOf(pic: HTMLCanvasElement) {
 }
 
 /** A sprite as it was uploaded (spriteSheet.ts): one pose for everything, or a cell for each. An empty cell takes the pose nearest to it. */
-function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' | 'lies' | 'still' | 'magic'> {
+function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' | 'posed' | 'room' | 'lies' | 'still' | 'magic'> {
   const { across, down } = gridOf(picture);
-  const all = Array.from({ length: across * down }, (_, n) => {
+  const cellOf = (n: number) => {
+    if (n >= across * down) return null;
     const c = canvasOf(CELL_W, CELL_H);
     pen(c).drawImage(picture, (n % 4) * CELL_W, Math.floor(n / 4) * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
     return pen(c).getImageData(0, 0, CELL_W, CELL_H).data.some((v, i) => i % 4 === 3 && v > 100) ? c : null;
-  });
+  };
+  const all = Array.from({ length: Math.min(across * down, sidesAt(1)) }, (_, n) => cellOf(n));
   const cells = all.slice(0, SHOWN.length);
   const pose = cells.find(Boolean) ?? undefined;
   const sides = hasSides(picture) ? allSides(all.slice(SIDES_AT), cells[0] ?? pose) : undefined;
@@ -342,12 +348,46 @@ function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' |
   const any = pose ?? sides?.[1] ?? canvasOf(CELL_W, CELL_H);
   const of = (...places: number[]) => places.map((n) => cells[n]).find(Boolean) ?? any;
   const [idle, hurt] = [of(0), of(6, 0)];
+  const posed = sides && allPoses(cellOf);
   return {
-    ...(sides && { sides }),
+    ...(sides && { sides, posed: posed!, room: boxOf(sides[2]!).high / POSE_STANDING }),
     frames: { idle, step1: of(1, 2, 0), step2: of(2, 0), windup: of(3, 0), strike: of(4, 0), cast: of(5, 0), hurt, down: of(7, 6, 0) },
-    lies: Boolean(cells[7]),
+    lies: Boolean(cells[FALLEN] || posed?.('down', 1)),
     magic: Object.fromEntries(MAGIC.flatMap((m, n) => { const c = all[SHOWN.length + n]; return c ? [[m, c]] : []; })),
     still: !cells.slice(1).some(Boolean),
+  };
+}
+
+const mirrored = (c: HTMLCanvasElement) => {
+  const out = canvasOf(CELL_W, CELL_H);
+  pen(out).setTransform(-1, 0, 0, 1, CELL_W, 0);
+  pen(out).drawImage(c, 0, 0);
+  return out;
+};
+/**
+ * The other poses from their sides. A side that is missing is the opposite one turned round, and never the nearest: that
+ * would turn somebody round in the middle of a blow. Who lies may be turned: it is better than to stand up.
+ */
+function allPoses(cellOf: (n: number) => HTMLCanvasElement | null): NonNullable<Sprite['posed']> {
+  const known = new Map<number, HTMLCanvasElement | null>();
+  const drawn = (n: number) => {
+    if (!known.has(n)) known.set(n, cellOf(n));
+    return known.get(n)!;
+  };
+  const turned = new Map<string, HTMLCanvasElement | null>();
+  return (frame, seen) => {
+    const pose = SHOWN.indexOf(frame);
+    if (pose < 1) return null;
+    const lies = pose === FALLEN;
+    // With the head or the feet to the camera there would be a small heap.
+    const side = lies && seen % 4 === 0 ? seen + 1 : seen;
+    const name = `${pose} ${side}`;
+    if (!turned.has(name)) {
+      const at = (s: number) => drawn(sidesAt(pose) + (s % 8));
+      const opposite = () => { const c = side % 4 ? at(8 - side) : null; return c && mirrored(c); };
+      turned.set(name, at(side) ?? opposite() ?? (lies ? ([1, 7, 2, 6, 3, 5, 4].map((by) => at(side + by)).find(Boolean) ?? null) : null));
+    }
+    return turned.get(name)!;
   };
 }
 
@@ -368,12 +408,6 @@ function boxOf(c: HTMLCanvasElement) {
 function allSides(cells: (HTMLCanvasElement | null)[], standing?: HTMLCanvasElement): HTMLCanvasElement[] | undefined {
   const there = SIDES.map((_, n) => cells[n] ?? null);
   if (!there.some(Boolean)) return undefined;
-  const mirrored = (c: HTMLCanvasElement) => {
-    const out = canvasOf(CELL_W, CELL_H);
-    pen(out).setTransform(-1, 0, 0, 1, CELL_W, 0);
-    pen(out).drawImage(c, 0, 0);
-    return out;
-  };
   const sides = there.map((side, n) => {
     const opposite = there[(8 - n) % 8];
     return side ?? (opposite ? mirrored(opposite) : [1, 7, 2, 6, 3, 5, 4].map((by) => there[(n + by) % 8]).find(Boolean)!);
@@ -483,6 +517,20 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
 export function sideShown({ sides, still }: Pick<Sprite, 'sides' | 'still'>, side: number, does: { pose: Pose; lies: boolean }): HTMLCanvasElement | null {
   if (!sides || does.lies) return null;
   return does.pose === 'idle' || still || ![1, 2, 6, 7].includes(side) ? sides[side]! : null;
+}
+
+/**
+ * The uploaded picture of what they do, from the side that is seen; null where nobody drew one. Between two steps they
+ * stand for a moment, with their feet together, as in the old games.
+ */
+export function posedShown({ posed }: Pick<Sprite, 'posed'>, side: number, does: { pose: Pose; part: number; second: number; lies: boolean }): HTMLCanvasElement | 'stands' | null {
+  if (!posed) return null;
+  if (does.lies) return posed('down', side);
+  if (does.pose !== 'walk') return posed(frameOf(does.pose, does.part, does.second), side);
+  const [one, two] = [posed('step1', side), posed('step2', side)];
+  if (!one && !two) return null;
+  const beat = Math.floor(does.second * 7) % 4;
+  return beat % 2 ? 'stands' : beat ? (two ?? one) : (one ?? two);
 }
 
 export function frameOf(pose: Pose, part: number, second: number): Frame {

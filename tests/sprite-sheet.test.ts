@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CELL_H, CELL_W, cutSprite, FLOOR, gridOf, hasSides, joinSprite, withoutSides, type CutSprite, type Pixels } from '../src/core/spriteSheet.js';
+import { CELL_H, CELL_W, cutSprite, FALLEN, FLOOR, gridOf, hasSides, joinSprite, POSE_STANDING, posesWithSides, sidesAt, withoutSides, type CutSprite, type Pixels } from '../src/core/spriteSheet.js';
 
 type Rgb = [number, number, number];
 const GREEN: Rgb = [0, 255, 0];
@@ -237,5 +237,60 @@ describe('a sheet of eight sides', () => {
     expect(joinSprite(joinSprite(null, painted('one', red!)), painted('sides', blue!)).height).toBe(both.height);
     // Only the sides: without them there is nothing left.
     expect(withoutSides(joinSprite(null, painted('sides', blue!)))).toBeNull();
+  });
+});
+
+/** The same again for another pose, each of the eight as wide and high as `sizes` says. */
+describe('a sheet of eight sides in a pose', () => {
+  const same = (w: number, h: number) => Array.from({ length: 8 }, (): [number, number] => [w, h]);
+
+  it('a raised sword makes nobody small, and a blow that bends them makes nobody large', () => {
+    // A body of 100 with a sword over it: 150 high, as the figure of the template is.
+    const raised = sprite(round(same(40, 100), Array.from({ length: 8 }, (_, n): Box => [100 + (n % 4) * 200, 30 + Math.floor(n / 4) * 200, 6, 52, STEEL])), { kind: 'sides', pose: 3, shares: Array(8).fill(1.5) });
+    expect(raised).toMatchObject({ kind: 'sides', pose: 3, missing: [] });
+    for (const c of cells(raised.sprite)) expect([Math.round(c.height / 5), c.feet]).toEqual([Math.round((POSE_STANDING * 1.5) / 5), FLOOR]);
+    const bent = sprite(round(same(60, 75)), { kind: 'sides', pose: 4, shares: Array(8).fill(0.75) });
+    for (const c of cells(bent.sprite)) expect(Math.abs(c.height - POSE_STANDING * 0.75)).toBeLessThanOrEqual(2);
+  });
+
+  it('by eye: larger and smaller', () => {
+    const highs = [0.8, 1, 1.2].map((size) => cell(sprite(round(same(40, 100)), { kind: 'sides', pose: 1, size }).sprite, 0).height);
+    highs.forEach((h, i) => expect(Math.abs(h - POSE_STANDING * [0.8, 1, 1.2][i]!)).toBeLessThanOrEqual(2));
+  });
+
+  it('who lies is as long from the side as they are high, and a heap from the head: none is blown up', () => {
+    const cut = sprite(round([[50, 30], [90, 30], [100, 24], [90, 30], [50, 30], [90, 30], [100, 24], [90, 30]]), { kind: 'sides', pose: FALLEN });
+    const all = cells(cut.sprite);
+    expect(Math.abs(all[2]!.width - POSE_STANDING)).toBeLessThanOrEqual(2);
+    expect(Math.abs(all[0]!.width - POSE_STANDING / 2)).toBeLessThanOrEqual(2);
+    for (const c of all) expect(Math.abs((c.left + c.right) / 2 - CELL_W / 2)).toBeLessThanOrEqual(2);
+  });
+
+  /** One color for the whole sheet. */
+  const sheet = (pose: number | null, color: Rgb): CutSprite => {
+    const cut = pose === null ? sprite(eight()) : sprite(round(same(40, 100)), { kind: 'sides', pose });
+    for (let i = 0; i < cut.sprite.data.length; i += 4) if (cut.sprite.data[i + 3]) cut.sprite.data.set(color, i);
+    return cut;
+  };
+  const has = (p: Pixels, n: number) => [...cell(p, n).colors].join(' ');
+
+  it('each sheet is kept with all others, a new one takes only its own place, and each can go alone', () => {
+    const [red, blue, gold, grey]: Rgb[] = [[200, 0, 0], [0, 0, 200], [200, 160, 0], [90, 90, 90]];
+    let all: Pixels | null = null;
+    for (const s of [sheet(null, red!), sheet(0, blue!), sheet(4, gold!), sheet(1, grey!)]) all = joinSprite(all, s);
+    const seen = (p: Pixels) => [0, sidesAt(0), sidesAt(1), sidesAt(4) + 7].map((n) => has(p, n));
+    expect(seen(all!)).toEqual([red, blue, grey, gold].map(String));
+    expect(posesWithSides(all!)).toEqual([0, 1, 4]);
+    // New poses, new standing sides, a new blow: the others stay.
+    for (const [s, at] of [[sheet(null, grey!), 0], [sheet(0, gold!), 1], [sheet(4, red!), 3]] as const) {
+      const [before, after] = [seen(all!), seen((all = joinSprite(all, s)))];
+      expect(after.filter((_, i) => i !== at)).toEqual(before.filter((_, i) => i !== at));
+      expect(after[at]).not.toBe(before[at]);
+    }
+    // It ends after the last one there is, or a picture would keep its size for nothing.
+    expect(posesWithSides(withoutSides(all!, 1)!)).toEqual([0, 4]);
+    expect(gridOf(withoutSides(all!, 4)!).down).toBe((sidesAt(1) + 8) / 4);
+    expect(hasSides(withoutSides(all!)!)).toBe(false);
+    expect(has(withoutSides(all!)!, 0)).toBe(String(grey));
   });
 });

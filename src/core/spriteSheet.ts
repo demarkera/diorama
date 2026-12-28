@@ -1,11 +1,11 @@
 /**
  * A character's sprite, cut out of the picture someone uploads: one figure, a sheet of eight poses (4 across, 2 down),
  * or one with the character's magic in a third row, as image tools draw them: the grid is never exact, the green never
- * one green. A second sheet has the same figure from its eight sides. No browser needed.
+ * one green. More sheets have the same figure from its eight sides: standing, and in each other pose. No browser needed.
  *
  * What comes out is what is stored: see-through, in cells of one size, everyone's feet on the same line, each piece of
  * magic in the middle of its cell. `gridOf` reads how many cells there are from its size. The sides are kept in the
- * same picture, in two rows under the poses and the magic (`joinSprite`).
+ * same picture, in two rows under the poses and the magic, and those of the other poses under them (`joinSprite`).
  */
 
 /** Twice what the film draws its own figures in (people.ts), and the same share of it: heads and the floor line match. */
@@ -22,9 +22,12 @@ export const MAGIC = ['Magic in the hand', 'The bolt', 'The burst', 'The healing
 export const SIDES = ['Front', 'Half front, to the right', 'Side, to the right', 'Half back, to the right', 'Back', 'Half back, to the left', 'Side, to the left', 'Half front, to the left'] as const;
 /** The first of them in what is stored, whatever poses and magic there are. */
 export const SIDES_AT = POSES.length + MAGIC.length;
-const FALLEN = 7;
+/** Where the sides of a pose begin, by its place in `POSES`: those who stand come first. */
+export const sidesAt = (pose: number): number => SIDES_AT + pose * SIDES.length;
+/** How high a standing figure is in the sheets of the other poses: smaller than on its own, so that there is room for a raised sword. The scene shows them as much larger. */
+export const POSE_STANDING = 120;
+export const FALLEN = 7;
 const ACROSS = 4;
-
 
 export interface Pixels {
   /** Red, green, blue, alpha. */
@@ -38,6 +41,8 @@ const DOWN: Record<SpriteKind, number> = { one: 1, eight: 2, twelve: 3, sides: 2
 export interface CutSprite {
   sprite: Pixels;
   kind: SpriteKind;
+  /** Of a sheet of sides: which of `POSES` it shows; standing without one. */
+  pose?: number;
   /** Places with nothing in them: poses, then magic; or sides. */
   missing: number[];
 }
@@ -59,24 +64,34 @@ const ROWS_WITH_SIDES = SIDES_AT / ACROSS + DOWN.sides;
 export const hasSides = (stored: { width: number; height: number }): boolean => gridOf(stored).down >= ROWS_WITH_SIDES;
 
 /** What is stored once someone gives a new sheet: the poses keep the sides there are, and the sides the poses. One picture is the first pose. */
-export function joinSprite(stored: Pixels | null, { kind, sprite }: Pick<CutSprite, 'kind' | 'sprite'>): Pixels {
-  const [poses, sides] = kind === 'sides' ? [stored, sprite] : [sprite, stored && hasSides(stored) ? stored : null];
-  if (!sides) return sprite;
-  const out = blank(ROWS_WITH_SIDES);
-  if (poses) {
-    const { across, down } = gridOf(poses);
-    for (let n = 0; n < Math.min(across * down, SIDES_AT); n++) copyCell(poses, n, out, n);
-  }
-  SIDES.forEach((_, n) => copyCell(sides, sides === sprite ? n : SIDES_AT + n, out, SIDES_AT + n));
+export function joinSprite(stored: Pixels | null, { kind, sprite, pose = 0 }: Pick<CutSprite, 'kind' | 'sprite' | 'pose'>): Pixels {
+  const before = stored && gridOf(stored);
+  const sided = !!stored && hasSides(stored);
+  if (kind !== 'sides' && !sided) return sprite;
+  const out = blank(Math.max(sided ? before!.down : 0, kind === 'sides' ? (sidesAt(pose) + SIDES.length) / ACROSS : 0));
+  const copy = (from: Pixels, first: number, end: number, to: number) => { for (let n = first; n < end; n++) copyCell(from, n, out, to + n - first); };
+  const cellsOf = (p: Pixels) => gridOf(p).across * gridOf(p).down;
+  if (kind !== 'sides') copy(sprite, 0, Math.min(cellsOf(sprite), SIDES_AT), 0);
+  else if (stored) copy(stored, 0, Math.min(cellsOf(stored), SIDES_AT), 0);
+  if (sided) copy(stored, SIDES_AT, cellsOf(stored), SIDES_AT);
+  if (kind === 'sides') copy(sprite, 0, SIDES.length, sidesAt(pose));
   return out;
 }
 
-/** Null when the sides were all there was. */
-export function withoutSides(stored: Pixels): Pixels | null {
+const drawnIn = ({ data }: Pixels, from = 0, to = data.length) => { for (let i = from + 3; i < to; i += 4) if (data[i]! > 100) return true; return false; };
+const ROW_BYTES = ACROSS * CELL_BYTES * CELL_H;
+/** Of which of `POSES` there are sides in what is stored. */
+export const posesWithSides = (stored: Pixels): number[] =>
+  hasSides(stored) ? POSES.flatMap((_, pose) => (drawnIn(stored, (sidesAt(pose) / ACROSS) * ROW_BYTES, Math.min(stored.data.length, (sidesAt(pose + 1) / ACROSS) * ROW_BYTES)) ? [pose] : [])) : [];
+
+/** Without the sides of one pose; without any when it is the standing one, which the others need. Null when they were all there was. */
+export function withoutSides(stored: Pixels, pose = 0): Pixels | null {
   if (!hasSides(stored)) return stored;
-  const out = blank(SIDES_AT / ACROSS);
+  const last = pose ? Math.max(0, ...posesWithSides(stored).filter((p) => p !== pose)) : -1;
+  const out = blank((SIDES_AT + (last + 1) * SIDES.length) / ACROSS);
   out.data.set(stored.data.subarray(0, out.data.length));
-  return out.data.some((v, i) => i % 4 === 3 && v > 100) ? out : null;
+  if (pose && pose < last) out.data.fill(0, (sidesAt(pose) / ACROSS) * ROW_BYTES, (sidesAt(pose + 1) / ACROSS) * ROW_BYTES);
+  return drawnIn(out) ? out : null;
 }
 
 /** A green screen behind the figures: its color, and how much more green it has than of the others. */
@@ -263,8 +278,18 @@ function unmix(d: Uint8ClampedArray, i: number, { back, strength }: Green) {
   for (let k = 0; k < 3; k++) d[i * 4 + k] = (d[i * 4 + k]! - through * back[k]!) / (1 - through);
 }
 
+export interface CutHow {
+  kind?: SpriteKind;
+  flip?: boolean;
+  /** Of a sheet of sides: which of `POSES`. */
+  pose?: number;
+  /** How high a figure is in that pose from each side, for how high it stands; of one who is fallen, how wide. Else a raised sword would make its owner small. */
+  shares?: readonly number[];
+  /** Larger or smaller than that, by eye. */
+  size?: number;
+}
 /** Refused when the picture has no plain background, or nobody on it. */
-export function cutSprite(picture: Pixels, { kind, flip = false }: { kind?: SpriteKind; flip?: boolean } = {}): CutSprite | 'no background' | 'empty' {
+export function cutSprite(picture: Pixels, { kind, flip = false, pose = 0, shares, size = 1 }: CutHow = {}): CutSprite | 'no background' | 'empty' {
   const { width, height } = picture;
   const source: Pixels = { data: new Uint8ClampedArray(picture.data), width, height };
   const screen = clearBackground(source);
@@ -273,6 +298,8 @@ export function cutSprite(picture: Pixels, { kind, flip = false }: { kind?: Spri
   const as = kind ?? guess(patches, width, height);
   const down = DOWN[as];
   const round = as === 'sides';
+  const posed = round && pose > 0;
+  const fallen = posed && pose === FALLEN;
 
   // Poses and magic are measured apart: a great burst makes no thin figure disappear, nor a figure a small bolt.
   const cellSize = (width * height) / (ACROSS * down);
@@ -300,7 +327,7 @@ export function cutSprite(picture: Pixels, { kind, flip = false }: { kind?: Spri
   /** What stands in the middle of its cell: the feet, so a swung sword doesn't push its owner aside; all of who lies, and of magic. */
   const middles = poses.map((pixels, n) => {
     const { x0, x1, y1, high } = boxes[n]!;
-    if (n >= FALLEN && !round) return (x0 + x1) / 2;
+    if (fallen || (n >= FALLEN && !round)) return (x0 + x1) / 2;
     let [a, b] = [width, 0];
     // From a corner, the leg in front reaches lower than the others: more of the feet, or the body jumps to it.
     const feet = Math.max(1, high * (round ? 0.2 : 0.12));
@@ -312,9 +339,15 @@ export function cutSprite(picture: Pixels, { kind, flip = false }: { kind?: Spri
   const standing = poses.flatMap((p, n) => (p.length && n < POSES.length ? [boxes[n]!.high] : []));
   if (!standing.length) return 'empty';
   // The sides are of one height each, or whoever turns would grow and shrink: a tool draws them nearly so.
-  const usual = round ? standing.sort((a, b) => a - b)[standing.length >> 1]! : standing[0]!;
-  const even = boxes.map((b) => (round ? usual / Math.min(Math.max(b.high, usual / 1.25), usual * 1.25) : 1));
-  let common = STANDING / usual;
+  const middle = (of: number[]) => of.sort((a, b) => a - b)[of.length >> 1]!;
+  const shareOf = (n: number) => shares?.[n] || 1;
+  /** As high as they would stand. */
+  const upright = (n: number) => boxes[n]!.high / (posed ? shareOf(n) : 1);
+  // Who lies is as wide from the side as they are long, and from their head a heap: one scale, by the widest.
+  const usual = fallen ? Math.max(...boxes.map((b, n) => (poses[n]!.length ? (b.x1 - b.x0) / Math.max(...SIDES.map((_, s) => shareOf(s))) : 0)))
+    : round ? middle(poses.flatMap((p, n) => (p.length ? [upright(n)] : []))) : standing[0]!;
+  const even = boxes.map((_, n) => (round && !fallen ? usual / Math.min(Math.max(upright(n), usual / 1.25), usual * 1.25) : 1));
+  let common = ((posed ? POSE_STANDING : STANDING) / usual) * size;
   boxes.slice(0, POSES.length).forEach((b, n) => {
     if (!poses[n]!.length) return;
     common = Math.min(common, (FLOOR - 2) / b.high / even[n]!, (CELL_W / 2 - 2) / Math.max(middles[n]! - b.x0, b.x1 - middles[n]!) / even[n]!);
@@ -350,7 +383,7 @@ export function cutSprite(picture: Pixels, { kind, flip = false }: { kind?: Spri
     }
     for (const i of pixels) mine[i] = 0;
   });
-  return { sprite: out, kind: as, missing: poses.flatMap((p, n) => (p.length ? [] : [n])) };
+  return { sprite: out, kind: as, ...(posed && { pose }), missing: poses.flatMap((p, n) => (p.length ? [] : [n])) };
 }
 
 /** A thing for the map (ownThings.ts), cut out of its plain background; null when it has none, or nothing is on it. */
