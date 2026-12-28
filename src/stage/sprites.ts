@@ -484,7 +484,7 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   const kin3d = bodyFor(actor, slug, accent, change, { weapon: struckWith(actor.id, beats), oneself: actor.played || portrait });
   const dressed = kin3d && paintedAs(kin3d.who, painted);
   const itself = dressed && inPhotos(dressed.who);
-  if (itself) return { ...drawn, parts: dressed!.parts, ...itself, tall: (kin3d!.upright ? Math.max(tall, SIZES.medium) : tall) * kin3d!.tall, flies: FLYERS.test(slug!) ? 0.45 : 0 };
+  if (itself) return { ...drawn, parts: dressed!.parts, ...itself, tall: (kin3d!.upright ? Math.max(tall, SIZES.medium) : tall) * kin3d!.tall, flies: kin3d!.flies ?? (FLYERS.test(slug!) ? 0.45 : 0) };
   if (!actor.hero && slug === 'imp') {
     const frames = all((f) => drawImp(flat, f));
     return { ...drawn, parts: [BODY[0]], frames, face: faceOf(frames.idle), flies: 0.45 };

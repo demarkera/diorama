@@ -16,12 +16,12 @@ export type Build = (kit: Kit, stance: Stance, accent: Rgb, weapon?: Weapon, col
 const GUN: Rgb = [92, 102, 114];
 export const round = (n: number, each: (cos: number, sin: number, k: number) => void, from = 0) => { for (let k = 0; k < n; k++) { const t = from + (k / n) * Math.PI * 2; each(Math.cos(t), Math.sin(t), k); } };
 export const hoop = (kit: Kit, c: Rgb, middle: V, r: number, thick: number, way: 'x' | 'y' = 'y', n = 14) => kit.next().rod(c, Array.from({ length: n + 1 }, (_, k): V => { const t = (k / n) * Math.PI * 2; return add(middle, way === 'y' ? [Math.cos(t) * r, 0, Math.sin(t) * r] : [0, Math.cos(t) * r, Math.sin(t) * r]); }), thick);
-/** The whole of it so high, leaning so much; on its back when it is broken. */
-export const placed = (kit: Kit, stance: Stance, { up = 0, low = 0, lean = 1, over = 1.35 }: { up?: number; low?: number; lean?: number; over?: number }, build: () => void) => {
+/** The whole of it so high, leaning so much; on its back when it is broken, and then so far ahead that its middle is on its square (`falls`). */
+export const placed = (kit: Kit, stance: Stance, { up = 0, low = 0, lean = 1, over = 1.35, falls = 0 }: { up?: number; low?: number; lean?: number; over?: number; falls?: number }, build: () => void) => {
   const down = stance === 'down';
   const y = down ? low : up + (up ? at({ step1: 4, step2: -3, windup: 7, strike: -5, hurt: -4, dodge: 9, kneel: -up * 0.12 }, stance) : 0);
   const tilt = down ? over : -lean * at({ step1: 0.08, step2: 0.08, windup: -0.18, strike: 0.26, cast: -0.1, hurt: -0.24, dodge: -0.24, kneel: 0.16 }, stance);
-  kit.within(new THREE.Matrix4().makeTranslation(at({ windup: -6, strike: 9, hurt: -6, dodge: -8 }, stance), y, 0).multiply(new THREE.Matrix4().makeRotationZ(tilt)), build);
+  kit.within(new THREE.Matrix4().makeTranslation(at({ windup: -6, strike: 9, hurt: -6, dodge: -8, down: falls }, stance), y, 0).multiply(new THREE.Matrix4().makeRotationZ(tilt)), build);
 };
 /** A wheel on its axle: its rubber stays black, whatever the machine is painted with. */
 const tyre = (kit: Kit, p: V, r: number, wide: number, hub: Rgb) => { kit.kept(() => kit.next().limb([38, 38, 44], add(p, [0, 0, -wide / 2]), add(p, [0, 0, wide / 2]), r, r)); kit.next().limb(hub, add(p, [0, 0, -wide / 2 - 0.8]), add(p, [0, 0, wide / 2 + 0.8]), r * 0.5, r * 0.5); };
@@ -468,6 +468,8 @@ const oozing = oozes([142, 182, 62], [112, 74, 122], [[240, 255, 120], [214, 246
   kit.next().limb([124, 96, 132], [-0.6, 7, 0], [-0.6, 11, 0], 10.8, 11.4);
   round(7, (c, s, k) => { const h = 23 + (k % 2) * 7; kit.next().limb([150, 158, 166], [c * 10, 9, s * 10], [c * 12, h, s * 12], 2.5, 2.5); kit.next().limb([60, 62, 70], [c * 12, h, s * 12], [c * 12, h + 0.8, s * 12], 1.8, 1.8); });
 });
+/** All of it so much smaller, to fit its photo; how high it stands on the map is in the bestiary. */
+export const scaled = (size: number, build: Build): Build => (kit, ...how) => kit.within(new THREE.Matrix4().makeScale(size, size, size), () => build(kit, ...how));
 export const upright = (m: Monster): Build => (kit, stance, accent, weapon, colors) => buildMonster(kit, m, stance, accent, weapon, colors);
 
 export const CITY = {
