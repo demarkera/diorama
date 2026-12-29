@@ -4,6 +4,7 @@ import type { Rgb } from '../looks.js';
 import { shade } from '../people.js';
 import type { Shaper, Solid, V } from '../solid.js';
 import { around, lathe, ring, slab, up } from './shapes.js';
+import { madeOf } from './cityThings.js';
 import { puffs, wheel } from './taleThings.js';
 
 const BOTH = [1, -1] as const;
@@ -182,11 +183,16 @@ const wineRack: Solid = (kit) => {
   for (let row = 0; row < 4; row++) for (let k = 0; k < 6; k++) { if ((row * 6 + k) % 7 === 4) continue; const c: Rgb = [[52, 92, 62], [112, 40, 52], [70, 66, 44]][(row + k) % 3] as Rgb; const [y, z] = [14 + row * 31 + (k % 2) * 2, -33 + k * 13.2]; kit.next().limb(c, [-6, y, z], [6, y, z], 5.4, 5.4); kit.next().limb(c, [6, y, z], [15, y, z], 2.4, 2.2); kit.next().ball(GOLD, [15, y, z], 2.5); }
 };
 const standingCoffin: Solid = (kit) => {
-  const wide = (y: number) => (y < 118 ? 17 + (y / 118) * 14 : 31 - ((y - 118) / 58) * 12);
-  for (let k = 0; k < 11; k++) { const y = 8 + k * 16; const half = wide(y); slab(kit, DARK_OAK, [-16, y, 0], [5, 16.4, half * 2]); slab(kit, RED, [-12, y, 0], [4, 16.4, half * 2 - 7]); for (const s of BOTH) slab(kit, OAK, [-5, y, s * half], [25, 16.4, 4]); } slab(kit, OAK, [-5, 1.6, 0], [25, 4, 38]); slab(kit, OAK, [-5, 175, 0], [25, 4, 42]);
+  const shape = (wide: number, low: number, high: number): [number, number][] => [[-17 * wide, low], [17 * wide, low], [31 * wide, 118], [19 * wide, high], [-19 * wide, high], [-31 * wide, 118]];
+  const board = (c: Rgb, x: number, outline: [number, number][], deep: number) => kit.next().plate(c, outline, [x, 0, 0], [0, 1, 0], [0, 0, 1], deep);
+  board(DARK_OAK, -16, shape(1, 2, 176), 5); board(RED, -12, shape(0.86, 7, 171), 4);
+  const corners = shape(1, 2, 176);
+  corners.forEach(([z0, y0], i) => { const [z1, y1] = corners[(i + 1) % corners.length]!; kit.next().box(OAK, [-5, (y0 + y1) / 2, (z0 + z1) / 2], [25, Math.hypot(y1 - y0, z1 - z0) + 3, 4], [Math.atan2(z1 - z0, y1 - y0), 0, 0]); });
   // Its lid leans beside it, and the cushion has a dent.
   kit.next().ball(CREAM, [-8, 142, 0], [4, 10, 16]); kit.next().ball(shade(CREAM, 0.84), [-4.6, 142, 0], [2, 6, 8]); for (const y of [40, 72, 104]) for (const z of [-9, 9]) kit.next().ball(GOLD, [-9, y, z], 1.7);
-  kit.next(); for (let k = 0; k < 9; k++) { const y = 8 + k * 16; slab(kit, shade(OAK, 0.9), [17 - k * 1.8, y, 37 - k * 0.6], [4, 16.4, 13 + Math.sin((k / 8) * Math.PI) * 8]); } slab(kit, GOLD, [16, 88, 35], [3, 24, 3]); slab(kit, GOLD, [15.4, 92, 35], [3, 3, 13]);
+  const lean: V = [-14, 144, -4];
+  kit.next().plate(shade(OAK, 0.9), [[-7, 0], [7, 0], [13, 100], [8, 148], [-8, 148], [-13, 100]], [18, 1, 37], lean, [0, 0, 1], 4);
+  slab(kit, GOLD, [12.4, 86, 34.6], [2, 30, 3], [0, 0, 0.097]); slab(kit, GOLD, [11.8, 92, 34.4], [2, 3, 13], [0, 0, 0.097]);
 };
 const chainedBook: Solid = (kit) => {
   slab(kit, STONE, [0, 6, 0], [48, 12, 52]); slab(kit, shade(STONE, 0.9), [0, 32, 0], [30, 42, 34]); slab(kit, STONE, [0, 55, 0], [42, 6, 48]);
@@ -311,7 +317,11 @@ const pharaohCase: Solid = (kit) => {
 const bat: Solid = (kit) => {
   const c: Rgb = [98, 72, 122]; const y = 78; kit.next().ball(c, [0, y, 0], [8, 10, 8]); kit.next().ball(c, [4, y + 11, 0], 7.6); for (const s of BOTH) {
     kit.next().spike(c, [2, y + 15, s * 4], [1, y + 29, s * 9], 4.4); kit.next().ball(GOLD, [10.6, y + 12, s * 3], 1.9); kit.next().ball(INK, [12.2, y + 12, s * 3], 0.9); kit.next().spike(WHITE, [10, y + 7, s * 2], [10.6, y + 2, s * 2], 1.2);
-    const wing = shade(c, 0.76); kit.next().rod(c, [[0, y + 4, s * 6], [-2, y + 22, s * 24], [-3, y + 14, s * 45]], 1.8); for (const [a, b, z] of [[y + 13, y - 8, 14], [y + 18, y - 10, 23], [y + 16, y - 6, 32], [y + 14, y + 1, 40]] as const) kit.next().limb(wing, [-1, a, s * z], [-1, b, s * (z + 1)], 5.4, 1.4); }
+    // Its wing is one skin, held by long fingers, with a bay between each two.
+    const [wing, arm]: V[] = [[-1, y + 22, s * 24], [-1, y + 14, s * 45]];
+    kit.next().plate(shade(c, 0.76), [[5, 6], [24, 22], [45, 14], [39, 0], [33, 4], [28, -10], [21, -2], [14, -11], [5, -6]], [-1, y, 0], [0, 1, 0], [0, 0, s], 1.6);
+    kit.next().rod(c, [[0, y + 4, s * 6], wing!, arm!], 1.8);
+    for (const [a, z] of [[-10, 28], [-11, 14]] as const) kit.next().limb(c, wing!, [-1, y + a, s * z], 1.4, 0.7); }
   for (const s of BOTH) kit.next().limb(c, [-1, y - 8, s * 3], [0, y - 15, s * 4], 1.4, 1);
 };
 const owl: Solid = (kit) => { up(kit, OAK, -2, 0, 0, 58, 5, 4); kit.next().limb(OAK, [-2, 58, -26], [-2, 60, 26], 4, 3.4); kit.next().limb(OAK, [-2, 30, 0], [-3, 44, 17], 2.6, 1.6); bird(kit, [206, 196, 178], WHITE, 64); };
@@ -322,10 +332,46 @@ const moth: Solid = (kit) => {
     kit.next().ball(DARK_OAK, [0, y + 13, s * 26], [1.8, 7, 7.4]); kit.next().ball(GOLD, [1.4, y + 13, s * 26], [1.4, 4.6, 5]); kit.next().ball(INK, [2.6, y + 13, s * 26], [1, 2.4, 2.6]); kit.next().ball(DARK_OAK, [-1, y - 11, s * 18], [1.8, 4, 4]); }
 };
 
-export const NIGHT_BUILDS = {
+export const NIGHT_BUILDS = madeOf({
   fogBank, postBox, chestnutOven, pram, pennyBicycle, policeLamp, barrelOrgan,
   velvetCurtain, grandClock, oldPortrait, tallMirror, sheetChair, dollHouse, rockingHorse, gramophone, teaTable, coatStand, stuffedOwl, cobwebs, spiritTable, clawBath,
   musicStand, candleHeap, robeRack, deepIdol, wineRack, standingCoffin, chainedBook, wetArm,
   redSeats, footlights, limelight, harp, costumeRack, puppetBooth, strengthTest, balloons, oddMirror, fairLights, jackBox,
   sparkCoil, strapTable, brainJar, bigLever, blackboard, boneMan, jarShelf, pharaohCase, bat, owl, moth,
-} satisfies Partial<Record<Thing, Solid>>;
+} satisfies Partial<Record<Thing, Solid>>, [
+  ['wood', [OAK, DARK_OAK]],
+  ['metal', [IRON, DARK_IRON, TIN, GOLD, COPPER]],
+  ['stone', [STONE]],
+], {
+  chestnutOven: [['glow', [[246, 142, 42], [255, 214, 96]]], ['hide', [[122, 66, 38]]]],
+  pram: [['leather', [INK]]],
+  pennyBicycle: [['leather', [DARK_OAK]]],
+  policeLamp: [['glow', [[86, 152, 236], WHITE]]],
+  postBox: [['metal', [INK]]],
+  tallMirror: [['slime', [[176, 206, 216], WHITE]]],
+  dollHouse: [['glow', [[250, 208, 104]]], ['wood', [[186, 204, 214], WHITE, BLUE]]],
+  rockingHorse: [['wood', [WHITE, RED]], ['fur', [[150, 104, 62]]]],
+  teaTable: [['slime', [BLUE, WHITE, [120, 70, 40]]]],
+  stuffedOwl: [['feather', [[150, 116, 82], [208, 184, 146], CREAM]], ['eye', [INK]]],
+  spiritTable: [['glow', [[250, 176, 62]]], ['wood', [[208, 166, 104]]]],
+  clawBath: [['slime', [WHITE, [62, 78, 74], [102, 138, 116]]]],
+  candleHeap: [['glow', [[250, 176, 62]]], ['hide', [CREAM]]],
+  deepIdol: [['stone', [[84, 128, 112]]]],
+  wineRack: [['slime', [[52, 92, 62], [112, 40, 52], [70, 66, 44]]]],
+  chainedBook: [['leather', [[98, 58, 46]]], ['slime', [WHITE, GREEN, INK]]],
+  wetArm: [['slime', [[120, 74, 128], PINK, [40, 54, 62]]]],
+  footlights: [['glow', [[255, 236, 170]]]],
+  limelight: [['glow', [[255, 244, 204]]]],
+  balloons: [['slime', [[204, 52, 48], [238, 188, 62], [58, 118, 184], [84, 156, 92], [214, 108, 154]]]],
+  oddMirror: [['slime', [[184, 210, 220]]], ['glow', [[255, 226, 130]]]],
+  fairLights: [['glow', [[255, 232, 160], [255, 190, 96]]]],
+  sparkCoil: [['glow', [[196, 222, 255], [150, 190, 255]]]],
+  brainJar: [['slime', [[140, 206, 168], PINK, WHITE]], ['eye', [INK]]],
+  blackboard: [['stone', [[44, 66, 60], WHITE]]],
+  boneMan: [['stone', [BONE]]],
+  jarShelf: [['slime', [[122, 186, 118], [214, 160, 74], [120, 160, 206], [196, 112, 132], [168, 180, 96]]]],
+  pharaohCase: [['metal', [[226, 180, 66]]], ['stone', [[206, 180, 132]]]],
+  bat: [['fur', [[98, 72, 122]]], ['eye', [GOLD, INK]]],
+  owl: [['feather', [[206, 196, 178], WHITE]], ['eye', [INK]]],
+  moth: [['fur', [[198, 178, 138], WHITE]], ['eye', [INK]]],
+});
