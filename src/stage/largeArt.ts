@@ -8,7 +8,8 @@ import { SPACE_BOARDS, SPACE_DRAW, SPACE_ROOFS } from './spaceLarges.js';
 import { NIGHT_BOARDS, NIGHT_DRAW, NIGHT_ROOFS } from './nightLarges.js';
 import { TALE_BOARDS, TALE_DRAW, TALE_ROOFS } from './taleLarges.js';
 import { WEST_BOARDS, WEST_DRAW, WEST_ROOFS } from './westLarges.js';
-import { blank, chance, dot, DOTS, dyed, GREYS, line, once, oval, WOOD, type Ctx } from './pens.js';
+import { blank, chance, dot, DOTS, dyed, GREYS, line, once, oval, paintedBy, WOOD, type Ctx } from './pens.js';
+import { skinAtlas } from './largeSkins.js';
 
 /** Draws in the squares of the piece as it is before it is turned. The light always comes from the top left of the map. */
 function penFor(piece: Large, turn: Turn) {
@@ -279,6 +280,7 @@ const SLOPES: Partial<Record<Roof['picture'], Whole>> = { ...WEST_ROOFS, ...SEA_
 
 /** What a slope is made of. */
 export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) => dyed(dye, () => once(`roof ${picture}`, () => {
+  if (picture.startsWith('skin ')) return skinAtlas(picture.slice(5) as Large, (name) => boardPicture(name as Board['picture'], paintedBy()));
   const slope = SLOPES[picture];
   if (slope) return whole(slope);
   if (picture === 'awning') {

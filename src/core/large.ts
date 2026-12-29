@@ -4,6 +4,8 @@
  * (scenery.ts): one letter on the piece's top left square, which says what it is and how it is turned.
  */
 import type { Kind, Side, Tag } from './scenery.js';
+import { Shape, type Face } from './largeShapes.js';
+import { SOLIDS } from './largeSolids.js';
 
 /** Quarter turns, with the clock. */
 export type Turn = 0 | 1 | 2 | 3;
@@ -14,7 +16,7 @@ export interface Box { x: number; y: number; w: number; h: number; z: number; si
 export interface Board { picture: 'wheel' | 'rail' | 'parapet' | 'pole' | 'bunk' | 'coach' | 'coachEnd' | 'hull' | 'sail' | 'pipes' | 'beam' | 'hook' | 'tentEnd' | 'tentFlap' | 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns' | 'engineSide' | 'boiler' | 'engineNose' | 'cabFront' | 'chimney' | 'dome' | 'railCarSide' | 'railCarEnd' | 'tank' | 'lattice' | 'vanes' | 'vane' | 'hoopEnd' | 'squareSail' | 'lightTower' | 'lightRoom' | 'rib' | 'brokenSide' | 'ropeSide' | 'raftSail' | 'shipSide' | 'shipNose' | 'shipTail' | 'shipFin' | 'wreckSide' | 'hutEnd' | 'hutSide' | 'roverSide' | 'roverFront' | 'roverWheel' | 'dishFace' | 'dishBack' | 'dishSide' | 'bandRail' | 'bandGable' | 'bandPost' | 'chapelWall' | 'chapelBack' | 'chapelEnd' | 'reedWall' | 'bigTrunk' | 'oxWheel' | 'cartStakes' | 'boatSide' | 'boatEnd' | 'bedHead' | 'terraceWall' | 'terraceBack' | 'terraceEnd' | 'cabSide' | 'cabBack' | 'cabApron' | 'cabWheel' | 'rideHorses' | 'rideTrim' | 'rideMast' | 'bedDrapes' | 'bedPost' | 'eyelid' | 'boneSide' | 'boneJaw' | 'boneHoop' | 'cabShaft' | 'rideGable' | 'stormCoil'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
 
 /** A slope over the ground, `from` this high at its top edge `to` this high at its lower one: nobody stands on it. */
-export interface Roof { picture: 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof' | 'shipTop' | 'shipGlass' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel' | 'clayTiles' | 'slateTiles' | 'stripedTop' | 'velvetTop' | 'cabTop'; x: number; y: number; w: number; h: number; from: number; to: number }
+export interface Roof { /** Round and thick parts (largeSolids.ts), in place of one slope. */ make?: () => readonly Face[]; picture: `skin ${string}` | 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'boilerTop' | 'engineRoof' | 'carRoof' | 'cowcatcher' | 'whiteCanvas' | 'boardRoof' | 'thatch' | 'redRoof' | 'shipTop' | 'shipGlass' | 'leftWing' | 'rightWing' | 'burntTop' | 'hutTop' | 'solarPanel' | 'clayTiles' | 'slateTiles' | 'stripedTop' | 'velvetTop' | 'cabTop'; x: number; y: number; w: number; h: number; from: number; to: number }
 
 interface LargeInfo {
   /** For ever: maps already built are read with it. */
@@ -46,7 +48,14 @@ const crossed = (picture: Board['picture'], x: number, y: number, half: number, 
 /** What turns under a taxi of the air, seen from every side. */
 const pod = (x: number, y: number): Board[] => [upright('pod', x - 0.4, y - 0.36, x + 0.4, y - 0.36, 0.1, 0.55), upright('pod', x - 0.4, y + 0.36, x + 0.4, y + 0.36, 0.1, 0.55), upright('pod', x - 0.36, y - 0.4, x - 0.36, y + 0.4, 0.1, 0.55), upright('pod', x + 0.36, y - 0.4, x + 0.36, y + 0.4, 0.1, 0.55)];
 
-const list = <T extends Record<string, LargeInfo>>(pieces: T): { readonly [K in keyof T]: LargeInfo } => pieces;
+/** The faces of its round and thick parts, made when they are first asked for. They go with its slopes, so that whatever looks at those finds them. */
+const solid = (id: string, build: (s: Shape) => void): Roof => {
+  let faces: readonly Face[] | undefined;
+  const make = () => faces ?? (faces = (() => { const s = new Shape(); build(s); return s.faces; })());
+  return { picture: `skin ${id}`, x: 0, y: 0, w: 0, h: 0, from: 0, to: 0, make };
+};
+const list = <T extends Record<string, LargeInfo>>(pieces: T): { readonly [K in keyof T]: LargeInfo } =>
+  Object.fromEntries(Object.entries(pieces).map(([id, p]) => [id, SOLIDS[id] ? { ...p, roofs: [...(p.roofs ?? []), solid(id, SOLIDS[id])] } : p])) as { readonly [K in keyof T]: LargeInfo };
 export const LARGES = list({
   bed: { number: 0, name: 'Bed', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'City', 'Old West'], w: 1, h: 2, boxes: [box(0.1, 0.1, 0.8, 1.8, 0.35), box(0.1, 0, 0.8, 0.1, 0.8), box(0.1, 1.9, 0.8, 0.1, 0.5)] },
   bench: { number: 1, name: 'Bench', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Arena', 'Camp', 'City', 'Old West', 'Railway'], w: 2, h: 1, boxes: [box(0.1, 0.3, 1.8, 0.4, 0.3)] },
@@ -56,7 +65,6 @@ export const LARGES = list({
   wagon: {
     number: 5, name: 'Wagon', kind: 'Vehicles', tags: ['Town', 'Wilds', 'Market', 'River', 'Camp', 'Harbor', 'Old West'], w: 2, h: 3,
     boxes: [box(0.4, 0.8, 1.2, 2, 0.5), box(0.4, 0.8, 0.1, 2, 0.8), box(1.5, 0.8, 0.1, 2, 0.8), box(0.4, 2.7, 1.2, 0.1, 0.8), box(0.4, 0.7, 1.2, 0.1, 0.8), box(0.9, 0, 0.2, 0.7, 0.3)],
-    boards: [wheel(0.3, 1.2), wheel(1.7, 1.2), wheel(0.3, 2.4), wheel(1.7, 2.4)],
   },
   bunkBed: { number: 6, name: 'Bunk bed', kind: 'Furniture', tags: ['Castle', 'Town', 'Guard house'], w: 1, h: 2, boxes: [box(0.1, 0.1, 0.8, 1.8, 0.9)], boards: [upright('bunk', 0.09, 0.1, 0.09, 1.9, 0, 0.92), upright('bunk', 0.91, 0.1, 0.91, 1.9, 0, 0.92)] },
   stoneBridge: { number: 7, name: 'Stone bridge', kind: 'Architecture', tags: ['Castle', 'Town', 'Wilds', 'River'], w: 2, h: 3, boxes: [], boards: [rail(0.05, 'parapet'), rail(0.13, 'parapet'), rail(1.87, 'parapet'), rail(1.95, 'parapet')], deck: 0.15, edge: 'ashlar' },
@@ -337,9 +345,35 @@ export const boardsOf = (piece: Piece, turn: Turn): Board[] =>
     return { ...b, x0, y0, x1, y1 };
   });
 
-/** The slopes as they are turned, square by square, since a part may be under the fog: corners from the top left round, and their places on the picture. */
+const solidOf = (piece: Piece) => infoOf(piece).roofs?.find((r) => r.make);
+/** The pictures that the round and thick parts of a piece are made of, and how many are beside and under each other on its one canvas. */
+export function skinsOf(piece: Piece): { skins: string[]; cols: number; rows: number } {
+  const skins = [...new Set(solidOf(piece)?.make!().map((f) => f.skin))];
+  const cols = Math.ceil(Math.sqrt(skins.length));
+  return { skins, cols, rows: Math.ceil(skins.length / cols) };
+}
+/** So much of each picture's edge is left out, or the one beside it shows from far. */
+const EDGE = 3 / 128;
+
+/**
+ * The slopes and the faces as they are turned, a slope square by square, since a part may be under the fog: corners from
+ * the bottom left round, and their places on the picture.
+ */
 export const roofsOf = (piece: Piece, turn: Turn): { picture: Roof['picture']; corners: [number, number, number][]; uv: [number, number, number, number] }[] =>
   (infoOf(piece).roofs ?? []).flatMap((r) => {
+    if (r.make) {
+      const { skins, cols, rows } = skinsOf(piece);
+      return r.make().map((f) => {
+        const i = skins.indexOf(f.skin);
+        const [u, v] = [i % cols, rows - 1 - Math.floor(i / cols)];
+        const inside = (k: number) => EDGE + k * (1 - EDGE * 2);
+        return {
+          picture: r.picture,
+          corners: f.at.map(([x, y, z]): [number, number, number] => [...turnedAt(piece, turn, x, y), z]),
+          uv: [(u + inside(f.uv[0])) / cols, (v + inside(f.uv[1])) / rows, (u + inside(f.uv[2])) / cols, (v + inside(f.uv[3])) / rows] as [number, number, number, number],
+        };
+      });
+    }
     const [n, m] = [Math.ceil(r.w), Math.ceil(r.h)];
     return Array.from({ length: n * m }, (_, i) => {
       const [u0, v0] = [(i % n) / n, Math.floor(i / n) / m];
