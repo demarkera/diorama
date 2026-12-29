@@ -26,7 +26,7 @@ const BY_NATURE = /\b(claws?(?![ -]?glove)|bite|slam|(?<!power[ -]?)fists?|talon
 /** The first that fits: a throwing axe before an axe. Names in English, D&D's "Crossbow, hand" too, and in Portuguese. */
 const NAMED: readonly [RegExp, Weapon][] = [
   // An old city at night, before a cane, a knife, a gun and a lance.
-  [/letter[ -]?opener|abridor de cartas/i, 'letterOpener'], [/candle[ -]?stick|castiçal/i, 'candlestick'], [/cleaver|cutelo/i, 'cleaver'], [/\b(big|long|kitchen) knife\b|faca de cozinha/i, 'kitchenKnife'], [/\bpoker\b|atiçador/i, 'firePoker'], [/museum sword/i, 'museumSword'], [/whaling lance/i, 'whalingLance'], [/(sword|blade) cane|cane sword/i, 'swordCane'],
+  [/letter[ -]?opener|abridor de cartas/i, 'letterOpener'], [/candle[ -]?stick|castiçal/i, 'candlestick'], [/cleaver|cutelo/i, 'cleaver'], [/\b(big|long|kitchen) knife\b|faca de cozinha/i, 'kitchenKnife'], [/\bpoker\b|atiçador/i, 'firePoker'], [/museum sword/i, 'museumSword'], [/whaling lance/i, 'whalingLance'], [/(sword|blade) cane|\bcane sword/i, 'swordCane'],
   [/crow[ -]?bar|pé de cabra/i, 'crowbar'], [/silver knives|facas de prata/i, 'silverKnives'], [/\brevolver\b/i, 'revolver'], [/army rifle|^rifle$/i, 'armyRifle'], [/hunting rifle/i, 'longRifle'], [/pocket pistol/i, 'derringer'], [/sawed[ -]?off/i, 'sawedOff'], [/elephant gun/i, 'elephantGun'], [/harpoon gun/i, 'harpoonGun'], [/curtain rope/i, 'curtainRope'],
   [/scissors|tesoura/i, 'bigScissors'], [/curtain pole/i, 'curtainPole'], [/\blong hook\b/i, 'watchHook'],
   // A town full of legends, before a cane, a spear and a knife.
@@ -64,6 +64,8 @@ const NAMED: readonly [RegExp, Weapon][] = [
 ];
 /** With claws, teeth or fists. */
 export const byNature = (label: string) => BY_NATURE.test(label);
+/** What a blow is struck with: as the app says, or else by its name. */
+export const weaponOfStrike = ({ weapon, label, style }: { weapon?: Weapon; label: string; style?: Style }): Weapon => (weapon && WEAPONS.includes(weapon) ? weapon : weaponNamed(label, style));
 /** The weapon an attack of this name is made with; `style` helps where the name says nothing. "none": claws, fists, or nothing that is known. */
 export function weaponNamed(label: string, style?: Style): Weapon {
   if (byNature(label)) return 'none';

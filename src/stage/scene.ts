@@ -20,7 +20,7 @@ import { CASTERS_ONLY, castersIn } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
 import { CELL_H, FLOOR } from '../core/spriteSheet.js';
 import { actAt, HIGH as FIGURE_HIGH, LEAVES, stanceOfAct, PHOTO_H, PHOTO_W, STEPS, type Act, type Figure, type Stance, under } from './figures/index.js';
-import { weaponNamed, type Weapon } from '../core/weaponNames.js';
+import { weaponOfStrike, type Weapon } from '../core/weaponNames.js';
 import { isShot } from './people.js';
 import { FRAME_SHAPE, frameOf, posedShown, sideShown, SIZES, stanceOf, swungFor, usesThing, type Magic, type Sprite } from './sprites.js';
 
@@ -697,7 +697,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     if (b.kind === 'cast') return usesThing(b.name) ? null : 'spell';
     if (b.kind !== 'strike') return null;
     // A flaming sword is a sword; a wizard's staff casts.
-    const weapon = weaponNamed(b.label, b.style);
+    const weapon = weaponOfStrike(b);
     if (isMagic(b.style) && (weapon === 'none' || STAVES.has(weapon))) return 'spell';
     if (isShot(weapon) || weapon === 'sling') return 'shot';
     if (b.style === 'arrow') return weapon === 'none' ? 'shot' : 'throw';
@@ -715,6 +715,8 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   let next: { who: string; target: string } | null = null;
   /** So many photos were taken for this picture. */
   let fresh = 0;
+  /** Somebody kept an older one, for a picture or two. */
+  let heldBack = false;
   /** One photo more at most: of the attack that is shown, or else of the one that comes. */
   const prepare = (scene: Scene) => {
     const b = scene.shot.beat;
@@ -1085,6 +1087,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       // Many who turn at once would stop the table: the others keep their last photo for a picture or two. A film waits for all.
       const picture = there || !live || !p.photo || fresh < 2 ? figure.photo(does, p.side!) : null;
       if (!there && picture) fresh++;
+      heldBack ||= !there && !!live && !!p.photo && !picture && fresh >= 2;
       // Where none can be taken now, the last one stays.
       if (picture) p.photo = { picture, lying: stance === 'down' };
     }
@@ -1131,7 +1134,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     const back = Math.sin(lean) * half;
     mesh.position.set(px - Math.sin(yaw) * back, s.z + fly + up + mix(half * Math.cos(lean), tall * 0.18, fall) + lean * 0.05, py - Math.cos(yaw) * back);
     // A photo has its own lean and fall, and is never mirrored: the weapon stays in the right hand.
-    if (photo) p.head = standPhoto(mesh, photo, tall, { x: px, y: py, z: s.z + (photo.lying ? 0 : fly + up) }, yaw, photo.lying ? Math.max(0, steep()) : leanNow(), figure?.high());
+    if (photo) p.head = standPhoto(mesh, photo, tall, { x: px, y: py, z: s.z + (photo.lying ? 0 : fly + up) }, yaw, photo.lying ? Math.max(0, steep()) : leanNow(), (sprite.figure ?? figure)?.high());
     // Not for who is only half there yet, nor for who is on the way out. Breath and wing beats don't move it: it would be drawn for each picture.
     if (casters && stance && a.shown > 0.5) casters.person(a.id, figure!.shadow(stance), stood.makeRotationY(-Math.atan2(face.y, face.x)).scale(scaled.setScalar(sprite.tall / 100)).setPosition(px, s.z + (stance === 'down' ? 0 : sprite.flies * (1 - down)), py));
     // Light: the torches near them, a flash of red when hurt.
@@ -1349,7 +1352,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       sparkGeometry.setDrawRange(0, used);
       sparkGeometry.attributes.position!.needsUpdate = true;
       sparkGeometry.attributes.color!.needsUpdate = true;
-      fresh = 0;
+      [fresh, heldBack] = [0, false];
       for (const p of people.values()) p.mesh.visible = p.shadow.visible = p.ring.visible = p.stem.visible = false;
       for (const a of actors) {
         const p = people.get(a.id);
@@ -1387,7 +1390,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       for (const id of [...ghosts.keys()]) if (!waiting.has(id)) noGhost(id);
       marked.draw(marks, second);
       renderer.render(world, camera);
-      return more;
+      return more || heldBack;
     },
     cost() {
       const gl = renderer.getContext();

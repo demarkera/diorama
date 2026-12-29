@@ -81,7 +81,7 @@ const ONE: Set = {
   step1: { right: [3, 4, 15.5], d: [0.7, 0.68, 0.14] },
   step2: { right: [14, 7, 13.5], d: [0.7, 0.7, 0] },
   windup: { right: [3, 40, 15], d: [-0.68, 0.73, 0.08], elbow: [0.8, -0.2, 0.8] },
-  strike: { right: [25, 16, 5], d: [0.9, 0.42, -0.1] },
+  strike: { right: [31, 21, 5], d: [0.9, 0.42, -0.1] },
   cast: { right: [10, 7, 15], d: [0.45, 0.88, 0.1] },
   hurt: { right: [7, 11, 18], d: [0.1, 0.96, 0.26] },
   down: { right: [4, 7, 20], d: [0.3, 0.9, 0.35] },
@@ -94,7 +94,7 @@ const TWO: Set = {
   idle: { right: [14, 11, 6], d: [-0.52, 0.76, 0.4], both: -8 },
   step1: { right: [13, 12, 6], d: [-0.54, 0.75, 0.4], both: -8 },
   step2: { right: [14, 11, 5], d: [-0.52, 0.76, 0.4], both: -8 },
-  windup: { right: [9, 30, 11], d: [-0.6, 0.78, 0.2], both: -8, elbow: [0.2, -0.5, 1] },
+  windup: { right: [12, 26, 8], d: [-0.72, 0.68, 0.16], both: -7, elbow: [0.2, -0.5, 1] },
   strike: { right: [23, 14, -1], d: [0.92, 0.38, 0.04], both: -8 },
   cast: { right: [10, 8, 14], d: [0.25, 0.96, 0.08] },
   hurt: { right: [8, 11, 15], d: [0.02, 0.97, 0.25] },
@@ -105,9 +105,9 @@ const TWO: Set = {
 };
 /** Walked with, the fist upright at the chest. */
 const STAFF: Set = {
-  idle: { right: [13, 14, 13], d: [0.05, 1, 0.03] },
-  step1: { right: [9, 14, 14], d: [-0.1, 1, 0.03] },
-  step2: { right: [16, 15, 12], d: [0.12, 1, 0] },
+  idle: { right: [9, 14, 17], d: [0.05, 1, 0.03] },
+  step1: { right: [5, 14, 17.5], d: [-0.1, 1, 0.03] },
+  step2: { right: [12, 15, 16], d: [0.12, 1, 0] },
   windup: { right: [9, 29, 11], d: [-0.6, 0.78, 0.15], both: -11, elbow: [0.2, -0.5, 1] },
   strike: { right: [24, 15, 3], d: [0.92, 0.36, -0.08], both: -11 },
   cast: { right: [15, 22, 12], d: [0.2, 0.97, 0.03] },
@@ -120,17 +120,20 @@ const STAFF: Set = {
 /** Drawn back at the ribs, and pushed out low. */
 const THRUST: Set = {
   ...STAFF,
-  windup: { right: [2, 12, 15], d: [0.97, 0.22, -0.1], both: 17 },
+  windup: { right: [-3, 11, 16], d: [0.97, 0.2, -0.12], both: 18 },
   strike: { right: [24, 11, 8], d: [0.98, 0.18, -0.08], both: 14 },
 };
-const THROW: Set = { ...STAFF, windup: { right: [-3, 34, 17], d: [0.95, 0.24, 0.1], elbow: [0.6, 0, 0.8] }, strike: { right: [25, 21, 5], d: [0.93, 0.35, -0.1] }, dodge: { right: [9, 14, 16], d: [-0.05, 0.98, -0.2] }, use: ONE.use! };
+/** Behind the ear, with the elbow up: the face stays free. */
+const THROW: Set = { ...ONE, windup: { right: [3, 38, 15], d: [-0.78, 0.62, 0.08], elbow: [0.8, -0.2, 0.8] }, strike: { right: [36, 24, 4], d: [0.93, 0.35, -0.1] } };
+/** A shaft lies over the shoulder, its point ahead. */
+const HURL: Set = { ...STAFF, windup: { right: [-3, 39, 18], d: [0.88, 0.46, 0.1], elbow: [0.6, 0, 0.8] }, strike: THROW.strike!, dodge: { right: [9, 14, 16], d: [-0.05, 0.98, -0.2] }, use: ONE.use! };
 /** The bow arm straight at the height of the shoulder, the string hand at the jaw, its elbow behind it and high. */
 const ARCHER: Set = {
   idle: { right: [4, -1, 15.5], left: [12, 3, -14], d: [0.45, 0.9, 0] },
   step1: { right: [-5, 1, 15], left: [14, 5, -13], d: [0.45, 0.9, 0] },
   step2: { right: [11, 4, 14], left: [8, 3, -15], d: [0.45, 0.9, 0] },
   windup: { right: [6, 28.5, 4], left: [33, 27.5, -4], d: [0.03, 1, 0], elbow: [-1, 0.3, 0.6] },
-  shoot: { right: [-1, 29.5, 8], left: [33, 27.5, -4], d: [0.03, 1, 0], elbow: [-1, 0.2, 0.7] },
+  shoot: { right: [1, 29, 10], left: [33, 27.5, -4], d: [0.03, 1, 0], elbow: [-1, -0.25, 0.7] },
   hurt: { right: [9, 13, 18], left: [11, 8, -16], d: [0.5, 0.85, 0.1] },
   down: { right: [4, 9, 21], left: [6, 9, -20], d: [0.15, 0.95, -0.3] },
 };
@@ -143,9 +146,9 @@ const RIFLE: Set = {
 const PISTOL: Set = { ...ONE, idle: { right: [11, 5, 15], d: [0.9, 0.26, 0.1], edge: [0, 1, 0] }, step1: { right: [4, 6, 15], d: [0.9, 0.2, 0.15], edge: [0, 1, 0] }, step2: { right: [14, 7, 13], d: [0.9, 0.25, 0], edge: [0, 1, 0] },
   windup: { right: [27, 25, 8], d: [1, 0, -0.08], edge: [0, 1, 0] }, shoot: { right: [25, 27, 9], d: [0.96, 0.28, -0.08], edge: [0, 1, 0] }, kneel: { right: [17, 13, 11], d: [0.95, 0.2, -0.1], edge: [0, 1, 0] } };
 const BARE: Set = { ...ONE, idle: { right: [4, -1, 15.5], d: [1, 0, 0] }, step1: { right: [-5, 1, 15], d: [1, 0, 0] }, step2: { right: [10, 3, 14.5], d: [1, 0, 0] } };
-export const REAL = { ONE, TWO, STAFF, THRUST, THROW, ARCHER, RIFLE, PISTOL, BARE, CANE: { ...ONE, idle: { right: [13, 6.5, 15], d: [0.12, -1, 0.05], edge: [1, 0, 0] }, step1: { right: [8, 6.5, 15.5], d: [-0.4, -1, 0.05], edge: [1, 0, 0] }, step2: { right: [16, 7, 13], d: [0.25, -1, 0], edge: [1, 0, 0] } } as Set, NONE: {} as Set };
+export const REAL = { ONE, TWO, STAFF, THRUST, THROW, HURL, ARCHER, RIFLE, PISTOL, BARE, CANE: { ...ONE, idle: { right: [13, 6.5, 15], d: [0.12, -1, 0.05], edge: [1, 0, 0] }, step1: { right: [8, 6.5, 15.5], d: [-0.4, -1, 0.05], edge: [1, 0, 0] }, step2: { right: [16, 7, 13], d: [0.25, -1, 0], edge: [1, 0, 0] } } as Set, NONE: {} as Set };
 /** The left hand with a shield, and with cards, a book or a glass. */
-export const SHIELD_AT: Partial<Record<Pose, V>> = { cast: [20, 25, -11], hurt: [13, 14, -16], strike: [11, 12, -15], down: [6, 10, -19] };
+export const SHIELD_AT: Partial<Record<Pose, V>> = { cast: [10, 11, -16], hurt: [13, 14, -16], strike: [3, 12, -19], shoot: [3, 9, -19], down: [6, 10, -19] };
 export const THING_AT: Partial<Record<Pose, V>> = { cast: [20, 21, -10], idle: [15, 10, -10], step1: [15, 10, -11], step2: [12, 10, -12], windup: [14, 13, -13], strike: [9, 10, -15], hurt: [12, 14, -17], kneel: [15, 11, -10], use: [12, 9, -13] };
 /** What `old` says, with the arms of `kind` where it has them. */
 export const poseOf = (kind: keyof typeof REAL, old: Holds, pose: Pose): Hold => {

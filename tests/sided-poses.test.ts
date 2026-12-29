@@ -3,7 +3,7 @@ import { figureFrame } from '../src/stage/figures/kit.js';
 import { sharesOf, STANCES } from '../src/stage/figures/index.js';
 import { guessOf } from '../src/core/recapLooks.js';
 import { lookOf } from '../src/stage/looks.js';
-import { posedShown, type Shown } from '../src/stage/sprites.js';
+import { posedShown, swungFor, type Shown } from '../src/stage/sprites.js';
 
 // Which uploaded picture is shown for what somebody does. A picture is its name here.
 const drawn = (...there: Shown[]) => ({ posed: (frame: Shown, side: number) => (there.includes(frame) ? (`${frame} ${side}` as unknown as HTMLCanvasElement) : null) });
@@ -36,4 +36,10 @@ it('the figure of the template says how high a pose is: a raised sword higher, a
   expect(sharesOf(man, 'idle')).toEqual(Array(8).fill(1));
   for (const share of sharesOf(man, 'windup')) expect(share).toBeGreaterThan(1.05);
   for (const stance of STANCES) for (const share of [...sharesOf(man, stance), ...sharesOf({ creature: 'wolf', accent: [0, 0, 0] }, stance)]) expect(share, stance).toSatisfy((n: number) => n > 0.4 && n < 2.6);
+});
+
+it('an uploaded sprite without a picture of a spell swings instead: drawn back, then the blow; a potion is no blow', () => {
+  const spell = (part: number, name = 'Fire Bolt', swings = true) => swungFor({ swings }, { pose: 'cast', part }, name).pose;
+  expect([0.1, 0.39, 0.41, 0.9].map((part) => spell(part))).toEqual(['windup', 'windup', 'strike', 'strike']);
+  expect([spell(0.5, 'Healing Potion'), spell(0.5, 'Fire Bolt', false)]).toEqual(['cast', 'cast']);
 });

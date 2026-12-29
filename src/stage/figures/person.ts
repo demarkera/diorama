@@ -10,7 +10,7 @@ import { buildHead, type Gear } from './head.js';
 import { add, between, joint, unit, type Kit, type V } from './kit.js';
 import { armTo, poseOf, SHIELD_AT, THING_AT, TURN, type REAL } from './reach.js';
 import { drawHand } from './hands.js';
-import { mix, mixHold, mixV, motionOf, type Key } from './motions.js';
+import { mix, mixHold, mixV, motionOf, THROWN, type Key } from './motions.js';
 
 export const STANCES = ['idle', 'step1', 'step2', 'windup', 'strike', 'cast', 'hurt', 'down', 'dodge', 'kneel', 'use'] as const;
 export type Stance = (typeof STANCES)[number];
@@ -191,6 +191,8 @@ const SHIELD: Record<Pose, V> = {
   hurt: [8, 13, -16], down: [6, 14, -19], shoot: [11, 11, -13], dodge: [17, 20, -5], kneel: [15, 13, -7], use: [9, 11, -14],
 };
 
+/** A gun that hangs in the left hand. */
+const LOW: V = [0.94, -0.34, 0];
 /** Feet from the hips, left and right of them, a step's height above the ground. */
 export const FEET: Record<Pose, [right: V, left: V]> = {
   idle: [[-4, 3, 7], [4, 3, -6]], step1: [[11, 4, 5], [-12, 6, -5]], step2: [[-11, 6, 5], [11, 4, -5]], windup: [[-10, 3, 8], [9, 3, -6]],
@@ -231,9 +233,10 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
   const shoots = isShot(weapon) && !fist;
   const usual = real ? kindOf(weapon) : 'NONE';
   // What is leaned on is turned over to strike with.
-  const kind = act?.does === 'throw' && !shoots ? 'THROW' : fist || (act && usual === 'CANE') ? 'ONE' : usual;
+  const throws = act && !shoots && act.does !== 'spell' && (act.does === 'throw' || THROWN.has(weapon));
+  const kind = throws ? ((BELOW[weapon] ?? 0) > 20 ? 'HURL' : 'THROW') : fist || (act && usual === 'CANE') ? 'ONE' : usual;
   /** Between two poses of an attack, or just one. */
-  const motion = act && motionOf(act, weapon, kind);
+  const motion = act && motionOf(act, weapon, kind, shield);
   const near = motion && (motion.k < 0.5 ? motion.a : motion.b);
   const pose: Pose = near ? near.pose : stance === 'strike' && shoots ? 'shoot' : stance;
   const now = (of: (p: Pose, key: Key) => number) => (motion ? mix(of(motion.a.pose, motion.a), of(motion.b.pose, motion.b), motion.k) : of(pose, { pose }));
@@ -526,9 +529,22 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
     if (cape) {
       const blow = now((pose) => at({ step1: 7, step2: 5, windup: 1, strike: 13, cast: 3, hurt: -4, dodge: 9, shoot: 2 }, pose));
       const low = pose === 'down' ? hips[1] - leg * 0.6 : 6;
-      const rows = [[0, 0.74], [0.35, 0.92], [0.7, 1.08], [1, 1.16]].map(([q, w]) => [-1, -0.5, 0, 0.5, 1].map((z): V => {
-        const top = on([-shoulder * 0.82 - (outfit === 'plate' ? 1 : 0), trunk * 0.98, z * shoulder * 0.86]);
-        return [top[0] - Math.min(1, q! * 3) * (outfit === 'fur' ? 3 : 1.5) - q! * (4 + blow) - (z % 1 ? 1.5 : 0) * q!, top[1] + (low - top[1]) * q!, z * shoulder * w!];
+      const [ROWS, ACROSS] = [8, [-1, -0.5, 0, 0.5, 1]];
+      const tops = ACROSS.map((z) => on([-shoulder * 0.82 - (outfit === 'plate' ? 1 : 0), trunk * 0.98, z * shoulder * 0.8]));
+      const wideAt = (q: number) => shoulder * (0.74 + 0.5 * q - 0.08 * q * q);
+      // It hangs over what is behind them: a back that turns, a leg that stays behind. Who lies has it under them.
+      const depths = pose === 'down' ? null : kit.behind(Array.from({ length: ROWS * 2 + 1 }, (_, n) => tops[2]![1] + ((low - tops[2]![1]) * n) / (ROWS * 2)), ACROSS.map((z) => z * shoulder), shoulder * 0.34);
+      const last: number[] = [];
+      const rows = Array.from({ length: ROWS + 1 }, (_, n) => ACROSS.map((z, k): V => {
+        const [q, top] = [n / ROWS, tops[k]!];
+        let x = top[0] - Math.min(1, q * 3) * (outfit === 'fur' ? 3 : 1.5) - q * (4 + blow) - (z % 1 ? 1.5 : 0) * q;
+        if (depths) {
+          x = Math.min(x, ...[2 * n - 1, 2 * n, 2 * n + 1].map((h) => (depths[h]?.[k] ?? Infinity) - (robe ? 3 : 2)));
+          // Cloth falls straight from where it is held out.
+          last[k] = Math.min(x, last[k] ?? Infinity);
+          x = last[k]!;
+        }
+        return [x, top[1] + (low - top[1]) * q, z * wideAt(q)];
       }));
       kit.next().sheet(shade(accent, 0.82), rows);
       kit.next().rod(accent, [on([shoulder * 0.62, trunk * 0.92, shoulder * 0.5]), on([-shoulder * 0.55, trunk * 1.02, shoulder * 0.7]), on([-shoulder * 0.62, trunk * 1.02, -shoulder * 0.7]), on([shoulder * 0.62, trunk * 0.92, -shoulder * 0.5])], 1.7);
@@ -551,8 +567,14 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
 
     // ---- arms ----
     const holds = HOLDS[weapon];
-    const holdAt = (key: Key) => ({ ...poseOf(kind, holds, key.pose), ...key.hold }) as Hold;
-    const gone = Boolean(near?.gone);
+    const holdAt = (key: Key) => {
+      const hold = { ...poseOf(kind, holds, key.pose), ...key.hold, ...(shield && key.one) } as Hold;
+      if (!key.rests) return hold;
+      const { right, left, d, edge } = poseOf(kind, holds, 'idle');
+      return { ...hold, d, edge, both: undefined, elbow: undefined, ...(isBow(weapon) ? { left } : { right: kind === 'TWO' ? add(right, [-2, 5, 4]) : right }) } as Hold;
+    };
+    // Beside a shield there is no hand left for a gun when the fist strikes.
+    const gone = Boolean(near?.gone) || (fist && shield);
     const hold = trade.hold ?? (motion ? mixHold(holdAt(motion.a), holdAt(motion.b), motion.k) : poseOf(kind, holds, pose));
     const thickBody = thick;
     const bareLeft = more.some((m) => m.bare);
@@ -560,15 +582,15 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
     const sleeve = outfit === 'vest' || outfit === 'waistcoat' || outfit === 'sailor' ? shirt : armoured ? shade(metal, 0.94) : outfit === 'fur' ? shade(cloth, 0.95) : shade(cloth, 1.04);
     const reach = (real ? 13.9 : 12.6) * (0.5 + body / 2) * (0.85 + thick * 0.15);
     const hand = (p: V): V => on([p[0] * (0.4 + thick * 0.6), p[1] * body, p[2] * wide], false);
-    const way = fist && isBow(weapon) ? poseOf('ARCHER', holds, 'idle').d : hold.d;
+    const way = fist ? (isBow(weapon) ? poseOf('ARCHER', holds, 'idle').d : LOW) : hold.d;
     const long = Math.hypot(...way);
     /** Which way what is in this hand points; null for an empty one. */
     let second = false;
     const holdsIn = (side: 1 | -1): V | null => {
       const drinks = pose === 'use' && !isBow(weapon) && HOLDS[weapon] !== HEAVY && HOLDS[weapon] !== POLE && (holds !== SPEAR || shield) && !isCrossbow(weapon);
       if (gone && side > 0) return null;
-      if (side > 0) return isBow(weapon) ? (fist || pose === 'windup' || pose === 'use' ? [0, 1, 0] : null) : drinks ? [0, 1, 0] : weapon === 'none' || isGlove(weapon) ? null : way;
-      if (isBow(weapon) || second) return way;
+      if (side > 0) return fist ? [0, 1, 0] : isBow(weapon) ? (pose === 'windup' || pose === 'use' ? [0, 1, 0] : null) : drinks ? [0, 1, 0] : weapon === 'none' || isGlove(weapon) ? null : way;
+      if (isBow(weapon) || second || (fist && !gone)) return way;
       if (shield || (pose === 'use' && !drinks)) return [0, 1, 0];
       return extras.some((e) => IN_HAND.has(e)) ? [0, 1, 0] : null;
     };
@@ -580,7 +602,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
       const a = unit(d);
       if (side > 0 && !drinksRight && (kind === 'PISTOL' || kind === 'RIFLE') && Math.abs(a[1]) < 0.8) return unit(add(add([0, 1, 0], a, -a[1]), a, 0.4));
       // Spears are thrown with the thumb to the tail; under a barrel the thumb goes up along its side.
-      if (side > 0 && kind === 'THROW' && pose === 'windup') return [-a[0], -a[1], -a[2]];
+      if (side > 0 && kind === 'HURL' && pose === 'windup') return [-a[0], -a[1], -a[2]];
       if (side < 0 && second && kind === 'RIFLE') return unit(add(add([0, 1, 0], a, -a[1]), a, 1.1));
       return side > 0 && kind === 'CANE' && a[1] < -0.6 ? [-a[0], -a[1], -a[2]] : a;
     };
@@ -637,11 +659,11 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
     const short = shaft ? Math.hypot(...add(shaft, on([0, trunk * 0.87, -shoulder]), -1)) - reach * (real ? 2.2 : 2) : 0;
     const grip = short > 2.5 ? undefined : shaft;
     second = Boolean(grip);
-    const left = arm(-1, grip ?? hand(shield ? (motion ? mixV(SHIELD_AT[motion.a.pose] ?? SHIELD[motion.a.pose], SHIELD_AT[motion.b.pose] ?? SHIELD[motion.b.pose], motion.k) : (real && SHIELD_AT[pose]) || SHIELD[pose]) : (real && kind !== 'ARCHER' && hold.both === undefined && extras.some((e) => IN_HAND.has(e)) && THING_AT[pose]) || hold.left), isBow(weapon) ? [0, -1, -0.4] : real && pose === 'use' && !shield ? [0.1, -0.5, -1] : [-0.4, -1, -0.6]);
+    const left = arm(-1, grip ?? hand(shield ? (motion ? mixV(SHIELD_AT[motion.a.pose] ?? SHIELD[motion.a.pose], SHIELD_AT[motion.b.pose] ?? SHIELD[motion.b.pose], motion.k) : (real && SHIELD_AT[pose]) || SHIELD[pose]) : (real && kind !== 'ARCHER' && hold.both === undefined && extras.some((e) => IN_HAND.has(e)) && THING_AT[pose]) || (fist && !isBow(weapon) ? [9, 3, -15.5] : hold.left)), isBow(weapon) ? [0, -1, -0.4] : real && pose === 'use' && !shield ? [0.1, -0.5, -1] : [-0.4, -1, -0.6]);
     // A pistol's grip is below and behind its barrel.
     const held = kind === 'PISTOL' ? add(add(right, unit(way), 2.6), [0, 1, 0], 2.6)
       // A spear is held nearer to its point to push it, or it goes out of the picture.
-      : kind === 'THRUST' && (pose === 'windup' || pose === 'strike') ? add(right, unit(way), -10) : right;
+      : kind === 'THRUST' && (pose === 'windup' || pose === 'strike') ? add(right, unit(way), pose === 'strike' && shield ? -17 : -10) : right;
     const edge: V = hold.edge ?? (motion && !isBow(weapon) ? [way[1], -way[0], 0] as V : undefined) ?? (isBow(weapon) ? [1, 0, 0] : [way[1] > 0.5 ? 1 : 0.2, way[1] > 0.5 ? 0 : -1, 0]);
     if (isBow(weapon)) {
       holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' && shoots ? { string: right } : {}) }, look);
@@ -654,13 +676,14 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
       // A long shaft reaches no further down than the ground: a gnome holds it lower.
       const deep = pose === 'down' ? 0 : (BELOW[weapon] ?? 0) * (way[1] / long) - right[1];
       if (isGlove(weapon)) holdWeapon(kit, weapon, { hand: right, d: fore, edge: Math.abs(fore[1]) > Math.hypot(fore[0], fore[2]) ? [1, 0, 0] : [0, 1, 0] }, look);
+      else if (fist && !gone) holdWeapon(kit, weapon, { hand: left, d: way, edge: [0, 0, 1] }, look);
       else if (!gone) holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : held, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, look);
       if (pose === 'use') flask(kit, left);
     }
     trade.carry?.(kit, { right, left, on });
     const [a, b] = [joints[0]!, joints[1]!];
     for (const m of more) m.body?.({ kit, on, trunk, shoulder, thick, shoulders: [a.from, b.from], elbows: [a.elbow, b.elbow], hands: [a.end, b.end], accent, cloth, ...(arms > thick && { thick: arms }) });
-    if (shield) (more.find((m) => m.shield)?.shield ?? (city ? holdRiotShield : west ? holdStoveLid : isSpaceWear(look.outfit) ? extraOf('energyShield').shield! : isTaleWear(look.outfit) ? extraOf('washboard').shield! : isNightWear(look.outfit) ? extraOf('silverTray').shield! : holdShield))(kit, left, pose === 'cast' ? [0.2, 0.2, -1] : pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent, emblem);
+    if (shield) (more.find((m) => m.shield)?.shield ?? (city ? holdRiotShield : west ? holdStoveLid : isSpaceWear(look.outfit) ? extraOf('energyShield').shield! : isTaleWear(look.outfit) ? extraOf('washboard').shield! : isNightWear(look.outfit) ? extraOf('silverTray').shield! : holdShield))(kit, left, pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent, emblem);
   });
 }
 

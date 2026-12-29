@@ -33,8 +33,8 @@ function partsOf(sphere: THREE.SphereGeometry, sides: number) {
     },
   };
 }
-/** For the photo of a figure. */
-const SMOOTH = partsOf(new THREE.SphereGeometry(1, 36, 26), 32);
+/** For the photo of a figure: the light follows the round shape, so more sides are not seen, only waited for. */
+const SMOOTH = partsOf(new THREE.SphereGeometry(1, 24, 16), 24);
 /** Enough for large things, which are photographed in fewer dots. */
 const FINE = partsOf(new THREE.SphereGeometry(1, 14, 10), 10);
 /** Enough for a shadow: a tree is a hundred leaves. */
@@ -163,6 +163,24 @@ export class Kit {
   }
   box(c: Rgb, at: V, size: V, turn: V = [0, 0, 0]) {
     this.put(cube, c, at, size, new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)));
+  }
+  /** How far back (to -x) what is built so far comes at each height, within `near` of each place across: what a cape has to hang over. */
+  behind(heights: readonly number[], across: readonly number[], near: number): number[][] {
+    const inverse = this.at.clone().invert().elements;
+    const own = new Float64Array(this.places.length);
+    for (let i = 0; i < own.length; i += 3) for (let k = 0; k < 3; k++) own[i + k] = inverse[k]! * this.places[i]! + inverse[k + 4]! * this.places[i + 1]! + inverse[k + 8]! * this.places[i + 2]! + inverse[k + 12]!;
+    const most = heights.map(() => across.map(() => Infinity));
+    for (let i = 0; i < this.corners.length; i++) {
+      const [a, b] = [this.corners[i]! * 3, this.corners[i % 3 === 2 ? i - 2 : i + 1]! * 3];
+      const [low, high] = own[a + 1]! < own[b + 1]! ? [a, b] : [b, a];
+      heights.forEach((y, n) => {
+        if (own[low + 1]! > y || own[high + 1]! < y) return;
+        const t = (y - own[low + 1]!) / (own[high + 1]! - own[low + 1]! || 1);
+        const [x, z] = [own[low]! + (own[high]! - own[low]!) * t, own[low + 2]! + (own[high + 2]! - own[low + 2]!) * t];
+        across.forEach((at, k) => { if (Math.abs(z - at) <= near) most[n]![k] = Math.min(most[n]![k]!, x); });
+      });
+    }
+    return most;
   }
   /** How far it goes to a side, up and down from the middle of its square, for who looks at it from `pitch` above and goes round it. */
   extent(pitch: number): { out: number; over: number; under: number } {
@@ -353,8 +371,19 @@ function take(kit: Kit, sides: readonly number[], frame: Frame): HTMLCanvasEleme
   }
 }
 let bright: ReturnType<typeof photoStudio> | undefined;
+/** The last bodies that were built for the sharp studio, by name: who turns shows another side of the same one, and to build it is most of the work. */
+const lately = new Map<string, Kit>();
+const LATELY = 4;
+function smoothly(build: (kit: Kit) => void, name: string | undefined): Kit {
+  const kit = (name && lately.get(name)) || built(build, new Kit(SMOOTH));
+  if (!name) return kit;
+  lately.delete(name);
+  lately.set(name, kit);
+  if (lately.size > LATELY) lately.delete(lately.keys().next().value!);
+  return kit;
+}
 /** One photo of a figure, `SHARP` times the dots of its frame; null where the browser can't. */
-function sharply(build: (kit: Kit) => void, side: number, frame: Frame): HTMLCanvasElement | null {
+function sharply(build: (kit: Kit) => void, side: number, frame: Frame, name?: string): HTMLCanvasElement | null {
   try {
     if (bright?.lost()) {
       bright.close();
@@ -365,7 +394,7 @@ function sharply(build: (kit: Kit) => void, side: number, frame: Frame): HTMLCan
   } catch {
     return null;
   }
-  return bright && bright.shoot(built(build, new Kit(SMOOTH)), side, frame);
+  return bright && bright.shoot(smoothly(build, name), side, frame);
 }
 let slow: boolean | undefined;
 /** Without a graphics card a photo with all its light takes ten times as long: there the plain studio takes them. */
@@ -379,8 +408,8 @@ export function shadowOf(build: (kit: Kit) => void): THREE.BufferGeometry {
   const { figure } = built(build, new Kit(COARSE)).shapes();
   return figure.deleteAttribute('normal').deleteAttribute('color');
 }
-/** What is built, seen from one of eight sides: 0 from the front, then round by its right hand, 4 from behind. Null where the browser can't. */
-export const photograph = (build: (kit: Kit) => void, side: number, lying = false): HTMLCanvasElement | null => (plainly() ? null : sharply(build, side, figureFrame(lying))) ?? take(built(build), [side], figureFrame(lying));
+/** What is built, seen from one of eight sides: 0 from the front, then round by its right hand, 4 from behind. Null where the browser can't. `name`: only one body has it. */
+export const photograph = (build: (kit: Kit) => void, side: number, lying = false, name?: string): HTMLCanvasElement | null => (plainly() ? null : sharply(build, side, figureFrame(lying), name)) ?? take(built(build), [side], figureFrame(lying));
 /** These sides beside each other, each as large as any side needs to be: `dot` wide a dot, from `pitch` above. */
 export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[], dye: Dye | null = null): { picture: HTMLCanvasElement; frame: Frame } | null {
   const kit = built(build, new Kit(FINE, dye));

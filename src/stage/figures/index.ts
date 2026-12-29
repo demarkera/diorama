@@ -94,9 +94,10 @@ const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
 
 export interface Figure {
   /** `side` as sideSeen has it; null where the browser can't take one now. An attack moves for who has arms; an animal has its two poses. */
-  photo(does: Stance | Act, side: number): HTMLCanvasElement | null;
+  // As properties, not as methods: an app that puts its own on a figure of the engine is told by the type check that it is asked for the moments of an attack too.
+  photo: (does: Stance | Act, side: number) => HTMLCanvasElement | null;
   /** Its shape for the shadow it throws, as it was built: a person is about 94 high and looks along x. */
-  shadow(does: Stance | Act): BufferGeometry;
+  shadow: (does: Stance | Act) => BufferGeometry;
   /** Whether that photo is there already: to take one costs as much as a picture of the scene. With this it knows the moments of an attack too; a figure of an app's own that has none gets the poses only. */
   has?(does: Stance | Act, side: number): boolean;
   /** From half in front, as wide and high as a drawing: for lists. */
@@ -168,7 +169,7 @@ export function figureOf(anyone: Somebody | Creature3d): Figure {
   /** Who lies with the head or the feet to the camera is a small heap: a little from the side there is a body. */
   const sideOf = (does: Stance | Act, seen: number) => (does === 'down' && seen % 4 === 0 ? seen + 1 : seen);
   const photo: Figure['photo'] = (does, seen) => {
-    const made = taken.get(nameOf(does, seen)) ?? photograph(built(does), sideOf(does, seen), does === 'down');
+    const made = taken.get(nameOf(does, seen)) ?? photograph(built(does), sideOf(does, seen), does === 'down', `${id} ${typeof does === 'string' ? does : `${does.does} ${does.step}`}`);
     if (!made) return null;
     // Asked again: only now it is known whether they move.
     const name = nameOf(does, seen);

@@ -8,7 +8,7 @@ import { COLORS, type Color } from '../core/colors.js';
 import { BUILDS, FLYERS, FOUR_LEGS, STANDS, type MonsterSprite } from '../core/monsterSprite.js';
 import type { Actor, Beat } from '../core/story.js';
 import type { Pose, Struck } from '../core/recapFilm.js';
-import { byNature, weaponNamed } from '../core/weaponNames.js';
+import { byNature, weaponOfStrike } from '../core/weaponNames.js';
 import { CELL_H, CELL_W, FALLEN, FLOOR, gridOf, hasSides, POSE_STANDING, STANDING, SIDES, SIDES_AT, sidesAt } from '../core/spriteSheet.js';
 import { guessOf, type Guess } from '../core/recapLooks.js';
 import { BESTIARY, inHand, isPerson, kinOf } from './bestiary.js';
@@ -231,8 +231,8 @@ const SHIELDS = new Set(['holy-symbol', 'templar-shield', 'oak-leaf']);
 const FROM_AFAR = (w: Weapon) => isShot(w) || w === 'throwingKnives' || w === 'throwingAxe' || w === 'javelin' || w === 'harpoon' || w === 'cannonball' || w === 'sling' || w === 'bolas' || w === 'dart' || w === 'net' || w === 'throwingStars' || w === 'lasso' || w === 'throwingDiscs' || w === 'tangleOrbs' || w === 'spinningTops' || w === 'firecracker' || w === 'horseshoe' || w === 'silverKnives' || w === 'curtainRope';
 
 /** What this blow is struck with; undefined for claws and fists: what they hold stays in the hand. The master of the stories has "Stick" on his page. */
-function weaponOfBlow({ label, style }: Struck, own?: Weapon): Weapon | undefined {
-  const w = own === 'walkingStick' && /^stick\b/i.test(label) ? own : weaponNamed(label, style);
+function weaponOfBlow(blow: Struck, own?: Weapon): Weapon | undefined {
+  const w = own === 'walkingStick' && /^stick\b/i.test(blow.label) ? own : weaponOfStrike(blow);
   return w === 'none' ? undefined : w;
 }
 /** What they struck with last: that is in the hand until they use another. */
@@ -281,11 +281,13 @@ export function inOther(sprite: Sprite, way: (figure: Figure) => Figure): Sprite
   return { ...sprite, figure: other(figure), ...(armed && { armed: (struck: Struck) => other(armed(struck)) }) };
 }
 
-/** What is in their hands after these blows, for who shows them without a scene. */
+/** What is in their hands after all these blows, for who shows them without a scene. */
 export function armsOf(actor: Actor, beats: readonly Beat[], has?: Has): string {
   const { weapon, shield } = weaponOf(actor, beats, has);
   return `${weapon} ${shield} ${shootsLast(actor, beats)}`;
 }
+/** The same before the first blow lands, as `spriteOf` draws them: for who names what is in the picture. */
+export const armsAtFirst = (actor: Actor, beats: readonly Beat[], has?: Has): string => armsOf(actor, opening(actor.id, beats, has), has);
 function shootsLast({ id }: Actor, beats: readonly Beat[]): boolean {
   const last = beats.findLast((b) => b.kind === 'strike' && b.who === id);
   return last?.kind === 'strike' && last.style === 'arrow';
@@ -434,9 +436,11 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
     if (!front) return undefined;
     // Asked for in every frame.
     const known = new Map<string, Figure>();
+    // A caster stays one: their staff has its gem.
+    const casts = before.filter((b) => b.kind === 'cast');
     const armed = (struck: Struck) => {
-      const name = `${struck.style} ${struck.label}`;
-      const now = known.get(name) ?? figureOf(holding([{ kind: 'strike', who: actor.id, target: null, outcome: null, crit: false, damage: null, part: null, hurts: [], ...struck }]) ?? who);
+      const name = `${struck.style} ${struck.weapon ?? ''} ${struck.label}`;
+      const now = known.get(name) ?? figureOf(holding([...casts, { kind: 'strike', who: actor.id, target: null, outcome: null, crit: false, damage: null, part: null, hurts: [], ...struck }]) ?? who);
       known.set(name, now);
       return now;
     };

@@ -26,10 +26,12 @@ test('a figure of an app of its own is the one that is shown, and one that knows
 
 test('a film begins with the first weapon, known from the sheet or from the first blow, and not with the last', async ({ page }) => {
   await open(page);
-  const { sword, bow, known, unknown, struck } = await page.evaluate(() => engine.atTheStart());
+  const { sword, bow, known, unknown, struck, named } = await page.evaluate(() => engine.atTheStart());
   expect(sword).not.toBe(bow);
   expect([known, unknown]).toEqual([sword, sword]);
   expect(struck).toBe(bow);
+  // A longbow with a name of its own is a longbow, where the app says so.
+  expect(named).toBe(bow);
 });
 
 test('a sharp photo has twice the dots, whole and on the ground, and the moments of an attack are six pictures; a wolf has its two poses', async ({ page }) => {
@@ -48,4 +50,27 @@ test('a sharp photo has twice the dots, whole and on the ground, and the moments
 test('without what the light needs the plain photos come, and the drawing of the table is not lost', async ({ page }) => {
   await open(page);
   expect(await page.evaluate(() => engine.noFloats(24))).toEqual({ taken: 24, wide: 224, lost: false });
+});
+
+test('when many turn at once two get a new photo for each picture, and the scene says that the others wait; a blow that is to come is ready before it', async ({ page }) => {
+  await open(page);
+  const { turned, comes } = await page.evaluate(() => engine.crowd(5));
+  expect(turned).toEqual([[2, true], [2, true], [1, false], [0, false], [0, false]]);
+  expect(comes).toEqual(['blow 1', 'blow 2', 'blow 3', 'blow 4', 'blow 5', 'blow 6', '', '']);
+});
+
+test('a build that was chosen by hand wins over the one of the sheet', async ({ page }) => {
+  await open(page);
+  const { strong, chosen } = await page.evaluate(() => engine.builds());
+  expect(strong.muscle).toBe(3);
+  expect(chosen.muscle).toBeUndefined();
+  expect(chosen.tall).toBeLessThan(strong.tall);
+});
+
+test('no body comes through the cape of who strikes, seen from behind', async ({ page }) => {
+  await open(page);
+  for (const [look, weapon] of [[{ outfit: 'mail', muscle: 2 }, 'sword'], [{ outfit: 'plate', muscle: 3, build: 'huge' }, 'greatsword'], [{ outfit: 'robe', muscle: 0 }, 'staff'], [{ outfit: 'leather', build: 'small' }, 'dagger']] as const) {
+    const holes = await page.evaluate(([l, w]) => engine.throughTheCape(l, w), [look, weapon] as const);
+    expect(Math.max(...holes), `${look.outfit} ${holes}`).toBeLessThan(40);
+  }
 });

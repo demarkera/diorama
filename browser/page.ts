@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { infoOf, LARGE_IDS, largeSize, type Large } from '../src/core/large.js';
 import { flatRelief, withScenery } from '../src/core/mapRelief.js';
 import { changeScenery, THING_IDS, THINGS, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
-import { OUTFITS } from '../src/core/recapLooks.js';
+import { guessOf, OUTFITS } from '../src/core/recapLooks.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
 import { BUILDS, takePhotos } from '../src/stage/figures/built.js';
 import { CREATURES, figureOf, STANCES, under } from '../src/stage/figures/index.js';
@@ -14,7 +14,7 @@ import { ofLight } from '../src/stage/ofLight.js';
 import { settings } from '../src/stage/settings.js';
 import { inOther, spriteOf, type Sprite } from '../src/stage/sprites.js';
 import type { Beat, Style } from '../src/core/story.js';
-import { filmOf, sceneOf } from '../src/core/recapFilm.js';
+import { filmOf, sceneOf, type Struck } from '../src/core/recapFilm.js';
 import type { Act, Figure } from '../src/stage/figures/index.js';
 import { surroundings } from '../src/stage/surroundings.js';
 
@@ -319,12 +319,60 @@ async function blows(all: [string, Style][], first: 'sword' | 'none', way?: 'wra
   return seen;
 }
 
+/** From behind, dots that are no cape with cape on both sides of them: a body that comes through it. For each moment of a blow. */
+function throughTheCape(look: object, weapon: string) {
+  const figure = figureOf({ accent: [255, 20, 160], weapon, shield: false, cape: true, look: { ...MAN, ...look } } as Figured);
+  return ([1, 2, 3, 4, 5, 6] as const).map((step) => {
+    const c = figure.photo({ does: 'blow', step }, 4)!;
+    const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+    let holes = 0;
+    for (let y = 0; y < c.height; y++) {
+      const cape = Array.from({ length: c.width }, (_, x) => { const [r, g, b, a] = data.subarray((y * c.width + x) * 4); return a! > 0 && r! > g! * 2.5 && b! > g! * 1.8; });
+      const [from, to] = [cape.indexOf(true), cape.lastIndexOf(true)];
+      // The seam that a line draws is a dot or two.
+      for (let x = from, wide = 0; x >= 0 && x <= to; x++) { wide = cape[x] ? 0 : wide + 1; if (wide > 3) holes++; }
+    }
+    return holes;
+  });
+}
+/** Heroes on a live table: how many new photos each picture takes and whether it says that some still wait, as the camera goes round them; and then what is ready of a blow that is known to come. */
+async function crowd(n: number) {
+  const cast = Array.from({ length: n }, (_, i) => ({ ...pair()[0]!, id: `h${i}`, name: `Hero ${i}` }));
+  const taken: string[] = [];
+  const sprites = new Map<string, Sprite>();
+  for (const [i, a] of cast.entries()) {
+    const sprite = await spriteOf(a, [], null, { cloth: `#${(i + 1).toString(16).padStart(2, '0')}4060` }, null, undefined, { weapon: 'sword' });
+    sprites.set(a.id, inOther(sprite, (f) => ({ ...f, photo: (does, side) => { if (!f.has!(does, side)) taken.push(typeof does === 'string' ? does : `${does.does} ${does.step}`); return f.photo(does, side); } })));
+  }
+  const recap = { cast, beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } };
+  const stage = buildStage({ recap, relief: flatRelief(COLS, ROWS), scenery: null, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 8, null), cols: COLS, rows: ROWS, sprites } as unknown as Parameters<typeof buildStage>[0]);
+  const actors = cast.map((a, i) => ({ id: a.id, x: 6 + i, y: 10, pose: 'idle', part: 0, here: true, shown: 1, health: 1, out: false, lying: false, dead: false, high: 0, looks: { x: 1, y: 0 } }));
+  const draw = (angle: number) => {
+    taken.length = 0;
+    const waits = stage.draw({ index: 0, part: 0, shot: { start: 0, seconds: 1, beat: null, kind: 'beat' }, actors } as unknown as Parameters<typeof stage.draw>[0], 0, { x: 10, y: 10, z: 0.6, angle, far: 8, high: 5 });
+    return { taken: [...taken], waits };
+  };
+  for (let i = 0; i < n * 2; i++) draw(Math.PI / 2);
+  const turned = Array.from({ length: n }, () => draw(-Math.PI / 2)).map(({ taken, waits }) => [taken.length, waits]);
+  stage.ready({ who: 'h0', target: 'h1' });
+  const comes = Array.from({ length: 8 }, () => draw(-Math.PI / 2).taken.join());
+  stage.dispose();
+  return { turned, comes };
+}
+/** How broad somebody is whose build is by their strength, and once another build was chosen for them by hand. */
+async function builds() {
+  const [hero] = pair() as [Actor];
+  const guess = { ...guessOf({ race: 'Human', kind: 'Fighter' }), muscle: 3 as const };
+  const look = async (change: object) => { const s = await spriteOf(hero, [], guess, change); return { muscle: s.look!.muscle, tall: s.tall }; };
+  return { strong: await look({}), chosen: await look({ build: 'small' }) };
+}
 /** What is in the hand once a film began, against somebody who only ever had that. */
 async function atTheStart() {
   const [hero] = pair() as [Actor];
   const [sword, bow] = [strikeOf('Longsword', 'slash'), strikeOf('Longbow', 'arrow')];
   const idle = async (beats: Beat[], has?: { weapon: 'sword' | 'longbow' }) => shot((await spriteOf(hero, beats, null, {}, null, undefined, has)).figure!.photo('idle', 1)!);
-  return { sword: await idle([], { weapon: 'sword' }), bow: await idle([], { weapon: 'longbow' }), known: await idle([sword, bow], { weapon: 'sword' }), unknown: await idle([sword, bow]), struck: shot((await spriteOf(hero, [], null, {}, null, undefined, { weapon: 'sword' })).armed!({ label: 'Longbow', style: 'arrow' }).photo('idle', 1)!) };
+  const after = async (blow: Struck) => shot((await spriteOf(hero, [], null, {}, null, undefined, { weapon: 'sword' })).armed!(blow).photo('idle', 1)!);
+  return { sword: await idle([], { weapon: 'sword' }), bow: await idle([], { weapon: 'longbow' }), known: await idle([sword, bow], { weapon: 'sword' }), unknown: await idle([sword, bow]), struck: await after({ label: 'Longbow', style: 'arrow' }), named: await after({ label: 'Silence', style: 'arrow', weapon: 'longbow' }) };
 }
 
 /** Photos on a device that can't keep what the light needs: how many come, and whether a drawing context from before is still there. */
@@ -338,6 +386,6 @@ function noFloats(n: number) {
   } finally { WebGL2RenderingContext.prototype.getExtension = real as typeof WebGL2RenderingContext.prototype.getExtension; }
 }
 
-const engine = { blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing };
+const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

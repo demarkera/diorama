@@ -2,7 +2,7 @@
  * The film of a fight (recap.ts): which beats get how long, and what stands where at any second of it. Pure and
  * without memory: the same second always gives the same picture, so it can be dragged back and forth, and saved.
  */
-import { weaponNamed } from './weaponNames.js';
+import { weaponOfStrike } from './weaponNames.js';
 import { tokenCells, type Cell } from './cells.js';
 import { UPRIGHT, type Actor, type Beat, type Bearing, type Hurt, type Recap } from './story.js';
 
@@ -34,7 +34,7 @@ export interface Standing extends Cell, Bearing {
   /** Their last blow of this fight with a weapon: it is still in the hand. None yet: what they came with. */
   struck?: Struck;
 }
-export type Struck = Pick<Extract<Beat, { kind: 'strike' }>, 'label' | 'style'>;
+export type Struck = Pick<Extract<Beat, { kind: 'strike' }>, 'label' | 'style' | 'weapon'>;
 /** Puts somebody how they are now, on the floor or on their feet. */
 export function stand<T extends Standing>(s: T, now: Partial<Standing>): T {
   Object.assign(s, now);
@@ -158,8 +158,9 @@ export function filmOf(recap: Recap, { maxSeconds = secondsFor(recap.result.roun
 const standing = (a: Actor): Standing => stand({ x: a.start?.x ?? 0, y: a.start?.y ?? 0, here: a.start !== null, health: a.health, out: a.down || a.dead, lying: false, dead: a.dead, ...UPRIGHT }, a.bearing ?? {});
 
 /** After this blow they hold what it was struck with. With a fist or a spell that is what they had. */
-export function hold(s: { struck?: Struck }, { label, style }: Struck) {
-  if (weaponNamed(label, style) !== 'none') s.struck = { label, style };
+export function hold(s: { struck?: Struck }, blow: Struck) {
+  const { label, style, weapon } = blow;
+  if (weaponOfStrike(blow) !== 'none') s.struck = { label, style, ...(weapon && { weapon }) };
 }
 function apply(now: Map<string, Standing>, b: Beat) {
   const who = 'who' in b ? now.get(b.who) : undefined;
