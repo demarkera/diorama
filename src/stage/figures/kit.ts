@@ -403,12 +403,12 @@ function sharpStudio() {
   return bright;
 }
 /** Photos with all their light beside each other, `SHARP` times the dots of their frame; null where the browser can't. */
-function sharply(kit: () => Kit, sides: readonly number[], frame: Frame | ((kit: Kit) => Frame)): HTMLCanvasElement | null {
+function sharply(kit: () => Kit, sides: readonly number[], frame: Frame | ((kit: Kit) => Frame), thing = false): HTMLCanvasElement | null {
   try {
     const studio = sharpStudio();
     if (!studio) return null;
     const body = kit();
-    return studio.shoot(body, sides, typeof frame === 'function' ? frame(body) : frame);
+    return studio.shoot(body, sides, typeof frame === 'function' ? frame(body) : frame, thing);
   } catch {
     return null;
   }
@@ -497,7 +497,7 @@ const WIDER = 8 / 7;
 export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[], dye: Dye | null = null): { picture: HTMLCanvasElement; frame: Frame; dots: number } | null {
   if (!plainly()) {
     let frame: Frame | undefined;
-    const picture = sharply(() => built(build, new Kit(MIDDLE, dye)), sides, (body) => (frame = around(body, dot * WIDER, pitch, ROOM)));
+    const picture = sharply(() => built(build, new Kit(MIDDLE, dye)), sides, (body) => (frame = around(body, dot * WIDER, pitch, ROOM)), true);
     if (picture) return { picture, frame: frame!, dots: SHARP };
   }
   const kit = built(build, new Kit(FINE, dye));

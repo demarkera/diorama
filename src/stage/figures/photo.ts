@@ -10,6 +10,8 @@ export const STUFF = {
   cloth: 0, leather: 1, metal: 2, mail: 3, skin: 4, hair: 5, eye: 6, glow: 7, /** Skin too, with a softer line between the fingers. */ hand: 4.3,
   /** Of creatures and things: said with `kit.as`, never guessed from a color. */
   fur: 8, hide: 9, scale: 10, feather: 11, wood: 12, stone: 13, leaf: 14, slime: 15,
+  /** Painted metal, plastic, enamel: smooth, with a small soft highlight. */
+  paint: 16,
 } as const;
 export type Stuff = keyof typeof STUFF;
 /** The greys that steel, iron and tin are painted with, and the gold, brass and copper of coins and fittings: a shade of one of these is metal for sure. */
@@ -108,7 +110,7 @@ const body = new THREE.ShaderMaterial({
       } else if (k < 14.5) { // leaves: a mass of small ones
         vec3 b = three(p * 0.7); float s = tn(p * 0.42); c *= 0.6 + 0.55 * s + 0.3 * b.x;
         bump = (b - 0.5) * 1.3;
-      } else { // slime: smooth, thicker here and there
+      } else if (k < 15.5) { // slime: smooth, thicker here and there; what comes after it is paint, smooth all over
         vec3 b = three(p * 0.18); c *= 0.88 + 0.24 * b.x; bump = (b - 0.5) * 0.35;
       }
       oColor = vec4(c, 1.0); oNormal = vec4(normalize(n + bump), k); oDepth = vec4(vZ, vKind.x, 0.0, 1.0);
@@ -117,10 +119,10 @@ const body = new THREE.ShaderMaterial({
 
 const developed = new THREE.ShaderMaterial({
   glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
-  uniforms: { tC: { value: null }, tN: { value: null }, tD: { value: null }, size: { value: new THREE.Vector2() }, unit: { value: 1 }, up: { value: new THREE.Vector3() }, base: { value: 0 } },
+  uniforms: { tC: { value: null }, tN: { value: null }, tD: { value: null }, size: { value: new THREE.Vector2() }, unit: { value: 1 }, up: { value: new THREE.Vector3() }, base: { value: 0 }, /** Of a thing: its white stays white. */ pale: { value: 0 } },
   vertexShader: 'out vec2 uvv; void main(){ uvv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: /* glsl */ `
-    precision highp float; in vec2 uvv; out vec4 o; uniform sampler2D tC, tN, tD; uniform vec2 size; uniform float unit; /* dots for one unit of the figure */ uniform vec3 up; uniform float base;
+    precision highp float; in vec2 uvv; out vec4 o; uniform sampler2D tC, tN, tD; uniform vec2 size; uniform float unit; /* dots for one unit of the figure */ uniform vec3 up; uniform float base; uniform float pale;
     float cover(ivec2 q){ if (q.x < 0 || q.y < 0 || q.x >= int(size.x) || q.y >= int(size.y)) return 0.0; return texelFetch(tC, q, 0).a; }
     vec2 dp(ivec2 q){ return texelFetch(tD, clamp(q, ivec2(0), ivec2(size) - 1), 0).xy; }
     void main(){
@@ -150,11 +152,14 @@ const developed = new THREE.ShaderMaterial({
       float raw = dot(n, L); float lit = smoothstep(-0.32, 0.86, raw); lit = skin ? smoothstep(-0.9, 0.8, raw) : mix(lit, smoothstep(0.18, 0.72, lit), 0.45); lit *= 1.0 - shadow * 0.62;
       float sky = n.y * 0.5 + 0.5; vec3 V = vec3(0,0,1); vec3 H = normalize(L + V); float spec = max(dot(n, H), 0.0); float edge = pow(1.0 - max(n.z, 0.0), 3.0);
       vec3 warm = vec3(1.12, 1.03, 0.9), cool = vec3(0.40, 0.42, 0.56);
+      // The warm light makes beige of a white or light grey thing, which is white in the plain photo: those get a light without a color.
+      float top = max(c.r, max(c.g, c.b)), white = pale * smoothstep(0.45, 0.65, top) * smoothstep(0.3, 0.14, (top - min(c.r, min(c.g, c.b))) / max(top, 0.001));
+      warm = mix(warm, vec3(1.1), white); cool = mix(cool, vec3(0.45, 0.45, 0.47), white);
       vec3 light = mix(cool * (0.78 + 0.34 * sky), warm, lit);
       vec3 col = c * light;
       if (k > 1.5 && k < 3.5) { // what shines
         vec3 r = reflect(-V, n); float band = smoothstep(-0.1, 0.22, r.y) * 0.7 + smoothstep(0.45, 0.9, r.y) * 0.45 + smoothstep(-0.35, -0.9, r.y) * 0.25;
-        float strong = k < 2.5 ? 1.0 : 0.45; col = mix(col, c * (0.34 + band * 0.92) * mix(vec3(0.82,0.88,1.05), vec3(1.08,1.02,0.92), lit) * (1.0 - shadow * 0.35), 0.72 * strong); col += (pow(spec, 34.0) * 0.75 * strong) * (1.0 - shadow);
+        float strong = k < 2.5 ? 1.0 : 0.45; col = mix(col, c * (0.34 + band * 0.92) * mix(vec3(0.82,0.88,1.05), mix(vec3(1.08,1.02,0.92), vec3(1.06), white), lit) * (1.0 - shadow * 0.35), 0.72 * strong); col += (pow(spec, 34.0) * 0.75 * strong) * (1.0 - shadow);
       } else if (k > 0.5 && k < 1.5) col += c * pow(spec, 16.0) * 0.45 * (1.0 - shadow);
       else if (skin) { col = c * mix(vec3(0.74, 0.66, 0.63), vec3(1.07, 1.03, 0.98), lit); col += vec3(0.10,0.07,0.05) * pow(spec, 12.0); }
       else if (k > 4.5 && k < 5.5) col += (c * 0.9 + 0.08) * pow(max(0.0, 1.0 - abs(n.y - 0.52) * 2.6), 3.0) * 0.5 * (1.0 - shadow * 0.7);
@@ -163,6 +168,8 @@ const developed = new THREE.ShaderMaterial({
       else if (k > 7.5 && k < 8.5) col += (c * 0.55 + 0.05) * pow(max(0.0, 1.0 - n.z), 2.0) * 0.45 * (1.0 - shadow);
       else if (k > 9.5 && k < 10.5) col += (c * 0.5 + 0.12) * pow(spec, 22.0) * 0.55 * (1.0 - shadow);
       else if (k > 8.5 && k < 9.5) col += c * pow(spec, 10.0) * 0.14 * (1.0 - shadow);
+      // Paint: never far from its own color, and a small soft highlight.
+      else if (k > 15.5) col = c * mix(cool * (0.78 + 0.34 * sky), warm, 0.3 + 0.7 * lit) + pow(spec, 30.0) * 0.28 * (1.0 - shadow);
       else if (k > 14.5) col = col * 0.92 + c * 0.18 * (1.0 - lit) + (pow(spec, 70.0) * 0.85 + pow(spec, 12.0) * 0.16) * (1.0 - shadow) + (c + 0.2) * edge * 0.35;
       if (k < 5.5 || k > 7.5) { col *= mix(1.0, ao, 0.92); col += (c * 0.6 + 0.10) * vec3(0.72, 0.85, 1.15) * edge * smoothstep(-0.2, 0.7, n.y * 0.6 - n.x * 0.75) * 0.75; }
       // Lines in a dark tone of the part itself, on the one that is behind.
@@ -203,7 +210,7 @@ export function photoStudio() {
       return Promise.all([a, b]).finally(() => mesh.geometry.dispose());
     },
     /** Beside each other, one from each of these sides. */
-    shoot(kit: { shapes(): { figure: THREE.BufferGeometry; parts: THREE.BufferGeometry } }, sides: readonly number[], { w, h, under, dot: k, pitch }: { w: number; h: number; under: number; dot: number; pitch: number }): HTMLCanvasElement | null {
+    shoot(kit: { shapes(): { figure: THREE.BufferGeometry; parts: THREE.BufferGeometry } }, sides: readonly number[], { w, h, under, dot: k, pitch }: { w: number; h: number; under: number; dot: number; pitch: number }, thing = false): HTMLCanvasElement | null {
       const [W, H] = [w * SHARP * AGAIN, h * SHARP * AGAIN];
       // To set the size of the canvas anew costs time, even the same one.
       if (renderer.domElement.width !== W || renderer.domElement.height !== H) renderer.setSize(W, H, false);
@@ -213,6 +220,7 @@ export function photoStudio() {
       parts.dispose();
       mesh.geometry = figure;
       const u = developed.uniforms;
+      u.pale!.value = thing ? 1 : 0;
       const photo = Object.assign(document.createElement('canvas'), { width: w * SHARP * sides.length, height: h * SHARP });
       const pen = photo.getContext('2d')!;
       pen.imageSmoothingQuality = 'high';
