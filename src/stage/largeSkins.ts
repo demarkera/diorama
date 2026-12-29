@@ -77,12 +77,12 @@ const DRAW: Record<string, (ctx: Ctx, color: string, other: string) => void> = {
     marks(ctx, 3, 40, 12, 1, () => light(0.16));
   },
   paint(ctx) {
-    blotches(ctx, 4, 22, 20, 0.05);
+    blotches(ctx, 4, 14, 24, 0.022);
     marks(ctx, 5, 70, 7, 1.4, (i) => (i % 2 ? dark(0.14) : light(0.12)));
     marks(ctx, 6, 14, 3, 3, () => dark(0.22));
   },
   panel(ctx) {
-    blotches(ctx, 7, 18, 20, 0.05);
+    blotches(ctx, 7, 10, 24, 0.022);
     for (let k = 0; k < T; k += 64) { dot(ctx, dark(0.34), 0, k + 62, T, 2); dot(ctx, light(0.2), 0, k, T, 2); dot(ctx, dark(0.34), k + 62, 0, 2, T); dot(ctx, light(0.16), k, 0, 2, T); }
     for (let x = 8; x < T; x += 16) for (const y of [7, 71]) { dot(ctx, dark(0.3), x, y, 3, 3); dot(ctx, light(0.25), x, y, 2, 1.4); }
   },
@@ -110,7 +110,7 @@ const DRAW: Record<string, (ctx: Ctx, color: string, other: string) => void> = {
   },
   band(ctx, _, other) {
     for (let y = 0; y < T; y += 64) dot(ctx, other, 0, y, T, 32);
-    DRAW.paint!(ctx, '', '');
+    DRAW.cloth!(ctx, '', '');
   },
   stone(ctx) {
     blotches(ctx, 11, 44, 13, 0.05);
@@ -152,6 +152,11 @@ const DRAW: Record<string, (ctx: Ctx, color: string, other: string) => void> = {
   },
   rope(ctx) {
     for (let k = -T; k < T * 2; k += 16) { line(ctx, dark(0.36), k, 0, k + 64, T, 4); line(ctx, light(0.24), k + 7, 0, k + 71, T, 3); }
+  },
+  /** Once round a pipe or a pole: the light on one side of it. */
+  round(ctx) {
+    for (let x = 0; x < T; x += 2) { const v = Math.cos((x / T) * Math.PI * 2 - 2); dot(ctx, v > 0 ? light(v * v * v * 0.5) : dark(-v * 0.42), x, 0, 2, T); }
+    for (let y = 6; y < T; y += 40) dot(ctx, dark(0.2), 0, y, T, 2);
   },
   flat: () => {},
 };

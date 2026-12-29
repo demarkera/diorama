@@ -38,15 +38,12 @@ interface LargeInfo {
 }
 
 const box = (x: number, y: number, w: number, h: number, z: number, side: Side = 'planks'): Box => ({ x, y, w, h, z, side });
-const wheel = (x: number, y: number): Board => ({ picture: 'wheel', x0: x, y0: y - 0.35, x1: x, y1: y + 0.35, low: 0, high: 0.7 });
 const upright = (picture: Board['picture'], x0: number, y0: number, x1: number, y1: number, low: number, high: number): Board => ({ picture, x0, y0, x1, y1, low, high });
 const rail = (x: number, picture: 'rail' | 'parapet' = 'rail'): Board => upright(picture, x, 0, x, 3, 0.1, 0.75);
 /** Seen from every side. */
 const pole = (x: number, y: number, high: number, picture: 'pole' | 'steelPole' | 'bandPost' | 'bedPost' = 'pole', half = 0.05): Board[] => [upright(picture, x - half, y, x + half, y, 0, high), upright(picture, x, y - half, x, y + half, 0, high)];
 /** One picture from two sides that cross in the middle of a round thing: seen from everywhere. */
 const crossed = (picture: Board['picture'], x: number, y: number, half: number, low: number, high: number): Board[] => [upright(picture, x - half, y, x + half, y, low, high), upright(picture, x, y - half, x, y + half, low, high)];
-/** What turns under a taxi of the air, seen from every side. */
-const pod = (x: number, y: number): Board[] => [upright('pod', x - 0.4, y - 0.36, x + 0.4, y - 0.36, 0.1, 0.55), upright('pod', x - 0.4, y + 0.36, x + 0.4, y + 0.36, 0.1, 0.55), upright('pod', x - 0.36, y - 0.4, x - 0.36, y + 0.4, 0.1, 0.55), upright('pod', x + 0.36, y - 0.4, x + 0.36, y + 0.4, 0.1, 0.55)];
 
 /** The faces of its round and thick parts, made when they are first asked for. They go with its slopes, so that whatever looks at those finds them. */
 const solid = (id: string, build: (s: Shape) => void): Roof => {
@@ -66,40 +63,36 @@ export const LARGES = list({
     number: 5, name: 'Wagon', kind: 'Vehicles', tags: ['Town', 'Wilds', 'Market', 'River', 'Camp', 'Harbor', 'Old West'], w: 2, h: 3,
     boxes: [box(0.4, 0.8, 1.2, 2, 0.5), box(0.4, 0.8, 0.1, 2, 0.8), box(1.5, 0.8, 0.1, 2, 0.8), box(0.4, 2.7, 1.2, 0.1, 0.8), box(0.4, 0.7, 1.2, 0.1, 0.8), box(0.9, 0, 0.2, 0.7, 0.3)],
   },
-  bunkBed: { number: 6, name: 'Bunk bed', kind: 'Furniture', tags: ['Castle', 'Town', 'Guard house'], w: 1, h: 2, boxes: [box(0.1, 0.1, 0.8, 1.8, 0.9)], boards: [upright('bunk', 0.09, 0.1, 0.09, 1.9, 0, 0.92), upright('bunk', 0.91, 0.1, 0.91, 1.9, 0, 0.92)] },
+  bunkBed: { number: 6, name: 'Bunk bed', kind: 'Furniture', tags: ['Castle', 'Town', 'Guard house'], w: 1, h: 2, boxes: [box(0.1, 0.1, 0.8, 1.8, 0.9)] },
   stoneBridge: { number: 7, name: 'Stone bridge', kind: 'Architecture', tags: ['Castle', 'Town', 'Wilds', 'River'], w: 2, h: 3, boxes: [], boards: [rail(0.05, 'parapet'), rail(0.13, 'parapet'), rail(1.87, 'parapet'), rail(1.95, 'parapet')], deck: 0.15, edge: 'ashlar' },
   marketStall: {
     number: 8, name: 'Market stall', kind: 'Outdoors', tags: ['Town', 'Market'], w: 3, h: 2,
     boxes: [box(0.2, 1.2, 2.6, 0.6, 0.5)],
-    boards: [...pole(0.15, 0.95, 1.85), ...pole(2.85, 0.95, 1.85), ...pole(0.15, 1.9, 1.5), ...pole(2.85, 1.9, 1.5)],
     roofs: [{ picture: 'awning', x: 0, y: 0.9, w: 3, h: 1.1, from: 1.85, to: 1.45 }],
   },
   carriage: {
     number: 9, name: 'Carriage', kind: 'Vehicles', tags: ['Castle', 'Town', 'Old West'], w: 2, h: 3,
     boxes: [box(0.4, 0.9, 1.2, 1.8, 0.95), box(0.5, 0.5, 1, 0.4, 0.6), box(0.9, 0, 0.2, 0.5, 0.3)],
-    boards: [upright('coach', 0.39, 0.9, 0.39, 2.7, 0.15, 0.97), upright('coach', 1.61, 0.9, 1.61, 2.7, 0.15, 0.97), upright('coachEnd', 0.4, 0.89, 1.6, 0.89, 0.15, 0.97), upright('coachEnd', 0.4, 2.71, 1.6, 2.71, 0.15, 0.97), wheel(0.3, 1), wheel(1.7, 1), wheel(0.3, 2.5), wheel(1.7, 2.5)],
+    boards: [upright('coach', 0.39, 0.9, 0.39, 2.7, 0.15, 0.97), upright('coach', 1.61, 0.9, 1.61, 2.7, 0.15, 0.97), upright('coachEnd', 0.4, 0.89, 1.6, 0.89, 0.15, 0.97), upright('coachEnd', 0.4, 2.71, 1.6, 2.71, 0.15, 0.97)],
   },
   brokenCart: {
     number: 10, name: 'Broken cart', kind: 'Vehicles', tags: ['Town', 'Wilds', 'Arena', 'River'], w: 2, h: 2,
     boxes: [box(0.5, 0.3, 1, 0.3, 0.3), box(0.9, 1.5, 0.2, 0.5, 0.1)],
-    boards: [wheel(0.35, 0.75)],
     roofs: [{ picture: 'cartBed', x: 0.45, y: 0.25, w: 1.1, h: 1.3, from: 0.6, to: 0.05 }],
   },
   fishingBoat: {
     number: 11, name: 'Fishing boat', kind: 'Vehicles', tags: ['Town', 'Wilds', 'River', 'Harbor'], w: 2, h: 4,
     boxes: [box(0.8, 0.1, 0.4, 0.3, 0.65), box(0.5, 0.4, 1, 0.4, 0.6), box(0.3, 0.8, 1.4, 2.7, 0.3), box(0.3, 0.8, 0.1, 2.7, 0.55), box(1.6, 0.8, 0.1, 2.7, 0.55), box(0.4, 3.5, 1.2, 0.3, 0.6), box(0.4, 2.7, 1.2, 0.2, 0.45)],
-    boards: [upright('hull', 0.29, 0.8, 0.29, 3.5, 0, 0.57), upright('hull', 1.71, 0.8, 1.71, 3.5, 0, 0.57), upright('hull', 0.4, 3.81, 1.6, 3.81, 0, 0.62), upright('hull', 0.5, 0.39, 1.5, 0.39, 0, 0.62), ...pole(1, 1.4, 2.7), upright('sail', 1, 1.45, 1, 3.1, 0.95, 2.5)],
   },
   pew: { number: 12, name: 'Pew', kind: 'Furniture', tags: ['Temple'], w: 2, h: 1, boxes: [box(0.1, 0.3, 1.8, 0.4, 0.3), box(0.1, 0.7, 1.8, 0.1, 0.7)] },
   organ: {
     number: 13, name: 'Pipe organ', kind: 'Decor', tags: ['Temple'], w: 3, h: 1,
     boxes: [box(0.1, 0.1, 2.8, 0.5, 0.9), box(0.8, 0.6, 1.4, 0.2, 0.6)],
-    boards: [upright('pipes', 0.2, 0.2, 2.8, 0.2, 0.85, 2.5), upright('pipes', 0.2, 0.5, 2.8, 0.5, 0.85, 2)],
   },
   crane: {
     number: 14, name: 'Harbor crane', kind: 'Vehicles', tags: ['Harbor'], w: 2, h: 2,
     boxes: [box(0.6, 1.1, 0.8, 0.8, 0.3)],
-    boards: [...pole(1, 1.5, 2.8), upright('pole', 0.9, 1.5, 1.1, 1.5, 0, 2.8), upright('beam', 1, 1.7, 1, 0.3, 2.5, 2.7), upright('hook', 0.7, 0.4, 1.3, 0.4, 0.7, 2.55), upright('hook', 1, 0.1, 1, 0.7, 0.7, 2.55)],
+    boards: [upright('hook', 0.7, 0.4, 1.3, 0.4, 0.7, 2.55), upright('hook', 1, 0.1, 1, 0.7, 0.7, 2.55)],
   },
   gangplank: { number: 15, name: 'Gangplank', kind: 'Architecture', tags: ['Harbor', 'River'], w: 1, h: 3, boxes: [], deck: 0.15 },
   tent: {
@@ -111,54 +104,37 @@ export const LARGES = list({
   car: {
     number: 18, name: 'Car', kind: 'Vehicles', tags: ['City'], w: 2, h: 3,
     boxes: [box(0.3, 0.1, 1.4, 2.8, 0.5, 'glass'), box(0.4, 1, 1.2, 1.4, 0.85, 'glass')],
-    boards: [upright('carSide', 0.28, 0.1, 0.28, 2.9, 0, 0.87), upright('carSide', 1.72, 0.1, 1.72, 2.9, 0, 0.87), upright('carNose', 0.3, 0.08, 1.7, 0.08, 0, 0.52), upright('carTail', 0.3, 2.92, 1.7, 2.92, 0, 0.52)],
   },
   airTaxi: {
     number: 19, name: 'Air taxi', kind: 'Vehicles', tags: ['City'], w: 3, h: 3,
     boxes: [box(0.9, 0.4, 1.2, 2.2, 0.9, 'glass'), box(0.2, 0.2, 0.6, 0.7, 0.5, 'glass'), box(2.2, 0.2, 0.6, 0.7, 0.5, 'glass'), box(0.2, 2.1, 0.6, 0.7, 0.5, 'glass'), box(2.2, 2.1, 0.6, 0.7, 0.5, 'glass')],
-    boards: [upright('taxiSide', 0.88, 0.4, 0.88, 2.6, 0.05, 0.95), upright('taxiSide', 2.12, 0.4, 2.12, 2.6, 0.05, 0.95), upright('taxiEnd', 0.9, 0.38, 2.1, 0.38, 0.05, 0.95), upright('taxiEnd', 0.9, 2.62, 2.1, 2.62, 0.05, 0.95), ...pod(0.5, 0.55), ...pod(2.5, 0.55), ...pod(0.5, 2.45), ...pod(2.5, 2.45)],
   },
   dumpster: { number: 20, name: 'Dumpster', kind: 'Storage', tags: ['City'], w: 2, h: 1, boxes: [box(0.1, 0.1, 1.8, 0.8, 0.9, 'ribbed')] },
   noodleStall: {
     number: 21, name: 'Noodle stall', kind: 'Outdoors', tags: ['City', 'Bar'], w: 3, h: 2,
     boxes: [box(0.2, 1.1, 2.6, 0.7, 0.6), box(0.4, 1.2, 0.4, 0.4, 0.8, 'glass'), box(1, 1.2, 0.4, 0.4, 0.8, 'glass'), box(0.3, 0.2, 0.7, 0.4, 0.5)],
-    boards: [...pole(0.15, 0.85, 1.95), ...pole(2.85, 0.85, 1.95), ...pole(0.15, 1.9, 1.6), ...pole(2.85, 1.9, 1.6), upright('lanterns', 0.2, 1.97, 2.8, 1.97, 1.15, 1.56)],
     roofs: [{ picture: 'redAwning', x: 0, y: 0.8, w: 3, h: 1.2, from: 1.95, to: 1.55 }],
   },
   billboard: {
     number: 22, name: 'Billboard', kind: 'Decor', tags: ['City'], w: 3, h: 1, boxes: [],
-    boards: [...pole(0.5, 0.5, 1.2, 'steelPole', 0.08), ...pole(2.5, 0.5, 1.2, 'steelPole', 0.08), upright('billboard', 0.1, 0.5, 2.9, 0.5, 1.1, 2.8)],
+    boards: [upright('billboard', 0.1, 0.5, 2.9, 0.5, 1.1, 2.8)],
   },
   skylight: { number: 23, name: 'Skylight', kind: 'Architecture', tags: ['City'], w: 2, h: 2, boxes: [box(0.1, 0.1, 1.8, 1.8, 0.3, 'steel')] },
   locomotive: {
     number: 24, name: 'Locomotive', kind: 'Vehicles', tags: ['Railway', 'Old West'], w: 2, h: 4,
     boxes: [box(0.4, 0.5, 1.2, 3.3, 0.65, 'glass'), box(0.6, 2.7, 0.8, 1.1, 0.95, 'glass')],
-    boards: [
-      upright('engineSide', 0.28, 0.5, 0.28, 3.9, 0, 1.8), upright('engineSide', 1.72, 0.5, 1.72, 3.9, 0, 1.8), upright('boiler', 0.55, 0.65, 0.55, 2.65, 0.6, 1.35), upright('boiler', 1.45, 0.65, 1.45, 2.65, 0.6, 1.35),
-      upright('engineNose', 0.5, 0.62, 1.5, 0.62, 0.35, 1.45), upright('cabFront', 0.28, 2.6, 1.72, 2.6, 0.6, 1.75), upright('cabFront', 0.28, 3.9, 1.72, 3.9, 0.5, 1.75), ...crossed('chimney', 1, 1.02, 0.3, 1.33, 2.2), ...crossed('dome', 1, 1.75, 0.22, 1.33, 1.75),
-    ],
-    roofs: [{ picture: 'cowcatcher', x: 0.3, y: 0.05, w: 1.4, h: 0.57, from: 0.04, to: 0.55 }, { picture: 'boilerTop', x: 0.55, y: 0.65, w: 0.9, h: 2, from: 1.35, to: 1.35 }, { picture: 'engineRoof', x: 0.2, y: 2.52, w: 1.6, h: 1.46, from: 1.82, to: 1.82 }],
   },
   railCar: {
     number: 25, name: 'Railway car', kind: 'Vehicles', tags: ['Railway', 'Old West'], w: 2, h: 4,
     boxes: [box(0.3, 0.2, 1.4, 3.6, 0.9, 'glass')],
-    boards: [upright('railCarSide', 0.28, 0.1, 0.28, 3.9, 0, 1.72), upright('railCarSide', 1.72, 0.1, 1.72, 3.9, 0, 1.72), upright('railCarEnd', 0.28, 0.1, 1.72, 0.1, 0, 1.72), upright('railCarEnd', 0.28, 3.9, 1.72, 3.9, 0, 1.72)],
-    roofs: [{ picture: 'carRoof', x: 0.2, y: 0.04, w: 1.6, h: 3.92, from: 1.74, to: 1.74 }],
   },
   waterTower: {
     number: 26, name: 'Water tower', kind: 'Architecture', tags: ['Railway', 'Old West'], w: 2, h: 2, boxes: [],
-    boards: [
-      ...pole(0.35, 0.35, 1.5, 'pole', 0.07), ...pole(1.65, 0.35, 1.5, 'pole', 0.07), ...pole(0.35, 1.65, 1.5, 'pole', 0.07), ...pole(1.65, 1.65, 1.5, 'pole', 0.07),
-      upright('beam', 0.3, 0.35, 1.7, 0.35, 0.75, 0.9), upright('beam', 0.3, 1.65, 1.7, 1.65, 0.75, 0.9), upright('beam', 0.35, 0.3, 0.35, 1.7, 0.75, 0.9), upright('beam', 1.65, 0.3, 1.65, 1.7, 0.75, 0.9),
-      upright('tank', 0.28, 0.28, 1.72, 0.28, 1.45, 2.5), upright('tank', 0.28, 1.72, 1.72, 1.72, 1.45, 2.5), upright('tank', 0.28, 0.28, 0.28, 1.72, 1.45, 2.5), upright('tank', 1.72, 0.28, 1.72, 1.72, 1.45, 2.5),
-    ],
-    roofs: [{ picture: 'boardRoof', x: 0.15, y: 0.15, w: 1.7, h: 0.85, from: 2.46, to: 2.85 }, { picture: 'boardRoof', x: 0.15, y: 1, w: 1.7, h: 0.85, from: 2.85, to: 2.46 }],
   },
   coveredWagon: {
     number: 27, name: 'Covered wagon', kind: 'Vehicles', tags: ['Old West', 'Desert', 'Camp', 'Wilds'], w: 3, h: 2,
     boxes: [box(0.3, 0.45, 1.9, 1.1, 0.6), box(2.2, 0.9, 0.7, 0.2, 0.3)],
     boards: [
-      ...[0.65, 1.9].flatMap((x) => [0.34, 1.66].map((y) => upright('wheel', x - 0.36, y, x + 0.36, y, 0, 0.72))),
       upright('hoopEnd', 0.24, 0.42, 0.24, 1.58, 0.6, 1.62), upright('hoopEnd', 2.26, 0.42, 2.26, 1.58, 0.6, 1.62),
     ],
     roofs: ([[0.38, 0.14, 0.6, 1.2], [0.52, 0.2, 1.2, 1.5], [0.72, 0.28, 1.5, 1.63], [1, 0.28, 1.63, 1.5], [1.28, 0.2, 1.5, 1.2], [1.48, 0.14, 1.2, 0.6]] as const).map(([y, h, from, to]) => ({ picture: 'whiteCanvas', x: 0.22, y, w: 2.06, h, from, to })),
@@ -166,7 +142,6 @@ export const LARGES = list({
   windPump: {
     number: 28, name: 'Wind pump', kind: 'Outdoors', tags: ['Old West', 'Town', 'Wilds'], w: 2, h: 2, boxes: [box(0.8, 0.8, 0.4, 0.4, 0.2, 'steel')],
     boards: [
-      upright('lattice', 0.35, 0.4, 1.65, 0.4, 0, 2.4), upright('lattice', 0.35, 1.6, 1.65, 1.6, 0, 2.4), upright('lattice', 0.4, 0.35, 0.4, 1.65, 0, 2.4), upright('lattice', 1.6, 0.35, 1.6, 1.65, 0, 2.4),
       upright('vanes', 0.1, 0.3, 1.9, 0.3, 1.5, 3.3), upright('vane', 1, 0.3, 1, 1.95, 2.1, 2.75),
     ],
   },
@@ -175,44 +150,28 @@ export const LARGES = list({
   /** A mast is one square; this one has its yard and its sail, as wide as the deck. */
   sailMast: {
     number: 30, name: 'Mast with a sail', kind: 'Architecture', tags: ['Ship', 'Harbor'], w: 3, h: 1, boxes: [box(1.3, 0.3, 0.4, 0.4, 0.2)],
-    boards: [...pole(1.5, 0.5, 4.4, 'pole', 0.09), upright('squareSail', 0.05, 0.42, 2.95, 0.42, 1.2, 3.8)],
   },
   lighthouse: {
     number: 31, name: 'Lighthouse', kind: 'Architecture', tags: ['Harbor', 'Island'], w: 2, h: 2, boxes: [box(0.1, 0.1, 1.8, 1.8, 0.3, 'ashlar')],
-    boards: [
-      upright('lightTower', 0.25, 0.4, 1.75, 0.4, 0.3, 3.7), upright('lightTower', 0.25, 1.6, 1.75, 1.6, 0.3, 3.7), upright('lightTower', 0.4, 0.25, 0.4, 1.75, 0.3, 3.7), upright('lightTower', 1.6, 0.25, 1.6, 1.75, 0.3, 3.7),
-      upright('lightRoom', 0.4, 0.5, 1.6, 0.5, 3.68, 4.4), upright('lightRoom', 0.4, 1.5, 1.6, 1.5, 3.68, 4.4), upright('lightRoom', 0.5, 0.4, 0.5, 1.6, 3.68, 4.4), upright('lightRoom', 1.5, 0.4, 1.5, 1.6, 3.68, 4.4),
-    ],
-    roofs: [{ picture: 'redRoof', x: 0.35, y: 0.35, w: 1.3, h: 0.65, from: 4.36, to: 4.9 }, { picture: 'redRoof', x: 0.35, y: 1, w: 1.3, h: 0.65, from: 4.9, to: 4.36 }],
   },
   wreck: {
     number: 32, name: 'Shipwreck', kind: 'Outdoors', tags: ['Island', 'Sea cave', 'Harbor'], w: 3, h: 4, boxes: [box(1.4, 0.1, 0.2, 3.8, 0.3)],
-    boards: [...[0.56, 1.21, 1.86, 2.56, 3.26].map((y, i) => upright('rib', i % 2 ? 0.1 : 0.3, y, i % 2 ? 2.9 : 2.7, y, 0, [1, 1.4, 1.5, 1.3, 0.9][i]!)), upright('brokenSide', 0.36, 0.4, 0.36, 3.5, 0, 0.95), upright('brokenSide', 2.64, 3.5, 2.64, 0.4, 0, 0.8)],
-  },
+    },
   ropeBridge: { number: 33, name: 'Rope bridge', kind: 'Architecture', tags: ['Island', 'Sea cave', 'Wilds'], w: 1, h: 3, boxes: [], boards: [upright('ropeSide', 0.1, 0, 0.1, 3, 0.1, 0.8), upright('ropeSide', 0.9, 0, 0.9, 3, 0.1, 0.8)], deck: 0.15 },
   raft: {
     number: 34, name: 'Raft', kind: 'Vehicles', tags: ['Island', 'River', 'Harbor'], w: 2, h: 2, boxes: [box(0.1, 0.1, 1.8, 1.8, 0.2)],
-    boards: [...pole(1, 0.95, 2.1), upright('raftSail', 0.35, 0.9, 1.65, 0.9, 0.6, 2)],
   },
   palmHut: {
     number: 35, name: 'Palm hut', kind: 'Architecture', tags: ['Island'], w: 3, h: 3, boxes: [],
-    boards: [...pole(0.31, 0.31, 1.7, 'pole', 0.06), ...pole(2.71, 0.31, 1.7, 'pole', 0.06), ...pole(0.31, 2.71, 1.7, 'pole', 0.06), ...pole(2.71, 2.71, 1.7, 'pole', 0.06), upright('beam', 0.3, 0.31, 2.7, 0.31, 1.55, 1.7), upright('beam', 0.3, 2.71, 2.7, 2.71, 1.55, 1.7)],
     roofs: [{ picture: 'thatch', x: 0, y: 0, w: 3, h: 1.5, from: 1.55, to: 2.6 }, { picture: 'thatch', x: 0, y: 1.5, w: 3, h: 1.5, from: 2.6, to: 1.55 }],
   },
   starship: {
     number: 36, name: 'Small starship', kind: 'Vehicles', tags: ['Space station', 'Starship', 'Alien planet'], w: 3, h: 4,
     boxes: [box(0.9, 0.4, 1.2, 0.7, 0.7, 'glass'), box(0.9, 1.1, 1.2, 2.6, 0.95, 'glass')],
-    boards: [
-      upright('shipSide', 0.88, 0.2, 0.88, 3.8, 0.06, 1.26), upright('shipSide', 2.12, 0.2, 2.12, 3.8, 0.06, 1.26), upright('shipNose', 0.88, 0.3, 2.12, 0.3, 0.06, 0.82), upright('shipTail', 0.88, 3.78, 2.12, 3.78, 0.06, 1.24),
-      upright('shipFin', 0.06, 2.5, 0.06, 3.55, 0.36, 1.26), upright('shipFin', 2.94, 2.5, 2.94, 3.55, 0.36, 1.26),
-    ],
-    roofs: [{ picture: 'shipGlass', x: 0.88, y: 0.3, w: 1.24, h: 0.77, from: 0.81, to: 1.25 }, { picture: 'shipTop', x: 0.88, y: 1.07, w: 1.24, h: 2.73, from: 1.25, to: 1.25 }, { picture: 'leftWing', x: 0, y: 1.75, w: 0.9, h: 1.8, from: 0.48, to: 0.48 }, { picture: 'rightWing', x: 2.1, y: 1.75, w: 0.9, h: 1.8, from: 0.48, to: 0.48 }],
   },
   crashedShip: {
     number: 37, name: 'Crashed ship', kind: 'Outdoors', tags: ['Alien planet', 'Desert'], w: 3, h: 3,
     boxes: [box(1, 0.4, 1, 0.9, 0.9, 'glass'), box(1, 1.3, 1, 0.9, 0.4, 'glass')],
-    boards: [upright('wreckSide', 0.9, 0.2, 0.9, 2.8, 0, 1.5), upright('wreckSide', 2.1, 0.2, 2.1, 2.8, 0, 1.5), upright('shipTail', 0.9, 0.2, 2.1, 0.2, 0.45, 1.5)],
-    roofs: [{ picture: 'burntTop', x: 0.9, y: 0.2, w: 1.2, h: 2.6, from: 1.5, to: 0.1 }, { picture: 'rightWing', x: 2.1, y: 1, w: 0.85, h: 1.3, from: 0.75, to: 0.12 }],
   },
   moonHut: {
     number: 38, name: 'Moon hut', kind: 'Architecture', tags: ['Alien planet', 'Space station'], w: 3, h: 3,
@@ -223,16 +182,11 @@ export const LARGES = list({
   moonRover: {
     number: 39, name: 'Moon rover', kind: 'Vehicles', tags: ['Alien planet', 'Space station'], w: 2, h: 3,
     boxes: [box(0.42, 0.3, 1.16, 2.4, 0.5, 'glass'), box(0.55, 0.9, 0.9, 0.5, 0.75, 'panels')],
-    boards: [
-      upright('roverSide', 0.4, 0.3, 0.4, 2.7, 0.25, 0.85), upright('roverSide', 1.6, 0.3, 1.6, 2.7, 0.25, 0.85), upright('roverFront', 0.4, 0.29, 1.6, 0.29, 0.25, 0.85), upright('roverFront', 0.4, 2.71, 1.6, 2.71, 0.25, 0.85),
-      ...[0.53, 1.5, 2.47].flatMap((y) => [0.24, 1.76].map((x) => upright('roverWheel', x, y - 0.36, x, y + 0.36, 0, 0.72))), ...pole(0.55, 2, 1.5, 'steelPole', 0.03), ...pole(1.45, 2, 1.5, 'steelPole', 0.03),
-    ],
     roofs: [{ picture: 'solarPanel', x: 0.42, y: 1.5, w: 1.16, h: 0.95, from: 1.35, to: 1.62 }],
   },
   landingPad: { number: 40, name: 'Landing pad', kind: 'Architecture', tags: ['Space station', 'Alien planet', 'City'], w: 3, h: 3, boxes: [box(0, 0, 3, 3, 0.12, 'steel')] },
   bigDish: {
     number: 41, name: 'Large dish', kind: 'Architecture', tags: ['Alien planet', 'Space station'], w: 2, h: 2, boxes: [box(0.6, 0.6, 0.8, 0.8, 0.4, 'steel')],
-    boards: [...pole(1, 0.95, 2, 'steelPole', 0.1), upright('dishFace', 0.05, 1.2, 1.95, 1.2, 1.1, 3), upright('dishBack', 0.05, 1.17, 1.95, 1.17, 1.1, 3), upright('dishSide', 1, 0.6, 1, 1.95, 1.1, 3)],
   },
   bandstand: {
     number: 42, name: 'Bandstand', kind: 'Architecture', tags: ['Festival', 'Town'], w: 3, h: 3, boxes: [box(0.12, 0.12, 2.76, 2.76, 0.35, 'ashlar')],

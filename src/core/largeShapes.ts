@@ -40,7 +40,8 @@ export class Shape {
       const [low, high] = [rings[i]!, rings[i + 1]!];
       for (let k = 0; k < low.length - (shut ? 0 : 1); k++) {
         const n = (k + 1) % low.length;
-        this.quad(skin, low[k]!, low[n]!, high[n]!, high[k]!);
+        // A `round` picture goes once round a ring, so that its light stays where it is.
+        this.quad(skin, low[k]!, low[n]!, high[n]!, high[k]!, skin.startsWith('round ') ? [k / low.length, 0, (k + 1) / low.length, 1] : undefined);
       }
     }
   }
@@ -143,4 +144,49 @@ export class Shape {
     this.loft(tread, rings);
     this.tube(hub, at(0, -thick, 0), at(0, thick, 0), r * 0.17, r * 0.17, 6);
   }
+}
+
+// The colors are those of the pictures of the pieces: by them a part is painted (stage/dye.ts).
+export const WOOD = ['#3b2716', '#54381f', '#6d4a29', '#875f36', '#a27646'] as const;
+export const GREYS = ['#45433f', '#5d5a55', '#76726b', '#918c83', '#aca69b', '#c6c0b4'] as const;
+export const PLANK = `plank ${WOOD[3]}`;
+export const PLANK_UP = `plankUp ${WOOD[2]}`;
+export const BEAM = `grain ${WOOD[2]}`;
+export const DARKWOOD = `grain ${WOOD[1]}`;
+export const END = `end ${WOOD[4]}`;
+export const TYRE = `iron ${GREYS[0]}`;
+export const WHEEL = `spokes ${WOOD[3]} ${GREYS[1]}`;
+
+/** Stones or boards of so long laid in a row up to `end`, the first of them cut short by `off`. */
+export function laid(end: number, long: number, off: number): [number, number][] {
+  const all: [number, number][] = [];
+  for (let at = -off; at < end - 0.05; at += long) all.push([Math.max(0, at), Math.min(end, at + long)]);
+  return all;
+}
+
+/** A cloth full of wind or a curtain in folds, with its picture once over all of it: from `at(0, 0)` below on one side to `at(1, 1)` above on the other. */
+export function cloth(s: Shape, skin: string, at: (along: number, up: number) => Point, along = 6, up = 4) {
+  for (let j = 0; j < up; j++) for (let i = 0; i < along; i++) {
+    const [u0, v0, u1, v1] = [i / along, j / up, (i + 1) / along, (j + 1) / up];
+    s.quad(skin, at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), [u0, v0, u1, v1]);
+  }
+}
+
+/**
+ * The hull of a boat round the line `rim` of its side, seen from above: a belly that stands out, a strake of another
+ * color under its rail, and the rail. `high`: how high its side is at a place along it.
+ */
+export function hull(s: Shape, rim: readonly (readonly [number, number])[], high: (y: number) => number, wood: string, strake: string, rail: string) {
+  const [cx, cy] = [rim.reduce((a, p) => a + p[0], 0) / rim.length, rim.reduce((a, p) => a + p[1], 0) / rim.length];
+  const at = (out: number, up: (y: number) => number): Point[] => rim.map(([x, y]) => {
+    const d = Math.hypot(x - cx, (y - cy) * 0.4) || 1;
+    return [x + ((x - cx) / d) * out, y + (((y - cy) * 0.4) / d) * out, up(y)];
+  });
+  const rings = [at(0, () => 0), at(0.09, (y) => high(y) * 0.3), at(0.11, (y) => high(y) * 0.66)];
+  s.loft(wood, rings);
+  s.loft(strake, [rings[2]!, at(0.06, high)]);
+  const top = at(0.04, high);
+  top.forEach((p, i) => s.tube(rail, p, top[(i + 1) % top.length]!, 0.05, 0.05, 6, null));
+  // What is seen of it from inside.
+  s.loft(wood, [at(-0.02, high), at(-0.02, (y) => Math.max(0, high(y) - 0.2))]);
 }
