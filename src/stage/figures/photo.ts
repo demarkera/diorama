@@ -13,7 +13,7 @@ export const STUFF = {
 } as const;
 export type Stuff = keyof typeof STUFF;
 /** The greys that steel, iron and tin are painted with, and the gold, brass and copper of coins and fittings: a shade of one of these is metal for sure. */
-const METALS: Rgb[] = [[170, 178, 190], [214, 222, 232], [240, 245, 250], [150, 158, 170], [195, 204, 212], [188, 190, 198], [176, 184, 192], [176, 182, 192], [184, 190, 198], [168, 176, 188], [166, 176, 190], [92, 97, 108], [92, 98, 110], [56, 60, 70], [58, 62, 72], [128, 134, 146], [130, 137, 152]];
+const METALS: Rgb[] = [[170, 178, 190], [214, 222, 232], [240, 245, 250], [150, 158, 170], [195, 204, 212], [188, 190, 198], [176, 184, 192], [176, 182, 192], [184, 190, 198], [168, 176, 188], [166, 176, 190], [92, 97, 108], [92, 98, 110], [56, 60, 70], [58, 62, 72]];
 const GOLDS: Rgb[] = [[212, 166, 74], [226, 180, 66], [232, 184, 62], [206, 160, 62], [214, 168, 66], [196, 150, 76], [232, 194, 90], [178, 104, 62]];
 /**
  * What a color is, for who has said nothing. `skin` and `hair` are the figure's own. `loose`: a person, in whose clothes a
