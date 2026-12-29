@@ -27,7 +27,7 @@ it('each of these monsters of the book stands in a body of its own kind, not as 
   // bestiary.ts takes "Guardian" for a guard, who is a person: its body waits for that line.
   expect(ALL.filter(({ name, type }) => !CREATURES.includes(bodyOf(name, type) as CreatureName)).map((m) => m.name)).toEqual(['Guardian Naga']);
   // No name takes the body of a shorter one that is in it.
-  for (const [name, type, body] of [['Giant Eagle', 'beast', 'giant-eagle'], ['Blood Hawk', 'beast', 'blood-hawk'], ['Swarm of Ravens', 'swarm of Tiny beasts', 'raven-swarm'], ['Vampire Spawn', 'undead', 'vampire-spawn'], ['Vampire, Mist Form', 'undead', 'vampire-mist'], ['Giant Vulture', 'beast', 'bald-bird']] as const) expect(bodyOf(name, type), name).toBe(body);
+  for (const [name, type, body] of [['Giant Eagle', 'beast', 'giant-eagle'], ['Blood Hawk', 'beast', 'blood-hawk'], ['Swarm of Ravens', 'swarm of Tiny beasts', 'raven-swarm'], ['Vampire Spawn', 'undead', 'vampire-spawn'], ['Vampire, Mist Form', 'undead', 'vampire-mist'], ['Giant Vulture', 'beast', 'vulture']] as const) expect(bodyOf(name, type), name).toBe(body);
 });
 
 it('each new body is there in every pose, has two colors to choose, and is not much heavier than the others', () => {

@@ -1,10 +1,10 @@
-/** What the bodies of srdMore.ts and srdMoreB.ts share. Frozen: both files build on it. */
+/** What the bodies of srdMore.ts share: wings, tails, mouths. */
 import * as THREE from 'three';
 import type { Look, Rgb } from '../looks.js';
 import { DARK, shade, type Weapon } from '../people.js';
 import { BOTH, eyesOf } from './head.js';
 import { add, bend, between, type Kit, type V } from './kit.js';
-import { buildMonster, fangs, maw, type Body, type Monster } from './monster.js';
+import { buildMonster, fangs, type Body, type Monster } from './monster.js';
 import { at, type Stance } from './person.js';
 import { BEAT, skinWings } from './wild.js';
 
@@ -65,12 +65,37 @@ export const flames = (kit: Kit, at_: V, high: number, r: number) => {
     for (const [x, z, k] of [[-3, 1, 0.7], [3, -1, 0.55], [0, 1.5, 0.45]] as const) kit.spike(k > 0.5 ? EMBER : FLAME, add(at_, [x * r * 0.3, 0, z * r * 0.6]), add(at_, [x * r * 0.5 - 2, high * k, z * r * 0.8]), r * 0.6);
   }));
 };
+/** The round forms a face is made of where a mouth goes: middle x and y, and half as deep, high and wide. */
+export type Hull = readonly (readonly [x: number, y: number, rx: number, ry: number, rz: number])[];
+/**
+ * A mouth that lies on the face, not before it: shut, a thin dark line; open (`high`: half of how far), a dark hollow with
+ * teeth above, or above and below. (`maw` of monster.ts is a ball, which near by looks like a red nose.)
+ */
+export function mouth(kit: Kit, hull: Hull, y: number, half: number, high = 0, teeth?: 'up' | 'both') {
+  const front = (py: number, z: number) => Math.max(...hull.map(([x, cy, rx, ry, rz]) => {
+    const left = 1 - ((py - cy) / ry) ** 2 - (z / rz) ** 2;
+    return left > 0 ? x + rx * Math.sqrt(left) : x;
+  }));
+  const on = (py: number, z: number, out: number): V => [front(py, z) + out, py, z];
+  if (!high) return kit.next().rod([66, 30, 34], [-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((q) => on(y - q * q * 1.1, q * half, 0.3)), 0.62);
+  // Round at both ends: each row is as wide as an oval is there.
+  const row = (t: number, out: number) => [-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((q) => on(y + t * high, q * half * Math.sqrt(1 - t * t * 0.86), out));
+  kit.next().sheet(MOUTH, [1, 0.6, 0.2, -0.2, -0.6, -1].map((t) => row(t, 0.35)));
+  kit.next().rod(MOUTH, [...row(1, 0.35), ...row(-1, 0.35).reverse(), row(1, 0.35)[0]!], 0.55);
+  if (teeth) kit.kept(() => {
+    for (const q of [-0.6, -0.2, 0.2, 0.6]) {
+      const z = q * half;
+      kit.next().spike(TOOTH, on(y + high * 0.8, z, 0.6), on(y + high * 0.8 - Math.min(2.8, high * 0.9), z, 0.9), 0.9);
+      if (teeth === 'both') kit.next().spike(TOOTH, on(y - high * 0.8, z, 0.6), on(y - high * 0.8 + Math.min(2.4, high * 0.8), z, 0.9), 0.8);
+    }
+  });
+}
 /** A head of a fiend: brow, muzzle, fangs and eyes. */
 export const fiendHead = (skin: Rgb, eye: Rgb, more?: (kit: Kit, hurt: boolean, open: boolean) => void) => (kit: Kit, hurt: boolean, open: boolean) => {
   kit.ball(skin, [0, 0, 0], [11, 11.6, 10.6]);
   kit.ball(skin, [4, -6.6, 0], [8, 5.8, 7.6]);
-  maw(kit, 10.4, -7, 4.8, open);
-  fangs(kit, 12, -5.2, true, [-3.4, 3.4], 3.6);
+  mouth(kit, [[0, 0, 11, 11.6, 10.6], [4, -6.6, 8, 5.8, 7.6]], -6.8, 4.4, open ? 2.8 : 0, 'up');
+  if (!open) fangs(kit, 11.8, -6.2, true, [-3, 3], 3, 1);
   eyesOf(kit, hurt, 9.6, 1.8, 4.4, eye, DARK, shade(skin, 0.5));
   more?.(kit, hurt, open);
 };

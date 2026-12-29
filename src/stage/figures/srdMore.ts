@@ -6,14 +6,12 @@ import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { DARK, shade, type Weapon } from '../people.js';
 import { beastEyes, buildBeast, cord, dog, type BeastShape } from './beast.js';
-import { DREADS } from './dread.js';
 import { BOTH, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
-import { buildMonster, fangs, gown, loincloth, maw, strap, vest, type Body, type Monster } from './monster.js';
+import { buildMonster, fangs, gown, loincloth, strap, vest, type Body, type Monster } from './monster.js';
 import { at, type Stance } from './person.js';
 import { BEAT, roars, shut } from './wild.js';
-import { HORN, TOOTH, MOUTH, IRON, GOLD, EMBER, FLAME, moved, tipped, sized, lunge, horns, wings, feathers, birdWings, tail, barb, flames, fiendHead, manlike, made, type SrdBuild } from './srdKit.js';
-import { SRD_ALOFT_B, SRD_HANDLESS_B, SRD_KINDS_B, SRD_MORE_B } from './srdMoreB.js';
+import { HORN, TOOTH, MOUTH, IRON, GOLD, EMBER, FLAME, moved, tipped, sized, lunge, horns, wings, feathers, birdWings, tail, barb, flames, fiendHead, manlike, made, mouth, type SrdBuild } from './srdKit.js';
 
 export type { SrdBuild } from './srdKit.js';
 
@@ -41,7 +39,8 @@ const giantHead = (g: Giant) => (kit: Kit, hurt: boolean, open: boolean) => {
     for (const z of [-6, -2, 2, 6]) kit.next().spike(c, [6.6 - Math.abs(z) * 0.4, -10, z], [9 - Math.abs(z) * 0.6, -10 - g.beard! + Math.abs(z), z * 1.1], 3.8);
     for (const s of BOTH) kit.spike(c, [11, -4.6, s], [9, -9, s * 8], 2);
   });
-  maw(kit, 11, -7.6, 4.4, open);
+  // In the beard where there is one.
+  mouth(kit, [[0, 0, 11, 11.6, 11], [3.6, -6.4, 8.4, 6, 9], ...(g.beard ? [[6, -10, 7.4, 4.6, 9.6] as const] : [])], -7.4, 4.2, open ? 2.4 : 0);
   g.crown?.(kit);
 };
 const giant = (g: Giant): SrdBuild => manlike({
@@ -248,7 +247,7 @@ const pitFiend = manlike({
   skin: PIT, leg: 31, trunk: 37, arm: 17.5, limb: 7.8, shoulders: 21, waist: 11.6, stoop: 0.12, head: 0.82, weapon: 'maul', feet: 'claws',
   face: fiendHead(PIT, [255, 230, 90], (kit, _h, open) => {
     horns(kit, [[1, 8, 7], [-3, 15, 11], [-10, 19, 11], [-16, 16, 10]], 3.6, [60, 44, 44]);
-    fangs(kit, 12.4, open ? -11 : -8.6, false, [-4.6, 4.6], 4.6, 1.5);
+    fangs(kit, 11.6, open ? -10 : -8.4, false, [-4.6, 4.6], 4, 1.2);
   }),
   dress(b) {
     wings(b, shade(PIT, 0.72), [92, 36, 40], 58, 42, 2.8);
@@ -337,8 +336,8 @@ const boneDevil = manlike({
     kit.ball(OSSEOUS, [0, 1, 0], [9.6, 10, 8.6]);
     kit.limb(OSSEOUS, [3, -2, 0], [13, -8, 0], 6, 3.4);
     golemEyes(kit, hurt, 8.4, 1, 3.6, [120, 240, 130]);
-    maw(kit, 8, -9.6, 3.6, open);
-    fangs(kit, 11.4, -8, true, [-2.4, 0, 2.4], 3.4);
+    kit.next().ball(shade(OSSEOUS, 0.9), [8, -9, 0], [5, 3, 4.4]);
+    mouth(kit, [[8, -9, 5, 3, 4.4], [8, -5, 5.4, 4, 4.6]], -8.4, 3, open ? 2 : 0.7, 'up');
     horns(kit, [[-2, 8, 5], [-8, 16, 8], [-6, 24, 9]], 2.4, [108, 70, 56]);
   },
   dress(b) {
@@ -385,7 +384,7 @@ const fiendWoman = (skin: Rgb, hair: Rgb, eye: Rgb, more: (kit: Kit) => void) =>
   kit.ball(skin, [3, -6, 0], [6.4, 5.2, 6]);
   kit.spike(skin, [9, -1, 0], [12.4, -3, 0], 1.8);
   eyesOf(kit, hurt, 8.6, 1, 3.9, eye, [40, 30, 34], shade(hair, 0.8));
-  maw(kit, 8.8, -6.4, 2.6, open);
+  mouth(kit, [[0, 0, 9.8, 11.2, 9.4], [3, -6, 6.4, 5.2, 6]], -6.2, 2.8, open ? 1.8 : 0);
   kit.as('hair', () => {
     kit.next().ball(hair, [-3, 4, 0], [10.2, 10.6, 10.6]);
     for (const [x, z] of [[1, 9], [-7, 8], [-10, 0], [-7, -8], [1, -9]] as const) kit.next().pipe(hair, [[x * 0.6, 5, z * 0.8], [x - 3, -5, z * 1.1], [x - 4, -19, z]], 3.8, 1.2);
@@ -464,8 +463,9 @@ const glabrezu = manlike({
     kit.ball(HIDE_OF_DOG, [0, 0, 0], [10.6, 10.6, 10.4]);
     kit.limb(HIDE_OF_DOG, [3, -2, 0], [17, -7, 0], 7.4, 4.4);
     kit.next().ball(DARK, [18.4, -6.4, 0], 2.4);
-    maw(kit, 12, open ? -12 : -9.6, 4, open);
-    fangs(kit, 15.4, -8.6, true, [-2.6, 2.6], 4);
+    kit.next().ball(shade(HIDE_OF_DOG, 0.9), [9, -9, 0], [7.4, 4.4, 5.6]);
+    mouth(kit, [[9, -9, 7.4, 4.4, 5.6]], -9.4, 3.8, open ? 2.8 : 0, 'both');
+    fangs(kit, 15.4, -8.2, true, [-2.6, 2.6], 3.4);
     eyesOf(kit, hurt, 9.4, 2.4, 4.2, [255, 200, 60], DARK, shade(HIDE_OF_DOG, 0.6));
     horns(kit, [[-1, 8, 6], [1, 16, 12], [9, 20, 13], [16, 18, 11]], 3.6);
   },
@@ -489,9 +489,8 @@ const hezrou = manlike({
   skin: FROGSKIN, leg: 26, trunk: 38, arm: 19, limb: 8, shoulders: 21, waist: 16, stoop: 0.34, head: 0.96, claws: true, feet: 'claws',
   face(kit, hurt, open) {
     kit.ball(FROGSKIN, [1, -3, 0], [13, 9.6, 14]);
-    kit.next().ball(MOUTH, [10, -6.6, 0], [6.4, open ? 5 : 1.6, 10]);
-    kit.ball([196, 190, 124], [7, open ? -13 : -10, 0], [8, 3.4, 11]);
-    fangs(kit, 14.4, -5, true, [-7, -3.5, 0, 3.5, 7], 3.2);
+    kit.next().ball([196, 190, 124], [7, open ? -11 : -10, 0], [8, 3.4, 11]);
+    mouth(kit, [[1, -3, 13, 9.6, 14], [7, -10, 8, 3.4, 11]], -6.4, 9.6, open ? 3.6 : 0, 'up');
     for (const s of BOTH) kit.next().ball(FROGSKIN, [5, 5, s * 7], 4.8);
     eyesOf(kit, hurt, 9, 5.6, 7, [255, 200, 40], DARK, shade(FROGSKIN, 0.6));
   },
@@ -509,7 +508,8 @@ const nalfeshnee = manlike({
     kit.ball(BRISTLE, [0, 0, 0], [11.6, 11, 11.4]);
     kit.next().limb([186, 126, 118], [5, -3, 0], [15, -5, 0], 7, 6.4);
     for (const s of BOTH) kit.ball(DARK, [15.6, -4.6, s * 2.4], [0.9, 1.7, 1.2]);
-    maw(kit, 8.6, -10.6, 6, open);
+    kit.next().ball(shade(BRISTLE, 1.08), [5, -9, 0], [7, 5, 8]);
+    mouth(kit, [[5, -9, 7, 5, 8]], -10, 5, open ? 2.8 : 0, 'up');
     for (const s of BOTH) kit.next().pipe(TOOTH, [[9, -10, s * 6], [14, -8, s * 9], [14.6, -1, s * 9.4]], 2, 0.8);
     eyesOf(kit, hurt, 9.6, 3, 4.6, [255, 80, 50], DARK, shade(BRISTLE, 0.55));
     for (const s of BOTH) kit.next().spike(BRISTLE, [-2, 7, s * 7], [-7, 19, s * 13], 4, 0.5);
@@ -530,9 +530,8 @@ const dretch = manlike({
     kit.ball(DRETCH, [0, -1, 0], [11.4, 10.4, 11]);
     kit.ball(DRETCH, [4, -7, 0], [7.6, 5, 8]);
     for (const s of BOTH) kit.next().spike(DRETCH, [-1, 1, s * 9], [-6, 5, s * 19], 4, 0.6);
-    maw(kit, 9.6, -7.6, 6, true);
-    if (open) kit.ball(MOUTH, [9, -10, 0], [3.4, 3, 4.6]);
-    fangs(kit, 11.4, -5.6, true, [-3.8, 1, 4], 2.6);
+    // Its mouth hangs open.
+    mouth(kit, [[0, -1, 11.4, 10.4, 11], [4, -7, 7.6, 5, 8]], -7.4, 5.2, open ? 3.2 : 1.3, 'up');
     eyesOf(kit, hurt, 9.6, 1.4, 4.4, [236, 230, 150], DARK, shade(DRETCH, 0.6));
     for (const z of [-3, 1, 5]) kit.next().spike([88, 74, 60], [0, 9, z * 0.6], [-3, 16, z * 1.2], 1);
   },
@@ -564,7 +563,7 @@ const lemure: SrdBuild = (kit, stance) => {
     kit.as('slime', () => kit.next().ball(WAX, [0, 0, 0], [11, 12, 10.6]));
     // Holes for eyes and a slack mouth.
     for (const s of BOTH) kit.next().ball([66, 30, 36], [9.6, 2 - (s > 0 ? 1.6 : 0), s * 4.2], [2, shut(stance) ? 1 : 3, 2.8]);
-    kit.next().ball(MOUTH, [9.4, -6, 0.6], [2.4, roars(stance) ? 5.4 : 3, 3.4]);
+    mouth(kit, [[0, 0, 11, 12, 10.6]], -6, 3.2, roars(stance) ? 3.6 : 1.6);
   });
 };
 const TIGER: Rgb = [222, 136, 58];
@@ -580,8 +579,8 @@ const rakshasa = manlike({
       }
     });
     kit.next().ball([70, 40, 44], [13, -3.6, 0], [2, 2, 2.6]);
-    if (open) kit.next().ball(MOUTH, [9, -10, 0], [4.4, 3, 3.6]);
-    fangs(kit, 11.4, -7, true, [-2.6, 2.6], open ? 5 : 3);
+    mouth(kit, [[8, -5, 7.4, 5.4, 5.8]], -7.6, 3.8, open ? 2.4 : 0, 'both');
+    fangs(kit, 13.6, -7, true, [-2.2, 2.2], 3);
     eyesOf(kit, hurt, 9.4, 2.6, 4.4, [250, 220, 70], DARK, [44, 32, 30]);
     for (const x of [6, 0, -6]) kit.next().limb([44, 32, 30], [x, 10.4 - Math.abs(x) * 0.2, -4], [x, 10.4 - Math.abs(x) * 0.2, 4], 1.1, 1.1);
   },
@@ -671,8 +670,7 @@ const hag = (skin: Rgb, hair: Rgb, rag: Rgb, trim: (b: Body) => void, locks: num
     kit.ball(skin, [0, 0, 0], [10, 11.6, 9.6]);
     kit.spike(skin, [3, -5, 0], [12, -17, 0], 6);
     kit.next().pipe(shade(skin, 1.16), [[8, 1.6, 0], [15, -1, 0], [18, -7, 0]], 2.8, 1.3);
-    maw(kit, 9, -7.6, 4, open);
-    fangs(kit, 11, -5.8, true, [-2.6, 2], 3.4);
+    mouth(kit, [[0, 0, 10, 11.6, 9.6], [5, -7.6, 4.8, 4, 4.6]], -7.4, 3.6, open ? 2.2 : 0, 'up');
     eyesOf(kit, hurt, 8.8, 2, 4, eye, [40, 30, 34], shade(skin, 0.5));
     kit.as('hair', () => {
       kit.next().ball(hair, [-3, 4, 0], [10.2, 10.2, 10.8]);
@@ -732,8 +730,7 @@ const vampireHead = (skin: Rgb, hair: Rgb, wild: boolean) => (kit: Kit, hurt: bo
   kit.spike(skin, [9, 0, 0], [12.6, -2.6, 0], 2);
   for (const s of BOTH) kit.next().spike(skin, [-1, 0, s * 8.4], [-5, 7, s * 14], 3, 0.5);
   eyesOf(kit, hurt, 8.6, 1.4, 3.9, [255, 60, 50], [70, 10, 14], wild ? shade(skin, 0.6) : hair);
-  maw(kit, 9, -7, 3.6, open || wild);
-  fangs(kit, 11, -5.4, true, [-2.4, 2.4], open ? 4.6 : 3.2, 1);
+  mouth(kit, [[0, 0, 9.8, 11.4, 9.4], [3, -6.4, 6.6, 5.4, 6]], -6.6, 3, open ? 2.2 : wild ? 0.9 : 0, 'up');
   kit.as('hair', () => {
     kit.next().ball(hair, [-2.6, 4.6, 0], [10, 9.4, 10]);
     if (wild) for (const [x, y, z] of [[-13, 13, 6], [-15, 12, -5], [-18, 3, 0], [-13, -7, 8], [-13, -7, -8]] as const) kit.next().spike(hair, [x * 0.3, y * 0.3 + 3, z * 0.7], [x, y, z * 1.4], 4.4);
@@ -746,7 +743,7 @@ const vampireSpawn = manlike({
   dress(b) {
     vest(b, [88, 74, 82], 8, 12, 0.05, 0.9);
     loincloth(b, [66, 52, 66], 8.6, 18);
-    b.kit.next().ball([132, 24, 34], b.on([9.4, b.trunk * 0.84, 0]), [1.6, 5, 4]);
+    for (const [y, z, h] of [[0.86, -1.4, 5], [0.8, 1, 8], [0.88, 2.6, 3]] as const) b.kit.next().box([132, 24, 34], b.on([9.6, b.trunk * y, z]), [0.8, h, 1.3]);
   },
 });
 const vampire = manlike({
@@ -769,28 +766,29 @@ const MIST: Rgb = [196, 204, 220];
 /** Only a mist in the shape of nothing, with two eyes in it. */
 const mist: SrdBuild = (kit, stance) => {
   const down = stance === 'down';
-  const turn = at({ step1: 0.8, step2: -0.8, windup: 1.6, strike: 2.4, cast: 3.2, hurt: -1.4, dodge: -2.2, kneel: 0.4, use: 1.2 }, stance);
-  const lean = at({ strike: 20, windup: -8, hurt: -12, dodge: -16 }, stance);
-  const high = down ? 0.25 : at({ kneel: 0.7, cast: 1.15, hurt: 0.86 }, stance, 1);
-  const swirl = (from: number, rise: number, r: number) => Array.from({ length: 12 }, (_, i): V => {
-    const q = i / 11;
-    const t = from + turn + q * 4.4;
-    const wide = (down ? 30 : r * (0.45 + Math.sin(q * 2.6 + rise) * 0.75)) * (1 + Math.sin(i * 2.1 + from) * 0.12);
-    return [Math.cos(t) * wide + lean * q, 4 + (rise * 22 + q * 34) * high + Math.sin(t * 2) * 3, Math.sin(t) * wide * 0.85];
-  });
-  // All one thing: no line goes round any part of it.
+  const stir = at({ step1: 1, step2: -1, windup: 2, strike: 3, cast: 4, hurt: -1.8, dodge: -2.6, kneel: 0.5, use: 1.5 }, stance);
+  const lean = at({ strike: 12, windup: -6, hurt: -9, dodge: -12 }, stance);
+  const high = down ? 0.4 : at({ kneel: 0.8, cast: 1.3, windup: 1.15, hurt: 0.85 }, stance, 1);
+  // All one thing: no line goes round any lump of it.
   kit.next();
-  for (let n = 0; n < 9; n++) {
-    const strand = swirl(n * 1.7, (n % 3) * 0.72, 22 - (n % 4) * 3);
-    kit.pipe(n % 3 ? shade(MIST, n % 2 ? 1.06 : 0.9) : [128, 136, 170], strand, 5.4 - (n % 3), 0.6);
-    kit.ball(n % 2 ? MIST : shade(MIST, 0.86), strand[n % 5]!, [9, 6.4, 9]);
+  // Dark only underneath, against the floor.
+  kit.ball([112, 118, 150], [lean * 0.5, 3, 0], [30, 3.4, 30]);
+  for (let n = 0; n < 64; n++) {
+    const q = Math.sqrt((n + 0.5) / 64);
+    const t = n * 2.39996 + stir * 0.25 * q;
+    const size = (14 - q * 11) * (1 + Math.sin(n * 2.7 + stir) * 0.2);
+    // Toward the sides the lumps are small and apart.
+    const r = q * q * 22 + q * 24;
+    const p: V = [Math.cos(t) * r + lean * (1 - q), 3 + size * 0.3 + (1 - q) * (1 - q) * 17 * high + Math.max(0, Math.sin(n * 1.7 + stir)) * 3, Math.sin(t) * r];
+    kit.ball(shade(MIST, 0.97 + (n % 3) * 0.035), p, [size * 1.35, size * 0.55 * (down ? 0.6 : 1), size * 1.35]);
   }
-  // The thickest of it, where a head would be.
-  kit.ball(MIST, [lean + 2, down ? 13 : 60 * high, 0], [13, down ? 6 : 10, 12]);
-  kit.kept(() => kit.as('glow', () => {
-    for (const s of BOTH) kit.next().ball(shut(stance) ? [110, 40, 50] : [255, 56, 46], [lean + 14, down ? 16 : 62 * high, s * 4.4], [2, shut(stance) ? 0.8 : 2, 2.8]);
-    if (roars(stance)) kit.next().ball([120, 34, 52], [lean + 13, 52 * high, 0], [2, 4.4, 5]);
-  }));
+  // A face that is hardly there: a swelling over the middle, with hollows.
+  const y = down ? 12 : 29 * high;
+  const x = lean + 5;
+  kit.ball(MIST, [x, y - 1, 0], [10, down ? 5.4 : 9, 12]);
+  kit.ball(shade(MIST, 0.98), [x - 1, y - 8, 0], [11, 7, 13]);
+  for (const s of BOTH) kit.kept(() => kit.as('glow', () => kit.next().ball(shut(stance) ? [110, 40, 50] : [255, 56, 46], [x + 9, y + 0.6, s * 4.2], [1.6, shut(stance) ? 0.7 : 1.6, 2.2])));
+  if (roars(stance)) kit.next().ball([104, 100, 130], [x + 8.4, y - 7, 0], [1.6, 3.6, 3]);
 };
 const SNAKE: Rgb = [112, 140, 62];
 const STONY: Rgb = [156, 182, 128];
@@ -801,8 +799,7 @@ const medusa = manlike({
     kit.ball(STONY, [3, -6, 0], [6.4, 5.2, 6]);
     kit.spike(STONY, [9, -1, 0], [12.4, -3, 0], 1.8);
     kit.kept(() => kit.as('glow', () => { for (const s of BOTH) kit.next().ball(hurt ? DARK : [255, 236, 90], [9, 1.2, s * 3.8], [1.4, hurt ? 0.8 : 2.2, 2.6]); }));
-    maw(kit, 9, -6.6, 3, open);
-    fangs(kit, 10.6, -5.4, true, [-1.8, 1.8], 2.4, 0.9);
+    mouth(kit, [[0, 0, 9.8, 11.2, 9.4], [3, -6, 6.4, 5.2, 6]], -6.4, 2.8, open ? 2 : 0, 'up');
     // Snakes for hair, each with a head of its own.
     for (const [n, [x, y, z]] of ([[6, 15, 3], [2, 16, -7], [-4, 19, 2], [-8, 12, 11], [-9, 13, -11], [-15, 6, 0], [-10, -4, 12], [-11, -5, -12], [0, 10, 14], [1, 9, -14]] as [number, number, number][]).entries()) {
       const wave = (n % 2 ? 3 : -3) * (open ? 1.6 : 1);
@@ -882,9 +879,14 @@ const awakenedShrub: SrdBuild = (kit, stance) => {
     });
     crownOf(kit, [-5, 34 + low, 0], 18);
     crownOf(kit, [-4, 48 + low, 0], 11, shade(LEAF, 1.15));
-    kit.next().ball([54, 40, 30], [16, 34 + low, 0], [5, 10, 12]);
-    for (const s of BOTH) kit.kept(() => kit.as('glow', () => kit.next().ball(shut(stance) ? [120, 100, 40] : [255, 214, 80], [21, 38 + low, s * 4.6], [1.6, shut(stance) ? 0.8 : 2.2, 2.4])));
-    kit.next().ball(DARK, [20.8, 29 + low, 0], [1.6, roars(stance) ? 3.4 : 1.2, 4.6]);
+    kit.as('wood', () => kit.next().ball([96, 68, 44], [13, 33 + low, 0], [8, 15, 17]));
+    for (const s of BOTH) {
+      kit.next().ball([40, 26, 20], [19.6, 38 + low, s * 7], [2, 5, 5.4]);
+      kit.kept(() => kit.as('glow', () => kit.next().ball(shut(stance) ? [120, 100, 40] : [255, 214, 80], [21.2, 38 + low, s * 7], [1.6, shut(stance) ? 0.9 : 3, 3.4])));
+      kit.as('wood', () => kit.next().pipe(BARK, [[20, 43 + low, s * 2], [21, 45 + low, s * 7], [18, 47 + low, s * 13]], 2.4, 1.2));
+    }
+    kit.next().ball(DARK, [20.6, 26 + low, 0], [1.8, roars(stance) ? 5 : 2, 8]);
+    if (roars(stance)) for (const z of [-5, 0, 5]) kit.spike(BARK, [21.6, 30.4 + low, z], [22, 26.4 + low, z], 1.6);
     for (const [y, z] of [[52, 8], [40, -17], [28, 16]] as const) kit.next().ball([200, 60, 60], [6, y + low, z], 2.4);
   });
 };
@@ -912,7 +914,7 @@ const shamblingMound: SrdBuild = (kit, stance) => {
       kit.next().pipe(n % 4 === 0 ? rot : shade(MOSS, 0.8 + (n % 3) * 0.22), [p, add(p, [Math.cos(t) * 5, -6 * high, Math.sin(t) * 5]), add(p, [Math.cos(t) * 6 - step * 0.2, -20 * high, Math.sin(t) * 6])], 3, 0.9);
     }
     for (const s of BOTH) {
-      const hand: V = down ? [x + 24, 5, s * 42] : [x + at({ windup: -4, strike: 46, cast: 22, hurt: 4 }, stance, 24), at({ windup: 82, cast: 86, strike: 36, hurt: 52, kneel: 8 }, stance, 14), s * (stance === 'strike' ? 14 : 34)];
+      const hand: V = down ? [x + 24, 5, s * 42] : [x + at({ windup: -4, strike: 46, cast: 22, hurt: 4 }, stance, 24), at({ windup: 82, cast: 86, strike: 36, hurt: 52, kneel: 22 }, stance, 18), s * (stance === 'strike' ? 14 : 34)];
       const shoulder: V = [x * 0.7, 58 * high, s * 19];
       const elbow: V = add(between(shoulder, hand, 0.5), [-6, stance === 'windup' ? 8 : -4, s * 9]);
       kit.next().pipe(MOSS, [shoulder, elbow], 9, 7);
@@ -930,15 +932,15 @@ const shamblingMound: SrdBuild = (kit, stance) => {
 interface Bird { body: Rgb; chest: Rgb; head: Rgb; wing: Rgb; beak: Rgb; leg: Rgb; eye: Rgb; span: number; more?(kit: Kit): void }
 const bird = (o: Bird): SrdBuild => (kit, stance) => {
   const down = stance === 'down';
-  const y = down ? 11 : at({ idle: 42, step1: 46, step2: 38, windup: 52, strike: 32, cast: 45, hurt: 38, dodge: 54, kneel: 20, use: 38 }, stance);
+  const y = down ? 14 : at({ idle: 42, step1: 46, step2: 38, windup: 52, strike: 32, cast: 45, hurt: 38, dodge: 54, kneel: 24, use: 38 }, stance);
   // A great wing that is beaten down would leave the picture.
-  const up = down ? -0.2 : stance === 'kneel' ? 0.4 : Math.max(-0.3, at(BEAT, stance));
+  const up = down ? -0.2 : stance === 'kneel' ? 0.4 : Math.max(-0.2, at(BEAT, stance));
   const pitch = down ? 0.1 : at({ idle: 0.34, step1: 0.26, step2: 0.42, windup: 0.75, strike: 0.15, hurt: 0.6, dodge: 0.55, kneel: 0.9 }, stance, 0.34);
   const roll = down ? new THREE.Matrix4().makeRotationX(0.75) : new THREE.Matrix4();
   kit.within(moved(lunge(stance), y, 0).multiply(roll), () => {
     kit.within(tipped(pitch), () => {
       kit.as('feather', () => {
-        for (const s of BOTH) feathers(kit, o.wing, shade(o.wing, 1.25), [3, 6, s * 8], s, o.span * (down || stance === 'kneel' ? 0.55 : 1), up, o.span * 0.46);
+        for (const s of BOTH) feathers(kit, o.wing, shade(o.wing, 1.25), [3, 6, s * 8], s, o.span * (down ? 0.4 : stance === 'kneel' ? 0.55 : 1), up, o.span * 0.46);
         for (const z of [-2, -1, 0, 1, 2]) kit.next().spike(shade(o.wing, z % 2 ? 0.8 : 1), [-10, -1, z * 2.6], [-33 + Math.abs(z) * 2, -6, z * 7], 4.4, 0.4);
         kit.next().ball(o.body, [0, 0, 0], [17, 12, 11]);
         kit.next().ball(o.chest, [6, -2.6, 0], [11, 9.6, 9.4]);
@@ -990,6 +992,15 @@ const roc = bird({
     kit.next().ball([168, 62, 44], [8, -5, 0], [2.4, 3.6, 2]);
   },
 });
+const raven = bird({ body: [46, 46, 60], chest: [62, 62, 80], head: [46, 46, 60], wing: [40, 40, 54], beak: [74, 74, 86], leg: [78, 72, 76], eye: [96, 70, 48], span: 46 });
+const vulture = bird({
+  body: [86, 66, 54], chest: [108, 84, 66], head: [204, 134, 118], wing: [70, 54, 48], beak: [224, 204, 160], leg: [190, 170, 140], eye: [84, 60, 40], span: 52,
+  // A bare head on a bare neck, out of a ruff.
+  more(kit) {
+    kit.next().pipe([204, 134, 118], [[-8, -9, 0], [-7, -3, 0], [-2, 0, 0]], 3.8, 4.4);
+    for (let n = 0; n < 11; n++) { const t = (n / 11) * Math.PI * 2; kit.next().ball(n % 2 ? [240, 232, 214] : [220, 208, 188], [-10 + Math.sin(t) * 2, -10 + Math.cos(t) * 4.6, Math.sin(t) * 7], 3.6); }
+  },
+});
 /** Many small ravens that fly as one. */
 const ravens: SrdBuild = (kit, stance, accent) => {
   const down = stance === 'down';
@@ -1004,14 +1015,17 @@ const ravens: SrdBuild = (kit, stance, accent) => {
     const turn = new THREE.Matrix4().makeRotationY(down ? t : Math.sin(t) * 0.35);
     kit.within(moved(...p).multiply(moved(0, down ? 0 : 20, 0)).multiply(turn).multiply(sized(0.55)), () => {
       kit.next();
-      DREADS['black-bird'](kit, down ? 'down' : moves[(n + (stance === 'idle' ? 0 : 1)) % 4]!, accent);
+      raven(kit, down ? 'down' : moves[(n + (stance === 'idle' ? 0 : 1)) % 4]!, accent);
     });
   }
 };
 
 // ---------- sharks ----------
 
-interface Shark { top: Rgb; belly: Rgb; thick: number; fin: number; patches?: Rgb; blunt?: boolean; more?(kit: Kit): void }
+interface Shark { top: Rgb; belly: Rgb; thick: number; fin: number; patches?: Rgb; blunt?: boolean; scarred?: boolean; more?(kit: Kit): void }
+/** Stations from the snout to the tail: x, and how thick there against the thickest. */
+const SNOUTED: [number, number][] = [[54, 0.04], [50, 0.2], [42, 0.46], [32, 0.7], [20, 0.92], [8, 1], [-4, 0.95], [-16, 0.73], [-28, 0.46], [-40, 0.24]];
+const BLUNT: [number, number][] = [[43, 0.06], [41, 0.42], [36, 0.66], [28, 0.86], [18, 0.97], [6, 1], [-6, 0.93], [-18, 0.7], [-29, 0.44], [-40, 0.22]];
 /** Swimming a little over the ground; on its side when it is dead. */
 const shark = (o: Shark): SrdBuild => (kit, stance) => {
   const down = stance === 'down';
@@ -1020,43 +1034,51 @@ const shark = (o: Shark): SrdBuild => (kit, stance) => {
   const y = down ? o.thick * 0.7 : at({ windup: 40, strike: 30, cast: 40, dodge: 42, kneel: 22 }, stance, 34);
   const whole = moved(lunge(stance) * 1.4, y, 0).multiply(down ? new THREE.Matrix4().makeRotationX(Math.PI / 2 - 0.2) : tipped(at({ windup: 0.3, strike: -0.08, hurt: 0.22, dodge: 0.15 }, stance)));
   const t = o.thick;
+  const shape = o.blunt ? BLUNT : SNOUTED;
+  const bent = (x: number) => sway * Math.max(0, (8 - x) / 48) ** 1.6;
+  const thick = (x: number) => {
+    const i = Math.max(1, shape.findIndex(([px]) => px <= x));
+    const [[x0, r0], [x1, r1]] = [shape[i - 1]!, shape[i]!];
+    return t * (r0 + ((r1 - r0) * (x0 - x)) / (x0 - x1));
+  };
+  /** On the skin: `a` goes round, 0 at the side of z, a quarter on the back. `out`: so far over it. */
+  const skin = (x: number, a: number, side = 1, out = 0, r = thick(x)): V => [x, Math.sin(a) * (r + out) - (x > 30 ? (x - 30) * -0.06 : 0), bent(x) + side * Math.cos(a) * (r * 0.9 + out)];
+  const loft = (c: Rgb, from: number, to: number) => kit.sheet(c, shape.map(([x, r]) => Array.from({ length: 13 }, (_, i) => skin(x, from + ((to - from) * i) / 12, 1, 0, r * t))));
   kit.within(whole, () => {
     kit.as('hide', () => {
-      // From the snout to the tail, bending as it swims.
-      const back: [x: number, r: number, z: number][] = [[30, 0.78, 0], [16, 1, 0], [2, 0.98, sway * 0.08], [-13, 0.78, sway * 0.3], [-27, 0.5, sway * 0.65], [-39, 0.28, sway]];
-      back.forEach(([x, r, z], i) => {
-        if (i) {
-          const [px, pr, pz] = back[i - 1]!;
-          kit.limb(o.top, [px, 0, pz], [x, 0, z], t * pr, t * r, 1, Math.PI / 2);
-          kit.limb(o.belly, [px, -t * pr * 0.26, pz], [x, -t * r * 0.26, z], t * pr * 0.82, t * r * 0.82);
-        }
-        kit.ball(o.top, [x, 0, z], [t * r, t * r, t * r * 0.92]);
-      });
       kit.next();
-      if (o.blunt) kit.ball(o.top, [36, 1, 0], [t * 0.8, t * 0.72, t * 0.7]);
-      else kit.limb(o.top, [30, 1, 0], [47, 2.4, 0], t * 0.76, t * 0.2);
-      const tip = o.blunt ? 38 : 40;
-      kit.next().ball(open ? MOUTH : shade(o.top, 0.5), [28, -t * 0.46, 0], [11, open ? t * 0.42 : 1.6, t * 0.55]);
-      kit.next().limb(o.belly, [18, -t * 0.6, 0], [tip, open ? -t * 1.12 : -t * 0.58, 0], t * 0.42, t * 0.16);
+      loft(o.top, -0.3, Math.PI + 0.3);
+      loft(o.belly, Math.PI + 0.3, Math.PI * 2 - 0.3);
+      // The mouth, under the snout.
+      const drop = open ? t * 0.55 : 0;
+      for (const s of BOTH) kit.next().rod(MOUTH, [40, 34, 28, 23].map((x, i) => skin(x, -0.55 - (i === 3 ? 0 : 0.2), s, 0.2)), open ? 1.4 : 0.8);
+      if (open) {
+        kit.next().sheet(MOUTH, [22, 28, 34, 40].map((x) => [-2.3, -1.9, -1.57, -1.24, -0.84].map((a) => skin(x, a, 1, 0.3))));
+        kit.next().limb(o.belly, skin(20, -1.57), [o.blunt ? 39 : 41, -t * 0.62 - drop, 0], t * 0.34, t * 0.12);
+      }
       kit.kept(() => kit.as('eye', () => {
         for (let n = 0; n < 5; n++) for (const s of BOTH) {
-          const x = 24 + n * 3.4;
-          kit.spike(TOOTH, [x, -t * 0.3, s * (t * 0.5 - n * 1.1)], [x, -t * 0.3 - (open ? 4.6 : 2.6), s * (t * 0.5 - n * 1.1)], 1.2);
-          if (open) kit.spike(TOOTH, [x - 2, -t * 0.82, s * (t * 0.4 - n)], [x - 2, -t * 0.82 + 3.6, s * (t * 0.4 - n)], 1.1);
+          const p = skin(26 + n * 3.4, -0.72, s, 0.4);
+          kit.spike(TOOTH, p, add(p, [0, open ? -4.6 : -2.2, 0]), 1.2);
+          if (open) { const q: V = [p[0] - 2, -t * 0.62 - drop * (0.55 + n * 0.1) + 1, p[2] * 0.6]; kit.spike(TOOTH, q, add(q, [0, 3.6, 0]), 1.1); }
         }
       }));
       // The high fin on the back, the two at the sides, and the tail.
-      kit.next().spike(o.top, [2, t * 0.7, 0], [-12, t * 0.7 + o.fin, sway * 0.1], 9, 0.22);
-      for (const s of BOTH) kit.next().spike(o.top, [8, -t * 0.45, s * t * 0.7], [-10, -t * 1.05, s * (t + o.fin)], 6.4, 0.25);
-      kit.next().spike(o.top, [-37, 0, sway], [-56, t * 1.35, sway * 1.5], 6.4, 0.22);
-      kit.next().spike(o.top, [-37, 0, sway], [-50, -t * 0.9, sway * 1.4], 5, 0.22);
+      kit.next().spike(o.top, [2, t * 0.86, 0], [-12, t * 0.86 + o.fin, bent(-12)], 9, 0.22);
+      for (const s of BOTH) kit.next().spike(o.top, [8, -t * 0.5, s * t * 0.7], [-10, -t * 1.05, s * (t + o.fin)], 6.4, 0.25);
+      kit.next().spike(o.top, [-37, 0, bent(-37)], [-56, t * 1.35, sway * 1.5], 6.4, 0.22);
+      kit.spike(o.top, [-37, 0, bent(-37)], [-50, -t * 0.9, sway * 1.4], 5, 0.22);
       for (const s of BOTH) {
         if (o.patches) {
-          kit.next().ball(o.patches, [27, t * 0.2, s * t * 0.66], [6.4, 3, 3]);
-          kit.ball(o.patches, [-8, -t * 0.3, s * t * 0.66], [11, t * 0.36, 4]);
-        } else for (const x of [14, 10.4, 6.8]) kit.next().box(shade(o.top, 0.6), [x, -1, s * t * 0.93], [1.2, t * 0.62, 1.4], [0, 0, -0.2]);
+          kit.next().ball(o.patches, skin(28, 0.42, s, -1.6), [6.4, 3, 2.4]);
+          kit.ball(o.patches, skin(-8, -0.3, s, -2), [11, t * 0.3, 3]);
+        }
+        // Old scars.
+        if (o.scarred) for (const [x, a, run] of s > 0 ? [[4, 0.5, 7], [-4, 0.9, 6]] as const : [[24, 0.7, 6]] as const) kit.next().rod([196, 168, 170], [0, 0.5, 1].map((q) => skin(x - run * q, a - 0.22 * q, s, 0.15)), 0.5);
+        // Gills: short lines.
+        for (const x of [17, 13.6, 10.2]) kit.next().rod(shade(o.top, 0.5), [-0.28, 0, 0.3].map((a) => skin(x - a * 3, a, s, 0.25)), 0.55);
       }
-      beastEyes(kit, shut(stance), [29, t * 0.14, t * 0.72], 2, o.patches ? [70, 60, 66] : [190, 204, 210]);
+      beastEyes(kit, shut(stance), skin(o.blunt ? 31 : 35, 0.32, 1, -0.6), 2, o.patches ? [70, 60, 66] : [190, 204, 210]);
     });
     o.more?.(kit);
   });
@@ -1066,10 +1088,7 @@ const reefShark = shark({
   more(kit) { kit.next().spike([44, 40, 40], [-8.4, 21, 0.4], [-12.4, 27, 0.5], 2.6, 0.3); },
 });
 const hunterShark = shark({ top: [80, 108, 134], belly: [222, 232, 236], thick: 13, fin: 18 });
-const giantShark = shark({
-  top: [84, 90, 100], belly: [206, 206, 200], thick: 18, fin: 22,
-  more(kit) { for (const [x, y, z] of [[12, 8, 16], [8, 4, 16.6], [-4, 12, 13], [20, 9, -15]] as const) kit.next().box([220, 190, 190], [x, y, z], [8, 1.1, 1.1], [0, 0, 0.6]); },
-});
+const giantShark = shark({ top: [84, 90, 100], belly: [206, 206, 200], thick: 18, fin: 22, scarred: true });
 const orca = shark({ top: [36, 38, 48], belly: [244, 244, 240], patches: [244, 244, 240], thick: 17, fin: 27, blunt: true });
 
 // ---------- aberrations ----------
@@ -1089,7 +1108,7 @@ const ABOLETH: Rgb = [76, 112, 104];
 const aboleth: SrdBuild = (kit, stance) => {
   const down = stance === 'down';
   const sway = at({ step1: 11, step2: -11, windup: -7, strike: 5, hurt: 9, dodge: -10 }, stance);
-  const rise = down ? -13 : at({ cast: 12, windup: 7, hurt: -4, kneel: -9 }, stance);
+  const rise = down ? -13 : at({ cast: 12, windup: 7, hurt: -4, kneel: -4 }, stance);
   const open = roars(stance);
   const x = lunge(stance);
   const belly: Rgb = [196, 142, 128];
@@ -1166,8 +1185,8 @@ const HIDE_OF_CLOAK: Rgb = [66, 52, 70];
 const cloaker: SrdBuild = (kit, stance) => {
   const down = stance === 'down';
   const up = down ? 0 : at(BEAT, stance);
-  const y = down ? 7 : at({ windup: 56, strike: 40, cast: 52, hurt: 42, dodge: 60, kneel: 28 }, stance, 46);
-  const tilt = down ? 0 : at({ idle: 0.72, step1: 0.56, step2: 0.86, windup: 1.3, strike: 0.5, cast: 1.2, hurt: 1.4, dodge: 0.6, kneel: 0.7, use: 0.9 }, stance);
+  const y = down ? 7 : at({ windup: 56, strike: 40, cast: 52, hurt: 48, dodge: 60, kneel: 40 }, stance, 46);
+  const tilt = down ? 0 : at({ idle: 0.72, step1: 0.56, step2: 0.86, windup: 1.3, strike: 0.5, cast: 1.2, hurt: 1.15, dodge: 0.6, kneel: 0.7, use: 0.9 }, stance);
   const fold = stance === 'strike' ? 16 : 0;
   kit.within(moved(lunge(stance), y, 0).multiply(tipped(tilt)), () => kit.as('hide', () => {
     // Head towards +x, wide wings; the belly faces down and ahead.
@@ -1326,21 +1345,23 @@ const naga: SrdBuild = (kit, stance) => {
   });
 };
 
+/** A little smaller, for who would reach over the edge of the photo with a weapon, a horn or a tail. */
+const fitted = (k: number, build: SrdBuild): SrdBuild => (kit, stance, accent, weapon, held) => kit.within(sized(k), () => build(kit, stance, accent, weapon, held));
+
 export const SRD_MORE = {
-  'hill-giant': hillGiant, 'stone-giant': stoneGiant, 'frost-giant': frostGiant, 'fire-giant': fireGiant, 'cloud-giant': cloudGiant, 'storm-giant': stormGiant, ettin,
-  'clay-golem': clayGolem, 'stone-golem': stoneGolem, 'iron-golem': ironGolem,
-  balor, 'pit-fiend': pitFiend, 'horned-devil': hornedDevil, 'ice-devil': iceDevil, 'barbed-devil': barbedDevil, 'bearded-devil': beardedDevil, 'bone-devil': boneDevil, 'chain-devil': chainDevil,
-  erinyes, succubus, 'night-hag': nightHag, vrock, glabrezu, hezrou, nalfeshnee, dretch, lemure, rakshasa, marilith, 'hell-hound': hellHound,
+  'hill-giant': fitted(0.975, hillGiant), 'stone-giant': fitted(0.985, stoneGiant), 'frost-giant': fitted(0.965, frostGiant), 'fire-giant': fitted(0.945, fireGiant), 'cloud-giant': cloudGiant, 'storm-giant': fitted(0.945, stormGiant), ettin: fitted(0.975, ettin),
+  'clay-golem': clayGolem, 'stone-golem': stoneGolem, 'iron-golem': fitted(0.905, ironGolem),
+  balor: fitted(0.945, balor), 'pit-fiend': fitted(0.955, pitFiend), 'horned-devil': fitted(0.965, hornedDevil), 'ice-devil': iceDevil, 'barbed-devil': barbedDevil, 'bearded-devil': fitted(0.945, beardedDevil), 'bone-devil': boneDevil, 'chain-devil': chainDevil,
+  erinyes: fitted(0.985, erinyes), succubus, 'night-hag': nightHag, vrock: fitted(0.945, vrock), glabrezu, hezrou, nalfeshnee, dretch, lemure, rakshasa, marilith: fitted(0.925, marilith), 'hell-hound': hellHound,
   'green-hag': greenHag, 'sea-hag': seaHag, lich, 'vampire-spawn': vampireSpawn, vampire, 'vampire-mist': mist, medusa,
   treant, 'awakened-tree': awakenedTree, 'awakened-shrub': awakenedShrub, 'shambling-mound': shamblingMound,
-  eagle, 'giant-eagle': giantEagle, hawk, 'blood-hawk': bloodHawk, roc, 'raven-swarm': ravens,
+  raven, vulture, eagle, 'giant-eagle': giantEagle, hawk, 'blood-hawk': bloodHawk, roc, 'raven-swarm': ravens,
   'reef-shark': reefShark, 'hunter-shark': hunterShark, 'giant-shark': giantShark, 'killer-whale': orca,
-  aboleth, chuul, cloaker, 'gibbering-mouther': gibberingMouther, otyugh, griffon, 'guardian-naga': naga,
-  ...SRD_MORE_B,
+  aboleth, chuul, cloaker, 'gibbering-mouther': gibberingMouther, otyugh, griffon, 'guardian-naga': fitted(0.945, naga),
 } satisfies Record<string, SrdBuild>;
 export type SrdMoreName = keyof typeof SRD_MORE;
 /** Bodies of other files that fit a monster as they are. */
-type Lent = 'black-bird' | 'bald-bird' | 'unwound' | 'sewn-together';
+type Lent = 'unwound' | 'sewn-together';
 
 /** The pictures of each group (art.ts), with the sign that a name which art.ts does not know gets by its type. */
 const [FIEND, BIG, MADE, BIRD, FISH, ODD, PLANT] = [/^devil-mask$/, /^giant$/, /^golem-head$/, /^(eagle-head|paw-print)$/, /^(shark-jaws|paw-print)$/, /^brain-tentacle$/, /^tree-face$/];
@@ -1364,21 +1385,20 @@ export const SRD_KINDS = ([
   ['mist form|forma de n[eé]voa', 'vampire-mist', 1, VAMPIRE], ['vampire spawn|(?:cria|prole) vamp[ií]rica|cria de vampiro', 'vampire-spawn', 1, VAMPIRE], ['vampire|vampir[oa]', 'vampire', 1.08, VAMPIRE],
   ['medusa', 'medusa', 1, /^medusa-head$/],
   ['treant|ente|arvoroso', 'treant', 1.75, PLANT], ['awakened tree|[aá]rvore desperta', 'awakened-tree', 1.6, PLANT], ['awakened shrub|arbusto desperto', 'awakened-shrub', 0.65, PLANT], ['shambling mound|mont[ií]culo errante|monte cambaleante', 'shambling-mound', 1.3, PLANT],
-  ['swarm of ravens|(?:enxame|bando) de corvos', 'raven-swarm', 1, BIRD], ['raven|corvo', 'black-bird', 0.45, BIRD], ['giant vulture|abutre gigante', 'bald-bird', 1.3, BIRD], ['vulture|abutre|urubu', 'bald-bird', 0.85, BIRD],
+  ['swarm of ravens|(?:enxame|bando) de corvos', 'raven-swarm', 1, BIRD], ['raven|corvo', 'raven', 0.45, BIRD], ['giant vulture|abutre gigante', 'vulture', 1.3, BIRD], ['vulture|abutre|urubu', 'vulture', 0.85, BIRD],
   ['giant eagle|[aá]guia gigante', 'giant-eagle', 1.3, BIRD], ['eagle|[aá]guia', 'eagle', 0.7, BIRD], ['blood hawk|falc[ãa]o (?:de sangue|sangrento)', 'blood-hawk', 0.6, BIRD], ['hawk|falc[ãa]o|gavi[ãa]o', 'hawk', 0.5, BIRD],
   ['roc|p[aá]ssaro roca', 'roc', 1.9, BIRD], ['griffon|griffin|gryphon|grifo', 'griffon', 1.2, BIRD],
   ['reef shark|tubar[ãa]o (?:de|do) recife', 'reef-shark', 0.85, FISH], ['hunter shark|tubar[ãa]o ca[cç]ador', 'hunter-shark', 1.15, FISH], ['giant shark|tubar[ãa]o gigante', 'giant-shark', 1.7, FISH], ['killer whale|orca|baleia assassina', 'killer-whale', 1.55, FISH],
   ['aboleth', 'aboleth', 1.35, ODD], ['chuul', 'chuul', 1.2, ODD], ['cloaker|manto vivo|capa viva', 'cloaker', 1.15, ODD], ['gibbering mouther|boca(?:rr)?a balbuciante|tagarela', 'gibbering-mouther', 0.95, ODD], ['otyugh', 'otyugh', 1.3, ODD],
   ['guardian naga|naga guardi[ãa]', 'guardian-naga', 1.25, /^snake-tongue$/],
-] satisfies [words: string, creature: SrdMoreName | Lent, tall: number, art: RegExp][]).concat(SRD_KINDS_B) as [words: string, creature: SrdMoreName, tall: number, art?: RegExp][];
+] satisfies [words: string, creature: SrdMoreName | Lent, tall: number, art: RegExp][]) as [words: string, creature: SrdMoreName, tall: number, art?: RegExp][];
 /** How far off the ground, in squares. */
-export const SRD_ALOFT: Partial<Record<SrdMoreName | Lent, number>> = {
+export const SRD_ALOFT: Partial<Record<SrdMoreName, number>> = {
   eagle: 0.45, 'giant-eagle': 0.45, hawk: 0.45, 'blood-hawk': 0.45, roc: 0.6, 'raven-swarm': 0.3, 'vampire-mist': 0.2, cloaker: 0.45, 'reef-shark': 0.1, 'hunter-shark': 0.1, 'giant-shark': 0.1, 'killer-whale': 0.1, aboleth: 0.1, erinyes: 0.25, vrock: 0.2,
-  'black-bird': 0.45, 'bald-bird': 0.45,
-  ...SRD_ALOFT_B,
+  raven: 0.45, vulture: 0.45,
 };
 /** Without hands: they use a thing as they cast a spell. */
 export const SRD_HANDLESS: ReadonlySet<string> = new Set<SrdMoreName>([
-  'hell-hound', 'lemure', 'vampire-mist', 'awakened-shrub', 'shambling-mound', 'eagle', 'giant-eagle', 'hawk', 'blood-hawk', 'roc', 'raven-swarm', 'reef-shark', 'hunter-shark', 'giant-shark', 'killer-whale',
-  'aboleth', 'chuul', 'cloaker', 'gibbering-mouther', 'otyugh', 'griffon', 'guardian-naga', ...SRD_HANDLESS_B,
+  'hell-hound', 'lemure', 'vampire-mist', 'awakened-shrub', 'shambling-mound', 'eagle', 'giant-eagle', 'hawk', 'blood-hawk', 'raven', 'vulture', 'roc', 'raven-swarm', 'reef-shark', 'hunter-shark', 'giant-shark', 'killer-whale',
+  'aboleth', 'chuul', 'cloaker', 'gibbering-mouther', 'otyugh', 'griffon', 'guardian-naga',
 ]);
