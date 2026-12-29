@@ -281,7 +281,9 @@ const DRAGONS: [RegExp, DragonHide][] = [
 ];
 /** By their name on the map, with the picture that their kind has or, but for the angels, none: Angel is a person's name too. */
 const NAMED: [RegExp, CreatureName, number, RegExp?][] = [
-  [/\b(mimics?|m[ií]micos?)\b/i, 'mimic', 0.9, /^(hydra)?$/], [/\b(swarm of coins|living coins|enxame de moedas|moedas vivas)\b/i, 'coins', 0.9],
+  [/\b(mimics?|m[ií]micos?)\b/i, 'mimic', 0.9, /^(hydra)?$/],
+  // A spider with the name of a wolf, and so with its picture.
+  [/\b(wolf[- ]spiders?|aranhas?[- ]lobo)\b/i, 'spider', 1, /^(wolf-head|paw-print|spider-alt)?$/], [/\b(swarm of coins|living coins|enxame de moedas|moedas vivas)\b/i, 'coins', 0.9],
   [/\b(angels?|devas?|planetars?|solars?|seraph(im)?|anjos?|serafi[mn]s?)\b/i, 'angel', 1, /^angel-wings$/],
 ];
 /** Whole words, with a plural: \b knows no letter with an accent ("Água"). */
@@ -317,6 +319,8 @@ const ALOFT: Partial<Record<CreatureName, number>> = {
 };
 /** A trade, if the name ends with it: "Hydra cultist", "Priest of the Kraken" and "Kraken priest 2", but not "Guard scorpion" or "Homunculus of the mage". */
 const TRADE = /(?<!\p{L})(cultist|cult fanatic|priest(ess)?|knight|rider|hunter|slayer|mage|guard|cultista|sacerdot(e|isa)|cavaleir[oa]|ca[cç]ador(a)?|mag[oa]|guarda)s?[\s\d#]*$/iu;
+/** Words of who serves, rides or hunts one, whole: a "Guardian Naga" guards, and is a snake. */
+const SERVES = words('cultist|priest(?:ess)?|knight|rider|hunter|slayer|mage|guard(?:s?man)?|dragonborn');
 const hasTrade = (name: string) => TRADE.test(name.replace(/(?<!\p{L})(of|from|do|da|de|dos|das)(?!\p{L}).*$|\(.*$/iu, ''));
 const kindOf = (slug: string, name: string): [CreatureName, number] | null => {
   const [own, high = 1] = SHARED[slug] ?? [];
@@ -335,7 +339,7 @@ export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself
   const folk = FOLK[slug];
   if (folk && (oneself || /half-?\s?orc|meio-?\s?orc/i.test(name))) return null;
   // "Dragon cultist" and "Snake priest" are no dragon and no snake.
-  if (!folk && /cultist|priest|knight|rider|hunter|slayer|mage|guard|dragonborn/i.test(name) && /^(dragon-head|snake-tongue)$/.test(slug)) return null;
+  if (!folk && SERVES.test(name) && /^(dragon-head|snake-tongue)$/.test(slug)) return null;
   // A player's own Angel is a person, unless the picture says more.
   const named = (oneself && !slug) || hasTrade(name) ? undefined : NAMED.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
   const kind = isPerson(slug, name) ? null : named ? ([named[1], named[2]] as const) : kindOf(slug, name);
