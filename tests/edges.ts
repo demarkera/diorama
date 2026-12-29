@@ -1,6 +1,7 @@
 import { CITY_HEROES, FOLK_HEROES, HEROES, NIGHT_HEROES, SEA_HEROES, SPACE_HEROES, WEST_HEROES } from '../src/stage/critAndRun.js';
-import { figureFrame, type Kit } from '../src/stage/figures/kit.js';
-import type { Somebody } from '../src/stage/figures/index.js';
+import { buildAnyone, STEPS, type Act, type Creature3d, type Somebody, type Stance } from '../src/stage/figures/index.js';
+import { figureFrame, Kit } from '../src/stage/figures/kit.js';
+import { stanceOfAct } from '../src/stage/figures/motions.js';
 import type { Rgb } from '../src/stage/looks.js';
 
 export const ACCENT: Rgb = [200, 60, 60];
@@ -30,3 +31,12 @@ export function over(kit: Kit, lying: boolean): number {
 }
 /** A dot is as good as full before all of it is: a quarter of one stays free. */
 export const FREE = -0.25;
+
+export const MOMENTS = (['blow', 'throw', 'spell', 'fist'] as const).flatMap((does) => STEPS.map((step): Act => ({ does, step })));
+export const nameOf = (does: Stance | Act) => (typeof does === 'string' ? does : `${does.does} ${does.step}`);
+export function build(who: Somebody | Creature3d, does: Stance | Act): Kit {
+  const kit = new Kit();
+  if (typeof does !== 'string') kit.act = does;
+  buildAnyone(kit, who, typeof does === 'string' ? does : stanceOfAct(does));
+  return kit;
+}

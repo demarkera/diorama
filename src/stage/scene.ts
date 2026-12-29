@@ -19,7 +19,7 @@ import { photosTaken } from './figures/built.js';
 import { CASTERS_ONLY, castersIn } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
 import { CELL_H, FLOOR } from '../core/spriteSheet.js';
-import { actAt, HIGH as FIGURE_HIGH, LEAVES, stanceOfAct, PHOTO_H, PHOTO_W, STEPS, type Act, type Figure, type Stance, under } from './figures/index.js';
+import { actAt, doesOf, HIGH as FIGURE_HIGH, LEAVES, stanceOfAct, PHOTO_H, PHOTO_W, STEPS, type Act, type Figure, type Stance, under } from './figures/index.js';
 import { weaponOfStrike, type Weapon } from '../core/weaponNames.js';
 import { isShot } from './people.js';
 import { FRAME_SHAPE, frameOf, posedShown, sideShown, SIZES, stanceOf, swungFor, usesThing, type Magic, type Sprite } from './sprites.js';
@@ -701,7 +701,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     if (isMagic(b.style) && (weapon === 'none' || STAVES.has(weapon))) return 'spell';
     if (isShot(weapon) || weapon === 'sling') return 'shot';
     if (b.style === 'arrow') return weapon === 'none' ? 'shot' : 'throw';
-    if (b.style === 'throw') return 'throw';
+    if (b.style === 'throw') return weapon === 'none' ? 'toss' : 'throw';
     if (weapon === 'none') return 'fist';
     const [from, to] = [b.who, b.target].map((id) => scene.actors.find((a) => a.id === id));
     return from && to && outOfReach(spot(from), spot(to)) ? 'throw' : 'blade';
@@ -730,7 +730,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     if (!plays && !to) return;
     const side = plays || !to ? p.side : sideSeen({ x: to.x - at.x, y: to.y - at.y }, { x: camera.position.x - at.x, y: camera.position.z - at.y });
     const figure = figureNow(p, a);
-    const does = way === 'blade' || way === 'shot' ? 'blow' : way;
+    const does = doesOf(way);
     const missing = figure?.has && STEPS.map((step): Act => ({ does, step })).find((act) => !figure.has!(act, side));
     if (missing) figure!.photo(missing, side);
   };

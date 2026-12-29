@@ -48,7 +48,7 @@ export const unit = (a: V): V => vec(a).normalize().toArray() as V;
 export const cross = (a: V, b: V): V => vec(a).cross(vec(b)).normalize().toArray() as V;
 
 export class Kit {
-  private places: number[] = [];
+  readonly places: number[] = [];
   private normals: number[] = [];
   private colors: number[] = [];
   private parts: number[] = [];

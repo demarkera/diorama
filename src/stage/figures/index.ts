@@ -23,7 +23,7 @@ import { WILD, type DragonHide, type WildName } from './wild.js';
 
 export { HIGH, PHOTO_H, PHOTO_W, under };
 export { STANCES, type Somebody, type Stance } from './person.js';
-export { actAt, LEAVES, stanceOfAct, STEPS, type Act } from './motions.js';
+export { actAt, doesOf, LEAVES, stanceOfAct, STEPS, type Act } from './motions.js';
 
 export { animalOf } from './beast.js';
 export type { DragonHide } from './wild.js';

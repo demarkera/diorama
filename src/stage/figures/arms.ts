@@ -2,7 +2,7 @@
 import { shade, STEEL, GOLD, BONE, IRON_NAIL, type Emblem, type Weapon } from '../people.js';
 import { weaponDye } from '../dye.js';
 import type { Look, Rgb } from '../looks.js';
-import { add, cross, unit, type Kit, type V } from './kit.js';
+import { add, cross, figureFrame, Kit, unit, type V } from './kit.js';
 import { MORE_ARMS } from './moreArms.js';
 import { NIGHT_ARMS } from './nightArms.js';
 import { SEA_ARMS } from './seaArms.js';
@@ -41,6 +41,41 @@ export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 4
 
 /** `colors`: those that were chosen for it. */
 export const holdWeapon = (kit: Kit, weapon: Weapon, held: Held, colors: Pick<Look, 'blade' | 'grip'> = {}) => kit.kept(() => kit.recolored(weaponDye(weapon, colors), () => buildWeapon(kit, weapon, held)));
+/** The points of a weapon that is held so, from the hand. */
+function pointsOf(weapon: Weapon, d: V, edge: V): ArrayLike<number> {
+  const kit = new Kit();
+  buildWeapon(kit, weapon, { hand: [0, 0, 0], d, edge });
+  return kit.places;
+}
+const every = (points: ArrayLike<number>, fits: (x: number, y: number, z: number) => boolean) => {
+  for (let i = 0; i < points.length; i += 3) if (!fits(points[i]!, points[i + 1]!, points[i + 2]!)) return false;
+  return true;
+};
+/** The way a weapon points when a blow goes on down: no further than the ground lets it. */
+export function offTheGround(weapon: Weapon, hand: V, d: V, edgeOf: (d: V) => V): V {
+  let way = unit(d);
+  for (let n = 0; n < 16 && !every(pointsOf(weapon, way, edgeOf(way)), (_x, y) => hand[1] + y > 1); n++) way = unit(add(way, [0, 0.09, 0]));
+  return way;
+}
+/** In an attack a very long one is held further along it, or its end is out of the photo: the hand's place for that. */
+export function heldInPhoto(kit: Kit, weapon: Weapon, hand: V, d: V, edgeOf: (d: V) => V): V {
+  const { w, h, under, dot, pitch } = figureFrame(false);
+  const [side, top, low] = [(w / 2 - 1.5) * dot, (h - under - 1.5) * dot, (under - 1.5) * dot];
+  const [flatly, steep] = [Math.cos(pitch), Math.sin(pitch)];
+  const [way, points, m] = [unit(d), pointsOf(weapon, d, edgeOf(unit(d))), kit.at.elements];
+  for (let back = 0; back <= 30; back += 1.5) {
+    const from = add(hand, way, -back);
+    const fits = every(points, (a, b, c) => {
+      const [p, q, r] = [from[0] + a, from[1] + b, from[2] + c];
+      const [x, y, z] = [m[0]! * p + m[4]! * q + m[8]! * r + m[12]!, m[1]! * p + m[5]! * q + m[9]! * r + m[13]!, m[2]! * p + m[6]! * q + m[10]! * r + m[14]!];
+      // From each of the eight sides.
+      const deep = Math.max(Math.abs(x), Math.abs(z), (Math.abs(x) + Math.abs(z)) * Math.SQRT1_2);
+      return deep < side && y * flatly + deep * steep < top && y * flatly - deep * steep > -low;
+    });
+    if (fits) return from;
+  }
+  return hand;
+}
 function buildWeapon(kit: Kit, weapon: Weapon, { hand, d, edge: towards, string }: Held) {
   const way = unit(d);
   const flat = cross(way, towards); // out of the blade's flat side

@@ -1,19 +1,8 @@
 import { expect, it } from 'vitest';
 import { muscleOf } from '../src/core/physique.js';
-import { buildAnyone, STANCES, STEPS, type Act, type Somebody, type Stance } from '../src/stage/figures/index.js';
-import { Kit } from '../src/stage/figures/kit.js';
-import { stanceOfAct } from '../src/stage/figures/motions.js';
+import { STANCES, STEPS, type Act, type Somebody } from '../src/stage/figures/index.js';
 import { shapeOf } from '../src/stage/looks.js';
-import { ACCENT, EVERY_HERO, FREE, over } from './edges.js';
-
-const build = (who: Somebody, does: Stance | Act) => {
-  const kit = new Kit();
-  if (typeof does !== 'string') kit.act = does;
-  buildAnyone(kit, who, typeof does === 'string' ? does : stanceOfAct(does));
-  return kit;
-};
-const nameOf = (does: Stance | Act) => (typeof does === 'string' ? does : `${does.does} ${does.step}`);
-const MOMENTS = (['blow', 'throw', 'spell', 'fist'] as const).flatMap((does) => STEPS.map((step): Act => ({ does, step })));
+import { ACCENT, build, EVERY_HERO, MOMENTS, nameOf } from './edges.js';
 
 // The elbow of a real arm goes neither behind the back nor through the chest, a forearm turns by half a turn at most, and a hand gets to its weapon.
 it.each(['heroes 1', 'heroes 2'])('every arm does only what an arm can do, in every pose and attack: %s', (half) => {
@@ -31,14 +20,6 @@ it.each(['heroes 1', 'heroes 2'])('every arm does only what an arm can do, in ev
   }
   expect(wrong).toEqual([]);
 }, 60_000);
-
-it('no moment of an attack is cut by the edge of its photo', () => {
-  const cut = EVERY_HERO.flatMap(([name, who]) => MOMENTS.flatMap((act) => {
-    const by = over(build(who, act), false);
-    return by > FREE ? [`${name} (${who.weapon}) ${nameOf(act)}: ${by.toFixed(1)}`] : [];
-  }));
-  expect(cut).toEqual([]);
-}, 120_000);
 
 const PLAIN: Somebody = { look: { ...EVERY_HERO[0]![1].look, build: 'average', head: 'person' }, accent: ACCENT, weapon: 'sword', shield: false };
 const wideOf = (look: Partial<Somebody['look']>) => {

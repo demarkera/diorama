@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { shapeOf, type Look, type Rgb } from '../looks.js';
 import { blend, GOLD, isBow, isCrossbow, isGlove, isShot, rgbOf, shade, STEEL, type Emblem, type Weapon } from '../people.js';
 import { goesCapeless, isCityWear, isNightWear, isSeaWear, isSpaceWear, isTaleWear, isWestWear } from '../../core/recapLooks.js';
-import { BELOW, holdRiotShield, holdShield, holdStoveLid, holdWeapon, nailOn, quiver } from './arms.js';
+import { BELOW, holdRiotShield, holdShield, holdStoveLid, heldInPhoto, holdWeapon, nailOn, offTheGround, quiver } from './arms.js';
 import { extraOf, type ExtraName } from './extras.js';
 import { starAt } from './spaceWear.js';
 import { buildHead, type Gear } from './head.js';
@@ -582,7 +582,10 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
     const sleeve = outfit === 'vest' || outfit === 'waistcoat' || outfit === 'sailor' ? shirt : armoured ? shade(metal, 0.94) : outfit === 'fur' ? shade(cloth, 0.95) : shade(cloth, 1.04);
     const reach = (real ? 13.9 : 12.6) * (0.5 + body / 2) * (0.85 + thick * 0.15);
     const hand = (p: V): V => on([p[0] * (0.4 + thick * 0.6), p[1] * body, p[2] * wide], false);
-    const way = fist ? (isBow(weapon) ? poseOf('ARCHER', holds, 'idle').d : LOW) : hold.d;
+    const edgeOf = (d: V): V => hold.edge ?? (motion && !isBow(weapon) ? [d[1], -d[0], 0] : undefined) ?? (isBow(weapon) ? [1, 0, 0] : [d[1] > 0.5 ? 1 : 0.2, d[1] > 0.5 ? 0 : -1, 0]);
+    const way = fist ? (isBow(weapon) ? poseOf('ARCHER', holds, 'idle').d : LOW)
+      // A long one that goes on down stops at the ground.
+      : act && act.does !== 'spell' && act.step > 4 && motion && !isShot(weapon) && !isGlove(weapon) && weapon !== 'none' ? offTheGround(weapon, hand(hold.right), hold.d, edgeOf) : hold.d;
     const long = Math.hypot(...way);
     /** Which way what is in this hand points; null for an empty one. */
     let second = false;
@@ -664,7 +667,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
     const held = kind === 'PISTOL' ? add(add(right, unit(way), 2.6), [0, 1, 0], 2.6)
       // A spear is held nearer to its point to push it, or it goes out of the picture.
       : kind === 'THRUST' && (pose === 'windup' || pose === 'strike') ? add(right, unit(way), pose === 'strike' && shield ? -17 : -10) : right;
-    const edge: V = hold.edge ?? (motion && !isBow(weapon) ? [way[1], -way[0], 0] as V : undefined) ?? (isBow(weapon) ? [1, 0, 0] : [way[1] > 0.5 ? 1 : 0.2, way[1] > 0.5 ? 0 : -1, 0]);
+    const edge = edgeOf(way);
     if (isBow(weapon)) {
       holdWeapon(kit, weapon, { hand: left, d: way, edge, ...(pose === 'windup' && shoots ? { string: right } : {}) }, look);
       quiver(kit, on([-shoulder * 0.8, trunk * 0.35, 6 * wide]), on([-shoulder * 0.86, trunk * 1.02, -5 * wide]));
@@ -677,7 +680,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
       const deep = pose === 'down' ? 0 : (BELOW[weapon] ?? 0) * (way[1] / long) - right[1];
       if (isGlove(weapon)) holdWeapon(kit, weapon, { hand: right, d: fore, edge: Math.abs(fore[1]) > Math.hypot(fore[0], fore[2]) ? [1, 0, 0] : [0, 1, 0] }, look);
       else if (fist && !gone) holdWeapon(kit, weapon, { hand: left, d: way, edge: [0, 0, 1] }, look);
-      else if (!gone) holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : held, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, look);
+      else if (!gone) holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : act && !shoots ? heldInPhoto(kit, weapon, held, way, edgeOf) : held, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, look);
       if (pose === 'use') flask(kit, left);
     }
     trade.carry?.(kit, { right, left, on });

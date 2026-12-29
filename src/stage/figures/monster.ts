@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Look, Rgb } from '../looks.js';
 import { BONE, DARK, GOLD, isBow, isCrossbow, isGlove, isShot, shade, STEEL, type Weapon } from '../people.js';
-import { BELOW, holdWeapon, quiver } from './arms.js';
+import { BELOW, heldInPhoto, holdWeapon, offTheGround, quiver } from './arms.js';
 import { BOTH, buildHead, eyesOf } from './head.js';
 import { add, bend, joint, type Kit, type V } from './kit.js';
 import { drawHand } from './hands.js';
@@ -153,9 +153,14 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     const holds = weapon === 'none' ? CLAWS : HOLDS[weapon];
     const holdAt = (p: Pose) => holds[p] ?? holds.idle;
     const mixed = step ? mixHold(holdAt(step.a), holdAt(step.b), step.k) : holdAt(pose);
-    const hold = step?.low && !shoots ? { ...mixed, right: add(mixed.right, [-1, -9, -5]), d: add(mixed.d, [0, -0.35, -0.4]) } : mixed;
     const reach = m.arm / 12.6;
     const hand = (p: V): V => add(on([0, m.trunk * 0.5, 0]), [p[0] * reach, (p[1] - 13.5) * Math.max(reach, m.trunk / 27), p[2] * (m.shoulders / 12.5)]);
+    const edgeOf = (d: V): V => mixed.edge ?? (isBow(weapon) ? [1, 0, 0] : [d[1] > 0.5 ? 1 : 0.2, d[1] > 0.5 ? 0 : -1, 0]);
+    const hold = { ...mixed };
+    if (step?.low && !shoots) {
+      hold.right = add(mixed.right, [-1, -9, -5]);
+      hold.d = offTheGround(weapon, hand(hold.right), add(mixed.d, [0, -0.35, -0.4]), edgeOf);
+    }
     /** The way the right forearm points: a glove is on it. */
     let fore: V = [0, -1, 0];
     const its: { from: V; elbow: V; end: V }[] = [];
@@ -189,7 +194,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     const long = Math.hypot(...way);
     const right = arm(1, hand(hold.right), hold.elbow ?? [-0.5, -1, 0.7]);
     const left = arm(-1, hold.both !== undefined ? add(right, way, hold.both / long) : hand(hold.left), isBow(weapon) ? [0, -1, -0.4] : [-0.4, -1, -0.7]);
-    const edge: V = hold.edge ?? (isBow(weapon) ? [1, 0, 0] : [way[1] > 0.5 ? 1 : 0.2, way[1] > 0.5 ? 0 : -1, 0]);
+    const edge = edgeOf(way);
     if (step?.gone) {
       // It is in the air.
     } else if (weapon === 'none') {
@@ -202,7 +207,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     else {
       const deep = pose === 'down' ? 0 : (BELOW[weapon] ?? 0) * (way[1] / long) - right[1];
       if (isGlove(weapon)) holdWeapon(kit, weapon, { hand: right, d: fore, edge: Math.abs(fore[1]) > Math.hypot(fore[0], fore[2]) ? [1, 0, 0] : [0, 1, 0] }, colors);
-      else holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, colors);
+      else holdWeapon(kit, weapon, { hand: deep > 0 ? add(right, way, deep / way[1]) : act && !shoots ? heldInPhoto(kit, weapon, right, way, edgeOf) : right, d: way, edge, ...(pose === 'windup' ? { string: right } : {}) }, colors);
       if (pose === 'use') flask(kit, left);
     }
     m.over?.(body, its);

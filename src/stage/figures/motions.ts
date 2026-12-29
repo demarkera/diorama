@@ -19,12 +19,17 @@ const ENDS = {
   shot: [0.05, 0.12, LEAVES.shot, 0.4, 0.55, 0.7],
   throw: [0.05, 0.17, LEAVES.shot, 0.36, 0.55, 0.7],
   fist: [0.05, 0.34, 0.39, 0.5, 0.62, 0.7],
+  /** Something else than what they hold is thrown: a rock, a grenade. The arm of a fist, when a throw leaves the hand. */
+  toss: [0.05, 0.17, LEAVES.shot, 0.36, 0.55, 0.7],
   spell: [0.05, 0.22, LEAVES.spell, 0.5, 0.62, 0.7],
 } as const;
+const DOES = { blade: 'blow', shot: 'blow', throw: 'throw', fist: 'fist', toss: 'fist', spell: 'spell' } as const;
+/** What the arms do in it. */
+export const doesOf = (how: keyof typeof ENDS): Act['does'] => DOES[how];
 /** The moment of an attack at this part of its shot; null once it is over. */
 export function actAt(how: keyof typeof ENDS, part: number): Act | null {
   const step = ENDS[how].findIndex((end) => part < end) + 1;
-  return step ? { does: how === 'blade' || how === 'shot' ? 'blow' : how, step: step as Act['step'] } : null;
+  return step ? { does: DOES[how], step: step as Act['step'] } : null;
 }
 export const STEPS = [1, 2, 3, 4, 5, 6] as const;
 
