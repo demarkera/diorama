@@ -3,7 +3,7 @@
  * As with critAndRun.ts, nothing in the engine imports this file: a list of creatures by game tells the players which enemies there
  * are. It is of the figures here, not of the flat pictures that an app puts on its tokens. It needs no three.js.
  */
-import type { Origin, Origins } from '../core/origins.js';
+import { eachOnce, type Origin, type Origins } from '../core/origins.js';
 import { CEPHEI_CREATURES, CEPHEI_PEOPLE } from './alphaCephei.js';
 import {
   CITY_ENEMIES, CITY_HEROES, ENEMIES, FOLK_ENEMIES, FOLK_HEROES, HEROES, NIGHT_ENEMIES, NIGHT_HEROES, SEA_ENEMIES, SEA_HEROES, SPACE_ENEMIES, SPACE_HEROES, WEST_ENEMIES, WEST_HEROES, type Ready,
@@ -34,15 +34,15 @@ const ALSO: Partial<Record<Origin, string>> = {
 };
 
 const listOf = (names: string) => names.split(' ');
-const also = Object.entries(ALSO).map(([game, names]) => [game as Origin, new Set(listOf(names))] as const);
+const GAME_OF = eachOnce(Object.entries(BODIES).flatMap(([game, names]) => listOf(names).map((body) => [body, game as Origin] as const)));
+const also = Object.entries(ALSO).map(([game, names]) => [game as Origin, listOf(names)] as const);
+const unknown = also.flatMap(([, names]) => names).filter((body) => !GAME_OF[body]);
+if (unknown.length) throw new Error(`No such body: ${unknown.join(', ')}`);
 /** By the name of the body: what a figure in 3D is (`creature` in figures/index.ts). */
-export const BODY_ORIGINS: Readonly<Record<string, Origins>> = Object.fromEntries(Object.entries(BODIES).flatMap(([game, names]) =>
-  listOf(names).map((body): [string, Origins] => [body, [game as Origin, ...also.flatMap(([other, bodies]) => (bodies.has(body) ? [other] : []))]])));
+export const BODY_ORIGINS: Readonly<Record<string, Origins | undefined>> = Object.fromEntries(Object.entries(GAME_OF).map(([body, game]): [string, Origins] => [body, [game, ...also.flatMap(([other, names]) => (names.includes(body) ? [other] : []))]]));
 
-const CASTS: readonly (readonly [Origin, readonly Ready[]])[] = [
+/** Everybody of the ready casts, by their game: enemies, heroes and people. */
+export const READY_CASTS: readonly (readonly [Origin, readonly Ready[]])[] = [
   ['critrun-medieval', [...HEROES, ...ENEMIES]], ['critrun-cyberpunk', [...CITY_HEROES, ...CITY_ENEMIES]], ['critrun-wild-west', [...WEST_HEROES, ...WEST_ENEMIES]], ['critrun-buccaneering', [...SEA_HEROES, ...SEA_ENEMIES]],
   ['critrun-outer-space', [...SPACE_HEROES, ...SPACE_ENEMIES]], ['critrun-folclore', [...FOLK_HEROES, ...FOLK_ENEMIES]], ['critrun-nightmare', [...NIGHT_HEROES, ...NIGHT_ENEMIES]], ['alphacephei', [...CEPHEI_PEOPLE, ...CEPHEI_CREATURES]],
 ];
-const READY = new Map<Ready, Origins>(CASTS.flatMap(([game, cast]) => cast.map((r) => [r, [game]] as const)));
-/** Of one of the ready casts: an enemy, a hero or a person. Undefined for somebody that an app made. */
-export const originsOfReady = (ready: Ready): Origins | undefined => READY.get(ready);

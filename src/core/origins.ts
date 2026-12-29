@@ -3,7 +3,7 @@
  * It is no licence and says nothing of a book: "made for". Creatures and heroes are in stage/castOrigins.ts, which players must not get.
  */
 import { LARGES, type Large } from './large.js';
-import { GROUNDS, THINGS, type Ground, type Side, type Tag, type Thing } from './scenery.js';
+import { GROUNDS, THINGS, type Ground, type Tag, type Thing } from './scenery.js';
 
 /** `general`: for every game. */
 export const ORIGINS = ['general', 'dnd5e', 'critrun-medieval', 'critrun-cyberpunk', 'critrun-wild-west', 'critrun-buccaneering', 'critrun-outer-space', 'critrun-folclore', 'critrun-nightmare', 'alphacephei', 'epico'] as const;
@@ -13,14 +13,14 @@ export const ORIGIN_NAMES: Readonly<Record<Origin, string>> = {
   'critrun-buccaneering': 'Crit & Run: Buccaneering', 'critrun-outer-space': 'Crit & Run: Outer Space', 'critrun-folclore': 'Crit & Run: Folclore', 'critrun-nightmare': 'Crit & Run: Nightmare',
   alphacephei: 'Alpha Cephei', epico: 'Épico RPG',
 };
-/** Never empty; the first is what it was made for. */
+/** Never empty. The first is what it was made for, or `general` for a plain thing; the others use it too, or it suits them. */
 export type Origins = readonly [Origin, ...Origin[]];
 
 /** What was made for which game, each name once. A name that is in none is an error of the types below. `tags`: the places that only this game has. */
-interface Made { tags: readonly Tag[]; things: readonly Thing[]; larges: readonly Large[]; grounds: readonly Ground[]; sides: readonly Side[] }
+interface Made { tags: readonly Tag[]; things: readonly Thing[]; larges: readonly Large[]; grounds: readonly Ground[] }
 const MADE = {
   general: {
-    tags: ['Dungeon', 'Tavern', 'Castle', 'Town', 'Wilds', "Wizard's lab", 'Library', 'Throne room', 'Guard house', 'Arena', 'River', 'Market', 'Temple', 'Harbor', 'Graveyard', 'Camp', 'Mine', 'Sewer'],
+    tags: ['Dungeon', 'Tavern', 'Castle', 'Town', 'Wilds', "Wizard's lab", 'Library', 'Throne room', 'Guard house', 'Arena', 'River', 'Market', 'Temple', 'Harbor', 'Graveyard', 'Camp', 'Mine', 'Sewer', 'Desert'],
     things: [
       'tree', 'pine', 'deadTree', 'bush', 'rock', 'boulder', 'grass', 'stump', 'campfire', 'wall', 'doorway', 'pillar', 'fence', 'table', 'chair', 'barrel', 'crate', 'chest', 'shelf', 'statue',
       'brazier', 'caveWall', 'timberWall', 'castleWall', 'battlement', 'door', 'portcullis', 'stairs', 'trapdoor', 'bones', 'stalagmites', 'torch', 'cage', 'sarcophagus', 'altar', 'counter',
@@ -33,7 +33,6 @@ const MADE = {
     ],
     larges: ['bed', 'bench', 'stage', 'wideStairs', 'woodBridge', 'wagon', 'bunkBed', 'stoneBridge', 'marketStall', 'carriage', 'brokenCart', 'fishingBoat', 'pew', 'organ', 'crane', 'gangplank', 'tent', 'coffin'],
     grounds: ['grass', 'dirt', 'stone', 'wood', 'sand', 'snow', 'water', 'lava', 'cobbles', 'cave', 'moss', 'flagstones', 'marble', 'tiles', 'straw', 'gravel', 'rug', 'carpet', 'sewage'],
-    sides: ['brick', 'books', 'planks', 'rock', 'timber', 'ashlar'],
   },
   'critrun-cyberpunk': {
     tags: ['City', 'Bar', 'Lab', 'Server room'],
@@ -44,10 +43,9 @@ const MADE = {
     ],
     larges: ['car', 'airTaxi', 'dumpster', 'noodleStall', 'billboard', 'skylight'],
     grounds: ['asphalt', 'metalFloor', 'danceFloor'],
-    sides: ['concrete', 'steel', 'bar', 'ribbed', 'glass'],
   },
   'critrun-wild-west': {
-    tags: ['Old West', 'Saloon', 'Railway', 'Desert'],
+    tags: ['Old West', 'Saloon', 'Railway'],
     things: [
       'plankWall', 'swingDoors', 'hitchingRail', 'porchPost', 'trackBuffer', 'cardTable', 'rockingChair', 'safe', 'dynamite', 'suitcases', 'piano', 'spittoon', 'wantedBoard', 'townClock',
       'wheeledClock', 'saddleRack', 'mineWinch', 'goldSluice', 'cowSkull', 'railSignal', 'cactus', 'pricklyPear', 'tumbleweed', 'rockSpire', 'waterTrough', 'handPump', 'telegraphPole', 'hornedHare',
@@ -55,7 +53,6 @@ const MADE = {
     ],
     larges: ['locomotive', 'railCar', 'waterTower', 'coveredWagon', 'windPump', 'trainTrack'],
     grounds: ['crackedEarth'],
-    sides: ['boards'],
   },
   'critrun-buccaneering': {
     tags: ['Ship', 'Island', 'Sea cave'],
@@ -66,7 +63,6 @@ const MADE = {
     ],
     larges: ['sailMast', 'lighthouse', 'wreck', 'ropeBridge', 'raft', 'palmHut'],
     grounds: ['deck', 'jungle'],
-    sides: ['hull', 'bamboo'],
   },
   'critrun-outer-space': {
     tags: ['Space station', 'Starship', 'Alien planet'],
@@ -78,7 +74,6 @@ const MADE = {
     ],
     larges: ['starship', 'crashedShip', 'moonHut', 'moonRover', 'landingPad', 'bigDish'],
     grounds: ['space', 'moonDust', 'alienGrass'],
-    sides: ['panels'],
   },
   'critrun-folclore': {
     tags: ['Festival', 'Ranch', 'Rainforest', "Witch's cave"],
@@ -90,7 +85,6 @@ const MADE = {
     ],
     larges: ['bandstand', 'chapelFront', 'stiltHouse', 'giantTree', 'oxCart', 'riverBoat', 'pillowBed'],
     grounds: ['redEarth', 'wavePaving', 'brownWater'],
-    sides: ['painted', 'mud'],
   },
   'critrun-nightmare': {
     tags: ['Foggy street', 'Haunted house', 'Cult cellar', 'Theater', 'Night fair', 'Mad laboratory'],
@@ -103,23 +97,28 @@ const MADE = {
     ],
     larges: ['terraceFront', 'hansomCab', 'carousel', 'curtainedBed', 'sleepingEye', 'dinosaurBones', 'stormMachine'],
     grounds: ['blackWater', 'checkers', 'wetCobbles', 'parquet'],
-    sides: ['soot', 'wallpaper'],
   },
 } as const satisfies Partial<Record<Origin, Made>>;
 /** The exceptions: made with those of a setting, and as plain as a chair. They are general first, and that setting's too. */
 const PLAIN: ReadonlySet<string> = new Set<Thing | Large | Ground>([
   'trashCan', 'sofa', 'bottleShelf',
-  'rockingChair', 'suitcases', 'piano', 'hitchingRail', 'saddleRack', 'waterTrough', 'handPump',
-  'hammock', 'barrelTable', 'treasureHeap', 'openChest', 'cannonballs', 'fishingNet', 'mopBucket', 'palmTree', 'driftwood', 'shells', 'seaweed', 'seagull', 'crab',
+  'rockingChair', 'suitcases', 'piano', 'hitchingRail', 'saddleRack', 'waterTrough', 'handPump', 'vulture',
+  'hammock', 'barrelTable', 'treasureHeap', 'openChest', 'cannonballs', 'fishingNet', 'mopBucket', 'palmTree', 'driftwood', 'shells', 'seaweed', 'seagull', 'crab', 'monkey', 'jungleFern', 'sailor', 'hullWall', 'rigging', 'shipLantern',
   'foldingChair', 'planetModel',
   'cakeTable', 'scarecrow', 'hayBales', 'woodStove', 'mortarPestle', 'milkCans', 'cornStalks', 'hangingVines', 'fireflies', 'herbRack',
-  'fogBank', 'velvetCurtain', 'grandClock', 'oldPortrait', 'tallMirror', 'teaTable', 'coatStand', 'cobwebs', 'musicStand', 'candleHeap', 'wineRack', 'standingCoffin', 'harp', 'bat', 'owl', 'moth',
-  'ropeBridge', 'raft', 'giantTree', 'curtainedBed',
-  'crackedEarth', 'jungle', 'blackWater', 'wetCobbles', 'parquet',
+  'fogBank', 'velvetCurtain', 'grandClock', 'tallMirror', 'teaTable', 'coatStand', 'cobwebs', 'musicStand', 'candleHeap', 'wineRack', 'standingCoffin', 'harp', 'bat', 'owl', 'moth',
+  'ropeBridge', 'raft', 'sailMast', 'giantTree', 'curtainedBed',
+  'crackedEarth', 'deck', 'jungle', 'blackWater', 'wetCobbles', 'parquet',
 ]);
 
+/** A name in two lists is a mistake: without this the last one would win in silence. */
+export function eachOnce<T>(pairs: readonly (readonly [name: string, T])[]): Record<string, T> {
+  const all = Object.fromEntries(pairs);
+  if (Object.keys(all).length < pairs.length) throw new Error(`Two origins: ${pairs.map(([name]) => name).filter((name, i, names) => names.indexOf(name) < i).join(', ')}`);
+  return all;
+}
 type Listed<P extends keyof Made> = (typeof MADE)[keyof typeof MADE][P][number];
-const gameOf = <P extends keyof Made>(part: P) => Object.fromEntries(Object.entries<Made>(MADE).flatMap(([game, made]) => made[part].map((id) => [id, game]))) as Record<Listed<P>, Origin>;
+const gameOf = <P extends keyof Made>(part: P) => eachOnce(Object.entries<Made>(MADE).flatMap(([game, made]) => made[part].map((id) => [id, game] as const))) as Record<Listed<P>, Origin>;
 const TAG_GAMES: Readonly<Record<Tag, Origin>> = gameOf('tags');
 /** After its own, the settings in whose places it is found. A tree is found in each setting and is of none. */
 const listsOf = <P extends keyof Made>(part: P, tagsOf: (id: Listed<P>) => readonly Tag[]) => Object.fromEntries((Object.entries(gameOf(part)) as [Listed<P>, Origin][]).map(([id, game]) =>
@@ -127,11 +126,10 @@ const listsOf = <P extends keyof Made>(part: P, tagsOf: (id: Listed<P>) => reado
 export const THING_ORIGINS: Readonly<Record<Thing, Origins>> = listsOf('things', (t) => THINGS[t].tags);
 export const LARGE_ORIGINS: Readonly<Record<Large, Origins>> = listsOf('larges', (l) => LARGES[l].tags);
 export const GROUND_ORIGINS: Readonly<Record<Ground, Origins>> = listsOf('grounds', (g) => GROUNDS[g].tags);
-export const SIDE_ORIGINS: Readonly<Record<Side, Origins>> = listsOf('sides', () => []);
 
 const each = (origin: Origin, ids: string): [string, Origins][] => ids.split(' ').map((id) => [id, [origin]]);
 /** By their id: the maps of readyMaps.ts, then the places of readyPlaces.ts and winterPlaces.ts. By name, so that nobody loads those maps for it. */
-export const PLACE_ORIGINS: Readonly<Record<string, Origins>> = Object.fromEntries([
+export const PLACE_ORIGINS: Readonly<Record<string, Origins | undefined>> = eachOnce([
   ...each('critrun-medieval', 'arena forest cave tavern bridge'),
   ...each('general', 'logRoad fenVillage timberInn woodChapel millRoom fishCellar bridgeDyke reedMaze witchHut floodedCloister longCrypt crystalCave tollDyke'),
   ...each('general', 'marketTown candleShop innWithBeds innCellar scribeOffice winterRoad stoneRing caveHome barrowGuard barrowThrone barrowKing greatCrystal longWayOut winterValley longBridge hillCamp'),

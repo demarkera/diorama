@@ -227,7 +227,7 @@ stage.draw(now, seconds, cam);
 
 ## Where it comes from
 
-Each thing, larger piece, ground, wall side, ready place and creature has a list of origins. The first is the game that it was **made for**; the others use it too. `general` is for every game, and a plain thing made with those of a setting has both.
+Each thing, larger piece, ground, ready place and creature has a list of origins. The first is the game that it was **made for**; the others use it too, or it suits them. `general` is for every game. A plain thing has `general` first.
 
 ```ts
 import { ORIGIN_NAMES, THING_ORIGINS } from '@demarkera/diorama/core/origins';
