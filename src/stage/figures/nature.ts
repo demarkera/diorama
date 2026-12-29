@@ -89,7 +89,11 @@ const pine: Build = (kit, kind) => {
         }
       }
     }
-    kit.next().spike(shade(PINE, 1.18), [0, 316, 0], [0, 362, 0], 12);
+    kit.next().spike(shade(PINE, 1.1), [0, 316, 0], [0, 354, 0], 9);
+    for (let k = 0; k < 18; k++) {
+      const [a, y] = [k * 2.4, 318 + (k / 18) * 40];
+      leaf(kit, shade(PINE, 1.14 + (k % 3) * 0.08), [Math.cos(a) * 3, y, Math.sin(a) * 3], [Math.cos(a), k > 14 ? 2.4 : -0.3, Math.sin(a)], [Math.cos(a), 1, Math.sin(a)], 11 - k * 0.3, 3.4);
+    }
   });
 };
 const deadTree: Build = (kit, kind) => kit.as('wood', () => {
