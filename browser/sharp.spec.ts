@@ -24,7 +24,7 @@ for (let part = 0; part < PARTS; part++) test(`every thing has a sharp photo tha
 
 test('each material of a creature or a thing looks its own way', async ({ page }) => {
   await open(page);
-  const prints = await page.evaluate(() => engine.materials(['cloth', 'leather', 'metal', 'fur', 'hide', 'scale', 'feather', 'wood', 'stone', 'leaf', 'slime', 'glow']));
+  const prints = await page.evaluate(() => engine.materials(['cloth', 'leather', 'metal', 'fur', 'hide', 'scale', 'feather', 'wood', 'stone', 'leaf', 'slime', 'paint', 'glow']));
   expect(new Set(prints).size).toBe(prints.length);
 });
 
@@ -32,6 +32,17 @@ test('what gives light is not darker with all its light than without', async ({ 
   await open(page);
   const all = await page.evaluate(() => engine.lit(['lampPost', 'neonSign', 'lightTube', 'orbLamp', 'fairLights', 'paperBalloon']));
   expect(all.filter(({ plain, sharp }) => sharp < plain * 0.9)).toEqual([]);
+});
+
+test('a white thing is white, not beige, and a light grey one light grey', async ({ page }) => {
+  await open(page);
+  const [white, grey, paint] = await page.evaluate(() => engine.whites());
+  // What is painted is not darker than its own color where the light falls.
+  [40, 90, 170].forEach((own, k) => expect(paint![k]!).toBeGreaterThanOrEqual(own));
+  expect(Math.min(...white!)).toBeGreaterThan(235);
+  expect(Math.min(...grey!)).toBeGreaterThan(185);
+  // The warm light left blue far behind red.
+  for (const [r, , b] of [white!, grey!]) expect(r! - b!).toBeLessThan(10);
 });
 
 test('with room for little, the photos on a map stay and old ones go', async ({ page }) => {

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { blend, DARK, shade } from '../people.js';
-import { beastEyes, beastTeeth } from './beast.js';
+import { beastEyes, beastTeeth, loft, lock } from './beast.js';
 import { BOTH, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
 import { at, type Stance } from './person.js';
@@ -42,7 +42,7 @@ export const batOf = (fur: Rgb, web: Rgb): Wild => (kit, stance) => {
   const whole = new THREE.Matrix4().makeTranslation(x, y, 0).multiply(new THREE.Matrix4().makeRotationZ(down ? 1.35 : at({ idle: -0.15, strike: -0.6, windup: 0.3, hurt: 0.35 }, stance)));
   kit.within(whole, () => {
     skinWings(kit, fur, web, [-1, 5, 6], down ? 48 : 58, 27, down ? 0 : at(BEAT, stance), 6, 2);
-    kit.next().ball(fur, [0, 0, 0], [10, 14, 10]);
+    kit.next().as('fur', () => loft(kit, fur, [[[-1, -13, 0], 4.6, 5.4], [[0, -5, 0], 8.2, 8.4], [[1, 4, 0], 10, 10.5], [[2, 12, 0], 7.4, 7.8]], 9));
     kit.next().ball(shade(fur, 1.3), [4, -2, 0], [7, 9, 7]);
     for (const s of BOTH) { kit.next().limb(shade(fur, 0.6), [-1, -12, s * 4], [0, -18, s * 5], 1.8, 1.4); for (const n of [-1, 1]) kit.spike(HORN, [0, -18, s * 5 + n], [3, -22, s * 5 + n * 2], 0.9); }
     kit.next().ball(fur, [4, 15, 0], [10, 9.4, 11]);
@@ -71,12 +71,17 @@ export const spiderOf = (hide: Rgb, mark: Rgb, hairy = false): Wild => (kit, sta
     if (n === 0 && rear) foot = [x + 46, y + 40, s * 16];
     if (n === 0 && stance === 'strike') foot = [x + 50, y + 4, s * 10];
     const [knee, end] = joint(from, foot, down ? 21 : 32, down ? 21 : 38, down ? [way[0], 0, s * way[1]] : n === 0 && rear ? [1, 0.1, s * 0.3] : [0, 1, 0]);
-    kit.next().bone(hide, from, knee, 2.9, 2.5);
-    kit.next().bone(shade(hide, 0.82), knee, end, 2.5, 1.2);
-    kit.ball(shade(mark, 0.85), knee, 2.9);
+    // Swollen in the middle of each part, thin at the joints, and a sharp end.
+    kit.next();
+    loft(kit, hide, [[from, 2.6, 2.6], [between(from, knee, 0.55), 3.5, 3.5], [knee, 2.4, 2.4]], 6);
+    kit.next();
+    loft(kit, shade(hide, 0.82), [[knee, 2.3, 2.3], [between(knee, end, 0.35), 2.7, 2.7], [between(knee, end, 0.72), 1.5, 1.5], [end, 0.4, 0.4]], 6);
+    kit.ball(shade(mark, 0.85), knee, 2.8);
     if (hairy) { kit.limb(mark, between(knee, end, 0.42), between(knee, end, 0.58), 2.5, 2.3); for (const q of [0.25, 0.55, 0.85]) for (const o of BOTH) kit.next().spike(shade(hide, 1.3), between(from, knee, q), add(between(from, knee, q), [o * 5, 5.4, s * 2]), 1.3); }
   }
-  kit.next().ball(hide, [x - 26, y + (down ? 1 : 9), 0], [25, 19, 20]);
+  const rise = y + (down ? 1 : 9);
+  kit.next();
+  loft(kit, hide, [[[x - 46, rise - 1, 0], 7, 7.4], [[x - 34, rise + 0.4, 0], 18.4, 19.6], [[x - 18, rise, 0], 17.6, 18], [[x - 6, rise - 4, 0], 8, 8.4], [[x, y, 0], 5, 5.4]], 10);
   const top = down ? -1 : 1;
   for (const [px, r] of [[-32, 5], [-20, 4]] as const) kit.next().ball(mark, [x + px, y + (down ? 1 : 9) + top * 17.4, 0], [r, 2.6, r]);
   kit.next();
@@ -105,7 +110,7 @@ export const snakeOf = (skin: Rgb, belly: Rgb, tail: 'plain' | 'rattle' | 'bare'
   const spots = (points: V[], r: number) => points.forEach((p, i) => i % 2 && kit.next().ball(shade(skin, 0.5), add(p, [0, r * 0.62, 0]), [r * 0.66, r * 0.5, r * 0.66]));
   if (stance === 'down') {
     const body = bend(16, [-62, 5, 10], [-24, 5, -40], [6, 5, 46], [44, 6, -4]);
-    kit.next().pipe(skin, body, 2.4, 7);
+    kit.next().as('scale', () => loft(kit, skin, body.map((p, i) => [p, 2.4 + i * 0.29, 2.4 + i * 0.29]), 8));
     spots(body, 6);
     kit.next().ball(skin, [56, 5, -8], [13, 5, 9]);
     kit.next().limb([214, 50, 60], [67, 3, -10], [76, 2, -13], 0.9, 0.6);
@@ -116,16 +121,17 @@ export const snakeOf = (skin: Rgb, belly: Rgb, tail: 'plain' | 'rattle' | 'bare'
   // Two coils with the tail out behind, and the neck up out of them.
   for (const [y, r, thick] of [[7, 27, 8], [20, 20, 7.6]] as const) {
     const ring = Array.from({ length: 17 }, (_, n): V => { const t = (n / 16) * Math.PI * 2; return [-8 + Math.cos(t) * r, y + Math.sin(t) * 1.5, Math.sin(t) * r]; });
-    kit.next().pipe(shade(skin, y > 10 ? 1 : 0.88), ring, thick, thick);
+    kit.next().as('scale', () => loft(kit, shade(skin, y > 10 ? 1 : 0.88), ring.map((p) => [p, thick, thick]), 8));
     spots(ring, thick);
   }
-  if (tail !== 'rattle') kit.next().pipe(shade(skin, 0.85), bend(7, [-26, 7, 14], [-44, 6, 22], [-46, 5, sway], [-62, 4, 6 + sway]), 6, 1.4);
+  const taper = (points: V[], a: number, b: number) => kit.next().as('scale', () => loft(kit, shade(skin, 0.85), points.map((p, i) => [p, a + ((b - a) * i) / (points.length - 1), a + ((b - a) * i) / (points.length - 1)]), 8));
+  if (tail !== 'rattle') taper(bend(7, [-26, 7, 14], [-44, 6, 22], [-46, 5, sway], [-62, 4, 6 + sway]), 6, 1);
   // Up beside the coils, to be heard.
-  else { kit.next().pipe(shade(skin, 0.85), bend(7, [-22, 8, 18], [-50, 6, 24], [-46, 20, 20], [-40 + sway * 0.5, 42, 18 + sway]), 6, 2.6); rattle([-40 + sway * 0.5, 45, 18 + sway], [-36 + sway, 62, 18 + sway * 1.6]); }
+  else { taper(bend(7, [-22, 8, 18], [-50, 6, 24], [-46, 20, 20], [-40 + sway * 0.5, 42, 18 + sway]), 6, 2.6); rattle([-40 + sway * 0.5, 45, 18 + sway], [-36 + sway, 62, 18 + sway * 1.6]); }
   const [hx, hy] = at<[number, number]>({ idle: [20, 66], step1: [24, 64], step2: [17, 67], windup: [-2, 76], strike: [58, 40], cast: [12, 78], hurt: [0, 52], dodge: [-14, 58], kneel: [22, 40], use: [34, 30] }, stance, [20, 66]);
   const neck = bend(9, [-8, 22, 0], [-34, 40, 0], [hx - 34, hy - 10, 0], [hx - 4, hy - 2, 0]);
-  kit.next().pipe(skin, neck, 8.4, 6.6);
-  kit.next().pipe(belly, neck.slice(2).map((p) => add(p, [3.4, -1.6, 0])), 5.6, 4.6);
+  kit.next().as('scale', () => loft(kit, skin, neck.map((p, i) => [p, 8.4 - i * 0.2, 8.4 - i * 0.2]), 9));
+  kit.next().as('scale', () => loft(kit, belly, neck.slice(2).map((p, i) => [add(p, [3.4, -1.6, 0]), 5.6 - i * 0.14, 5.6 - i * 0.14]), 7));
   if (tail === 'plain') {
     // The hood.
     const [a, b] = [neck.at(-3)!, neck.at(-1)!];
@@ -135,9 +141,8 @@ export const snakeOf = (skin: Rgb, belly: Rgb, tail: 'plain' | 'rattle' | 'bare'
     for (const n of [-6, -1, 4]) kit.box(shade(belly, 0.7), add(between(a, b, 0.6), [5.8 - Math.abs(n) * 0.12, n - 1, 0]), [1.4, 1.3, 13]);
   } else { spots(neck, 7); for (const s of BOTH) kit.next().ball(skin, [hx - 3, hy + 0.6, s * 6.4], [7.4, 5.4, 5]); }
   const open = roars(stance);
-  kit.next().ball(skin, [hx, hy + 1, 0], [10.6, 6.6, 8.6]);
-  kit.limb(skin, [hx + 2, hy + 0.6, 0], [hx + 16, hy - 1, 0], 6.4, 4);
-  kit.ball(skin, [hx + 16, hy - 1, 0], 4);
+  // A flat wedge of a head, wide at the jaws.
+  kit.next().as('scale', () => loft(kit, skin, [[[hx - 6, hy + 0.6, 0], 5.6, 6.4], [[hx + 1, hy + 1.4, 0], 6.4, 9.4], [[hx + 9, hy + 0.2, 0], 4.8, 6.4], [[hx + 16.6, hy - 1.2, 0], 3.2, 3.8]], 9));
   if (open) {
     kit.next().ball(MOUTH, [hx + 8, hy - 6, 0], [8, 4, 5]);
     kit.next().limb(belly, [hx, hy - 6, 0], [hx + 12, hy - 13, 0], 5, 3);
@@ -254,14 +259,17 @@ const harpy: Wild = (kit, stance) => {
       // A bird's legs, talons ahead when it strikes.
       const foot: V = down ? [-3, 6, s * 9] : at<V>({ idle: [-2, 5, s * 7], step1: [-9, 8, s * 7], step2: [-12, 9, s * 7], strike: [27, 16 + s * 3, s * 6], windup: [-6, 8, s * 8], hurt: [8, 7, s * 8], dodge: [9, 9, s * 8], kneel: [3, 13, s * 8] }, stance, [-2, 5, s * 7]);
       const [knee, end] = joint(on([0, 0, s * 5]), foot, 17, 17, [1, 0, 0]);
-      kit.next().bone(shade(wing, 0.95), on([0, 0, s * 5]), knee, 7, 4.2);
-      kit.next().bone([214, 168, 70], knee, end, 2.2, 1.7);
+      // Thick with feathers above, thin and scaled below.
+      const hip = on([0, 1, s * 5]);
+      kit.next().as('feather', () => loft(kit, shade(wing, 0.95), [[hip, 6.4, 6], [between(hip, knee, 0.5), 6.8, 6.2], [knee, 3.6, 3.6]], 7));
+      for (const z of [-1, 1]) lock(kit, shade(wing, 0.82), add(between(hip, knee, 0.5), [-2, 0, z * 3.4]), add(knee, [-3, 2, z * 3.4]), add(knee, [-4, -5, z * 3]), 3.4);
+      kit.next().as('scale', () => loft(kit, [214, 168, 70], [[knee, 2.4, 2.4], [between(knee, end, 0.5), 1.7, 1.7], [end, 2.4, 2.6]], 6));
       const ahead = stance === 'strike' ? [6, 1] : [3, -3.4];
       for (const [x, z] of [[1, -0.7], [1.2, 0], [1, 0.7], [-0.8, 0]] as const) kit.spike([60, 48, 44], end, add(end, [ahead[0]! * x + 4 * x, ahead[1]!, z * 6]), 1.5);
     }
     for (const z of [-5, -2, 2, 5]) kit.next().spike(shade(wing, 0.72), on([-5, 4, z * 0.8]), on([-25, -13, z * 2]), 4.4, 0.5);
-    kit.next().limb(skin, on([0, 0, 0]), on([0, 28, 0]), 7.6, 9, 0.72);
-    kit.ball(skin, on([0, 28, 0]), [6.6, 4.4, 9.2]);
+    kit.next();
+    loft(kit, skin, [[on([0, -1, 0]), 5.6, 7.4], [on([0, 9, 0]), 4.6, 6], [on([1.4, 20, 0]), 6.8, 8.4], [on([0, 27, 0]), 5.4, 9.2], [on([0, 31, 0]), 3.4, 4.4]], 9);
     kit.ball(shade(wing, 1.05), hips, [7, 6, 8.6]);
     // Down of feathers for a dress.
     for (let r = 0; r < 4; r++) for (let n = 0; n < 9; n++) { const t = ((n + (r % 2) / 2) / 9) * Math.PI * 2; if (n % 3 === 0) kit.next(); kit.ball((r + n) % 2 ? shade(wing, 1.3) : shade(wing, 1.05), on([Math.cos(t) * 6, 3 + r * 6, Math.sin(t) * 8]), [2.8, 4.6, 3.2]); }
@@ -291,9 +299,12 @@ const dragon = (own?: Rgb): Wild => (kit, stance, _accent, named = 'red') => {
   const x = -11 + at({ windup: -3, strike: 4, hurt: -4, dodge: -5 }, stance);
   const step = at({ step1: 7, step2: -7 }, stance);
   const [hx, hy] = at<[number, number]>({ idle: [44, 74], step1: [46, 72], step2: [43, 75], windup: [28, 82], strike: [54, 50], cast: [46, 74], hurt: [30, 62], down: [54, 9], dodge: [24, 60], kneel: [46, 46], use: [50, 24] }, stance, [44, 74]);
+  const scales = (build: () => void) => kit.as('scale', build);
   // The tail, with a blade at its end.
   const tail = bend(9, [x - 14, y - 3, 0], [x - 34, y - 18, step], [x - 46, down ? 5 : 6, 8 + step], [x - 62, down ? 5 : 20, 4 + step * 1.6]);
-  kit.next().pipe(hide, tail, 9.4, 2.6);
+  const thin = [10.4, 9, 7.6, 6.4, 5.2, 4.4, 3.6, 3, 2.4, 1.8];
+  kit.next();
+  scales(() => loft(kit, hide, tail.map((p, i) => [p, thin[i]!, thin[i]!]), 8));
   const end = tail.at(-1)!;
   for (const s of BOTH) kit.next().spike(shade(hide, 0.5), add(end, [3, 0, 0]), add(end, [-8, 5, s * 8]), 3.4, 0.6);
   skinWings(kit, hide, shade(hide, 0.58), [x + 8, y + 13, 7], small ? 60 : 62, 34, down ? -0.12 : at(BEAT, stance) * 0.75 + 0.25, 24, 2.7);
@@ -308,28 +319,50 @@ const dragon = (own?: Rgb): Wild => (kit, stance, _accent, named = 'red') => {
     const half = Math.max(16, Math.hypot(from[0] - foot[0], from[1] - foot[1], from[2] - foot[2]) * 0.55);
     const [knee, tip] = joint(from, foot, half, half, [hind ? 1 : -1, down ? 1 : 0.1, s * 0.3]);
     const c = shade(hide, s > 0 ? 1 : 0.92);
-    kit.next().bone(c, from, knee, hind ? 8.6 : 6.6, 4.6);
-    kit.next().bone(shade(c, 0.9), knee, tip, 4.6, 3.6);
-    kit.ball(shade(c, 0.9), add(tip, [3.4, -0.8, 0]), [6.4, 2.6, 4.6]);
+    kit.next();
+    scales(() => loft(kit, c, [
+      [add(from, [hind ? -1 : 0, 2, -s * 2]), hind ? 9 : 7, hind ? 6.4 : 5.2],
+      [between(from, knee, 0.4), hind ? 10 : 7.4, hind ? 7 : 5.6],
+      [knee, 5.2, 4.8],
+      [between(knee, tip, 0.3), 4.8, 4.4],
+      [between(knee, tip, 0.8), 3, 3],
+      [tip, 3.6, 3.8],
+    ], 7));
+    loft(kit, shade(c, 0.9), [[add(tip, [-1, 0, 0]), 3, 3.8], [add(tip, [3.6, -0.8, 0]), 2.8, 4.8], [add(tip, [7.4, -1.2, 0]), 1.8, 4.4]], 7);
     for (const z of [-1, 0, 1]) kit.spike(HORN, add(tip, [8, -0.8, z * 2.8]), add(tip, [13, -2.4, z * 3.8]), 1.5);
   }
-  kit.next().ball(hide, [x - 9, y, 0], [17, 15.6, 14.4]);
-  kit.ball(hide, [x + 8, y + 1, 0], [21, 16.6, 15.4]);
-  kit.ball(hide, [x + 22, y + 3, 0], [14, 15.6, 13.4]);
-  kit.next().ball(belly, [x + 8, y - 6, 0], [24, 11.6, 10.4]);
+  // Hips, a deep chest and the belly's plates under them.
+  kit.next();
+  kit.ball(hide, [x - 8, y, 0], [13, 12, 11]);
+  scales(() => loft(kit, hide, [
+    [[x - 20, y - 0.6, 0], 9.4, 9.6],
+    [[x - 8, y, 0], 15, 13.6],
+    [[x + 7, y + 0.4, 0], 14.6, 13],
+    [[x + 20, y + 2.4, 0], 17.4, 15.2],
+    [[x + 30, y + 4, 0], 12.4, 11.4],
+  ], 10));
+  kit.next();
+  for (let n = 0; n < 7; n++) {
+    const q = n / 6;
+    kit.ball(n % 2 ? belly : shade(belly, 0.9), [x - 11 + n * 6.6, y - 9 - Math.sin(q * Math.PI) * 1 + q * q * 4.6, 0], [5, 7.4, 9.4 + q * 1.4]);
+  }
   const neck = bend(9, [x + 26, y + 5, 0], [x + 50, y + 4, 0], [hx - 28, hy - 12, 0], [hx - 4, hy - 1, 0]);
-  kit.next().pipe(hide, neck, 10.6, 7);
-  kit.next().pipe(belly, neck.map((p, i) => add(p, [3 - i * 0.12, -3.4, 0])), 7.4, 4.8);
+  kit.next();
+  scales(() => loft(kit, hide, neck.map((p, i) => [p, 11.2 - i * 0.48, 10 - i * 0.36]), 9));
+  kit.next();
+  loft(kit, belly, neck.map((p, i) => [add(p, [3 - i * 0.12, -3.6, 0]), 7.4 - i * 0.3, 7.2 - i * 0.28]), 7);
   kit.next();
   for (let n = 0; n < 7; n++) kit.spike(shade(hide, 0.46), [x - 18 + n * 7, y + 12 + Math.sin(n / 2) * 3, 0], [x - 23 + n * 7, y + 25 + Math.sin(n / 2) * 3, 0], 3.6);
   for (const n of [2, 4, 6, 8]) kit.spike(shade(hide, 0.46), add(neck[n]!, [-3, 4, 0]), add(neck[n]!, [-9, 13, 0]), 2.8);
   const open = roars(stance);
   kit.within(new THREE.Matrix4().makeTranslation(hx, hy, 0).multiply(new THREE.Matrix4().makeRotationZ(at({ windup: 0.2, strike: -0.15, cast: -0.05, hurt: -0.25, use: -0.5 }, stance))), () => {
-    kit.next().ball(hide, [0, 0, 0], [11.4, 10, 9.6]);
-    kit.limb(hide, [3, 0, 0], [24, -2.6, 0], 7.8, 5);
-    kit.ball(hide, [24, -2.4, 0], [5, 4.6, 5.6]);
-    if (open) kit.next().ball(MOUTH, [14, -7.4, 0], [11, 5, 4.8]);
-    kit.next().limb(shade(hide, 0.76), [2, -6, 0], [22, open ? -15 : -7.4, 0], 6, 3.6);
+    // A long skull with a heavy brow, and a jaw of its own.
+    kit.next();
+    scales(() => loft(kit, hide, [[[-5, 1, 0], 9, 8.8], [[3, 1.4, 0], 9.4, 9.4], [[11, -0.6, 0], 6.4, 6.4], [[19, -2.4, 0], 4.6, 4.8], [[25.4, -2.2, 0], 4.4, 5.4]], 9));
+    for (const s of BOTH) scales(() => loft(kit, shade(hide, 0.82), [[[2, 7.4, s * 7], 1.8, 1.8], [[9, 7.2, s * 7], 2.4, 2.2], [[14, 3, s * 5.4], 1, 1]], 6));
+    if (open) kit.next().ball(MOUTH, [13, -7.4, 0], [10, 4.6, 4.4]);
+    kit.next();
+    scales(() => loft(kit, shade(hide, 0.76), [[[-1, -5, 0], 4.8, 7.4], [[9, open ? -11.4 : -7.4, 0], 3.4, 5], [[21.6, open ? -15.4 : -7.8, 0], 2.2, 3.4]], 7));
     kit.next();
     for (const tx of [24, 18, 13]) beastTeeth(kit, tx, -5, 3.8, open ? 5 : 3.4, 1.2);
     for (const s of BOTH) {
@@ -356,17 +389,22 @@ export const impOf = (own?: Rgb): Wild => (kit, stance, accent) => {
     const sting = stance === 'strike' ? bend(7, [-7, -10, 0], [-32, -20, 0], [-6, -36, 0], [32, -16, 0]) : bend(7, [-7, -10, 0], [-30, -12, 0], [-30, -30, 4], [-14, -30, 8]);
     kit.next().pipe(skin, sting, 2.6, 1.6);
     kit.next().spike(DARK, add(sting.at(-1)!, [-1, 0, 0]), add(sting.at(-1)!, [10, 1, 1]), 3.2);
-    kit.next().ball(skin, [0, 0, 0], [10, 14.6, 10.4]);
-    kit.next().ball(shade(skin, 1.2), [4, -2, 0], [7, 9.6, 7.4]);
+    // Narrow at the waist, with a round belly and small broad shoulders.
+    kit.next();
+    loft(kit, skin, [[[-1, -11, 0], 6, 7.4], [[0.6, -4, 0], 7.6, 8], [[0, 5, 0], 8, 9.6], [[-1, 12, 0], 6, 9.4], [[0, 16, 0], 3.6, 4.6]], 9);
+    kit.ball(skin, [-1, 2, 0], [8, 12, 8.4]);
+    kit.next().ball(shade(skin, 1.2), [4.4, -3.6, 0], [5.6, 8, 6.6]);
     for (const s of BOTH) {
       const [knee, foot] = joint([0, -10, s * 5], [at({ step1: -6, step2: -8, strike: -10, hurt: 7 }, stance, 1), -28, s * 7], 11, 11, [1, 0, 0]);
-      kit.next().bone(skin, [0, -10, s * 5], knee, 4.6, 3);
-      kit.next().bone(shade(skin, 0.86), knee, foot, 3, 2.4);
+      kit.next();
+      loft(kit, skin, [[[0, -8, s * 5], 4.8, 4.6], [between([0, -10, s * 5], knee, 0.4), 5, 4.6], [knee, 2.8, 2.8], [between(knee, foot, 0.3), 3, 2.8], [foot, 1.9, 2]], 7);
+      for (const [at, r] of [[[0, -10, s * 5], 4.4], [knee, 2.8]] as [V, number][]) kit.ball(skin, at, r);
       kit.ball(shade(skin, 0.86), add(foot, [2.4, -0.6, 0]), [4.4, 1.9, 2.8]);
       const to = at<V>({ idle: [13, 1, 13], windup: [-6, 25, 13], strike: s > 0 ? [27, 6, 5] : [20, 12, -9], cast: [12, 27, 14], hurt: [8, 12, 13], use: s > 0 ? [13, 14, 5] : [12, 0, 12] }, stance, [13, 1, 13]);
       const [elbow, hand] = joint([1, 9, s * 9], [to[0], to[1], Math.abs(to[2]) * s], 13, 13, [-0.4, -1, s * 0.8]);
-      kit.next().bone(skin, [1, 9, s * 9], elbow, 3.4, 2.7);
-      kit.next().bone(skin, elbow, hand, 2.7, 2.3);
+      kit.next();
+      loft(kit, skin, [[[1, 10, s * 8.4], 3.8, 3.8], [between([1, 9, s * 9], elbow, 0.4), 3.4, 3.2], [elbow, 2.3, 2.3], [between(elbow, hand, 0.35), 3, 2.9], [hand, 2.1, 2.3]], 7);
+      for (const [at, r] of [[[1, 9, s * 9], 3.4], [elbow, 2.3], [hand, 2.3]] as [V, number][]) kit.ball(skin, at, r);
       const way = new THREE.Vector3(...add(hand, elbow, -1)).normalize();
       for (const n of [-1, 0, 1]) kit.spike([240, 230, 200], hand, add(hand, way.clone().addScaledVector(new THREE.Vector3(0, 0, 1), n * 0.5).normalize().toArray() as V, 8), 1.3);
     }
@@ -405,9 +443,13 @@ export const hopperOf = (skin: Rgb, belly: Rgb, eye: Rgb, warts?: Rgb): Wild => 
     if (stance === 'cast' || stance === 'windup') kit.next().ball(shade(belly, 1.08), p(12, 7, 0), [6, 5.4, 7]);
     for (const s of BOTH) {
       kit.next().ball(shade(skin, 0.88), p(-8, 8, s * 11), [10, 6.4, 5]);
-      kit.next().bone(shade(skin, 0.86), p(-12, 6, s * 12), [-6 - reach, 2, s * 14], 2.6, 1.8);
-      kit.next().ball(shade(skin, 0.8), [2 - reach, 1.6, s * 13], [8, 1.7, 3.4]);
-      kit.next().bone(shade(skin, 0.92), p(9, 9, s * 8), [12 + (stance === 'step2' ? 3 * s : 0), 1.6, s * 10], 2.4, 1.9);
+      kit.next();
+      loft(kit, shade(skin, 0.86), [[p(-12, 7, s * 12), 3, 3], [between(p(-12, 7, s * 12), [-6 - reach, 2, s * 14], 0.5), 2.6, 2.6], [[-6 - reach, 2, s * 14], 1.6, 1.6]], 6);
+      for (const z of [-2.6, 0, 2.6]) loft(kit, shade(skin, 0.8), [[[-4 - reach, 1.8, s * 13.4], 1.4, 1.4], [[6 - reach + (z ? 0 : 2), 0.9, s * 13.4 + z], 1.2, 1.2]], 5);
+      const palm: V = [12 + (stance === 'step2' ? 3 * s : 0), 1.6, s * 10];
+      kit.next();
+      loft(kit, shade(skin, 0.92), [[p(9, 10, s * 8), 3, 3], [between(p(9, 9, s * 8), palm, 0.55), 1.9, 1.9], [palm, 1.6, 1.8]], 6);
+      for (const z of [-2.4, 0, 2.4]) kit.ball(shade(skin, 0.92), add(palm, [2.6 - Math.abs(z) * 0.4, -0.6, z]), [2, 1, 1.1]);
       kit.next().ball(skin, p(9, 21, s * 5.6), 4);
       kit.kept(() => {
         if (shut(stance)) return kit.box(DARK, p(12.4, 21.4, s * 6.4), [1, 0.9, 3.6]);
