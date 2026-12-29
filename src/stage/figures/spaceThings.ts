@@ -4,6 +4,7 @@ import type { Rgb } from '../looks.js';
 import { shade } from '../people.js';
 import type { Shaper, Solid, V } from '../solid.js';
 import { around, lathe, ring, slab, up } from './shapes.js';
+import { madeOf } from './cityThings.js';
 
 const BOTH = [1, -1] as const;
 const DARK: Rgb = [56, 59, 66];
@@ -335,7 +336,47 @@ const spaceSlug: Solid = (kit) => {
   for (const [x, z, r] of [[-12, -46, 5], [-2, -48, 4]] as const) kit.next().ball(shade(LIME, 0.9), [x, 0.6, z], [r, 1.4, r]);
 };
 
-export const SPACE_BUILDS = {
+export const SPACE_BUILDS = madeOf({
   captainChair, helmConsole, starChart, cryoPod, reactor, fuelTanks, suitRack, cargoBox, coffeeMachine, toolCart, laserTurret, escapePod, steamPipes, orbLamp, growShelf, ticketMachine, parkingSign, cone, beacon, eggChair, foldingChair, planetModel, energyFence, satellite,
   eyePlant, bubbleTree, curlFern, glowShrooms, strangeEggs, meteorite, crystalSpires, monolith, moonFlag, spaceProbe, crater, steamVent, jellyClerk, helperRobot, fluffHopper, spaceSlug,
-} satisfies Partial<Record<Thing, Solid>>;
+} satisfies Partial<Record<Thing, Solid>>, [
+  ['glow', [CYAN, VIOLET, LIME, AMBER, LAMP]],
+  ['metal', [STEEL, BRASS]],
+], {
+  captainChair: [['leather', [RED]], ['metal', [DARK]]],
+  helmConsole: [['glow', [[48, 132, 190]]]],
+  parkingSign: [['metal', [DARK]]],
+  energyFence: [['metal', [DARK]]],
+  starChart: [['glow', [[232, 132, 92], [92, 170, 214]]]],
+  cryoPod: [['slime', [WHITE, LAMP, [96, 172, 206]]], ['skin', [[224, 178, 148]]]],
+  reactor: [['glow', [[96, 232, 250]]], ['metal', [DARK]]],
+  suitRack: [['slime', [AMBER]]],
+  coffeeMachine: [['slime', [[92, 58, 38]]]],
+  laserTurret: [['metal', [DARK]], ['glow', [RED]]],
+  escapePod: [['slime', [WHITE, [60, 122, 168]]], ['glow', [RED]]],
+  steamPipes: [['metal', [DARK]], ['cloth', [STEAM]]],
+  orbLamp: [['glow', [[255, 246, 214]]]],
+  growShelf: [['leaf', [LEAF]], ['stone', [[92, 64, 46]]], ['hide', [RED]]],
+  cone: [['hide', [ORANGE, WHITE]]],
+  beacon: [['glow', [RED, [255, 178, 160]]]],
+  eggChair: [['slime', [WHITE]], ['leather', [ORANGE]]],
+  foldingChair: [['metal', [STEEL]]],
+  planetModel: [['wood', [[116, 76, 46], [146, 98, 60]]], ['stone', [[222, 112, 76], [84, 150, 206], [198, 158, 108]]]],
+  satellite: [['glow', [RED]], ['scale', [[42, 74, 146]]]],
+  eyePlant: [['leaf', [LEAF]], ['slime', [WHITE, BERRY, INK]]],
+  bubbleTree: [['wood', [[116, 82, 142]]], ['slime', [[122, 206, 226], [226, 132, 200], [236, 186, 92]]]],
+  curlFern: [['leaf', [LEAF, BERRY]]],
+  glowShrooms: [['glow', [[120, 216, 236], [194, 138, 244]]], ['hide', [[226, 220, 206]]]],
+  strangeEggs: [['slime', [[148, 176, 96], [196, 214, 126], BERRY]], ['hide', [[112, 88, 128], [142, 106, 158], [176, 200, 112]]]],
+  meteorite: [['stone', [DUST, [92, 82, 84], [66, 56, 56]]], ['glow', [[255, 138, 48]]], ['cloth', [[176, 174, 178]]]],
+  crystalSpires: [['glow', [[112, 196, 238]]], ['stone', [[104, 98, 122]]]],
+  monolith: [['stone', [DUST, [46, 50, 58]]]],
+  moonFlag: [['stone', [DUST]], ['cloth', [[44, 82, 160], ORANGE, WHITE]]],
+  spaceProbe: [['slime', [INK]], ['glow', [RED]]],
+  crater: [['stone', [[92, 88, 84], [116, 111, 105], [184, 178, 168]]]],
+  steamVent: [['stone', [[142, 98, 86], [122, 84, 76]]], ['glow', [[255, 150, 70]]], ['cloth', [STEAM]]],
+  jellyClerk: [['slime', [[92, 156, 230]]], ['eye', [INK]]],
+  helperRobot: [['glow', [RED]]],
+  fluffHopper: [['fur', [[222, 148, 92]]], ['eye', [INK]]],
+  spaceSlug: [['slime', [[154, 198, 82], [232, 216, 148]]], ['eye', [INK]]],
+});
