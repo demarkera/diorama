@@ -10,6 +10,8 @@ export const STUFF = {
   cloth: 0, leather: 1, metal: 2, mail: 3, skin: 4, hair: 5, eye: 6, glow: 7, /** Skin too, with a softer line between the fingers. */ hand: 4.3,
   /** Of creatures and things: said with `kit.as`, never guessed from a color. */
   fur: 8, hide: 9, scale: 10, feather: 11, wood: 12, stone: 13, leaf: 14, slime: 15,
+  /** Painted metal, plastic, enamel: smooth, with a small soft highlight. */
+  paint: 16,
 } as const;
 export type Stuff = keyof typeof STUFF;
 /** The greys that steel, iron and tin are painted with, and the gold, brass and copper of coins and fittings: a shade of one of these is metal for sure. */
@@ -108,7 +110,7 @@ const body = new THREE.ShaderMaterial({
       } else if (k < 14.5) { // leaves: a mass of small ones
         vec3 b = three(p * 0.7); float s = tn(p * 0.42); c *= 0.6 + 0.55 * s + 0.3 * b.x;
         bump = (b - 0.5) * 1.3;
-      } else { // slime: smooth, thicker here and there
+      } else if (k < 15.5) { // slime: smooth, thicker here and there; what comes after it is paint, smooth all over
         vec3 b = three(p * 0.18); c *= 0.88 + 0.24 * b.x; bump = (b - 0.5) * 0.35;
       }
       oColor = vec4(c, 1.0); oNormal = vec4(normalize(n + bump), k); oDepth = vec4(vZ, vKind.x, 0.0, 1.0);
@@ -166,6 +168,8 @@ const developed = new THREE.ShaderMaterial({
       else if (k > 7.5 && k < 8.5) col += (c * 0.55 + 0.05) * pow(max(0.0, 1.0 - n.z), 2.0) * 0.45 * (1.0 - shadow);
       else if (k > 9.5 && k < 10.5) col += (c * 0.5 + 0.12) * pow(spec, 22.0) * 0.55 * (1.0 - shadow);
       else if (k > 8.5 && k < 9.5) col += c * pow(spec, 10.0) * 0.14 * (1.0 - shadow);
+      // Paint: never far from its own color, and a small soft highlight.
+      else if (k > 15.5) col = c * mix(cool * (0.78 + 0.34 * sky), warm, 0.3 + 0.7 * lit) + pow(spec, 30.0) * 0.28 * (1.0 - shadow);
       else if (k > 14.5) col = col * 0.92 + c * 0.18 * (1.0 - lit) + (pow(spec, 70.0) * 0.85 + pow(spec, 12.0) * 0.16) * (1.0 - shadow) + (c + 0.2) * edge * 0.35;
       if (k < 5.5 || k > 7.5) { col *= mix(1.0, ao, 0.92); col += (c * 0.6 + 0.10) * vec3(0.72, 0.85, 1.15) * edge * smoothstep(-0.2, 0.7, n.y * 0.6 - n.x * 0.75) * 0.75; }
       // Lines in a dark tone of the part itself, on the one that is behind.

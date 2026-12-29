@@ -96,10 +96,10 @@ function materials(all: Stuff[]) {
   }));
 }
 
-/** The mean color of the lit third of a white and of a light grey ball, photographed as a thing is. */
+/** The mean color of the lit third of a white, of a light grey and of a painted blue ball, photographed as a thing is. */
 function whites() {
-  return sharply(() => [236, 192].map((grey) => {
-    const { picture } = photographRound((kit) => kit.ball([grey, grey, grey], [0, 30, 0], 30), 100 / 48, 0.35, [1])!;
+  return sharply(() => ([[[236, 236, 236], 'cloth'], [[192, 192, 192], 'cloth'], [[40, 90, 170], 'paint']] as const).map(([color, stuff]) => {
+    const { picture } = photographRound((kit) => kit.as(stuff, () => kit.ball([...color], [0, 30, 0], 30)), 100 / 48, 0.35, [1])!;
     const d = picture.getContext('2d')!.getImageData(0, 0, picture.width, picture.height).data;
     const all: number[][] = [];
     for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 250) all.push([d[i]!, d[i + 1]!, d[i + 2]!]);
