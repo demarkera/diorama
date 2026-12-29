@@ -154,7 +154,7 @@ const manticore = more((stance) => ({
   tail(kit, f, p, sway) {
     // Its tail is full of nails, and it throws them.
     const over = stance === 'strike' || stance === 'windup';
-    const points = stance === 'down' ? bend(9, add(p, [6, 0, 0]), add(p, [-14, -4, 0]), add(p, [-22, -18, 4]), add(p, [-12, -34, 6])) : bend(9, add(p, [6, 0, 0]), add(p, [-26, 6, sway]), add(p, [-26, 40, sway]), add(p, over ? [2, 46, sway] : [-14, 36, sway]));
+    const points = stance === 'down' ? bend(9, add(p, [6, 0, 0]), add(p, [-14, -4, 0]), add(p, [-21, -17, 4]), add(p, [-11, -31, 6])) : bend(9, add(p, [6, 0, 0]), add(p, [-26, 6, sway]), add(p, [-26, 40, sway]), add(p, over ? [2, 46, sway] : [-14, 36, sway]));
     kit.next().pipe(shade(f, 0.8), points, 4, 3); const end = points.at(-1)!;
     kit.next().ball(shade(f, 0.6), end, 6); glows(kit, () => round(9, (a, b, k) => kit.spike(HORN, end, add(end, [b * 13, a * 13, (k % 3 - 1) * 9]), 1.6)));
   },
@@ -461,26 +461,26 @@ const fireElemental: Build = (kit, stance) => {
   placed(kit, stance, { low: 20, over: 1.35, lean: 1.2, falls: 40 }, () => kit.as('skin', () => {
     const t0 = at({ step1: 0.5, step2: 1, windup: 1.5, strike: 2, cast: 2.5, hurt: 3, dodge: 3.4, kneel: 4 }, stance); const high = at({ windup: 1.12, kneel: 0.76, hurt: 0.86 }, stance, 1);
     const y = (v: number) => v * high;
-    kit.next(); loft(kit, flame, [[[0, 3, 0], 17, 18], [[0, y(20), 0], 10, 11], [[1, y(38), 0], 10.4, 13], [[2, y(54), 0], 13, 18], [[2, y(66), 0], 11, 12], [[2, y(75), 0], 7, 8]], 16);
+    kit.next(); loft(kit, flame, [[[0, 9, 0], 12, 13], [[0, 13, 0], 15, 16], [[0, y(20), 0], 10, 11], [[1, y(38), 0], 10.4, 13], [[2, y(54), 0], 13, 18], [[2, y(66), 0], 11, 12], [[2, y(75), 0], 7, 8]], 16);
     kit.kept(() => kit.as('glow', () => { tongue(kit, core, [11, y(30), 0], [11.6, y(63), 0], 5.4, 2.4); for (const s of BOTH) tongue(kit, core, [10.6, y(34), s * 3], [10, y(52), s * 10], 3, 1); }));
     // The fire of its foot, and what rises from shoulders, back and head.
-    round(9, (a, b, k) => { const out = 19 + (k % 3) * 3; tongue(kit, k % 2 ? deep : flame, [a * 12, 4, b * 12], [a * out - 5, y(26 + (k % 3) * 8), b * out], 6.4, Math.sin(t0 + k * 2) * 6); }, t0 * 0.3);
+    round(9, (a, b, k) => { const out = 18 + (k % 3) * 2; tongue(kit, k % 2 ? deep : flame, [a * 12, 4, b * 12], [a * out - 5, y(26 + (k % 3) * 8), b * out], 6.4, Math.sin(t0 + k * 2) * 6); }, t0 * 0.3);
     round(6, (a, b, k) => tongue(kit, heart, [a * 9, 5, b * 9], [a * 9 - 3, y(22 + (k % 2) * 8), b * 11], 4.6, Math.sin(t0 + k) * 5), t0);
-    for (const s of BOTH) { tongue(kit, deep, [-4, y(52), s * 12], [-20, y(82), s * 24], 7, s * 3 + Math.sin(t0) * 3); tongue(kit, flame, [-8, y(36), s * 8], [-27, y(58), s * 15], 6, Math.cos(t0) * 5); tongue(kit, heart, [-2, y(62), s * 9], [-12, y(90), s * 14], 4.6, s * 2); }
-    tongue(kit, deep, [-8, y(56), 0], [-26, y(84), 0], 8, Math.sin(t0) * 5);
+    for (const s of BOTH) { tongue(kit, deep, [-4, y(52), s * 12], [-15, y(80), s * 22], 7, s * 3 + Math.sin(t0) * 3); tongue(kit, flame, [-8, y(36), s * 8], [-21, y(58), s * 14], 6, Math.cos(t0) * 5); tongue(kit, heart, [-2, y(62), s * 9], [-12, y(90), s * 14], 4.6, s * 2); }
+    tongue(kit, deep, [-8, y(56), 0], [-20, y(82), 0], 8, Math.sin(t0) * 5);
     // The head, and its hair of fire.
     kit.next().ball(flame, [4, y(72), 0], [10.6, 10, 10]);
-    tongue(kit, heart, [2, y(77), 0], [-7 + Math.sin(t0) * 4, y(102), 0], 7, 4);
+    tongue(kit, heart, [2, y(77), 0], [-7 + Math.sin(t0) * 4, y(100), 0], 7, 4);
     for (const s of BOTH) tongue(kit, deep, [1, y(76), s * 6], [-13, y(93), s * 11], 4.6, -3);
     tongue(kit, flame, [-4, y(74), 0], [-22, y(90), 0], 5.4, 3);
-    const arm = at<V>({ strike: [48, 48, 8], windup: [0, 96, 27], cast: [30, 82, 25], hurt: [2, 42, 34] }, stance, [21, 46, 33]);
+    const arm = at<V>({ strike: [42, 48, 8], windup: [0, 96, 27], cast: [30, 82, 25], hurt: [2, 42, 34] }, stance, [21, 46, 33]);
     for (const s of BOTH) {
       const way = bend(7, [0, y(58), s * 13], [8, 66, s * 29], [arm[0] - 9, arm[1] + 5, s * arm[2]], [arm[0], arm[1], s * arm[2]]);
       kit.next(); loft(kit, flame, way.map((p, i) => [p, 6.4 - i * 0.3, 6.4 - i * 0.3]), 10);
       way.slice(1, 6).forEach((p, i) => tongue(kit, i % 2 ? deep : heart, p, add(p, [-9, 13 - i, s * 3]), 3.4, 2));
       const hand = way.at(-1)!;
       kit.next().ball(heart, hand, 5.4);
-      for (const k of [-1, 0, 1]) tongue(kit, k ? flame : core, hand, add(hand, [13, 3 + k * 6, s * k * 3]), 3.2, k * 2);
+      for (const k of [-1, 0, 1]) tongue(kit, k ? flame : core, hand, add(hand, [9, 3 + k * 6, s * k * 3]), 3.2, k * 2);
     }
     kit.kept(() => kit.as('eye', () => {
       for (const s of BOTH) { kit.next().box([90, 20, 14], [13.8, y(74), s * 4.6], [2, shut(stance) ? 1.2 : 3.8, 6], [s * -0.34, 0, 0]); if (!shut(stance)) kit.box([255, 246, 190], [14.9, y(74) - 0.4, s * 4.4], [0.6, 1.8, 2.4]); }
