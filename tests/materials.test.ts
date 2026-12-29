@@ -29,6 +29,14 @@ describe('what a figure is made of in the sharp photo', () => {
     const look = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'plate', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' } as const;
     expect(of({ look, accent, weapon: 'sword', shield: true }).metal).toBeGreaterThan(1000);
   });
+  test('painted metal and plastic is what a part says is paint, and nothing else', () => {
+    const ball = (said: boolean) => stuffsOf((kit) => {
+      const put = () => { for (const c of [[236, 236, 236], [170, 178, 190], [200, 40, 40]] as const) kit.ball([...c], [0, 30, 0], 20); };
+      if (said) kit.as('paint', put); else put();
+    });
+    expect(Object.keys(ball(true))).toEqual(['paint']);
+    expect(Object.keys(ball(false))).not.toContain('paint');
+  });
   test('paint changes no material of a creature', () => {
     expect(CREATURES.filter((creature) => JSON.stringify(of({ creature, accent })) !== JSON.stringify(of({ creature, accent, ...PAINT })))).toEqual([]);
   }, 120_000);
