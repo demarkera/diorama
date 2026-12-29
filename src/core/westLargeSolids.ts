@@ -12,7 +12,7 @@ const GLASS = 'glass #1a2026';
 /** The rails and sleepers of so many squares. */
 function track(s: Shape, h: number) {
   for (let y = 0.1; y < h - 0.1; y += 0.4) s.block(DARKWOOD, 0.1, y, 1.8, 0.18, 0, 0.03, 0.01);
-  for (const x of [0.36, 1.54]) for (let y = 0; y < h; y++) s.block(STEEL, x, y, 0.1, 1, 0.03, 0.075, 0.012);
+  for (const x of [0.36, 1.54]) for (let y = 0; y < h; y++) s.block(STEEL, x + 0.018, y, 0.064, 1, 0.03, 0.07, 0.008);
 }
 /** A window with its frame, on a side that looks along x; `to`: -1 or 1, the way it looks. */
 function window(s: Shape, x: number, y: number, long: number, low: number, high: number, to: number) {
@@ -117,6 +117,7 @@ export const WEST_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   },
   windPump(s) {
     s.block(STEEL, 0.8, 0.8, 0.4, 0.4, 0, 0.2, 0.025);
+    s.turned(STEEL, 1, 1, [[0.19, 0.17], [0.26, 0.16]], 10, 'glass #5f9cc0');
     const leg = (x: number, y: number, z: number): Point => [x + (1 - x) * (z / 2.4) * 0.6, y + (1 - y) * (z / 2.4) * 0.6, z];
     const feet = [[0.35, 0.35], [1.65, 0.35], [1.65, 1.65], [0.35, 1.65]] as const;
     feet.forEach(([x, y], i) => {

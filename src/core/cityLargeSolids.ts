@@ -10,8 +10,9 @@ const GLASS = `glass #1a2026`;
 
 /** A tyre and its cap, on the side `out` of x. */
 function tyre(s: Shape, x: number, y: number, r: number, out: number) {
-  s.tube(TYRE, [x - 0.08, y, r], [x + 0.08, y, r], r, r, 12, BLACK);
-  s.tube(METAL, [x + out * 0.07, y, r], [x + out * 0.11, y, r], r * 0.52, r * 0.38, 10);
+  s.tube('iron #23262e', [x - 0.08, y, r], [x + 0.08, y, r], r, r, 12, 'flat #1a2026');
+  s.tube(METAL, [x + out * 0.075, y, r], [x + out * 0.095, y, r], r * 0.6, r * 0.55, 10);
+  s.tube(`metal ${GREYS[4]}`, [x + out * 0.09, y, r], [x + out * 0.12, y, r], r * 0.26, r * 0.18, 8);
 }
 /** Cuts across a car at `y`: from its sill round its roof to the other sill. */
 const across = (x0: number, x1: number, y: number, z0: number, z1: number, lean: number): Point[] => [[x0, y, z0], [x0 - 0.015, y, (z0 + z1) / 2], [x0 + lean, y, z1], [x1 - lean, y, z1], [x1 + 0.015, y, (z0 + z1) / 2], [x1, y, z0]];
@@ -38,14 +39,21 @@ export const CITY_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     shell(s, YELLOW, [cut(0.22, 0.6, 0.28, 0.62), cut(0.4, 1, 0.1, 0.93), cut(2.6, 1, 0.1, 0.93), cut(2.76, 0.65, 0.3, 0.7)]);
     // Its windows, and black and yellow for who looks down from a tower.
     for (const [x, turn] of [[0.875, -1], [2.125, 1]] as const) for (const [y, long] of [[0.56, 0.6], [1.3, 0.6], [2.04, 0.44]] as const) s.wall(GLASS, x, turn < 0 ? y : y + long, x, turn < 0 ? y + long : y, 0.56, 0.82);
-    for (let k = 0; k < 6; k++) for (const [x, y0, y1] of [[0.874, k * 0.3, (k + 1) * 0.3], [2.126, (k + 1) * 0.3, k * 0.3]] as const) if (k % 2) s.wall(BLACK, x, 0.6 + y0, x, 0.6 + y1, 0.32, 0.46);
+    for (let k = 0; k < 6; k++) for (const [z, odd] of [[0.3, 0], [0.4, 1]] as const) {
+      const y = 1.0 + k * 0.17;
+      const skin = k % 2 === odd ? 'flat #1a2026' : 'flat #f4f4f0';
+      s.wall(skin, 0.874, y, 0.874, y + 0.17, z, z + 0.1);
+      s.wall(skin, 2.126, y + 0.17, 2.126, y, z, z + 0.1);
+    }
     s.quad(GLASS, [1.06, 0.34, 0.66], [1.94, 0.34, 0.66], [1.86, 0.4, 0.9], [1.14, 0.4, 0.9]);
     s.block('flat #1a2026', 1.2, 1.1, 0.6, 0.9, 0.93, 0.96, 0.03);
     s.block('flat #f4f4f0', 1.3, 0.62, 0.4, 0.14, 0.93, 1.02, 0.04);
     for (const y of [0.55, 2.45]) s.tube(METAL, [0.7, y, 0.34], [2.3, y, 0.34], 0.085, 0.085, 8, null);
     // Four fans, each in its ring.
     for (const x of [0.5, 2.5]) for (const y of [0.55, 2.45]) {
-      s.turned(METAL, x, y, [[0.12, 0.4], [0.24, 0.475], [0.5, 0.48], [0.56, 0.43]], 12, null);
+      s.turned('iron #23262e', x, y, [[0.12, 0.4], [0.24, 0.475], [0.5, 0.48], [0.56, 0.43]], 12, null);
+      s.turned('flat #5ac8f0', x, y, [[0.2, 0.47], [0.27, 0.485]], 12, null);
+      s.turned(METAL, x, y, [[0.54, 0.45], [0.57, 0.43]], 12, null);
       s.top(`spokes ${GREYS[3]} ${GREYS[1]}`, x - 0.44, y - 0.44, 0.88, 0.88, 0.53, true);
       s.turned(METAL, x, y, [[0.5, 0.08], [0.63, 0.03]], 8);
       s.lump('flat #5ac8f0', x, y, 0.1, 0.2, 0.2, 0.06, 8, 2, -1);

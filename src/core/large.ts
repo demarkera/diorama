@@ -40,10 +40,6 @@ interface LargeInfo {
 const box = (x: number, y: number, w: number, h: number, z: number, side: Side = 'planks'): Box => ({ x, y, w, h, z, side });
 const upright = (picture: Board['picture'], x0: number, y0: number, x1: number, y1: number, low: number, high: number): Board => ({ picture, x0, y0, x1, y1, low, high });
 const rail = (x: number, picture: 'rail' | 'parapet' = 'rail'): Board => upright(picture, x, 0, x, 3, 0.1, 0.75);
-/** Seen from every side. */
-const pole = (x: number, y: number, high: number, picture: 'pole' | 'steelPole' | 'bandPost' | 'bedPost' = 'pole', half = 0.05): Board[] => [upright(picture, x - half, y, x + half, y, 0, high), upright(picture, x, y - half, x, y + half, 0, high)];
-/** One picture from two sides that cross in the middle of a round thing: seen from everywhere. */
-const crossed = (picture: Board['picture'], x: number, y: number, half: number, low: number, high: number): Board[] => [upright(picture, x - half, y, x + half, y, low, high), upright(picture, x, y - half, x, y + half, low, high)];
 
 /** The faces of its round and thick parts, made when they are first asked for. They go with its slopes, so that whatever looks at those finds them. */
 const solid = (id: string, build: (s: Shape) => void): Roof => {
@@ -191,7 +187,6 @@ export const LARGES = list({
   bandstand: {
     number: 42, name: 'Bandstand', kind: 'Architecture', tags: ['Festival', 'Town'], w: 3, h: 3, boxes: [box(0.12, 0.12, 2.76, 2.76, 0.35, 'ashlar')],
     boards: [
-      ...[0.24, 2.76].flatMap((x) => [0.24, 1.5, 2.76].flatMap((y) => pole(x, y, 2, 'bandPost'))), ...pole(1.5, 0.24, 2, 'bandPost'),
       upright('bandRail', 0.2, 0.22, 2.8, 0.22, 0.35, 0.95), upright('bandRail', 0.22, 0.2, 0.22, 2.8, 0.35, 0.95), upright('bandRail', 2.78, 0.2, 2.78, 2.8, 0.35, 0.95), upright('bandGable', 0.12, 0.1, 0.12, 2.9, 2, 2.7), upright('bandGable', 2.88, 0.1, 2.88, 2.9, 2, 2.7),
     ],
     roofs: [{ picture: 'clayTiles', x: 0.02, y: 0.02, w: 2.96, h: 1.48, from: 1.94, to: 2.72 }, { picture: 'clayTiles', x: 0.02, y: 1.5, w: 2.96, h: 1.48, from: 2.72, to: 1.94 }],
@@ -204,21 +199,19 @@ export const LARGES = list({
   },
   stiltHouse: {
     number: 44, name: 'House on stilts', kind: 'Architecture', tags: ['River', 'Rainforest'], w: 3, h: 3, boxes: [box(0.12, 0.12, 2.76, 2.76, 0.4)],
-    boards: [...[0.3, 2.7].flatMap((x) => [0.3, 2.2].flatMap((y) => pole(x, y, 1.9))), upright('reedWall', 0.2, 0.24, 2.8, 0.24, 0.4, 1.9), upright('reedWall', 0.24, 0.2, 0.24, 2.3, 0.4, 1.9), upright('rail', 2.76, 0.2, 2.76, 2.8, 0.4, 1)],
+    boards: [upright('reedWall', 0.2, 0.24, 2.8, 0.24, 0.4, 1.9), upright('reedWall', 0.24, 0.2, 0.24, 2.3, 0.4, 1.9), upright('rail', 2.76, 0.2, 2.76, 2.8, 0.4, 1)],
     roofs: [{ picture: 'thatch', x: 0, y: 0, w: 3, h: 1.25, from: 1.75, to: 2.7 }, { picture: 'thatch', x: 0, y: 1.25, w: 3, h: 1.25, from: 2.7, to: 1.75 }],
   },
-  giantTree: { number: 45, name: 'Giant tree', kind: 'Outdoors', tags: ['Rainforest', 'Wilds'], w: 3, h: 3, boxes: [], boards: crossed('bigTrunk', 1.5, 1.5, 1.5, 0, 4.2) },
+  giantTree: { number: 45, name: 'Giant tree', kind: 'Outdoors', tags: ['Rainforest', 'Wilds'], w: 3, h: 3, boxes: [] },
   oxCart: {
     number: 46, name: 'Ox cart', kind: 'Vehicles', tags: ['Ranch', 'Market', 'Town'], w: 2, h: 3, boxes: [box(0.42, 0.8, 1.16, 1.9, 0.6), box(0.92, 0.02, 0.16, 0.78, 0.5), box(0.4, 0.08, 1.2, 0.12, 0.6)],
-    boards: [upright('oxWheel', 0.3, 1.25, 0.3, 2.25, 0, 1), upright('oxWheel', 1.7, 1.25, 1.7, 2.25, 0, 1), upright('cartStakes', 0.42, 0.8, 0.42, 2.7, 0.55, 1.25), upright('cartStakes', 1.58, 0.8, 1.58, 2.7, 0.55, 1.25)],
   },
   riverBoat: {
     number: 47, name: 'River boat', kind: 'Vehicles', tags: ['River', 'Rainforest', 'Harbor'], w: 2, h: 4,
     boxes: [box(0.8, 0.08, 0.4, 0.3, 0.6), box(0.5, 0.38, 1, 0.34, 0.55), box(0.32, 0.72, 1.36, 2.9, 0.3), box(0.42, 0.9, 1.16, 0.16, 0.45)],
-    boards: [upright('boatSide', 0.31, 0.72, 0.31, 3.62, 0, 0.6), upright('boatSide', 1.69, 0.72, 1.69, 3.62, 0, 0.6), upright('boatEnd', 0.4, 3.64, 1.6, 3.64, 0, 0.6), upright('boatEnd', 0.5, 0.37, 1.5, 0.37, 0, 0.6), ...[0.36, 1.64].flatMap((x) => [1.56, 3.14].flatMap((y) => pole(x, y, 1.6)))],
     roofs: [{ picture: 'thatch', x: 0.24, y: 1.46, w: 1.52, h: 0.9, from: 1.6, to: 1.85 }, { picture: 'thatch', x: 0.24, y: 2.36, w: 1.52, h: 0.9, from: 1.85, to: 1.6 }],
   },
-  pillowBed: { number: 48, name: 'Bed with seven pillows', kind: 'Furniture', tags: ["Witch's cave", 'Castle', 'Town'], w: 2, h: 2, boxes: [box(0.08, 0.1, 1.84, 1.84, 0.45)], boards: [upright('bedHead', 0.08, 0.1, 1.92, 0.1, 0, 1.25)] },
+  pillowBed: { number: 48, name: 'Bed with seven pillows', kind: 'Furniture', tags: ["Witch's cave", 'Castle', 'Town'], w: 2, h: 2, boxes: [box(0.08, 0.1, 1.84, 1.84, 0.45)] },
   terraceFront: {
     // As the chapel: the wall is at the back of its squares, and who stands there is on the steps.
     number: 49, name: 'Old city house front', kind: 'Architecture', tags: ['Foggy street', 'Haunted house'], w: 3, h: 1, boxes: [box(1.08, 0.32, 0.84, 0.6, 0.25, 'ashlar')],
@@ -227,24 +220,23 @@ export const LARGES = list({
   },
   hansomCab: {
     number: 50, name: 'Hansom cab', kind: 'Vehicles', tags: ['Foggy street'], w: 2, h: 3, boxes: [box(0.5, 1, 1, 0.4, 0.35), box(0.42, 1.3, 1.16, 1.1, 0.4), box(0.7, 2.42, 0.6, 0.36, 0.95)],
-    boards: [upright('cabShaft', 0.64, 0.04, 0.64, 1.24, 0.3, 0.6), upright('cabShaft', 1.34, 0.04, 1.34, 1.24, 0.3, 0.6), upright('cabSide', 0.42, 1.25, 0.42, 2.45, 0.25, 1.75), upright('cabSide', 1.58, 1.25, 1.58, 2.45, 0.25, 1.75), upright('cabBack', 0.42, 2.41, 1.58, 2.41, 0.25, 1.75), upright('cabApron', 0.42, 1.29, 1.58, 1.29, 0.25, 1.75), upright('cabWheel', 0.24, 1.25, 0.24, 2.45, 0, 1.2), upright('cabWheel', 1.76, 1.25, 1.76, 2.45, 0, 1.2)],
+    boards: [upright('cabSide', 0.42, 1.25, 0.42, 2.45, 0.25, 1.75), upright('cabSide', 1.58, 1.25, 1.58, 2.45, 0.25, 1.75), upright('cabBack', 0.42, 2.41, 1.58, 2.41, 0.25, 1.75), upright('cabApron', 0.42, 1.29, 1.58, 1.29, 0.25, 1.75)],
     roofs: [{ picture: 'cabTop', x: 0.38, y: 1.22, w: 1.24, h: 1.22, from: 1.68, to: 1.76 }],
   },
   carousel: {
     number: 51, name: 'Merry-go-round', kind: 'Decor', tags: ['Night fair', 'Festival'], w: 3, h: 3, boxes: [box(0.35, 0.1, 2.3, 2.8, 0.25), box(0.1, 0.35, 0.25, 2.3, 0.25), box(2.65, 0.35, 0.25, 2.3, 0.25)],
     boards: [
-      ...crossed('rideMast', 1.5, 1.5, 0.4, 0.25, 2.25), upright('rideHorses', 0.2, 0.42, 2.8, 0.42, 0.25, 1.85), upright('rideHorses', 0.2, 2.58, 2.8, 2.58, 0.25, 1.85), upright('rideHorses', 0.42, 0.2, 0.42, 2.8, 0.25, 1.85), upright('rideHorses', 2.58, 0.2, 2.58, 2.8, 0.25, 1.85),
-      upright('rideTrim', 0.1, 0.1, 2.9, 0.1, 1.75, 2.25), upright('rideTrim', 0.1, 2.9, 2.9, 2.9, 1.75, 2.25), upright('rideTrim', 0.1, 0.1, 0.1, 2.9, 1.75, 2.25), upright('rideTrim', 2.9, 0.1, 2.9, 2.9, 1.75, 2.25), upright('rideGable', 0.1, 0.1, 0.1, 2.9, 2.22, 2.95), upright('rideGable', 2.9, 0.1, 2.9, 2.9, 2.22, 2.95),
+      upright('rideHorses', 0.2, 0.42, 2.8, 0.42, 0.25, 1.85), upright('rideHorses', 0.2, 2.58, 2.8, 2.58, 0.25, 1.85), upright('rideHorses', 0.42, 0.2, 0.42, 2.8, 0.25, 1.85), upright('rideHorses', 2.58, 0.2, 2.58, 2.8, 0.25, 1.85),
+      upright('rideTrim', 0.1, 0.1, 2.9, 0.1, 1.75, 2.25), upright('rideTrim', 0.1, 2.9, 2.9, 2.9, 1.75, 2.25), upright('rideTrim', 0.1, 0.1, 0.1, 2.9, 1.75, 2.25), upright('rideTrim', 2.9, 0.1, 2.9, 2.9, 1.75, 2.25),
     ],
-    roofs: [{ picture: 'stripedTop', x: 0.08, y: 0.08, w: 2.84, h: 1.42, from: 2.22, to: 2.95 }, { picture: 'stripedTop', x: 0.08, y: 1.5, w: 2.84, h: 1.42, from: 2.95, to: 2.22 }],
   },
   curtainedBed: {
     number: 52, name: 'Bed with curtains', kind: 'Furniture', tags: ['Haunted house', 'Castle'], w: 2, h: 2, boxes: [box(0.08, 0.1, 1.84, 1.84, 0.45)],
-    boards: [upright('bedDrapes', 0.06, 0.08, 1.94, 0.08, 0, 2), ...[0.12, 1.88].flatMap((x) => pole(x, 1.86, 1.95, 'bedPost'))], roofs: [{ picture: 'velvetTop', x: 0.04, y: 0.04, w: 1.92, h: 0.7, from: 2, to: 1.94 }],
+    boards: [upright('bedDrapes', 0.06, 0.08, 1.94, 0.08, 0, 2)], roofs: [{ picture: 'velvetTop', x: 0.04, y: 0.04, w: 1.92, h: 0.7, from: 2, to: 1.94 }],
   },
-  sleepingEye: { number: 53, name: 'Huge eye, nearly shut', kind: 'Decor', tags: ['Cult cellar', 'Sea cave'], w: 3, h: 3, boxes: [], boards: [upright('eyelid', 0.2, 0.78, 2.8, 0.78, 0, 0.5), upright('eyelid', 0.2, 2.24, 2.8, 2.24, 0, 0.5)] },
-  dinosaurBones: { number: 54, name: 'Skeleton of a dinosaur', kind: 'Decor', tags: ['Library', 'Mad laboratory', 'Desert'], w: 2, h: 4, boxes: [box(0.1, 0.06, 1.8, 3.88, 0.2)], boards: [upright('boneSide', 1, 0.1, 1, 3.9, 0.2, 2.7), upright('boneJaw', 0.6, 0.62, 1.4, 0.62, 0.2, 2.7), ...[1.5, 1.8, 2.1].map((y) => upright('boneHoop', 0.64, y, 1.36, y, 0.95, 1.72))] },
-  stormMachine: { number: 55, name: 'Lightning machine', kind: 'Decor', tags: ['Mad laboratory'], w: 2, h: 2, boxes: [box(0.1, 0.1, 1.8, 1.8, 0.4, 'steel')], boards: crossed('stormCoil', 1, 0.92, 0.9, 0.4, 3.3) },
+  sleepingEye: { number: 53, name: 'Huge eye, nearly shut', kind: 'Decor', tags: ['Cult cellar', 'Sea cave'], w: 3, h: 3, boxes: [] },
+  dinosaurBones: { number: 54, name: 'Skeleton of a dinosaur', kind: 'Decor', tags: ['Library', 'Mad laboratory', 'Desert'], w: 2, h: 4, boxes: [box(0.1, 0.06, 1.8, 3.88, 0.2)] },
+  stormMachine: { number: 55, name: 'Lightning machine', kind: 'Decor', tags: ['Mad laboratory'], w: 2, h: 2, boxes: [box(0.1, 0.1, 1.8, 1.8, 0.4, 'steel')] },
 });
 export type Large = keyof typeof LARGES;
 export const LARGE_IDS = Object.keys(LARGES) as [Large, ...Large[]];

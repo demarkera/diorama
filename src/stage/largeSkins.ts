@@ -137,10 +137,10 @@ const DRAW: Record<string, (ctx: Ctx, color: string, other: string) => void> = {
   },
   glass(ctx) {
     for (let y = 0; y < T; y += 4) dot(ctx, dark(0.4 * (y / T)), 0, y, T, 4);
-    for (const [x, w] of [[24, 16], [52, 6]] as const) line(ctx, light(0.22), x + 46, 6, x - 16, 122, w);
+    for (const [x, w] of [[30, 9], [50, 3]] as const) line(ctx, light(0.08), x + 46, 6, x - 16, 122, w);
   },
   bark(ctx) {
-    for (let k = 0; k < 60; k++) { const [x, y] = [chance(k, 24) * T, chance(k, 25) * T]; const long = 18 + chance(k, 26) * 40; line(ctx, dark(0.34), x, y, x + (chance(k, 27) - 0.5) * 10, y + long, 4, 1.4); line(ctx, light(0.18), x + 4, y, x + 4 + (chance(k, 27) - 0.5) * 10, y + long, 2, 1); }
+    for (let k = 0; k < 60; k++) { const [x, y] = [chance(k, 24) * T, chance(k, 25) * T]; const long = 18 + chance(k, 26) * 40; line(ctx, dark(0.24), x, y, x + (chance(k, 27) - 0.5) * 10, y + long, 4, 1.4); line(ctx, light(0.08), x + 4, y, x + 4 + (chance(k, 27) - 0.5) * 10, y + long, 2, 1); }
   },
   leaf(ctx) {
     for (let k = 0; k < 190; k++) { const [x, y] = [chance(k, 28) * T, chance(k, 29) * T]; const tone = chance(k, 30); oval(ctx, dark(0.3), x + 2, y + 3, 8, 6); oval(ctx, tone > 0.55 ? light((tone - 0.55) * 0.55) : dark((0.55 - tone) * 0.5), x, y, 7, 5); oval(ctx, light(0.1), x - 2, y - 2, 3.4, 2.4); }
