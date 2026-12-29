@@ -19,8 +19,10 @@ import { photosTaken } from './figures/built.js';
 import { CASTERS_ONLY, castersIn } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
 import { CELL_H, FLOOR } from '../core/spriteSheet.js';
-import { HIGH as FIGURE_HIGH, PHOTO_H, PHOTO_W, type Stance, under } from './figures/index.js';
-import { FRAME_SHAPE, frameOf, posedShown, sideShown, SIZES, stanceOf, type Magic, type Sprite } from './sprites.js';
+import { actAt, doesOf, HIGH as FIGURE_HIGH, LEAVES, stanceOfAct, PHOTO_H, PHOTO_W, STEPS, type Act, type Figure, type Stance, under } from './figures/index.js';
+import { weaponOfStrike, type Weapon } from '../core/weaponNames.js';
+import { isShot } from './people.js';
+import { FRAME_SHAPE, frameOf, posedShown, sideShown, SIZES, stanceOf, swungFor, usesThing, type Magic, type Sprite } from './sprites.js';
 
 /** Drawn this small and shown large: the look of an old 3D game, and quick on any computer. */
 const WIDE = 480;
@@ -33,6 +35,8 @@ const STYLE_COLORS: Record<Style, [string, string]> = {
 };
 const MELEE = new Set<Style>(['slash', 'pierce', 'blunt', 'claw']);
 /** Everything else is magic, whether the log has it as a spell or as an attack. */
+/** Who strikes with one of these in a magic way casts. */
+const STAVES = new Set<Weapon>(['staff', 'quarterstaff', 'crook', 'skullStaff', 'gravityStaff']);
 const isMagic = (style: Style) => !MELEE.has(style) && style !== 'arrow' && style !== 'throw';
 
 /** The same "chance" for the same numbers, every time: a film must not change when it is played again. */
@@ -116,10 +120,10 @@ const withGrid = (own: Record<string, THREE.IUniform>) => (shader: { uniforms: R
       }`);
 };
 
-/** Dots, large from near; `smooth`: without ragged edges from far. */
+/** Dots, large from near; `smooth`: without ragged edges from far, and from near where it has the dots for it. */
 function pixels(c: HTMLCanvasElement, smooth = false): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter;
+  t.magFilter = smooth && c.width > PHOTO_W ? THREE.LinearFilter : THREE.NearestFilter;
   t.minFilter = smooth ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter;
   t.generateMipmaps = smooth;
   t.colorSpace = THREE.SRGBColorSpace;
@@ -175,6 +179,8 @@ function flamePicture(step: number): HTMLCanvasElement {
 export interface Stage {
   /** Draws a moment into the small picture: as the film looks at it, or from a camera of one's own. `near`: that camera comes closer rather than look through a wall. True while something built still waits for its photos: drawn again, it looks better. */
   draw(scene: Scene, second: number, own?: Cam, near?: boolean, marks?: readonly Mark[]): boolean;
+  /** Who will strike whom, as far as it is known: the photos of that attack are taken now, one at a time, and not in the middle of it. Null: nobody. */
+  ready(next: { who: string; target: string } | null): void;
   /** Takes all the photos that are still to be taken, before a video begins. */
   settle(): void;
   /** What is drawn on the ground, all over the map; null for nothing. Again after each change of that canvas. */
@@ -518,14 +524,20 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     ring.rotation.x = -Math.PI / 2;
     const stem = new THREE.Mesh(thread, ring.material);
     world.add(mesh, shadow, ring, stem);
-    return { actor, sprite, textures: new Map<HTMLCanvasElement, THREE.Texture>(), stone: new Map<HTMLCanvasElement, THREE.Texture>(), magic, material, mesh, shadow, ring, stem, lift: 0, theirs, side: undefined as number | undefined, shot: -1, photo: null as Photo | null, head: 0.5 };
+    return { actor, sprite, stone: new Map<HTMLCanvasElement, THREE.Texture>(), magic, material, mesh, shadow, ring, stem, lift: 0, theirs, side: undefined as number | undefined, shot: -1, photo: null as Photo | null, head: 0.5 };
   };
   type Person = ReturnType<typeof enter>;
+  /** Of everybody together: two who look the same share theirs. */
+  const shownOf = new Map<HTMLCanvasElement, THREE.Texture>();
   const textureOf = (p: Person, picture: HTMLCanvasElement): THREE.Texture => {
-    let t = p.textures.get(picture);
-    if (!t) {
-      p.textures.set(picture, (t = pixels(picture, !!p.sprite.figure)));
-      p.theirs.push(t);
+    const t = shownOf.get(picture) ?? pixels(picture, !!p.sprite.figure);
+    // The one that was shown last goes to the end; the first gives its place when there are many.
+    shownOf.delete(picture);
+    shownOf.set(picture, t);
+    if (shownOf.size > Math.max(160, people.size * 2)) {
+      const [old, first] = shownOf.entries().next().value!;
+      first.dispose();
+      shownOf.delete(old);
     }
     return t;
   };
@@ -678,12 +690,57 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     flash.color.set(bright); flash.intensity = 30 * Math.min(1, k) * (1 - fades); flash.position.set(at.x, footing(at, 1) + 1.4, at.y);
   }
 
+  /** So far from who strikes, a blade was thrown. */
+  const outOfReach = (from: { x: number; y: number }, to: { x: number; y: number }) => Math.hypot(from.x - to.x, from.y - to.y) > 4.5;
+  /** How this attack goes: it is seen in the arms of who makes it. Null for a potion. */
+  const wayOfBlow = (b: Beat, scene: Scene): Parameters<typeof actAt>[0] | null => {
+    if (b.kind === 'cast') return usesThing(b.name) ? null : 'spell';
+    if (b.kind !== 'strike') return null;
+    // A flaming sword is a sword; a wizard's staff casts.
+    const weapon = weaponOfStrike(b);
+    if (isMagic(b.style) && (weapon === 'none' || STAVES.has(weapon))) return 'spell';
+    if (isShot(weapon) || weapon === 'sling') return 'shot';
+    if (b.style === 'arrow') return weapon === 'none' ? 'shot' : 'throw';
+    if (b.style === 'throw') return weapon === 'none' ? 'toss' : 'throw';
+    if (weapon === 'none') return 'fist';
+    const [from, to] = [b.who, b.target].map((id) => scene.actors.find((a) => a.id === id));
+    return from && to && outOfReach(spot(from), spot(to)) ? 'throw' : 'blade';
+  };
+  /** Who holds what now: with another weapon it is another figure. */
+  const figureNow = ({ sprite }: Person, a: OnStage): Figure | undefined => (a.struck && sprite.armed ? sprite.armed(a.struck) : sprite.figure);
+  /** An app's own figure may know no more than the poses. */
+  const known = (figure: Figure, does: Stance | Act) => (typeof does === 'string' || figure.has ? does : stanceOfAct(does));
+
+  /** Who strikes whom next (`ready`). */
+  let next: { who: string; target: string } | null = null;
+  /** So many photos were taken for this picture. */
+  let fresh = 0;
+  /** Somebody kept an older one, for a picture or two. */
+  let heldBack = false;
+  /** One photo more at most: of the attack that is shown, or else of the one that comes. */
+  const prepare = (scene: Scene) => {
+    const b = scene.shot.beat;
+    const plays = b?.kind === 'strike' || b?.kind === 'cast';
+    const way = plays ? wayOfBlow(b, scene) : next ? 'blade' : null;
+    const [who, target] = plays ? [b.who, b.target] : [next?.who, next?.target];
+    const [a, o] = [who, target].map((id) => scene.actors.find((q) => q.id === id));
+    const p = a && people.get(a.id);
+    if (fresh || !way || !p || a.lying || a.shown <= 0 || p.side === undefined) return;
+    const [at, to] = [spot(a), o && o !== a ? spot(o) : null];
+    if (!plays && !to) return;
+    const side = plays || !to ? p.side : sideSeen({ x: to.x - at.x, y: to.y - at.y }, { x: camera.position.x - at.x, y: camera.position.z - at.y });
+    const figure = figureNow(p, a);
+    const does = doesOf(way);
+    const missing = figure?.has && STEPS.map((step): Act => ({ does, step })).find((act) => !figure.has!(act, side));
+    if (missing) figure!.photo(missing, side);
+  };
+
   /** `part`: of the shot. From one to where it lands, and what it does there. */
-  function effects(b: Extract<Beat, { kind: 'strike' | 'cast' }>, part: number, seed: number, from: OnStage | undefined, victims: OnStage[], onto: { x: number; y: number; z: number } | null, side: number) {
+  function effects(b: Extract<Beat, { kind: 'strike' | 'cast' }>, part: number, seed: number, from: OnStage | undefined, victims: OnStage[], onto: { x: number; y: number; z: number } | null, side: number, way: ReturnType<typeof wayOfBlow>) {
     const [bright, deep] = STYLE_COLORS[b.style];
     const source = from && spot(from);
     const chest = from ? middleOf(from) + 0.05 : 0.7;
-    const melee = b.kind === 'strike' && MELEE.has(b.style) && !(source && onto && Math.hypot(source.x - onto.x, source.y - onto.y) > 4.5);
+    const melee = way === 'blade' || way === 'fist';
     const missed = b.kind === 'strike' && (b.outcome === 'miss' || b.outcome === 'dodged');
     const wide = b.kind === 'cast' && victims.length > 1;
     const area = b.kind === 'cast' ? b.area : undefined;
@@ -694,13 +751,17 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     const light = soothes ? magic.light : undefined;
 
     // Gathering in the caster's hand, on the side they look to.
-    if (magic.hand && source && from && !from.lying && part < LANDS - 0.05) {
-      const k = part / (LANDS - 0.05);
+    const falls = b.kind === 'cast' && (b.style === 'radiant' || b.style === 'heal' || b.style === 'psychic');
+    const leaves = way === 'spell' ? LEAVES.spell : LEAVES.shot;
+    /** Until the light leaves the hand. */
+    const gathers = melee || falls || soothes || area ? LANDS - 0.05 : leaves;
+    if (magic.hand && source && from && !from.lying && part < gathers) {
+      const k = part / gathers;
       const { tall, flies } = people.get(from.id)!.sprite;
       showMagic(magic.hand, { x: source.x + right.x * side * tall * 0.5, y: source.y + right.z * side * tall * 0.5, z: source.z + flies + tall * 0.62 }, tall * mix(0.12, 0.4, ease(k)), { flipX: side });
       flash.color.set(deep); flash.intensity = 10 * k; flash.position.set(source.x, source.z + 1.2, source.y);
-    } else if (b.kind === 'cast' && source && part < LANDS - 0.05) {
-      const k = part / (LANDS - 0.05);
+    } else if (b.kind === 'cast' && source && part < gathers) {
+      const k = part / gathers;
       for (let i = 0; i < 26; i++) {
         const turn = i * 2.4 + part * 14;
         const r = (1 - k) * 0.9 * chance(i, seed) + 0.12;
@@ -728,8 +789,6 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     // By the body, not by how high it flies.
     const half = victims[0] ? people.get(victims[0].id)!.sprite.tall * 0.5 : 0.7;
     // On its way.
-    const falls = b.kind === 'cast' && (b.style === 'radiant' || b.style === 'heal' || b.style === 'psychic');
-    const leaves = 0.22;
     if (source && !melee && !falls && !outward && part > leaves && part < LANDS + (missed ? 0.2 : 0)) {
       const k = (part - leaves) / (LANDS - leaves);
       const over = missed ? 0.35 : 0;
@@ -999,8 +1058,9 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
   const leanNow = () => Math.max(0, steep() - 0.8);
   const [stood, scaled] = [new THREE.Matrix4(), new THREE.Vector3()];
 
-  function pose(p: Person, a: OnStage, scene: Scene, second: number) {
+  function pose(p: Person, given: OnStage, scene: Scene, second: number, live: boolean) {
     const { mesh, material, shadow, ring, stem, sprite } = p;
+    const a: OnStage = sprite.swings ? { ...given, ...swungFor(sprite, given, scene.shot.beat?.kind === 'cast' ? scene.shot.beat.name : '') } : given;
     const s = spot(a);
     const visible = a.here && a.shown > 0.02;
     mesh.visible = ring.visible = visible;
@@ -1016,11 +1076,18 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       p.side = sideSeen(face, { x: camera.position.x - s.x, y: camera.position.z - s.y }, p.shot === scene.index ? p.side : undefined);
       p.shot = scene.index;
     }
-    let stance: Stance | null = null;
-    if (sprite.figure) {
+    let stance: Stance | Act | null = null;
+    const figure = figureNow(p, a);
+    if (figure) {
       const beat = scene.shot.beat;
-      stance = a.lying ? 'down' : stanceOf(a.pose, a.part, second, beat?.kind === 'cast' ? beat.name : '');
-      const picture = sprite.figure.photo(stance, p.side!);
+      const way = beat && 'who' in beat && beat.who === a.id && (a.pose === 'windup' || a.pose === 'strike' || a.pose === 'cast') ? wayOfBlow(beat, scene) : null;
+      stance = a.lying ? 'down' : way ? (actAt(way, scene.part) ?? 'idle') : stanceOf(a.pose, a.part, second, beat?.kind === 'cast' ? beat.name : '');
+      const does = (stance = known(figure, stance));
+      const there = !figure.has || figure.has(does, p.side!);
+      // Many who turn at once would stop the table: the others keep their last photo for a picture or two. A film waits for all.
+      const picture = there || !live || !p.photo || fresh < 2 ? figure.photo(does, p.side!) : null;
+      if (!there && picture) fresh++;
+      heldBack ||= !there && !!live && !!p.photo && !picture && fresh >= 2;
       // Where none can be taken now, the last one stays.
       if (picture) p.photo = { picture, lying: stance === 'down' };
     }
@@ -1067,9 +1134,9 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     const back = Math.sin(lean) * half;
     mesh.position.set(px - Math.sin(yaw) * back, s.z + fly + up + mix(half * Math.cos(lean), tall * 0.18, fall) + lean * 0.05, py - Math.cos(yaw) * back);
     // A photo has its own lean and fall, and is never mirrored: the weapon stays in the right hand.
-    if (photo) p.head = standPhoto(mesh, photo, tall, { x: px, y: py, z: s.z + (photo.lying ? 0 : fly + up) }, yaw, photo.lying ? Math.max(0, steep()) : leanNow(), sprite.figure?.high());
+    if (photo) p.head = standPhoto(mesh, photo, tall, { x: px, y: py, z: s.z + (photo.lying ? 0 : fly + up) }, yaw, photo.lying ? Math.max(0, steep()) : leanNow(), (sprite.figure ?? figure)?.high());
     // Not for who is only half there yet, nor for who is on the way out. Breath and wing beats don't move it: it would be drawn for each picture.
-    if (casters && stance && a.shown > 0.5) casters.person(a.id, sprite.figure!.shadow(stance), stood.makeRotationY(-Math.atan2(face.y, face.x)).scale(scaled.setScalar(sprite.tall / 100)).setPosition(px, s.z + (stance === 'down' ? 0 : sprite.flies * (1 - down)), py));
+    if (casters && stance && a.shown > 0.5) casters.person(a.id, figure!.shadow(stance), stood.makeRotationY(-Math.atan2(face.y, face.x)).scale(scaled.setScalar(sprite.tall / 100)).setPosition(px, s.z + (stance === 'down' ? 0 : sprite.flies * (1 - down)), py));
     // Light: the torches near them, a flash of red when hurt.
     let light = 0.86;
     let warm = 0;
@@ -1266,7 +1333,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
         const middle = b.kind === 'cast' && b.area ? areaMiddle(b.area) : null;
         const onto = middle ? { ...middle, z: footing(middle, 1) } : spots.length ? { x: spots.reduce((n, s) => n + s.x, 0) / spots.length, y: spots.reduce((n, s) => n + s.y, 0) / spots.length, z: spots[0]!.z } : null;
         const from = find(b.who);
-        effects(b, part, index + 1, from, victims, onto, from ? sideOf(from, scene) : 1);
+        effects(b, part, index + 1, from, victims, onto, from ? sideOf(from, scene) : 1, wayOfBlow(b, scene));
       }
       if (b?.kind === 'shift') {
         // Leaves and light whirl up round them, and somebody else steps out.
@@ -1285,11 +1352,13 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       sparkGeometry.setDrawRange(0, used);
       sparkGeometry.attributes.position!.needsUpdate = true;
       sparkGeometry.attributes.color!.needsUpdate = true;
+      [fresh, heldBack] = [0, false];
       for (const p of people.values()) p.mesh.visible = p.shadow.visible = p.ring.visible = p.stem.visible = false;
       for (const a of actors) {
         const p = people.get(a.id);
-        if (p) pose(p, a, scene, second);
+        if (p) pose(p, a, scene, second, !!own);
       }
+      prepare(scene);
       if (casters?.settled()) renderer.shadowMap.needsUpdate = true;
       const waiting = new Set<string>();
       for (const m of marks) {
@@ -1308,7 +1377,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
         const from = now && spot(now);
         const looks = m.looks ?? (from && { x: m.at.x - from.x, y: m.at.y - from.y });
         const side = looks ? sideSeen(looks, { x: camera.position.x - m.at.x, y: camera.position.z - m.at.y }) : 1;
-        const picture = figure?.photo('idle', side);
+        const picture = (now && figureNow(p, now) || figure)?.photo('idle', side);
         g.material.map = textureOf(p, picture ?? p.sprite.sides?.[side] ?? p.sprite.frames.idle);
         if (picture) {
           standPhoto(g, { picture, lying: false }, tall, { ...m.at, z: z + p.sprite.flies }, yaw, lean);
@@ -1321,7 +1390,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       for (const id of [...ghosts.keys()]) if (!waiting.has(id)) noGhost(id);
       marked.draw(marks, second);
       renderer.render(world, camera);
-      return more;
+      return more || heldBack;
     },
     cost() {
       const gl = renderer.getContext();
@@ -1337,6 +1406,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       // The first one also prepares; a hiccup is no slow device.
       return Math.min(...times.slice(1));
     },
+    ready(to) { next = to; },
     settle: () => void things.develop(true),
     footing,
     onScreen(x, y, z, squares = 1) {
@@ -1364,6 +1434,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       drawn.value.dispose();
       kindle([]);
       for (const id of [...people.keys()]) leave(id);
+      shownOf.forEach((t) => t.dispose());
       trash.forEach((t) => t.dispose());
     },
   };

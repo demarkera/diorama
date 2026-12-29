@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { infoOf, LARGE_IDS, largeSize, type Large } from '../src/core/large.js';
 import { flatRelief, withScenery } from '../src/core/mapRelief.js';
 import { changeScenery, THING_IDS, THINGS, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
-import { OUTFITS } from '../src/core/recapLooks.js';
+import { guessOf, OUTFITS } from '../src/core/recapLooks.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
 import { BUILDS, takePhotos } from '../src/stage/figures/built.js';
 import { CREATURES, figureOf, STANCES, under } from '../src/stage/figures/index.js';
@@ -11,18 +11,28 @@ import { paintMap } from '../src/stage/mapPicture.js';
 import { buildStage } from '../src/stage/scene.js';
 import { shapesOf } from '../src/stage/sceneryArt.js';
 import { ofLight } from '../src/stage/ofLight.js';
-import { spriteOf } from '../src/stage/sprites.js';
+import { settings } from '../src/stage/settings.js';
+import { inOther, spriteOf, type Sprite } from '../src/stage/sprites.js';
+import type { Beat, Style } from '../src/core/story.js';
+import { filmOf, sceneOf, type Struck } from '../src/core/recapFilm.js';
+import type { Act, Figure } from '../src/stage/figures/index.js';
 import { surroundings } from '../src/stage/surroundings.js';
 
+/** The plain studio, on every computer; the sharp one only where a test says so: without a graphics card it takes ten times as long. */
+settings.photos = 'plain';
+function sharply<T>(build: () => T): T {
+  settings.photos = 'sharp';
+  try { return build(); } finally { settings.photos = 'plain'; }
+}
 type Figured = Parameters<typeof figureOf>[0];
 type Stance = (typeof STANCES)[number];
 const MAN = { build: 'average', head: 'person', wears: 'nothing', hair: 'short', beard: 'none', glasses: false, outfit: 'leather', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
 
 /** Photos of somebody, side by side. `pink`: how far right of the middle the colour of the token is. */
-function sheet({ look, ...who }: { look?: object; creature?: string }, stances: readonly Stance[] = STANCES) {
+function sheet({ look, ...who }: { look?: object; creature?: string }, stances: readonly (Stance | Act)[] = STANCES, sides = [0, 1, 2, 3, 4, 5, 6, 7]) {
   const accent = [255, 20, 160];
   const figure = figureOf((who.creature ? { accent, ...who } : { accent, weapon: 'none', shield: false, cape: false, ...who, look: { ...MAN, ...look } }) as Figured);
-  return stances.flatMap((stance) => [0, 1, 2, 3, 4, 5, 6, 7].map((side) => {
+  return stances.flatMap((stance) => sides.map((side) => {
     const c = figure.photo(stance, side);
     if (!c) throw new Error('no photo');
     const { width: w, height: h } = c;
@@ -37,7 +47,7 @@ function sheet({ look, ...who }: { look?: object; creature?: string }, stances: 
       if (!x || !y || x === w - 1 || y === h - 1) edge = true;
       if (d[i]! > 120 && d[i]! > d[i + 1]! * 3 && d[i + 2]! > d[i + 1]! * 2) { pink += x - w / 2; pinks++; }
     }
-    return { stance, side, body, edge, lowest: h - under(stance === 'down') - lowest, pink: pinks > 40 ? pink / pinks : null, print: `${body} ${print}` };
+    return { stance, side, wide: w, body, edge, lowest: ((h - lowest) * 224) / w - under(stance === 'down'), pink: pinks > 40 ? pink / pinks : null, print: `${body} ${print}` };
   }));
 }
 /** The enemies of Crit and Run who are people, as they stand on a map. */
@@ -277,6 +287,105 @@ async function standing(name: string, art: string) {
   return { flies, still: !!still };
 }
 
-const engine = { STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing };
+const HERO = { size: 'medium', color: '#7b2f33', imageUrl: '', art: null, by: null, health: 4, down: false, dead: false };
+type Actor = Parameters<typeof spriteOf>[0];
+const pair = () => [{ ...HERO, id: 'h', name: 'Hero', hero: true, start: { x: 9, y: 10 } }, { ...HERO, id: 'm', name: 'Other', hero: false, start: { x: 10, y: 10 } }] as unknown as Actor[];
+const strikeOf = (label: string, style: Style): Beat => ({ kind: 'strike', who: 'h', target: 'm', label, style, outcome: 'miss', crit: false, damage: null, part: null, hurts: [] });
+const shot = (c: HTMLCanvasElement) => printOf(c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data);
+
+/** A film of these blows by a hero who came with `first`: for the start, and for the first picture and the hit of each blow, which photos of theirs were asked for. `way`: how an app changes the figure. */
+async function blows(all: [string, Style][], first: 'sword' | 'none', way?: 'wrapped' | 'poses only') {
+  const beats = all.map(([label, style]) => strikeOf(label, style));
+  const cast = pair();
+  const asked: string[] = [];
+  const watch = (name: string) => (f: Figure): Figure => {
+    const { has, ...poses } = f;
+    return { ...(way === 'poses only' ? poses : { ...poses, has: has! }), photo: (does, side) => { asked.push(`${name} ${typeof does === 'string' ? does : `${does.does} ${does.step}`}`); return f.photo(does, side); } };
+  };
+  const sprites = new Map<string, Sprite>();
+  for (const a of cast) {
+    const sprite = await spriteOf(a, beats, null, {}, null, undefined, a.id === 'h' && first !== 'none' ? { weapon: first } : undefined);
+    if (a.id !== 'h') { sprites.set(a.id, sprite); continue; }
+    // By name: which figure it is, is what the weapon says.
+    const named = inOther(sprite, watch('first'));
+    sprites.set(a.id, { ...named, armed: (struck) => watch(struck.label)(sprite.armed!(struck)) });
+  }
+  const recap = { cast, beats, result: { rounds: 1, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } } as unknown as Parameters<typeof filmOf>[0];
+  const film = filmOf(recap);
+  const stage = buildStage({ recap, relief: flatRelief(COLS, ROWS), scenery: null, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 8, null), cols: COLS, rows: ROWS, sprites } as unknown as Parameters<typeof buildStage>[0]);
+  const at = (index: number, part: number) => { asked.length = 0; stage.draw(sceneOf(film, index, part), 1); return asked[0]; };
+  const seen = film.shots.flatMap((s, i) => (s.kind === 'title' ? [at(i, 0.5)] : s.beat ? [at(i, 0.02), at(i, 0.44), at(i, 0.9)] : []));
+  stage.dispose();
+  return seen;
+}
+
+/** From behind, dots that are no cape with cape on both sides of them: a body that comes through it. For each moment of a blow. */
+function throughTheCape(look: object, weapon: string) {
+  const figure = figureOf({ accent: [255, 20, 160], weapon, shield: false, cape: true, look: { ...MAN, ...look } } as Figured);
+  return ([1, 2, 3, 4, 5, 6] as const).map((step) => {
+    const c = figure.photo({ does: 'blow', step }, 4)!;
+    const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+    let holes = 0;
+    for (let y = 0; y < c.height; y++) {
+      const cape = Array.from({ length: c.width }, (_, x) => { const [r, g, b, a] = data.subarray((y * c.width + x) * 4); return a! > 0 && r! > g! * 2.5 && b! > g! * 1.8; });
+      const [from, to] = [cape.indexOf(true), cape.lastIndexOf(true)];
+      // The seam that a line draws is a dot or two.
+      for (let x = from, wide = 0; x >= 0 && x <= to; x++) { wide = cape[x] ? 0 : wide + 1; if (wide > 3) holes++; }
+    }
+    return holes;
+  });
+}
+/** Heroes on a live table: how many new photos each picture takes and whether it says that some still wait, as the camera goes round them; and then what is ready of a blow that is known to come. */
+async function crowd(n: number) {
+  const cast = Array.from({ length: n }, (_, i) => ({ ...pair()[0]!, id: `h${i}`, name: `Hero ${i}` }));
+  const taken: string[] = [];
+  const sprites = new Map<string, Sprite>();
+  for (const [i, a] of cast.entries()) {
+    const sprite = await spriteOf(a, [], null, { cloth: `#${(i + 1).toString(16).padStart(2, '0')}4060` }, null, undefined, { weapon: 'sword' });
+    sprites.set(a.id, inOther(sprite, (f) => ({ ...f, photo: (does, side) => { if (!f.has!(does, side)) taken.push(typeof does === 'string' ? does : `${does.does} ${does.step}`); return f.photo(does, side); } })));
+  }
+  const recap = { cast, beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } };
+  const stage = buildStage({ recap, relief: flatRelief(COLS, ROWS), scenery: null, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 8, null), cols: COLS, rows: ROWS, sprites } as unknown as Parameters<typeof buildStage>[0]);
+  const actors = cast.map((a, i) => ({ id: a.id, x: 6 + i, y: 10, pose: 'idle', part: 0, here: true, shown: 1, health: 1, out: false, lying: false, dead: false, high: 0, looks: { x: 1, y: 0 } }));
+  const draw = (angle: number) => {
+    taken.length = 0;
+    const waits = stage.draw({ index: 0, part: 0, shot: { start: 0, seconds: 1, beat: null, kind: 'beat' }, actors } as unknown as Parameters<typeof stage.draw>[0], 0, { x: 10, y: 10, z: 0.6, angle, far: 8, high: 5 });
+    return { taken: [...taken], waits };
+  };
+  for (let i = 0; i < n * 2; i++) draw(Math.PI / 2);
+  const turned = Array.from({ length: n }, () => draw(-Math.PI / 2)).map(({ taken, waits }) => [taken.length, waits]);
+  stage.ready({ who: 'h0', target: 'h1' });
+  const comes = Array.from({ length: 8 }, () => draw(-Math.PI / 2).taken.join());
+  stage.dispose();
+  return { turned, comes };
+}
+/** How broad somebody is whose build is by their strength, and once another build was chosen for them by hand. */
+async function builds() {
+  const [hero] = pair() as [Actor];
+  const guess = { ...guessOf({ race: 'Human', kind: 'Fighter' }), muscle: 3 as const };
+  const look = async (change: object) => { const s = await spriteOf(hero, [], guess, change); return { muscle: s.look!.muscle, tall: s.tall }; };
+  return { strong: await look({}), chosen: await look({ build: 'small' }) };
+}
+/** What is in the hand once a film began, against somebody who only ever had that. */
+async function atTheStart() {
+  const [hero] = pair() as [Actor];
+  const [sword, bow] = [strikeOf('Longsword', 'slash'), strikeOf('Longbow', 'arrow')];
+  const idle = async (beats: Beat[], has?: { weapon: 'sword' | 'longbow' }) => shot((await spriteOf(hero, beats, null, {}, null, undefined, has)).figure!.photo('idle', 1)!);
+  const after = async (blow: Struck) => shot((await spriteOf(hero, [], null, {}, null, undefined, { weapon: 'sword' })).armed!(blow).photo('idle', 1)!);
+  return { sword: await idle([], { weapon: 'sword' }), bow: await idle([], { weapon: 'longbow' }), known: await idle([sword, bow], { weapon: 'sword' }), unknown: await idle([sword, bow]), struck: await after({ label: 'Longbow', style: 'arrow' }), named: await after({ label: 'Silence', style: 'arrow', weapon: 'longbow' }) };
+}
+
+/** Photos on a device that can't keep what the light needs: how many come, and whether a drawing context from before is still there. */
+function noFloats(n: number) {
+  const before = document.createElement('canvas').getContext('webgl2')!;
+  const real = WebGL2RenderingContext.prototype.getExtension as (name: string) => unknown;
+  WebGL2RenderingContext.prototype.getExtension = function (this: WebGL2RenderingContext, name: string) { return /color_buffer/.test(name) ? null : real.call(this, name); } as typeof WebGL2RenderingContext.prototype.getExtension;
+  try {
+    const taken = sharply(() => Array.from({ length: n }, (_, i) => figureOf({ accent: [i, 0, 0], weapon: 'none', shield: false, look: MAN } as Figured).photo('idle', i % 8)));
+    return { taken: taken.filter(Boolean).length, wide: taken[0]?.width, lost: before.isContextLost() };
+  } finally { WebGL2RenderingContext.prototype.getExtension = real as typeof WebGL2RenderingContext.prototype.getExtension; }
+}
+
+const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

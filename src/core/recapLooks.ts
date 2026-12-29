@@ -1,4 +1,6 @@
 /** How someone is drawn in the 3D fights, as far as race and class say it. Pure: the portrait's colours are the browser's to add. */
+import type { Muscle } from './physique.js';
+
 export const HEADS = ['person', 'elf', 'dragon', 'orc', 'horned', 'beast', 'skull'] as const;
 export const WEARS = ['nothing', 'hood', 'hat', 'helmet', 'mask', 'visor', 'wideHat'] as const;
 export const HAIRS = ['short', 'long', 'bald', 'mohawk'] as const;
@@ -46,6 +48,8 @@ export interface Guess {
   outfit: (typeof OUTFITS)[number];
   skin: string | null;
   hairColor: string | null;
+  /** How strong they look (physique.ts), where the server knows their scores. */
+  muscle?: Muscle;
 }
 
 const first = <T>(text: string, rules: [RegExp, T][], other: T): T => rules.find(([words]) => words.test(text))?.[1] ?? other;

@@ -15,11 +15,17 @@ export const onGround = ([x, y, z]: V): V => [x, Math.max(2, y), z];
 /** A lash from the end of its handle: it hangs in a loop, and swung forward it flies out. */
 function lash({ at, d }: Tools, from: number, long: number): V[] {
   const start = at(from);
-  if (d[1] < 0.2) return Array.from({ length: 15 }, (_, k) => at(from + (k / 14) * long, Math.sin(k * 0.75) * 4 * (k / 14), Math.sin(k * 0.6) * 3));
+  if (d[1] < 0.5) return Array.from({ length: 15 }, (_, k) => {
+    const t = k / 14;
+    // One long wave, its end falling.
+    return add(at(from + t * (long - 11), 0, Math.sin(t * 5) * 3), [0, Math.sin(t * Math.PI) * 9 - 13 * t * t, 0]);
+  });
+  // Raised over the head it trails behind them.
+  const trails = start[1] > 64 ? -4 : 1;
   return Array.from({ length: 17 }, (_, k): V => {
     const t = k / 16;
     // Up a little out of the hand, over, and down beside the leg with a curl at its end.
-    return onGround(add(add(start, d, 13 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.75)), [9 * t + (t > 0.7 ? Math.sin((t - 0.7) * 16) * 5 : 0), -58 * t * t * (long / 60), Math.sin(t * 5) * 4]));
+    return onGround(add(add(start, d, 13 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.75)), [9 * t * trails + (t > 0.7 ? Math.sin((t - 0.7) * 16) * 5 : 0), -58 * t * t * (long / 60), Math.sin(t * 5) * 4]));
   });
 }
 /** Three small ones between the fingers. */

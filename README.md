@@ -20,6 +20,8 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
 | **Figures** | 249 bodies of creatures and machines, and people with 7 heads, 6 builds and 21 outfits, from plate to a combat vest, a duster, a frock coat, a space suit, the leather of a cowhand and a dress to the floor |
 | **Weapons** | 165: every weapon of the D&D 5e SRD, and those of seven settings of Crit and Run, from a sling to a railgun, a lasso, an anchor, a laser sword, an umbrella and a candlestick. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
+| **Attacks** | Each weapon moves its own way: a swing with one hand or two, a stab, a thrust, a bow, a gun, a throw, a spell. A figure stands with the first weapon of `Arms`, takes the one it strikes with, and keeps it, also when it is hit. An uploaded sprite without its own pictures for these uses its swing |
+| **Bodies** | `muscle` in a `Look`, from 0 (thin) to 3 (massive). `muscleOf` in `core/physique` finds it from the race and the numbers of a sheet |
 | **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
 | **Your own art** | A sprite sheet for a hero or a monster, from eight sides in every pose if you like; a picture for a thing |
@@ -142,7 +144,7 @@ zoneOn(bridge.zones, { x: 11, y: 12 }); // Shallows, difficult
 
 ## Why it is light
 
-- **3D models that become pictures.** A figure is built from simple shapes, photographed once from each side, and shown as a picture. You get the depth of 3D for the price of a sprite.
+- **3D models that become pictures.** A figure is built from simple shapes, photographed once from each side, and shown as a picture. You get the depth of 3D for the price of a sprite. With a graphics card the pictures have twice the dots and real light; without one they are plain and quick. `settings.photos` chooses for you: `'auto'`, `'sharp'` or `'plain'`.
 - **Small.** The whole example below, three.js included, is about 290 KB to download.
 - **Only what you use.** A page that shows the flat map does not load three.js.
 - **One dependency:** three.js.
@@ -230,7 +232,7 @@ stage.draw(now, seconds, cam);
 | `@demarkera/diorama/core/…` | The data: what is built (`scenery`, `large`), heights (`mapRelief`), a story and its film (`story`, `recapFilm`), sprite sheets (`spriteSheet`), places to begin with (`readyPlaces`) | Nothing: a server can use it |
 | `@demarkera/diorama/stage/…` | The drawing: the flat map (`mapPicture`, `sceneryArt`), the 3D stage (`scene`), figures (`sprites`, `figures/`), the cameras (`viewCamera`, `thirdPerson`) | A browser; `scene` and `figures/` need three.js |
 
-Import the file that you need. There is no index on purpose: with one, the flat map would load three.js too. `stage/settings.ts` has what an app may change: the folder of its creature drawings, and the letters of the titles.
+Import the file that you need. There is no index on purpose: with one, the flat map would load three.js too. `stage/settings.ts` has what an app may change: the folder of its creature drawings, and the letters of the titles, and how sharp the figures are.
 
 ## What it leaves to you
 

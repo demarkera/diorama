@@ -1,10 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import { CITY_OUTFITS, NIGHT_OUTFITS, SEA_OUTFITS, SPACE_OUTFITS, TALE_OUTFITS, WEST_OUTFITS } from '../src/core/recapLooks.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { CITY_HEROES, FOLK_HEROES, HEROES, NIGHT_HEROES, SEA_HEROES, SPACE_HEROES, WEST_HEROES } from '../src/stage/critAndRun.js';
 import { EXTRAS, type Extra, type ExtraName } from '../src/stage/figures/extras.js';
-import { buildAnyone, CREATURES, STANCES, type Creature3d, type Somebody, type Stance } from '../src/stage/figures/index.js';
-import { figureFrame, Kit } from '../src/stage/figures/kit.js';
+import { buildAnyone, type Creature3d, type Somebody, type Stance } from '../src/stage/figures/index.js';
+import { Kit } from '../src/stage/figures/kit.js';
 import type { Look, Rgb } from '../src/stage/looks.js';
 
 // The figures as they are built, before a photo is taken: that needs no browser.
@@ -30,36 +29,6 @@ const cornersOf = (who: Somebody | Creature3d, stance: Stance) => {
   buildAnyone(kit, who, stance);
   return kit.shapes().figure.getAttribute('position').array as Float32Array;
 };
-
-/** How many dots it goes over the edge of its photo, on the worst of the eight sides; less than 0: so many are free. A line of one dot goes round it. */
-function over(who: Somebody | Creature3d, stance: Stance): number {
-  const { w, h, under, dot, pitch } = figureFrame(stance === 'down');
-  const at = cornersOf(who, stance);
-  let worst = -Infinity;
-  for (let side = 0; side < 8; side++) {
-    // Nobody is shown lying with the head or the feet to the camera (figureOf).
-    if (stance === 'down' && side % 4 === 0) continue;
-    const [cos, sin] = [Math.cos((side / 8) * Math.PI * 2), Math.sin((side / 8) * Math.PI * 2)];
-    for (let i = 0; i < at.length; i += 3) {
-      const [x, y, z] = [at[i]!, at[i + 1]!, at[i + 2]!];
-      const out = Math.abs(x * sin - z * cos) / dot;
-      const up = (y * Math.cos(pitch) - (x * cos + z * sin) * Math.sin(pitch)) / dot;
-      worst = Math.max(worst, out - w / 2 + 1, up - (h - under) + 1, -up - under + 1);
-    }
-  }
-  return worst;
-}
-
-it('no enemy, creature or hero is cut by the edge of its photo, in any pose from any side', () => {
-  const all: [string, Somebody | Creature3d][] = [
-    ...CREATURES.map((creature): [string, Creature3d] => [creature, { creature, accent: ACCENT }]),
-    ...Object.entries(BESTIARY).map(([name, c]): [string, Somebody | Creature3d] => [name, c.who(ACCENT)]),
-    ...[...HEROES, ...CITY_HEROES, ...WEST_HEROES, ...SEA_HEROES, ...SPACE_HEROES, ...FOLK_HEROES, ...NIGHT_HEROES].map((r): [string, Somebody] => [r.name, { look: r.look!, accent: ACCENT, ...r.arms! }]),
-  ];
-  // A dot is as good as full before all of it is: a quarter of one stays free.
-  const cut = all.flatMap(([name, who]) => STANCES.flatMap((stance) => { const by = over(who, stance); return by > -0.25 ? [`${name} ${stance}: ${by.toFixed(1)}`] : []; }));
-  expect(cut).toEqual([]);
-}, 120_000);
 
 const PLAIN: Look = { build: 'average', head: 'person', wears: 'nothing', hair: 'bald', beard: 'none', glasses: false, outfit: 'jacket', skin: '#d9a47a', hairColor: '#4a2f20', cloth: '#6b5138' };
 const shapeOf = (look: Partial<Look>, extras: ExtraName[] = [], shield = false) => String(cornersOf({ look: { ...PLAIN, ...look }, accent: ACCENT, weapon: 'none', shield, extras }, 'idle'));

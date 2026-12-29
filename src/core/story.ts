@@ -1,5 +1,6 @@
 /** What the engine is told: who is there, and what happens. Whoever makes one (recap.ts) decides what may be in it. */
 import type { Colors } from './colors.js';
+import type { Weapon } from './weaponNames.js';
 import type { Area } from './area.js';
 import type { Cell, TokenSize } from './cells.js';
 
@@ -37,7 +38,7 @@ export type Beat =
   /** A druid becomes a beast (`back`: themselves again): one token went as the other came. */
   | { kind: 'shift'; who: string; into: string; at: Cell; back: boolean; bearing?: Bearing }
   | { kind: 'move'; who: string; path: Cell[] }
-  | { kind: 'strike'; who: string; target: string | null; label: string; style: Style; outcome: 'hit' | 'miss' | 'dodged' | null; crit: boolean; damage: number | null; part: string | null; hurts: Hurt[] }
+  | { kind: 'strike'; who: string; target: string | null; label: string; /** What kind of weapon it is, where the app knows it: a greataxe may be called "Fury". */ weapon?: Weapon; style: Style; outcome: 'hit' | 'miss' | 'dodged' | null; crit: boolean; damage: number | null; part: string | null; hurts: Hurt[] }
   | { kind: 'cast'; who: string; target: string | null; name: string; style: Style; damage: number | null; hurts: Hurt[]; area?: Area }
   /** Someone's health changed and the log doesn't say by what. */
   | { kind: 'hurt'; healed: boolean; hurts: Hurt[] }
