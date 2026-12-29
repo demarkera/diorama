@@ -229,9 +229,11 @@ const giantLily: Solid = (kit) => {
 const backwardTracks: Solid = (kit) => { for (const [k, x] of [-36, -12, 12, 36].entries()) { const z = k % 2 ? 11 : -11; kit.next().ball([92, 62, 44], [x, 0.4, z], [9, 2, 5.4]); kit.next().ball([92, 62, 44], [x + 8, 0.4, z], [5, 1, 4]); for (let j = 0; j < 5; j++) kit.next().ball([92, 62, 44], [x - 11 - (j === 2 ? 1 : 0), 0.4, z - 5 + j * 2.5], [1.9, 1, 1.5]); } };
 const whirlwind: Solid = (kit) => {
   const dust: Rgb = [206, 176, 134];
-  // Three bands of dust that go up round each other, wide at the top.
-  for (let k = 0; k < 24; k++) for (const [j, from] of [0, 2.1, 4.2].entries()) { const [t, y, r] = [from + k * 0.5, 4 + k * 6.4, 6 + k * 1.56]; kit.next().rod(shade(dust, 0.8 + ((k + j) % 4) * 0.12), [0, 0.3, 0.6].map((d): V => [Math.cos(t + d) * r + Math.sin(k * 0.3) * 5, y + d * 8, Math.sin(t + d) * r]), 2.4 + k * 0.12); }
-  around(9, (c, s, k) => kit.next().ball(shade(dust, 0.9 + (k % 2) * 0.12), [c * 20, 4, s * 20], [9, 5, 9])); for (const [k, [t, y, r]] of ([[0.4, 44, 26], [2.4, 78, 32], [4.2, 104, 40], [5.4, 60, 30], [1.4, 126, 42]] as const).entries()) kit.next().ball(k % 2 ? LEAF : [190, 110, 50], [Math.cos(t) * r, y, Math.sin(t) * r], [5, 1.8, 3.4]);
+  // Dust that goes round: swirls one over the other, each wider than the one below, thick in their middle, with air between.
+  const at = (y: number) => [Math.sin(y * 0.045) * 7, 3 + (y / 160) ** 1.2 * 27] as const;
+  for (let band = 0; band < 8; band++) { kit.next(); for (let k = 0; k <= 14; k++) { const [t, y] = [band * 2.4 + k * 0.45, 8 + band * 18 + k * 0.85]; const [x, r] = at(y); const thick = 2 + Math.sin(((k + 0.6) / 15.2) * Math.PI) * (3.4 + band * 0.9); kit.ball(shade(dust, 0.94 + (band % 3) * 0.1), [x + Math.cos(t) * r, y, Math.sin(t) * r], [thick * 1.6, thick * 0.85, thick * 1.6]); } }
+  around(7, (c, s, k) => kit.next().ball(shade(dust, 0.9 + (k % 2) * 0.12), [c * 19, 3, s * 19], [10, 5, 10]));
+  for (const [k, [t, y]] of ([[0.6, 52], [2.9, 100], [4.6, 138]] as const).entries()) { const [x, r] = at(y); kit.next().ball(k % 2 ? LEAF : [190, 110, 50], [x + Math.cos(t) * (r + 9), y, Math.sin(t) * (r + 9)], [5, 1.8, 3.4]); }
 };
 const whirlBottle: Solid = (kit) => {
   up(kit, BARK, 0, 0, 0, 26, 21, 18); kit.next().limb(PALE_OAK, [0, 26, 0], [0, 28, 0], 18, 18); ring(kit.next(), OAK, [0, 28, 0], 10, 'y', 1);
@@ -342,7 +344,7 @@ export const TALE_BUILDS = madeOf({
 ], {
   festivalFire: [['glow', [DEEP, HOT, FLAME]]],
   paperBalloon: [['glow', [DEEP, HOT, FLAME]], ['stone', [[140, 134, 124]]]],
-  popcornCart: [['slime', [[150, 200, 220]]]],
+  popcornCart: [['slime', [[150, 200, 220]]], ['paint', [RED, YELLOW]]],
   cornPot: [['glow', [DEEP, HOT, FLAME]], ['stone', [[146, 138, 130]]], ['hide', [YELLOW]], ['cloth', [[236, 240, 244]]]],
   cakeTable: [['stone', [CLAY]], ['slime', [RED]]],
   greasedPole: [['metal', [GOLD]], ['hide', [[206, 112, 92], [176, 62, 48]]], ['stone', [EARTH]]],
@@ -356,7 +358,7 @@ export const TALE_BUILDS = madeOf({
   clayFilter: [['stone', [TERRA]], ['slime', [[170, 210, 226]]]],
   woodStove: [['glow', [HOT, FLAME]], ['metal', [[112, 62, 40]]]],
   mortarPestle: [['hide', [[232, 200, 110], [232, 214, 160]]]],
-  bicycle: [['wood', [STRAW]]],
+  bicycle: [['paint', [BLUE]], ['wood', [STRAW]]],
   cornStalks: [['hide', [YELLOW]], ['fur', [[216, 180, 104]]]],
   coffeeBush: [['leaf', [[44, 108, 54]]], ['slime', [RED]]],
   termiteMound: [['stone', [[170, 92, 56]]]],
@@ -366,7 +368,7 @@ export const TALE_BUILDS = madeOf({
   hangingVines: [['leaf', [[84, 122, 56]]]],
   giantLily: [['leaf', [[92, 158, 82], [140, 192, 112], [150, 84, 78]]]],
   backwardTracks: [['stone', [[92, 62, 44]]]],
-  whirlwind: [['cloth', [[206, 176, 134]]], ['leaf', [LEAF, [190, 110, 50]]]],
+  whirlwind: [['fur', [[206, 176, 134]]], ['leaf', [LEAF, [190, 110, 50]]]],
   whirlBottle: [['slime', [[150, 206, 190]]]],
   fireflies: [['glow', [[250, 246, 130]]], ['slime', [[198, 222, 168]]]],
   dugout: [['wood', [[142, 96, 60], STRAW]], ['slime', [[128, 156, 168]]]],
@@ -382,4 +384,6 @@ export const TALE_BUILDS = madeOf({
   festivalOx: [['stone', [CREAM]], ['metal', [GOLD]], ['leather', [DARK_OAK]], ['eye', [INK]]],
   saci: [['skin', [[92, 60, 44]]], ['wood', [DARK_OAK]], ['cloth', [[214, 186, 146], [226, 226, 228]]], ['eye', [INK]]],
   forestBoy: [['skin', [[156, 100, 64]]], ['glow', [DEEP, HOT, FLAME]], ['eye', [INK]]],
+  icePopCart: [['paint', [[92, 196, 196], CREAM]]],
+  milkCans: [['paint', [BLUE]]],
 });

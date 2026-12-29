@@ -11,6 +11,10 @@ describe('the things of the settings in the sharp photo', () => {
   test('the steel of the city and of space shines', () => {
     for (const thing of ['roofVent', 'operatingTable', 'captainChair', 'toolCart'] as const) expect(of(thing).metal, thing).toBeGreaterThan(0);
   });
+  test('painted machines are paint, not metal', () => {
+    for (const thing of ['vending', 'drums', 'airCon', 'fuelTanks', 'popcornCart', 'toolCart'] as const) expect(of(thing).paint, thing).toBeGreaterThan(0);
+    expect(of('drums').metal).toBeUndefined();
+  });
   test('wood, stone, leaves and fur look like what they are', () => {
     expect(of('piano').wood).toBeGreaterThan(0);
     expect(of('stoneHead').stone).toBeGreaterThan(0);

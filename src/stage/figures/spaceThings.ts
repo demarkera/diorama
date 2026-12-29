@@ -190,9 +190,11 @@ const beacon: Solid = (kit) => {
 };
 const eggChair: Solid = (kit) => {
   kit.next(); lathe(kit, STEEL, [[0, 22], [4, 20], [8, 5], [20, 5]]);
-  // An egg with its front cut away.
-  kit.next(); for (let k = 0; k < 21; k++) { const t = 0.72 + (k / 20) * (Math.PI * 2 - 1.44); for (const [y0, y1, r0, r1] of [[24, 44, 24, 35], [44, 78, 35, 35], [78, 104, 35, 24], [104, 118, 24, 8]] as const) kit.limb(WHITE, [Math.cos(t) * r0 - 2, y0, Math.sin(t) * r0], [Math.cos(t) * r1 - 2, y1, Math.sin(t) * r1], 6.6, 6.6); }
-  kit.next().ball(WHITE, [-2, 24, 0], [29, 9, 29]); kit.next().ball(ORANGE, [0, 38, 0], [27, 10, 26]); kit.next().ball(ORANGE, [-23, 70, 0], [9, 26, 22]); kit.next().ball(shade(ORANGE, 1.16), [-10, 54, 12], [7, 11, 11]);
+  // An egg with an oval hole in its front: what is inside comes a little out of the shell, and a rim goes round it.
+  kit.next().ball(WHITE, [-2, 70, 0], [30, 50, 32]);
+  kit.next().ball(shade(WHITE, 0.62), [12, 70, 0], [18, 34, 22]);
+  kit.next().rod(WHITE, Array.from({ length: 25 }, (_, k): V => { const t = (k / 24) * Math.PI * 2; const [y, z] = [Math.cos(t) * 31, Math.sin(t) * 19]; return [-1.4 + 30 * Math.sqrt(1 - (y / 50) ** 2 - (z / 32) ** 2), 70 + y, z]; }), 3.4);
+  kit.next().ball(ORANGE, [21, 45, 0], [11, 8, 16]); kit.next().ball(shade(ORANGE, 0.9), [23, 64, 0], [7, 15, 14]);
 };
 const foldingChair: Solid = (kit) => {
   for (const s of BOTH) { kit.next().limb(STEEL, [18, 0, s * 22], [-12, 44, s * 22], 2.6, 2.6); kit.next().limb(STEEL, [-18, 0, s * 22], [14, 44, s * 22], 2.6, 2.6); kit.next().limb(STEEL, [-12, 40, s * 22], [-24, 92, s * 22], 2.6, 2.6); slab(kit, WHITE, [0, 62, s * 23], [36, 4, 7]); }
@@ -344,25 +346,25 @@ export const SPACE_BUILDS = madeOf({
   ['metal', [STEEL, BRASS]],
 ], {
   captainChair: [['leather', [RED]], ['metal', [DARK]]],
-  helmConsole: [['glow', [[48, 132, 190]]]],
-  parkingSign: [['metal', [DARK]]],
-  energyFence: [['metal', [DARK]]],
+  helmConsole: [['glow', [[48, 132, 190]]], ['paint', [WHITE, ORANGE, RED]]],
+  parkingSign: [['paint', [[36, 92, 186]]], ['metal', [DARK]]],
+  energyFence: [['paint', [ORANGE]], ['metal', [DARK]]],
   starChart: [['glow', [[232, 132, 92], [92, 170, 214]]]],
-  cryoPod: [['slime', [WHITE, LAMP, [96, 172, 206]]], ['skin', [[224, 178, 148]]]],
-  reactor: [['glow', [[96, 232, 250]]], ['metal', [DARK]]],
-  suitRack: [['slime', [AMBER]]],
-  coffeeMachine: [['slime', [[92, 58, 38]]]],
-  laserTurret: [['metal', [DARK]], ['glow', [RED]]],
-  escapePod: [['slime', [WHITE, [60, 122, 168]]], ['glow', [RED]]],
-  steamPipes: [['metal', [DARK]], ['cloth', [STEAM]]],
+  cryoPod: [['paint', [WHITE, ORANGE]], ['slime', [LAMP, [96, 172, 206]]], ['skin', [[224, 178, 148]]]],
+  reactor: [['glow', [[96, 232, 250]]], ['metal', [DARK]], ['paint', [ORANGE, WHITE]]],
+  suitRack: [['slime', [AMBER]], ['paint', [WHITE, ORANGE]]],
+  coffeeMachine: [['paint', [RED, WHITE]], ['slime', [[92, 58, 38]]]],
+  laserTurret: [['paint', [WHITE, ORANGE]], ['metal', [DARK]], ['glow', [RED]]],
+  escapePod: [['paint', [WHITE, ORANGE]], ['slime', [[60, 122, 168]]], ['glow', [RED]]],
+  steamPipes: [['paint', [ORANGE, [96, 142, 106], RED]], ['metal', [DARK]], ['cloth', [STEAM]]],
   orbLamp: [['glow', [[255, 246, 214]]]],
-  growShelf: [['leaf', [LEAF]], ['stone', [[92, 64, 46]]], ['hide', [RED]]],
-  cone: [['hide', [ORANGE, WHITE]]],
+  growShelf: [['paint', [WHITE]], ['leaf', [LEAF]], ['stone', [[92, 64, 46]]], ['hide', [RED]]],
+  cone: [['paint', [ORANGE, WHITE]]],
   beacon: [['glow', [RED, [255, 178, 160]]]],
-  eggChair: [['slime', [WHITE]], ['leather', [ORANGE]]],
+  eggChair: [['paint', [WHITE]], ['leather', [ORANGE]]],
   foldingChair: [['metal', [STEEL]]],
   planetModel: [['wood', [[116, 76, 46], [146, 98, 60]]], ['stone', [[222, 112, 76], [84, 150, 206], [198, 158, 108]]]],
-  satellite: [['glow', [RED]], ['scale', [[42, 74, 146]]]],
+  satellite: [['glow', [RED]], ['scale', [[42, 74, 146]]], ['paint', [WHITE]]],
   eyePlant: [['leaf', [LEAF]], ['slime', [WHITE, BERRY, INK]]],
   bubbleTree: [['wood', [[116, 82, 142]]], ['slime', [[122, 206, 226], [226, 132, 200], [236, 186, 92]]]],
   curlFern: [['leaf', [LEAF, BERRY]]],
@@ -372,11 +374,15 @@ export const SPACE_BUILDS = madeOf({
   crystalSpires: [['glow', [[112, 196, 238]]], ['stone', [[104, 98, 122]]]],
   monolith: [['stone', [DUST, [46, 50, 58]]]],
   moonFlag: [['stone', [DUST]], ['cloth', [[44, 82, 160], ORANGE, WHITE]]],
-  spaceProbe: [['slime', [INK]], ['glow', [RED]]],
+  spaceProbe: [['slime', [INK]], ['glow', [RED]], ['paint', [WHITE]]],
   crater: [['stone', [[92, 88, 84], [116, 111, 105], [184, 178, 168]]]],
   steamVent: [['stone', [[142, 98, 86], [122, 84, 76]]], ['glow', [[255, 150, 70]]], ['cloth', [STEAM]]],
   jellyClerk: [['slime', [[92, 156, 230]]], ['eye', [INK]]],
-  helperRobot: [['glow', [RED]]],
+  helperRobot: [['paint', [WHITE, ORANGE]], ['glow', [RED]]],
   fluffHopper: [['fur', [[222, 148, 92]]], ['eye', [INK]]],
   spaceSlug: [['slime', [[154, 198, 82], [232, 216, 148]]], ['eye', [INK]]],
+  fuelTanks: [['paint', [WHITE, ORANGE, RED]]],
+  toolCart: [['paint', [RED, ORANGE]]],
+  ticketMachine: [['paint', [ORANGE]]],
+  cargoBox: [['paint', [ORANGE, WHITE]]],
 });

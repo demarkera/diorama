@@ -345,9 +345,9 @@ export const NIGHT_BUILDS = madeOf({
 ], {
   chestnutOven: [['glow', [[246, 142, 42], [255, 214, 96]]], ['hide', [[122, 66, 38]]]],
   pram: [['leather', [INK]]],
-  pennyBicycle: [['leather', [DARK_OAK]]],
+  pennyBicycle: [['paint', [RED]], ['leather', [DARK_OAK]]],
   policeLamp: [['glow', [[86, 152, 236], WHITE]]],
-  postBox: [['metal', [INK]]],
+  postBox: [['paint', [RED, INK]]],
   tallMirror: [['slime', [[176, 206, 216], WHITE]]],
   dollHouse: [['glow', [[250, 208, 104]]], ['wood', [[186, 204, 214], WHITE, BLUE]]],
   rockingHorse: [['wood', [WHITE, RED]], ['fur', [[150, 104, 62]]]],
