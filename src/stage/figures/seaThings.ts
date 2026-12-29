@@ -4,6 +4,7 @@ import type { Rgb } from '../looks.js';
 import { shade } from '../people.js';
 import type { Shaper, Solid, V } from '../solid.js';
 import { around, lathe, ring, slab, up } from './shapes.js';
+import { madeOf } from './cityThings.js';
 
 const BOTH = [1, -1] as const;
 const OAK: Rgb = [138, 94, 56];
@@ -60,7 +61,11 @@ const bananaPlant: Solid = (kit) => {
     const [far, lift] = [44 + (k % 2) * 6, 62 + (k % 3) * 12]; const green = shade(LEAF, 0.94 + (k % 3) * 0.13);
     const mid: V = [c * far * 0.5, 92 + lift, s * far * 0.5]; const end: V = [c * far, 92 + lift * 0.34, s * far];
     kit.next().rod(shade(green, 1.2), [[0, 92, 0], [c * far * 0.2, 92 + lift * 0.7, s * far * 0.2], mid, [c * far * 0.8, 92 + lift * 0.84, s * far * 0.8], end], 1.5);
-    kit.next().ball(green, [mid[0], mid[1] - 3, mid[2]], [6 + Math.abs(c) * 16, 5, 6 + Math.abs(s) * 16]); kit.ball(green, [c * far * 0.84, 92 + lift * 0.66, s * far * 0.84], [6 + Math.abs(c) * 11, 9, 6 + Math.abs(s) * 11]);
+    // Its blade, wide in the middle and pointed, on both halves of the bent rib.
+    for (const [from, to, outline] of [[[c * far * 0.2, 92 + lift * 0.7, s * far * 0.2], mid, [[2, 0], [13, 0.4], [17, 1], [-17, 1], [-13, 0.4], [-2, 0]]], [mid, end, [[17, 0], [15, 0.55], [7, 0.95], [-7, 0.95], [-15, 0.55], [-17, 0]]]] as [V, V, [number, number][]][]) {
+      const along: V = [to[0] - from[0], to[1] - from[1], to[2] - from[2]]; const long = Math.hypot(...along);
+      kit.next().plate(green, outline.map(([a, b]): [number, number] => [a, b * long]), from, along, [-s, 0, c], 1.4);
+    }
   });
   for (let row = 0; row < 3; row++) around(5, (c, s) => kit.next().limb([242, 206, 72], [16 + c * 6, 84 - row * 11, 8 + s * 6], [16 + c * 9, 94 - row * 11, 8 + s * 9], 3, 2.2), row * 0.6);
   kit.next().limb([138, 52, 84], [16, 58, 8], [17, 44, 9], 5.4, 2);
@@ -150,7 +155,7 @@ const seaweed: Solid = (kit) => {
 };
 const giantClam: Solid = (kit) => {
   const [out, lip]: Rgb[] = [[128, 146, 158], [106, 72, 164]];
-  const half = (tip: number, c: Rgb) => { for (let k = -3; k <= 3; k++) { const a = k * 0.36; kit.next().limb(shade(c, k % 2 ? 0.88 : 1.08), [-26, 13, k * 2.6], [Math.cos(a) * 27, tip - Math.abs(k) * 1.8, Math.sin(a) * 50], 6, 11.6); } };
+  const half = (tip: number, c: Rgb) => { for (let k = -3; k <= 3; k++) { const a = k * 0.36; const lip: V = [Math.cos(a) * 27, tip - Math.abs(k) * 1.8, Math.sin(a) * 50]; kit.next().limb(shade(c, k % 2 ? 0.88 : 1.08), [-26, 13, k * 2.6], lip, 6, 11.6); kit.ball(shade(c, k % 2 ? 0.88 : 1.08), lip, 11.6); } };
   half(12, out!); half(80, shade(out!, 1.1));
   kit.next().ball(lip!, [-4, 21, 0], [27, 9, 34]);
   for (let k = -3; k <= 3; k++) { const a = k * 0.36; kit.next().ball(shade(lip!, 1.24), [Math.cos(a) * 26, 24, Math.sin(a) * 45], [6, 4, 7.4]); }
@@ -370,7 +375,41 @@ const seaTurtle: Solid = (kit) => {
   kit.next().limb(skin!, [26, 12, 0], [34, 15, 0], 6, 6); kit.next().ball(skin!, [40, 16, 0], [8.4, 7, 7]); eyes(kit, 45, 18, 4.6, 1.5); kit.next().spike(skin!, [-28, 7, 0], [-38, 4, 0], 3);
 };
 
-export const SEA_BUILDS = {
+export const SEA_BUILDS = madeOf({
   palmTree, jungleFern, bananaPlant, driftwood, shells, stoneHead, totemPole, bambooTorch, treasureMark, messageBottle, coral, seaweed, giantClam, fishingNet, divingSuit, hammock, chartTable, barrelTable,
   treasureHeap, openChest, coconuts, cannonballs, limeCrate, rigging, pirateFlag, figurehead, shipLantern, deckHatch, mopBucket, parrot, hatParrot, seagull, crab, monkey, seaTurtle,
-} satisfies Partial<Record<Thing, Solid>>;
+} satisfies Partial<Record<Thing, Solid>>, [
+  ['wood', [OAK, DARK_OAK, PALE_OAK]],
+  ['metal', [IRON, DARK_IRON, GOLD, BRASS]],
+  ['stone', [STONE]],
+  ['leaf', [LEAF]],
+], {
+  palmTree: [['wood', [[150, 116, 78]]], ['hide', [[112, 74, 44]]]],
+  bananaPlant: [['hide', [[242, 206, 72], [138, 52, 84]]]],
+  driftwood: [['wood', [[176, 160, 136]]]],
+  shells: [['stone', [SHELL, [236, 178, 164], [200, 164, 140]]], ['hide', [[232, 126, 66], [244, 158, 92]]]],
+  totemPole: [['wood', [[92, 132, 82], [186, 88, 44], [74, 124, 148], PAPER, RED, BRASS]]],
+  bambooTorch: [['wood', [BAMBOO]], ['glow', [[240, 124, 40], [255, 214, 96]]]],
+  messageBottle: [['slime', [[92, 158, 118]]], ['wood', [[176, 126, 76]]]],
+  coral: [['stone', [CORAL, [236, 138, 74], [196, 96, 172]]]],
+  seaweed: [['slime', [[92, 126, 54]]]],
+  giantClam: [['stone', [[128, 146, 158]]], ['slime', [[106, 72, 164], [250, 244, 236], [255, 255, 255]]]],
+  fishingNet: [['scale', [[112, 156, 186]]], ['wood', [RED]]],
+  divingSuit: [['slime', [[116, 170, 190]]]],
+  chartTable: [['glow', [[255, 214, 90]]], ['leaf', [[126, 152, 92]]]],
+  barrelTable: [['slime', [[74, 112, 84]]]],
+  treasureHeap: [['metal', [[250, 214, 96], [206, 212, 222]]], ['slime', [RED, [206, 52, 62], [64, 132, 206], [78, 178, 102]]]],
+  openChest: [['slime', [[206, 52, 62], [64, 132, 206]]]],
+  coconuts: [['fur', [[112, 74, 44]]]],
+  cannonballs: [['metal', [DARK_IRON]]],
+  limeCrate: [['hide', [[140, 184, 62], [214, 232, 130]]]],
+  figurehead: [['wood', [[214, 164, 120], [56, 132, 144]]]],
+  shipLantern: [['glow', [[255, 232, 176]]]],
+  mopBucket: [['slime', [[128, 184, 204], [244, 248, 250]]], ['fur', [[232, 224, 204]]]],
+  parrot: [['feather', [[70, 164, 74], [48, 112, 186], RED, GOLD]], ['stone', [[240, 196, 72], [64, 56, 52]]], ['eye', [INK]]],
+  hatParrot: [['feather', [[70, 164, 74], [48, 112, 186], RED]], ['stone', [[240, 196, 72], [64, 56, 52]]], ['eye', [INK]]],
+  seagull: [['feather', [[246, 240, 226], [150, 158, 170], [52, 52, 60]]], ['hide', [[240, 176, 52]]], ['eye', [INK]]],
+  crab: [['hide', [[220, 86, 54]]], ['eye', [INK]]],
+  monkey: [['fur', [[130, 84, 50]]], ['hide', [[226, 184, 142]]], ['eye', [INK]]],
+  seaTurtle: [['hide', [[124, 158, 96], [224, 206, 150]]], ['scale', [[122, 92, 54]]], ['eye', [INK]]],
+});
