@@ -22,4 +22,4 @@ export function guessRelief(picture: HTMLImageElement | null, hall: { cols: numb
   return reliefOf(paintMap(picture, hall, FINE).getContext('2d')!.getImageData(0, 0, cols * FINE, rows * FINE).data, { cols, rows, ...more });
 }
 /** As fine as a picture may be on any computer. */
-export const fineness = ({ cols, rows }: { cols: number; rows: number }) => Math.max(8, Math.min(32, Math.floor(4096 / Math.max(cols, rows))));
+export const fineness = ({ cols, rows }: { cols: number; rows: number }) => Math.max(8, Math.min(64, Math.floor(4096 / Math.max(cols, rows))));

@@ -10,6 +10,7 @@ import { isOwn } from '../core/large.js';
 import { isDeck, largeAbove } from './largeArt.js';
 import { dyeOf, type Dye } from './dye.js';
 import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
+import { block, canvas, fill, footShade, mottle, RES, shape, SIDE, soft, SPAN, stroke, wrapped } from './softPens.js';
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
@@ -223,11 +224,11 @@ export const shapeOf = (thing: Thing, x: number, y: number) => shapeAt(x, y, sha
 
 /** What a raised thing's sides are made of; it goes on over its edges. */
 const SIDE_ART: Record<Side, { picture(): HTMLCanvasElement; long: number; tall: number }> = {
-  brick: { picture: brickPicture, long: 1.6, tall: 1.6 },
+  brick: { picture: masonryPicture, long: 4, tall: 2.6 },
   books: { picture: booksPicture, long: 1, tall: 1.7 / 3 },
   planks: { picture: planksPicture, long: 1, tall: 0.6 },
-  rock: { picture: rockPicture, long: 1.6, tall: 1.6 },
-  timber: { picture: timberPicture, long: 1, tall: 2.6 },
+  rock: { picture: rockPicture, long: 4, tall: 2.6 },
+  timber: { picture: timberPicture, long: 4, tall: 2.6 },
   ashlar: { picture: ashlarPicture, long: 1.6, tall: 1.6 },
   concrete: { picture: concretePicture, long: 1.6, tall: 2.6 },
   steel: { picture: steelPicture, long: 1, tall: 2.6 },
@@ -250,21 +251,36 @@ export const sideSize = (side: Side): { long: number; tall: number } => SIDE_ART
 /** Of a wall's side, and of a way's jambs in it. */
 export const sideOfWall = (wall: Wall): Side => { const { stands } = THINGS[wall]; return ('block' in stands && stands.side) || 'brick'; };
 
-export function brickPicture(): HTMLCanvasElement {
-  const [c, ctx] = blank(64, 64);
-  dot(ctx, '#6d675f', 0, 0, 64, 64);
-  for (let row = 0; row < 4; row++) for (let k = -1; k < 3; k++) {
-    const x = k * 32 + (row % 2) * 16;
-    const v = 150 + Math.floor(chance(row, (k + 2) % 2) * 50);
-    dot(ctx, `rgb(${v},${v - 6},${v - 14})`, x + 1, row * 16 + 1, 30, 14);
-    ctx.fillStyle = 'rgba(255,255,255,.18)';
-    ctx.fillRect(x + 1, row * 16 + 1, 30, 2);
-    ctx.fillStyle = 'rgba(0,0,0,.25)';
-    ctx.fillRect(x + 1, row * 16 + 13, 30, 2);
-    for (let s = 0; s < 9; s++) {
-      ctx.fillStyle = s % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.1)';
-      ctx.fillRect(x + 3 + Math.floor(chance(row, k, s) * 25), row * 16 + 3 + Math.floor(chance(s, row, k) * 9), 2, 2);
+/** The side of a wall of stone: five courses of blocks, four squares long, darker at its foot. */
+export function masonryPicture(): HTMLCanvasElement {
+  const [c, ctx] = canvas(4 * RES, 2.6 * RES);
+  fill(ctx, '#6d675f', 0, 0, c.width, c.height);
+  const high = c.height / 5;
+  for (let row = 0; row < 5; row++) {
+    for (let at = 0, k = 0; at < c.width; k++) {
+      let long = (0.62 + chance(row, k, 91) * 0.55) * RES;
+      if (c.width - at - long < 0.55 * RES) long = c.width - at;
+      const v = 140 + Math.floor(chance(row, k, 92) * 26);
+      const left = (at + chance(row, 93) * c.width) % c.width;
+      for (const over of [0, -c.width]) {
+        const x = left + over;
+        if (x >= c.width || x + long <= 0) continue;
+        block(ctx, `rgb(${v},${v - 6},${v - 15})`, x + 2, row * high + 2, long - 4, high - 4, 7, 0.22, 0.24);
+        for (let i = 0; i < 3; i++) soft(ctx, i % 2 ? '#6d675f' : '#a8a195', x + 8 + chance(row, k, i) * (long - 16), row * high + 8 + chance(i, k, row) * (high - 16), 8 + chance(i, 94) * 9, 5 + chance(i, 95) * 5, 0.4);
+      }
+      at += long;
     }
+  }
+  footShade(ctx, c.width, c.height);
+  return c;
+}
+/** A square of stone as it is on the walls of a map that is only a picture, and in the small pictures of ways. */
+export function brickPicture(): HTMLCanvasElement {
+  const [c, ctx] = canvas(128, 128);
+  fill(ctx, '#6d675f', 0, 0, 128, 128);
+  for (let row = 0; row < 4; row++) for (let k = -1; k < 3; k++) {
+    const v = 150 + Math.floor(chance(row, (k + 2) % 2) * 30);
+    block(ctx, `rgb(${v},${v - 6},${v - 14})`, k * 64 + (row % 2) * 32 + 2, row * 32 + 2, 60, 28, 6, 0.2, 0.24);
   }
   return c;
 }
@@ -329,47 +345,120 @@ const GROUND_TILES: Partial<Record<Ground, (ctx: Ctx) => void>> = {
   ...SPACE_GROUNDS,
   ...TALE_GROUNDS,
   ...NIGHT_GROUNDS,
-  grass: (ctx) => speckled(ctx, '#55793a', [['#496b31', 420, 3, 2], ['#61873f', 380, 2, 2], ['#77994a', 170, 1, 3], ['#3f5e2b', 130, 1, 2]]),
-  dirt: (ctx) => speckled(ctx, '#7f6343', [['#72573a', 420, 4, 2], ['#8d7050', 340, 3, 2], ['#a08564', 70, 2, 2], ['#5f4830', 90, 2, 1]]),
   sand: (ctx) => {
     speckled(ctx, '#cdb27c', [['#c2a670', 340, 5, 1], ['#dac191', 300, 5, 1], ['#b3965f', 60, 2, 1]]);
     for (let y = 6; y < TILE; y += 16) for (let x = 0; x < TILE; x += 2) dot(ctx, '#bda06a', x, y + Math.round(Math.sin(((x + y * 3) / TILE) * Math.PI * 4) * 3), 2, 1);
   },
   snow: (ctx) => speckled(ctx, '#dfe7ee', [['#d0dbe6', 320, 5, 2], ['#eef4f9', 320, 4, 2], ['#bccbd9', 60, 3, 1]]),
-  stone: (ctx) => {
-    dot(ctx, '#4b4843', 0, 0, TILE, TILE);
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
-      const v = 112 + Math.floor(chance(x, y, 7) * 26);
-      const [left, top] = [x * 32 + (y % 2) * 16, y * 16];
-      for (const over of [0, -TILE]) {
-        dot(ctx, `rgb(${v},${v - 4},${v - 11})`, left + over + 1, top + 1, 30, 14);
-        dot(ctx, 'rgba(255,255,255,.12)', left + over + 1, top + 1, 30, 1);
-        for (let k = 0; k < 7; k++) dot(ctx, k % 2 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.08)', left + over + 3 + chance(x, y, k) * 25, top + 3 + chance(k, x, y) * 9, 3, 1);
-      }
-    }
-  },
-  wood: (ctx) => {
-    for (let k = 0; k < 16; k++) {
-      dot(ctx, ['#80592f', '#8a6136', '#765128', '#92693d'][Math.floor(chance(k, 3) * 4)]!, 0, k * 8, TILE, 8);
-      for (let i = 0; i < 12; i++) dot(ctx, i % 2 ? 'rgba(0,0,0,.13)' : 'rgba(255,230,180,.1)', chance(k, i) * TILE, k * 8 + 1 + chance(i, k) * 5, 14, 1);
-      dot(ctx, '#4b3219', 0, k * 8 + 7, TILE, 1);
-      dot(ctx, '#4b3219', Math.floor(chance(k, 8) * TILE), k * 8, 1, 8);
-    }
-  },
-  water: (ctx) => {
-    speckled(ctx, '#2f6690', [['#2a5c84', 260, 9, 3], ['#37729d', 220, 8, 2]]);
-    for (let i = 0; i < 46; i++) { const [x, y, w] = [chance(i, 1) * TILE, chance(i, 2) * TILE, 5 + chance(i, 3) * 9]; for (const over of [0, -TILE]) { dot(ctx, '#6fa8cb', x + over, y, w, 1); dot(ctx, '#a9d2e6', x + over + 2, y, w * 0.4, 1); } }
-  },
   lava: (ctx) => {
     speckled(ctx, '#e2571b', [['#f27d24', 240, 6, 3], ['#ffb23c', 120, 5, 2], ['#ffe07a', 40, 3, 1]]);
     for (let i = 0; i < 34; i++) { const [x, y, r] = [chance(i, 5) * TILE, chance(i, 6) * TILE, 5 + chance(i, 7) * 7]; for (const dx of [0, -TILE, TILE]) for (const dy of [0, -TILE, TILE]) { oval(ctx, '#2c1a17', x + dx, y + dy, r, r * 0.7); oval(ctx, '#43261f', x + dx - 1, y + dy - 1, r * 0.7, r * 0.4); } }
   },
 };
+/** Painted smooth, so many squares that no repeat is seen. Calm and not bright: who stands on it is what one looks at. */
+const PAINTED: Partial<Record<Ground, (ctx: Ctx) => void>> = {
+  grass(ctx) {
+    fill(ctx, '#58753a', 0, 0, SIDE, SIDE);
+    mottle(ctx, SIDE, SIDE, ['#68853f', '#4a6834', '#6f8440', '#4f7040'], 520, 30, 110, 0.42, 3);
+    // Tufts, each a few blades from one root.
+    for (let i = 0; i < SPAN * SPAN * 4; i++) {
+      const color = ['#7f9a48', '#3f5c2c', '#728f40'][i % 3]!;
+      wrapped(SIDE, SIDE, chance(i, 41) * SIDE, chance(i, 42) * SIDE, 20, (x, y) => {
+        for (let k = -1; k <= 1; k++) {
+          const [lean, tall] = [k * 5 + (chance(i, k + 2, 43) - 0.5) * 5, 7 + chance(i, k + 2, 44) * 7 - Math.abs(k) * 2];
+          shape(ctx, color, [[x + k * 2 - 2, y], [x + lean, y - tall], [x + k * 2 + 2, y]], 0.75);
+        }
+      });
+    }
+  },
+  dirt(ctx) {
+    fill(ctx, '#8b6d4b', 0, 0, SIDE, SIDE);
+    mottle(ctx, SIDE, SIDE, ['#9d8059', '#77593c', '#93714a', '#836a4e'], 560, 24, 100, 0.45, 7);
+    // Few small stones, trodden in.
+    for (let i = 0; i < SPAN * SPAN * 2; i++) {
+      const r = 2 + chance(i, 51) ** 2 * 5;
+      wrapped(SIDE, SIDE, chance(i, 52) * SIDE, chance(i, 53) * SIDE, 16, (x, y) => {
+        soft(ctx, '#3f2d1d', x + 1.5, y + 2.5, r * 1.5, r, 0.5);
+        block(ctx, i % 3 ? '#a58d6c' : '#8d8272', x - r, y - r * 0.7, r * 2, r * 1.4, r * 0.7, 0.3, 0.25);
+      });
+    }
+  },
+  stone(ctx) {
+    fill(ctx, '#524e47', 0, 0, SIDE, SIDE);
+    // A row of slabs for each row of squares, their joints on its lines: one counts the squares by them.
+    for (let row = 0; row < SPAN; row++) {
+      const from = Math.floor(chance(row, 61) * SPAN);
+      for (let at = 0, k = 0; at < SPAN; k++) {
+        const long = Math.min(SPAN - at, chance(row, k, 62) < 0.3 ? 2 : 1);
+        const v = Math.round((chance(row, k, 63) - 0.5) * 16);
+        const color = `rgb(${132 + v},${127 + v},${116 + v})`;
+        const [left, top, w] = [((from + at) % SPAN) * RES, row * RES, long * RES];
+        for (const over of [0, -SIDE]) {
+          if (left + over >= SIDE || left + over + w <= 0) continue;
+          const x = left + over;
+          block(ctx, color, x + 1.5, top + 1.5, w - 3, RES - 3, 6, 0.13, 0.14);
+          for (let i = 0; i < 3 * long; i++) soft(ctx, i % 2 ? '#6c675d' : '#9d988b', x + 10 + chance(row, k, i) * (w - 20), top + 10 + chance(i, k, row) * (RES - 20), 9 + chance(i, 64) * 12, 7 + chance(i, 65) * 8, 0.35);
+          if (chance(row, k, 66) < 0.16) {
+            const [cx, cy] = [x + w * (0.25 + chance(row, k, 67) * 0.5), top + 3];
+            stroke(ctx, '#57524a', 1.5, [[cx, cy], [cx - 6 + chance(k, 68) * 12, cy + RES * 0.22], [cx - 8 + chance(k, 69) * 16, cy + RES * 0.42]], 0.7);
+          }
+        }
+        at += long;
+      }
+    }
+  },
+  wood(ctx) {
+    fill(ctx, '#46301c', 0, 0, SIDE, SIDE);
+    // Three planks a square, each two to four squares long.
+    const high = RES / 3;
+    for (let row = 0; row < SPAN * 3; row++) {
+      const [from, top] = [chance(row, 71) * SIDE, row * high];
+      for (let at = 0, k = 0; at < SIDE; k++) {
+        let long = (2 + chance(row, k, 72) * 2) * RES;
+        if (SIDE - at - long < 1.2 * RES) long = SIDE - at;
+        const color = ['#8a6440', '#846039', '#916a44', '#7e5a37'][Math.floor(chance(row, k, 73) * 4)]!;
+        const left = (from + at) % SIDE;
+        for (const over of [0, -SIDE]) {
+          if (left + over >= SIDE || left + over + long <= 0) continue;
+          const x = left + over;
+          block(ctx, color, x + 0.8, top + 0.8, long - 1.6, high - 1.6, 2.5, 0.1, 0.16);
+          // Its grain: a few long strokes that sway.
+          for (let g = 0; g < 4; g++) {
+            const [a, y, w] = [x + 4 + chance(row, k, g) * long * 0.45, top + 4 + chance(g, k, row) * (high - 8), long * (0.25 + chance(g, row, k) * 0.3)];
+            const sway = (chance(g, k, 74) - 0.5) * 5;
+            stroke(ctx, g % 2 ? '#5f4125' : '#a47f55', 1.2, [[a, y], [a + w * 0.33, y + sway * 0.6], [a + w * 0.66, y + sway * 0.8], [a + w, y]].map(([px, py]) => [Math.min(px!, x + long - 4), py!] as const), 0.45);
+          }
+          if (chance(row, k, 75) < 0.18) soft(ctx, '#3d2915', x + long * (0.2 + chance(row, k, 76) * 0.6), top + high / 2, 7, 4, 0.9);
+          for (const nx of [x + 5, x + long - 5]) soft(ctx, '#2c1d10', nx, top + high / 2, 2.6, 2.6, 0.85);
+        }
+        at += long;
+      }
+    }
+  },
+  water(ctx) {
+    fill(ctx, '#356581', 0, 0, SIDE, SIDE);
+    mottle(ctx, SIDE, SIDE, ['#2a5270', '#427a93', '#2f6079', '#3c6f8c'], 430, 40, 120, 0.5, 9);
+    // Here and there the sky in a ripple.
+    for (let i = 0; i < SPAN * SPAN; i++) {
+      const [wide, high] = [12 + chance(i, 81) * 22, 2 + chance(i, 82) * 4];
+      wrapped(SIDE, SIDE, chance(i, 83) * SIDE, chance(i, 84) * SIDE, 40, (x, y) => {
+        stroke(ctx, '#a6cad6', 2, [[x - wide / 2, y], [x - wide / 5, y - high], [x + wide / 5, y - high], [x + wide / 2, y]], 0.38);
+        stroke(ctx, '#1f425c', 2, [[x - wide / 3, y + 5], [x, y + 5 - high / 2], [x + wide / 3, y + 5]], 0.35);
+      });
+    }
+  },
+};
 const groundTile = (g: Ground) => once(`ground ${g}`, () => {
-  const [c, ctx] = blank(TILE, TILE);
-  GROUND_TILES[g]?.(ctx);
+  const paint = PAINTED[g];
+  const [c, ctx] = paint ? canvas(SIDE, SIDE) : blank(TILE, TILE);
+  if (paint) paint(ctx);
+  else GROUND_TILES[g]?.(ctx);
   return c;
 });
+/** Dots along a square of its picture, and after how many squares it comes again. */
+const fineOf = (g: Ground): [dots: number, span: number] => (PAINTED[g] ? [RES, SPAN] : [DOTS, TILE / DOTS]);
+/** Grass, earth or water over the edge of its neighbour: a soft wave that goes on from square to square. `t`: how far along the map's line, in squares. */
+const wave = (t: number, side: number) => 4 + Math.sin(t * 5.3 + side * 2.1) * 1.6 + Math.sin(t * 13.7 + side * 5.7) * 1.1 + Math.sin(t * 29 + side) * 0.5;
 /** What grows or lies loose goes a little over its neighbour's edge, the later over the earlier; what was laid ends straight. */
 const LOOSE: readonly Ground[] = ['water', 'sewage', 'lava', 'cave', 'dirt', 'gravel', 'sand', 'snow', 'moss', 'straw', 'grass', 'jungle', 'moonDust', 'alienGrass', 'redEarth', 'brownWater', 'blackWater'];
 /** Laid on the floor, with a border round all of it. */
@@ -468,8 +557,10 @@ export const joinsOf = (s: Scenery, cols: number, x: number, y: number, thing: T
 
 /** A wall from above where it goes on over a way, one square of it. */
 export const topOfWall = (wall: Wall, across: boolean, dye: Dye | null = null) => dyed(dye, () => once(`top ${wall} ${across}`, () => {
-  const [c, ctx] = blank(DOTS, DOTS);
-  ctx.drawImage(aboveOf(wall, 0, [across, across, !across, !across], { dye }), -DOTS, -DOTS);
+  const above = aboveOf(wall, 0, [across, across, !across, !across], { dye });
+  const size = above.width / 3;
+  const [c, ctx] = canvas(size, size);
+  ctx.drawImage(above, -size, -size);
   return c;
 }));
 /** The two ends of a wall at each side of a way: dark, light. */
@@ -494,12 +585,16 @@ function turnedDots(c: HTMLCanvasElement, eighths: number): HTMLCanvasElement {
   return to;
 }
 
+const SMOOTH_ABOVES: readonly Thing[] = ['wall', 'caveWall', 'timberWall'];
 /** Drawn round the middle of a square, on three by three. `wall`: what a way goes through, and its colors; `turn`: so many eighths round. */
 function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall = 'wall', wallDye = null, turn = 0, dye = null }: { wall?: Wall; wallDye?: Dye | null; turn?: number; dye?: Dye | null } = {}): HTMLCanvasElement {
   const [left, right, up, down] = joins as [boolean, boolean, boolean, boolean];
   return dyed(dye, () => once(`above ${thing} ${shape} ${joins.map(Number).join('')} ${wall} ${turn} ${wallDye?.key ?? ''}`, () => {
     const S = DOTS;
-    const [c, ctx] = blank(S * 3, S * 3);
+    // What is painted smooth has finer dots; it is drawn as wide all the same.
+    const fine = SMOOTH_ABOVES.includes(thing) ? RES / DOTS : 1;
+    const [c, ctx] = canvas(S * 3 * fine, S * 3 * fine);
+    ctx.scale(fine, fine);
     ctx.translate(S, S);
     const m = S / 2;
     const box = (color: string, inset: number, lit?: string) => {
@@ -558,15 +653,17 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
         line(ctx, WOOD[2]!, 9, 21, 23, 11, 3); line(ctx, WOOD[3]!, 10, 10, 22, 22, 3);
         oval(ctx, '#f0541e', m, m, 5.5); oval(ctx, '#ffb52e', m, m, 3.5); oval(ctx, '#fff6c0', m, m, 1.7);
         break;
-      case 'wall':
-        dot(ctx, '#8b8478', 0, 0, S, S);
-        for (let k = 0; k < 4; k++) for (let i = -1; i < 2; i++) {
-          const v = 128 + Math.floor(chance(k, i + 1, 4) * 26);
-          const x = i * 16 + (k % 2) * 8;
-          dot(ctx, `rgb(${v},${v - 6},${v - 15})`, Math.max(0, x + 1), k * 8 + 1, Math.min(S, x + 16) - Math.max(0, x + 1), 7);
+      case 'wall': {
+        // Cap stones, two along a square of it.
+        const across = left || right || !(up || down);
+        fill(ctx, '#6d675f', 0, 0, S, S);
+        for (const i of [0, 1]) {
+          const v = 146 + Math.floor(chance(i, shape, 4) * 14);
+          block(ctx, `rgb(${v},${v - 6},${v - 15})`, across ? i * m + 0.4 : 0.4, across ? 0.4 : i * m + 0.4, across ? m - 0.8 : S - 0.8, across ? S - 0.8 : m - 0.8, 2.5, 0.18, 0.14);
         }
-        for (const [on, x, y, w, h] of [[left, 0, 0, 3, S], [right, S - 3, 0, 3, S], [up, 0, 0, S, 3], [down, 0, S - 3, S, 3]] as const) if (!on) dot(ctx, '#37322c', x, y, w, h);
+        for (const [on, x, y, w, h] of [[left, 0, 0, 3, S], [right, S - 3, 0, 3, S], [up, 0, 0, S, 3], [down, 0, S - 3, S, 3]] as const) if (!on) fill(ctx, '#37322c', x, y, w, h);
         break;
+      }
       case 'door':
       case 'portcullis':
       case 'doorway':
@@ -666,8 +763,17 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
     const g = groundAt(s, cols, x, y);
     if (!g) continue;
     const [left, top] = [px(x), py(y)];
-    const [sx, sy] = [(x % 4) * DOTS, (y % 4) * DOTS];
-    ctx.drawImage(groundTile(g), sx, sy, DOTS, DOTS, left, top, px(x + 1) - left, py(y + 1) - top);
+    const [wide, tall] = [px(x + 1) - left, py(y + 1) - top];
+    /** A part of a ground's picture, given in dots of pens.ts from the corner of this square, at its place. */
+    const lay = (ground: Ground, ox: number, oy: number, w: number, h: number) => {
+      const [dots, span] = fineOf(ground);
+      const f = dots / DOTS;
+      // Smooth where it is painted smooth; dots stay dots.
+      ctx.imageSmoothingEnabled = !!PAINTED[ground];
+      ctx.drawImage(groundTile(ground), (x % span) * dots + ox * f, (y % span) * dots + oy * f, w * f, h * f, left + (ox * wide) / DOTS, top + (oy * tall) / DOTS, (w * wide) / DOTS, (h * tall) / DOTS);
+      ctx.imageSmoothingEnabled = false;
+    };
+    lay(g, 0, 0, DOTS, DOTS);
     if (LAID.includes(g)) for (const [dx, dy] of SIDES4) {
       if (groundAt(s, cols, x + dx, y + dy) === g) continue;
       for (const [color, from, thick] of [['#3a0c10', 0, 1], ['#c9a13b', 1, 3], ['#5e4615', 4, 1]] as const) {
@@ -678,15 +784,29 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
       }
     }
     if (!LOOSE.includes(g)) continue;
-    for (const [dx, dy] of SIDES4) {
+    SIDES4.forEach(([dx, dy], side) => {
       const over = groundAt(s, cols, x + dx, y + dy);
-      if (!over || LOOSE.indexOf(over) <= LOOSE.indexOf(g)) continue;
-      for (let i = 0; i < DOTS; i += 2) {
-        const deep = 2 + Math.round(chance(Math.floor((dx ? y : x) * DOTS + i) >> 2, dx ? x + Math.max(0, dx) : y + Math.max(0, dy), dx ? 1 : 2) * 4);
-        const [ox, oy, w, h] = dx ? [dx < 0 ? 0 : DOTS - deep, i, deep, 2] : [i, dy < 0 ? 0 : DOTS - deep, 2, deep];
-        ctx.drawImage(groundTile(over), sx + ox, sy + oy, w, h, left + ox * k, top + oy * k, w * k, h * k);
+      if (!over || LOOSE.indexOf(over) <= LOOSE.indexOf(g)) return;
+      /** The edge of the wave, `more` dots further in, from one end of the side to the other. */
+      const edge = (more: number) => Array.from({ length: 17 }, (_, i) => {
+        const [along, deep] = [i * 2, wave((dx ? y : x) + i / 16, side) + more];
+        const [ex, ey] = dx ? [dx < 0 ? deep : DOTS - deep, along] : [along, dy < 0 ? deep : DOTS - deep];
+        return [left + (ex * wide) / DOTS, top + (ey * tall) / DOTS] as const;
+      });
+      const rim = dx < 0 ? [[left, top + tall], [left, top]] : dx > 0 ? [[left + wide, top + tall], [left + wide, top]] : dy < 0 ? [[left + wide, top], [left, top]] : [[left + wide, top + tall], [left, top + tall]];
+      // A shade where it ends, then itself.
+      stroke(ctx, '#140e08', 2.4 * k, edge(0.6), g === 'water' ? 0.45 : 0.18);
+      for (const [more, alpha] of [[1.4, 0.45], [0, 1]] as const) {
+        ctx.save();
+        ctx.beginPath();
+        for (const [px0, py0] of [...edge(more), ...(rim as [number, number][])]) ctx.lineTo(px0, py0);
+        ctx.clip();
+        ctx.globalAlpha = alpha;
+        const deep = 10;
+        lay(over, dx > 0 ? DOTS - deep : 0, dy > 0 ? DOTS - deep : 0, dx ? deep : DOTS, dy ? deep : DOTS);
+        ctx.restore();
       }
-    }
+    });
   }
   if (s.rough) {
     const [one, pen] = blank(DOTS, DOTS);
@@ -819,8 +939,9 @@ export function signOf(what: Thing | Ground | Rough | Large | number, kind: 'thi
   if (!url) {
     const picture = kind === 'ground' ? groundTile(what as Ground) : kind === 'rough' ? roughTile(what as Rough) : kind === 'height' ? heightPicture(what as number) : kind === 'large' ? largeAbove(what as Large, 0, false, dye) : pictureFor(what as Thing, colors);
     const [c, ctx] = blank(64, 64);
-    ctx.imageSmoothingEnabled = false;
-    if (kind === 'ground') ctx.drawImage(picture, 0, 0, 32, 32, 0, 0, 64, 64);
+    ctx.imageSmoothingEnabled = picture.width >= SIDE;
+    const dots = kind === 'ground' ? fineOf(what as Ground)[0] : DOTS;
+    if (kind === 'ground') ctx.drawImage(picture, 0, 0, dots, dots, 0, 0, 64, 64);
     else if (kind === 'rough') ctx.drawImage(picture, 0, 0, 64, 64, 0, 0, 64, 64);
     else {
       const k = Math.min(64 / picture.width, 64 / picture.height, 2);
@@ -839,7 +960,12 @@ function pictureFor(thing: Thing, colors: Colors | null = null): HTMLCanvasEleme
   if ('block' in stands && stands.side && (stands.block > 1 || thing === 'crate') && thing !== 'pillar') {
     // As wide as it is high, by going on to the side.
     const side = sidePicture(stands.side, dye);
-    if (side.height <= side.width) return side;
+    if (side.height === side.width) return side;
+    if (side.height < side.width) {
+      const [c, ctx] = canvas(side.height, side.height);
+      ctx.drawImage(side, 0, 0);
+      return c;
+    }
     const [c, ctx] = blank(side.height, side.height);
     for (let x = 0; x < side.height; x += side.width) ctx.drawImage(side, x, 0);
     return c;
@@ -857,8 +983,10 @@ function pictureFor(thing: Thing, colors: Colors | null = null): HTMLCanvasEleme
     for (const x of [0, 20]) ctx.drawImage(railing, x, 0);
     return c;
   }
-  const [c, ctx] = blank(DOTS, DOTS);
-  ctx.drawImage(aboveOf(thing, 0, ALONE, { dye }), -DOTS, -DOTS);
+  const above = aboveOf(thing, 0, ALONE, { dye });
+  const size = above.width / 3;
+  const [c, ctx] = canvas(size, size);
+  ctx.drawImage(above, -size, -size);
   return c;
 }
 /** What is in the gap of a way: a door standing open or shut, bars, two short leaves that anybody pushes open, or nothing. */
@@ -867,7 +995,7 @@ export const leafOf = (way: Way) => LEAVES[way];
 /** A gap in a wall, and what shuts it. */
 function wayPicture(way: Way, dye: Dye | null): HTMLCanvasElement {
   const [c, ctx] = blank(64, 64);
-  ctx.drawImage(brickPicture(), 0, 0);
+  ctx.drawImage(brickPicture(), 0, 0, 64, 64);
   dot(ctx, '#15110e', 14, 10, 36, 54);
   const leaf = leafOf(way);
   if (leaf === 'shut' || leaf === 'bars') ctx.drawImage(leaf === 'shut' ? doorPicture(dye) : dyed(dye, portcullisPicture), 0, 0, 36, 54, 14, 10, 36, 54);

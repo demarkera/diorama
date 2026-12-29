@@ -1,6 +1,7 @@
 /** The pictures of what stands in dungeons, taverns and castles, and of their floors: the second set of the scenery (sceneryArt.ts has the first, and puts both on the map). */
 import type { Ground, Thing } from '../core/scenery.js';
 import { blank, chance, dot, DOTS, GREYS, line, once, oval, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
+import { block, canvas, fill, footShade, RES, shape, soft, stroke, wrapped } from './softPens.js';
 
 export const IRON = ['#1f2226', '#34383e', '#4c5159', '#6f757f', '#9ba1ab', '#c9ced6'];
 export const GOLD = ['#5e4615', '#8c6a20', '#c9a13b', '#ecd07a'];
@@ -210,24 +211,55 @@ export const PIECE_FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, 
 
 // ---------- the sides of what is raised ----------
 
-/** Rough stone, darker below. */
+/** Rough rock, four squares of it, in broad faces, darker at its foot. */
 export const rockPicture = () => once('side rock', () => {
-  const [c, ctx] = blank(64, 64);
-  dot(ctx, '#4a4742', 0, 0, 64, 64);
-  for (let i = 0; i < 46; i++) {
-    const [x, y, r] = [chance(i, 1) * 64, chance(i, 2) * 64, 6 + chance(i, 3) * 8];
-    for (const dx of [0, -64, 64]) for (const dy of [0, -64, 64]) if (x + dx > -14 && x + dx < 78 && y + dy > -14 && y + dy < 78) stone(ctx, x + dx, y + dy, r, r * 0.75, ['#36332f', '#46433e', '#57534c', '#69645c', '#7c776d'], i);
+  const [c, ctx] = canvas(4 * RES, 2.6 * RES);
+  fill(ctx, '#4a4742', 0, 0, c.width, c.height);
+  // From the foot up, each row over the one below, their places shaken.
+  for (let row = 4; row >= 0; row--) for (let k = 0; k < 7; k++) {
+    const [rx, ry] = [(0.34 + chance(row, k, 1) * 0.3) * RES, (0.27 + chance(row, k, 2) * 0.2) * RES];
+    const color = ['#57534c', '#46433e', '#69645c', '#57534c'][Math.floor(chance(row, k, 3) * 4)]!;
+    wrapped(c.width, c.height * 3, ((k + chance(row, k, 4) * 0.8) / 7) * c.width, ((row + 0.3 + chance(row, k, 5) * 0.5) / 5) * c.height, rx + ry, (x, y) => {
+      const at = Array.from({ length: 7 }, (_, i) => {
+        const [turn, far] = [(i / 7) * Math.PI * 2 + chance(row, k, i) * 0.5, 0.75 + chance(i, k, row) * 0.4];
+        return [x + Math.cos(turn) * rx * far, y + Math.sin(turn) * ry * far] as const;
+      });
+      shape(ctx, '#36332f', at.map(([px, py]) => [px + 2, py + 5] as const), 0.8);
+      shape(ctx, color, at);
+      // Its upper face, that the light meets.
+      shape(ctx, '#7c776d', [at[4]!, at[5]!, at[6]!, [x, y - ry * 0.15]], 0.45);
+      shape(ctx, '#36332f', [at[1]!, at[2]!, [x, y + ry * 0.15]], 0.3);
+    });
   }
+  footShade(ctx, c.width, c.height);
   return c;
 });
-/** Plaster between beams: a square wide, as high as the wall. */
+/** Plaster between beams: a post on each square, four squares of it, here a brace and there none. */
 export const timberPicture = () => once('side timber', () => {
-  const [c, ctx] = blank(40, 104);
-  dot(ctx, '#cbb890', 0, 0, 40, 104);
-  for (let i = 0; i < 150; i++) dot(ctx, i % 2 ? '#bfa97f' : '#d8c8a4', chance(i, 1) * 40, chance(i, 2) * 104, 3, 1);
-  const beam = (x: number, y: number, w: number, h: number) => { dot(ctx, WOOD[1]!, x, y, w, h); dot(ctx, WOOD[3]!, x, y, w > h ? w : 1, w > h ? 1 : h); dot(ctx, WOOD[0]!, w > h ? x : x + w - 1, w > h ? y + h - 1 : y, w > h ? w : 1, w > h ? 1 : h); };
-  line(ctx, WOOD[1]!, 4, 60, 36, 96, 5); line(ctx, WOOD[3]!, 3, 58, 35, 94, 1);
-  beam(0, 0, 40, 7); beam(0, 50, 40, 6); beam(0, 97, 40, 7); beam(0, 0, 5, 104); beam(36, 0, 4, 104);
+  const [c, ctx] = canvas(4 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, '#cbb890', 0, 0, w, h);
+  for (let i = 0; i < 90; i++) soft(ctx, i % 2 ? '#bfa97f' : '#d8c8a4', chance(i, 1) * w, chance(i, 2) * h, 10 + chance(i, 3) * 22, 8 + chance(i, 4) * 18, 0.7);
+  const beam = (x: number, y: number, wide: number, high: number) => {
+    block(ctx, WOOD[1]!, x, y, wide, high, 2, 0.16, 0.3);
+    const flat = wide > high;
+    for (let g = 0; g < 3; g++) {
+      const off = ((g + 0.7) / 3.4) * (flat ? high : wide);
+      stroke(ctx, g % 2 ? WOOD[3]! : WOOD[0]!, 1.1, flat ? [[x + 3, y + off], [x + wide * 0.5, y + off + 1], [x + wide - 3, y + off]] : [[x + off, y + 3], [x + off + 1, y + high * 0.5], [x + off, y + high - 3]], 0.55);
+    }
+  };
+  const [middle, foot] = [h * 0.5, h - 13];
+  for (const [from, to] of [[0, 1], [2, 3]] as const) {
+    const [a, b] = from ? [(from + 1) * RES, to * RES] : [from * RES, to * RES];
+    stroke(ctx, '#2a1b10', 13, [[a + 2, middle + 8], [b + 2, foot + 2]], 0.35);
+    stroke(ctx, WOOD[1]!, 11, [[a, middle + 6], [b, foot]]);
+    stroke(ctx, WOOD[3]!, 2, [[a, middle + 2], [b, foot - 4]], 0.7);
+  }
+  // The shade under each beam, on the plaster.
+  for (const y of [13, middle + 11]) fill(ctx, '#2a1b10', 0, y, w, 4, 0.22);
+  for (let x = -5; x <= w; x += RES) beam(x, 0, 10, h);
+  beam(0, 0, w, 13); beam(0, middle, w, 11); beam(0, h - 13, w, 13);
+  footShade(ctx, w, h);
   return c;
 });
 /** Large, smooth blocks. */
@@ -271,15 +303,26 @@ export const top = (ctx: Ctx, dark: string, light: string, lit: string, [left, r
 };
 
 export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins: Joins) => void>> = {
-  caveWall(ctx, shape, joins) {
-    dot(ctx, '#4a4742', 0, 0, S, S);
-    for (let i = 0; i < 9; i++) stone(ctx, 4 + chance(i, shape, 1) * 24, 4 + chance(i, shape, 2) * 24, 5 + chance(i, 3) * 3, 4 + chance(i, 4) * 2, ['#3d3a35', '#4c4943', '#5c5850', '#6e6960'], i);
+  caveWall(ctx, which, joins) {
+    fill(ctx, '#4a4742', 0, 0, S, S);
+    // A few broad faces of the rock.
+    for (let i = 0; i < 5; i++) {
+      const [x, y, r] = [6 + chance(i, which, 1) * 20, 6 + chance(i, which, 2) * 20, 5 + chance(i, 3) * 4];
+      const at = Array.from({ length: 6 }, (_, n) => [x + Math.cos(n * 1.05 + i) * r * (0.8 + chance(n, i) * 0.4), y + Math.sin(n * 1.05 + i) * r * 0.8] as const);
+      shape(ctx, '#3d3a35', at.map(([px, py]) => [px + 0.7, py + 1.4] as const));
+      shape(ctx, i % 2 ? '#4c4943' : '#5c5850', at);
+      shape(ctx, '#6e6960', [at[3]!, at[4]!, at[5]!, [x, y]], 0.6);
+    }
     rim(ctx, '#25221e', joins, 2);
   },
   timberWall(ctx, _, joins) {
-    dot(ctx, WOOD[2]!, 0, 0, S, S);
     const across = joins[0] || joins[1] || !(joins[2] || joins[3]);
-    for (let k = 0; k < 4; k++) { const c = WOOD[2 + (k % 2)]!; if (across) { dot(ctx, c, 0, k * 8, S, 7); dot(ctx, WOOD[0]!, 0, k * 8 + 7, S, 1); } else { dot(ctx, c, k * 8, 0, 7, S); dot(ctx, WOOD[0]!, k * 8 + 7, 0, 1, S); } }
+    fill(ctx, WOOD[0]!, 0, 0, S, S);
+    // Boards along the wall, three to a square.
+    for (let k = 0; k < 3; k++) {
+      const [at, wide] = [(k * S) / 3 + 0.3, S / 3 - 0.6];
+      block(ctx, WOOD[2 + (k % 2)]!, across ? 0 : at, across ? at : 0, across ? S : wide, across ? wide : S, 1, 0.14, 0.18);
+    }
     rim(ctx, '#2a1b10', joins);
   },
   castleWall(ctx, _, joins) {
