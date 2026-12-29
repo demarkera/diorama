@@ -63,7 +63,7 @@ const body = new THREE.ShaderMaterial({
       } else if (k < 2.5) { // metal: brushed, with a few marks
         c *= 0.92 + 0.12 * noise(p * vec3(1.6,0.35,1.6)); bump = (vec3(noise(p*0.35),noise(p*0.35+9.0),noise(p*0.35+21.0))-0.5)*0.22;
       } else if (k < 3.5) { // mail: rows of small rings
-        float a = atan(p.z, p.x - vKind.z) / 6.2832 * 26.0; // own is shifted along x for the noise; round a part it must not be vec2 g = vec2(a, p.y / 1.75); float row = floor(g.y); g.x += mod(row, 2.0) * 0.5; vec2 r = fract(g) - 0.5;
+        float a = atan(p.z, p.x - vKind.z) / 6.2832 * 26.0; vec2 g = vec2(a, p.y / 1.75); float row = floor(g.y); g.x += mod(row, 2.0) * 0.5; vec2 r = fract(g) - 0.5;
         float ring = smoothstep(0.17, 0.05, abs(length(r * vec2(1.0, 0.92)) - 0.36)); c *= 0.52 + 0.7 * ring; bump = vec3(r.x, r.y, 0.0) * ring * 0.7;
       } else if (k < 4.5) { c *= 0.97 + 0.06 * noise(p * 0.9);
       } else if (k < 5.5) { // hair: strands

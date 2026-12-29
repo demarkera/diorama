@@ -4,14 +4,17 @@ import type { Look, Rgb } from '../looks.js';
 import { BONE, DARK, GOLD, isBow, isCrossbow, isGlove, isShot, shade, STEEL, type Weapon } from '../people.js';
 import { BELOW, heldInPhoto, holdWeapon, offTheGround, quiver } from './arms.js';
 import { BOTH, buildHead, eyesOf } from './head.js';
-import { add, bend, joint, type Kit, type V } from './kit.js';
+import { add, bend, between, joint, type Kit, type V } from './kit.js';
+import { loft } from './beast.js';
 import { drawHand } from './hands.js';
 import { mix, mixHold, mixV, stepOf } from './motions.js';
+import type { Stuff } from './photo.js';
 import { at, FEET, flask, HEAVY, HOLDS, POLE, type Holds, type Pose, type Stance } from './person.js';
 
 const LEATHER: Rgb = [108, 74, 46];
 const TOOTH: Rgb = [246, 240, 222];
-const MOUTH: Rgb = [84, 20, 28];
+/** Inside a mouth, and between its lips. */
+const SHUT: Rgb = [44, 14, 18];
 
 /** Where the painters of a body find it. */
 export interface Body {
@@ -50,6 +53,8 @@ export interface Monster {
   /** Only from the hips up: the rest is another body, and whoever builds that says where this one is. */
   rides?: true;
   sleeves?: Rgb;
+  /** What its skin is; without, its color says it. */
+  made?: Stuff;
 }
 
 /** Nothing in them, but nails: they come with both hands. */
@@ -86,6 +91,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
   whole.multiply(new THREE.Matrix4().makeScale(size, size, size));
   const roars = pose === 'windup' || pose === 'strike' || pose === 'cast';
 
+  const flesh = (build: () => void) => (m.made ? kit.as(m.made, build) : build());
   kit.within(whole, () => {
     const lean = (pose === 'down' ? 0 : m.stoop) + now((pose) => at({ idle: 0.03, step1: 0.1, step2: 0.1, windup: aims(pose) ? 0 : -0.16, strike: step?.low ? 0.36 : 0.26, cast: -0.12, hurt: -0.35, down: -0.08, shoot: -0.04, dodge: -0.24, kneel: 0.16, use: -0.04 }, pose));
     const twist = -now((pose) => at({ idle: isBow(weapon) ? 0.25 : -0.12, step1: 0.2, step2: -0.2, windup: isBow(weapon) ? 1.05 : aims(pose) ? 0.5 : -0.6, shoot: isBow(weapon) ? 1.05 : 0.5, strike: 0.5, cast: 0.1, dodge: 0.5, use: 0.15 }, pose));
@@ -102,10 +108,19 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
       const foot = step ? mixV(FEET[step.a][i]!, FEET[step.b][i]!, step.k) : FEET[pose][i]!;
       const half = m.leg / 2 - 0.4;
       const [knee, end] = joint(hip, [hips[0] * 0.3 + foot[0] * k, foot[1], foot[2] * Math.max(0.9, wide)], half, half, [1, 0, side * 0.35]);
-      const [r1, r2, r3] = m.bones ? [2, 1.9, 1.7] : [limb * 1.25, limb * 0.95, limb * 0.72];
-      kit.next().bone(bare, hip, knee, r1!, r2!);
-      kit.next().bone(shade(bare, 0.92), knee, end, r2!, r3!);
-      if (m.bones) for (const p of [knee, end]) kit.ball(skin, p, 3);
+      if (m.bones) {
+        kit.next().bone(bare, hip, knee, 2, 1.9);
+        kit.next().bone(shade(bare, 0.92), knee, end, 1.9, 1.7);
+        for (const p of [knee, end]) kit.ball(skin, p, 3);
+      } else {
+        // Thigh, knee, calf and ankle in one.
+        const thigh = () => {
+          kit.next();
+          loft(kit, bare, [[add(hip, [0, 1.6, 0]), limb * 1.3, limb * 1.24], [between(hip, knee, 0.34), limb * 1.42, limb * 1.28], [between(hip, knee, 0.82), limb * 0.98, limb * 0.92], [knee, limb * 0.94, limb * 0.9], [add(between(knee, end, 0.28), [-limb * 0.22, 0, 0]), limb * 1.08, limb * 0.98], [between(knee, end, 0.68), limb * 0.74, limb * 0.72], [end, limb * 0.66, limb * 0.68]], 10);
+        };
+        if (bare === skin) flesh(thigh);
+        else thigh();
+      }
       kit.next();
       if (m.feet === 'hooves') kit.limb([58, 44, 40], add(end, [1, -3, 0]), add(end, [0.5, 5, 0]), limb * 1.2, limb * 0.75);
       else if (m.feet === 'plates') {
@@ -114,10 +129,18 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
       } else if (m.feet === 'boots') {
         kit.limb(m.boots ?? [92, 66, 46], add(end, [0, 8, 0]), add(end, [0, -1, 0]), limb * 0.95, limb * 0.8);
         kit.ball(m.boots ? shade(m.boots, 0.7) : [62, 43, 32], add(end, [3, -1, 0]), [limb * 1.5, 2.8, limb * 0.85]);
+      } else if (m.bones) {
+        kit.ball(shade(bare, 0.88), add(end, [3.2, -1.2, 0]), [7, 1.8, 2.8]);
+        if (m.feet === 'claws') kit.kept(() => { for (const z of [-1, 0, 1]) kit.spike(TOOTH, add(end, [8.4, -1.4, z * limb * 0.6]), add(end, [13.8, -2.8, z * limb * 0.8]), 1.5); });
       } else {
-        const long = m.bones ? 7 : limb * 1.7;
-        kit.ball(shade(bare, 0.88), add(end, [long * 0.45, -1.2, 0]), [long, m.bones ? 1.8 : 2.6, m.bones ? 2.8 : limb * 0.9]);
-        if (m.feet === 'claws') kit.kept(() => { for (const z of [-1, 0, 1]) kit.spike(TOOTH, add(end, [long * 1.2, -1.4, z * limb * 0.6]), add(end, [long * 1.4 + 4, -2.8, z * limb * 0.8]), 1.5); });
+        // A broad foot with its toes.
+        const sole = () => {
+          loft(kit, shade(bare, 0.9), [[add(end, [-limb * 0.3, -0.4, 0]), limb * 0.62, limb * 0.72], [add(end, [limb * 0.9, -1.4, 0]), limb * 0.5, limb * 0.94], [add(end, [limb * 1.7, -1.9, 0]), limb * 0.36, limb * 0.98]], 10);
+          for (const z of [-1, 0, 1]) kit.next().ball(shade(bare, 0.9), add(end, [limb * (2 - Math.abs(z) * 0.22), -2, z * limb * 0.64]), [limb * 0.6, limb * 0.4, limb * 0.36]);
+        };
+        if (bare === skin) flesh(sole);
+        else sole();
+        if (m.feet === 'claws') kit.kept(() => { for (const z of [-1, 0, 1]) kit.spike(TOOTH, add(end, [limb * (2.4 - Math.abs(z) * 0.22), -1.9, z * limb * 0.64]), add(end, [limb * (2.6 - Math.abs(z) * 0.22) + 3.4, -3, z * limb * 0.7]), 1.3); });
       }
     }
 
@@ -131,23 +154,29 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
       kit.next().ball(shade(skin, 0.92), on([0, 1, 0]), [5, 4.4, m.waist]);
       kit.next().rod(skin, [on([1, m.trunk * 0.97, m.shoulders]), on([2, m.trunk * 0.99, 0]), on([1, m.trunk * 0.97, -m.shoulders])], 1.7);
     } else {
-      const tube = (y1: number, y2: number, r1: number, r2: number) => kit.limb(skin, on([0, y1, 0]), on([0, y2, 0]), r1, r2, 0.74, twist);
-      kit.next();
-      tube(0, m.trunk * 0.35, m.waist * 0.98, m.waist);
-      tube(m.trunk * 0.33, m.trunk * 0.86, m.waist, m.shoulders);
-      kit.ball(skin, on([0, m.trunk * 0.86, 0]), [m.shoulders * 0.74, m.trunk * 0.17, m.shoulders * 1.02]);
-      kit.ball(skin, hips, [m.waist * 0.78, 5.5, m.waist]);
+      // Belly, ribs and the broad of the shoulders in one, turned and bent as they stand.
+      const bent = new THREE.Matrix4().makeTranslation(...hips).multiply(new THREE.Matrix4().makeRotationZ(-lean)).multiply(new THREE.Matrix4().makeRotationY(twist));
+      const [w, b] = [m.waist, m.shoulders];
+      kit.next().within(bent, () => flesh(() => loft(kit, skin, [
+        [[-0.3, -1, 0], w * 0.7, w * 0.96],
+        [[0, m.trunk * 0.26, 0], w * 0.68, w * 0.92],
+        [[0.8, m.trunk * 0.58, 0], (w + b) * 0.36, (w + b) * 0.49],
+        [[0.4, m.trunk * 0.8, 0], b * 0.68, b * 0.99],
+        [[-1.2, m.trunk * 0.93, 0], b * 0.5, b * 0.86],
+        [[-1, m.trunk * 1.01, 0], b * 0.3, b * 0.44],
+      ], 14)));
     }
     m.dress?.(body);
 
     // ---- the head looks ahead, however they bend ----
     const neck = on([0, m.trunk, 0]);
     const ahead = Math.sin(m.stoop) * 6;
-    kit.next().limb(shade(skin, 0.86), add(neck, [-1, -2, 0]), add(neck, [1.5 + ahead, 5, 0]), m.bones ? 2.2 : limb * 1.25, m.bones ? 2 : limb * 1.05);
+    if (m.bones) kit.next().limb(shade(skin, 0.86), add(neck, [-1, -2, 0]), add(neck, [1.5 + ahead, 5, 0]), 2.2, 2);
+    else { kit.next(); flesh(() => loft(kit, shade(skin, 0.9), [[add(neck, [-2, -4, 0]), limb * 1.3, limb * 1.7], [add(neck, [-0.4, 0, 0]), limb * 1.12, limb * 1.2], [add(neck, [1.5 + ahead, 6, 0]), limb, limb]], 10)); }
     const nod = at({ hurt: 0.35, windup: 0.12, strike: -0.08, cast: 0.3, down: 0.12, dodge: 0.1, kneel: -0.15, use: 0.18 }, pose);
     const headAt = new THREE.Matrix4().makeTranslation(neck[0] + 2 + ahead, neck[1] + 1 + 11 * m.head, 0)
       .multiply(new THREE.Matrix4().makeRotationZ(nod)).multiply(new THREE.Matrix4().makeScale(m.head, m.head, m.head));
-    kit.next().within(headAt, () => m.face(kit, pose === 'hurt' || pose === 'down', roars));
+    kit.next().within(headAt, () => flesh(() => m.face(kit, pose === 'hurt' || pose === 'down', roars)));
 
     // ---- arms ----
     const holds = weapon === 'none' ? CLAWS : HOLDS[weapon];
@@ -170,17 +199,28 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
       const [elbow, end] = joint(from, to, m.arm, m.arm, pole);
       if (side > 0) fore = add(end, elbow, -1);
       its.push({ from, elbow, end });
-      const [r1, r2, r3] = m.bones ? [1.9, 1.8, 1.6] : [limb * 1.12, limb * 0.9, limb * 0.72];
       const c = m.sleeves ?? m.arms ?? skin;
-      kit.next().bone(c, from, elbow, r1!, r2!);
-      kit.next();
-      if (m.sleeves) kit.limb(shade(c, 0.94), elbow, add(end, add(end, elbow, -1), -0.12), r2!, limb * 1.7);
-      kit.bone(m.sleeves ? skin : shade(c, 0.95), elbow, end, r2!, r3!);
-      if (m.bones) for (const p of [from, elbow]) kit.ball(skin, p, 2.9);
+      const thick = () => {
+        if (m.bones) {
+          kit.next().bone(c, from, elbow, 1.9, 1.8);
+          kit.next().bone(shade(c, 0.95), elbow, end, 1.8, 1.6);
+          for (const p of [from, elbow]) kit.ball(skin, p, 2.9);
+          return;
+        }
+        // Shoulder, upper arm, elbow, forearm and wrist in one.
+        kit.next();
+        loft(kit, c, [[add(from, [0, limb * 0.4, -side * limb * 0.2]), limb * 1.2, limb * 1.2], [between(from, elbow, 0.22), limb * 1.3, limb * 1.28], [between(from, elbow, 0.6), limb * 1.02, limb], [elbow, limb * 0.8, limb * 0.8], [between(elbow, end, 0.3), limb * 1.04, limb * 1.02], [between(elbow, end, 0.82), limb * 0.66, limb * 0.66], [end, limb * 0.62, limb * 0.64]], 10);
+      };
+      if (m.sleeves) {
+        thick();
+        kit.limb(shade(c, 0.94), elbow, add(end, add(end, elbow, -1), -0.12), limb * 0.95, limb * 1.7);
+        flesh(() => kit.bone(skin, between(elbow, end, 0.6), end, limb * 0.7, limb * 0.62));
+      } else if (c === skin) flesh(thick);
+      else thick();
       // A hand closes round what it holds; fists of stone or steel, bones and paws with nails stay what they are.
       const along = side > 0 ? (isBow(weapon) || weapon === 'none' || isGlove(weapon) || step?.gone ? null : hold.d) : isBow(weapon) || hold.both !== undefined ? hold.d : null;
       if (m.bones || m.fists || m.claws || kit.coarse) kit.next().ball(m.bones ? shade(BONE, 0.95) : m.fists ?? m.arms ?? skin, end, m.bones ? 3 : limb * 1.02);
-      else drawHand(kit, m.arms ?? skin, end, add(end, elbow, -1), along, side, Math.min(1.35, limb * 0.2), true, pose === 'cast');
+      else drawHand(kit, m.arms ?? skin, end, add(end, elbow, -1), along, side, Math.min(1.55, limb * 0.22), true, pose === 'cast');
       if (m.claws) {
         const way = new THREE.Vector3(...add(end, elbow, -1)).normalize();
         for (const n of [-1, 0, 1]) {
@@ -248,33 +288,71 @@ export function gown({ kit, hips, pose }: Body, c: Rgb, r: number, low: number) 
 
 const ears = (kit: Kit, c: Rgb, inner: Rgb | null, back: number, up: number, out: number, r = 4.4) => {
   for (const s of BOTH) {
-    kit.next().spike(c, [-1, 0, s * 8], [-1 - back, up, s * out], r, 0.6);
-    if (inner) kit.spike(inner, [0.8, 0.4, s * 9], [-back * 0.7, up * 0.8, s * (out * 0.86)], r * 0.55, 0.6);
+    const to: V = [-1 - back, up, s * out];
+    const root: V = [-0.6, -0.4, s * 8.4];
+    const q = (k: number, x = 0): V => add(between(root, to, k), [x, 0, 0]);
+    kit.next();
+    loft(kit, c, [[root, r * 0.62, r * 0.7], [q(0.34), r * 0.42, r * 0.92], [q(0.7), r * 0.26, r * 0.56], [to, r * 0.07, r * 0.09]], 8);
+    if (inner) loft(kit, inner, [[q(0.14, r * 0.42), r * 0.13, r * 0.4], [q(0.4, r * 0.4), r * 0.13, r * 0.56], [q(0.74, r * 0.24), r * 0.08, r * 0.24]], 6);
   }
 };
-export const fangs = (kit: Kit, x: number, y: number, down: boolean, zs: number[], long = 4, r = 1.3) => {
-  kit.kept(() => { for (const z of zs) kit.spike(TOOTH, [x, y, z], [x + 0.4, y + (down ? -long : long), z], r); });
+/** A brow that goes over both eyes, heavy in the middle. */
+const brow = (kit: Kit, c: Rgb, x: number, y: number, wide: number, deep: number) => {
+  kit.next();
+  loft(kit, c, [[[x - 3.4, y - 1.4, -wide], deep * 0.5, deep * 0.5], [[x, y, -wide * 0.55], deep, deep], [[x + 0.6, y - 0.9, 0], deep * 0.86, deep * 0.86], [[x, y, wide * 0.55], deep, deep], [[x - 3.4, y - 1.4, wide], deep * 0.5, deep * 0.5]], 8);
 };
-/** Open wide when it roars. */
-export const maw = (kit: Kit, x: number, y: number, wide: number, open: boolean) => kit.next().ball(MOUTH, [x, y, 0], [3.4, open ? 4 : 1.7, wide]);
+export const fangs = (kit: Kit, x: number, y: number, down: boolean, zs: number[], long = 4, r = 1.3) => {
+  kit.kept(() => kit.as('hide', () => { for (const z of zs) kit.spike(TOOTH, [x, y, z], [x + 0.4, y + (down ? -long : long), z], r); }));
+};
+/** Shut, a dark line; when it roars, a dark hollow in the face with teeth above and below. `x`: just behind the skin of the face. */
+export const maw = (kit: Kit, x: number, y: number, wide: number, open: boolean) => {
+  kit.next();
+  // Round the face: the corners further back than the middle.
+  const lip = (at: number): V => [x + 2.6 - at * at * 2.2, y, at * wide * 0.92];
+  if (!open) return kit.rod(SHUT, [-1, -0.6, -0.2, 0.2, 0.6, 1].map(lip), 0.62);
+  kit.ball(SHUT, [x + 0.6, y - 0.6, 0], [2.2, 3.6, wide * 0.84]);
+  kit.kept(() => kit.as('hide', () => {
+    for (const k of [-0.56, -0.2, 0.2, 0.56]) {
+      const [px, , z] = lip(k);
+      kit.spike(TOOTH, [px - 0.1, y + 2.4, z], [px + 0.1, y + 0.4, z], 0.8);
+      if (Math.abs(k) > 0.3) kit.spike(TOOTH, [px - 0.3, y - 3.4, z], [px - 0.1, y - 1.6, z], 0.75);
+    }
+  }));
+};
 
 const goblinFace = (skin: Rgb) => (kit: Kit, hurt: boolean, roars: boolean) => {
-  kit.ball(skin, [0, 0, 0], [11.4, 11, 11.8]);
-  kit.ball(skin, [3.4, -6.4, 0], [7.4, 5.4, 7]);
-  ears(kit, skin, [206, 120, 104], 7, 9, 28, 5);
-  kit.next().spike(shade(skin, 1.12), [8, 1, 0], [21, -4.6, 0], 3.5);
-  maw(kit, 8, -7.4, 5, roars);
-  fangs(kit, 10.8, -6.4, true, [-3.4, 0, 3.4], 3);
-  eyesOf(kit, hurt, 9.8, 1.6, 4.6, [255, 220, 70], [40, 30, 34], shade(skin, 0.5));
+  kit.as('skin', () => {
+    // A broad skull over a face that runs to a sharp chin.
+    loft(kit, skin, [[[-6, 2.4, 0], 8.6, 9.6], [[0, 1.4, 0], 10.6, 11.8], [[5, 0, 0], 8.6, 9.4]]);
+    loft(kit, skin, [[[0, -5, 0], 6.4, 8.4], [[6, -7.4, 0], 4.4, 5.8], [[10.4, -10, 0], 2, 2.2]]);
+    for (const s of BOTH) kit.ball(skin, [6.4, -2.6, s * 6], [4.2, 3.4, 3.8]);
+    ears(kit, skin, [206, 120, 104], 9, 9, 29, 5.6);
+    // A long nose with a hook.
+    kit.next();
+    loft(kit, shade(skin, 1.12), [[[8, 2.4, 0], 2.2, 2], [[14.6, -0.4, 0], 2.6, 2.8], [[18.6, -3, 0], 1.7, 1.8], [[19.6, -5.6, 0], 0.5, 0.5]], 8);
+    brow(kit, shade(skin, 0.86), 9, 4.6, 8.4, 1.7);
+  });
+  maw(kit, 8.6, -6.6, 5, roars);
+  fangs(kit, 10.8, -5.6, true, [-3.4, 3.4], 3.6);
+  fangs(kit, 11, -8.6, false, [-1.6, 1.6], 2.2, 1);
+  eyesOf(kit, hurt, 9.6, 1.6, 4.6, [255, 220, 70], [40, 30, 34], shade(skin, 0.5));
 };
 
 const orcFace = (skin: Rgb) => (kit: Kit, hurt: boolean, roars: boolean) => {
-  kit.ball(skin, [0, 0, 0], [11, 12, 10.6]);
-  kit.ball(skin, [4, -7, 0], [9, 6.4, 9]);
-  ears(kit, skin, null, 7, 3, 17, 3.8);
-  kit.next().ball(shade(skin, 0.86), [11, -1.6, 0], [3, 2.6, 3.6]);
-  maw(kit, 10.4, -7, 5.6, roars);
-  fangs(kit, 12, -8.4, false, [-5, 5], 8, 1.9);
+  kit.as('skin', () => {
+    // A low skull, high cheeks and a jaw that juts out further than the nose.
+    loft(kit, skin, [[[-6, 1.6, 0], 9, 9], [[0, 2, 0], 10.4, 10.8], [[5.6, 0.6, 0], 8, 9.4]]);
+    loft(kit, skin, [[[-3, -4.4, 0], 6.6, 9.6], [[5, -8, 0], 5.4, 9.4], [[11.4, -9.6, 0], 3.4, 6.4]]);
+    for (const s of BOTH) kit.ball(skin, [6.2, -2.4, s * 6.6], [4.4, 3.8, 3.8]);
+    ears(kit, skin, shade(skin, 0.7), 7, 4, 17.6, 4.2);
+    kit.next();
+    loft(kit, shade(skin, 0.88), [[[9.6, 1.6, 0], 1.6, 1.8], [[11.6, -1.8, 0], 2.6, 3.8]], 8);
+    for (const s of BOTH) kit.kept(() => kit.ball(DARK, [13.4, -2.6, s * 1.6], [0.8, 0.7, 0.9]));
+    brow(kit, shade(skin, 0.82), 8.8, 5.4, 8.6, 2.3);
+  });
+  maw(kit, 11, -6.4, 5.6, roars);
+  fangs(kit, 13.4, -9, false, [-5, 5], 8, 1.9);
+  fangs(kit, 13, -5, true, [-2.2, 2.2], 2.4, 1);
   eyesOf(kit, hurt, 9.6, 2.4, 4.4, [250, 210, 90], [40, 30, 34], shade(skin, 0.55));
 };
 
@@ -303,12 +381,12 @@ export const MONSTERS = {
     },
   },
   'shambling-zombie': {
-    skin: ROT, leg: 33, trunk: 29, arm: 13.5, limb: 5, shoulders: 13, waist: 10, stoop: 0.2, head: 1,
+    made: 'skin', skin: ROT, leg: 33, trunk: 29, arm: 13.5, limb: 5, shoulders: 13, waist: 10, stoop: 0.2, head: 1,
     face(kit, hurt, roars) {
       kit.ball(ROT, [0, 0, 0], [10.8, 12.2, 10.4]);
       kit.ball(ROT, [3.6, -7.6, 0], [7, 5.6, 6.6]);
       maw(kit, 9.4, -7, 4.2, true);
-      if (roars) kit.ball(MOUTH, [9, -9, 0], [3, 3.4, 3.8]);
+      if (roars) kit.ball(SHUT, [9, -9, 0], [2.2, 3.2, 3.6]);
       fangs(kit, 11, -4.6, true, [-2.6, 1.8], 2.8);
       kit.next();
       for (const s of BOTH) {
@@ -337,7 +415,7 @@ export const MONSTERS = {
     },
   },
   'fanged-skull': {
-    skin: PALE, leg: 30, trunk: 28, arm: 17, limb: 3.9, shoulders: 11, waist: 6.4, stoop: 0.55, head: 1, claws: true, feet: 'claws',
+    made: 'skin', skin: PALE, leg: 30, trunk: 28, arm: 17, limb: 3.9, shoulders: 11, waist: 6.4, stoop: 0.55, head: 1, claws: true, feet: 'claws',
     face(kit, hurt, roars) {
       kit.ball(PALE, [0, 1, 0], [10.4, 11.4, 9.4]);
       kit.ball(PALE, [4.6, -6, 0], [7.4, 5.6, 6.6]);
@@ -364,7 +442,7 @@ export const MONSTERS = {
     },
   },
   'goblin-head': {
-    skin: GOBLIN, leg: 25, trunk: 25, arm: 12.5, limb: 4.6, shoulders: 11, waist: 9, stoop: 0.14, head: 1.3, weapon: 'dagger', feet: 'claws',
+    made: 'skin', skin: GOBLIN, leg: 25, trunk: 25, arm: 12.5, limb: 4.6, shoulders: 11, waist: 9, stoop: 0.14, head: 1.3, weapon: 'dagger', feet: 'claws',
     face: goblinFace(GOBLIN),
     dress(b) {
       vest(b, LEATHER, 9, 11);
@@ -374,7 +452,7 @@ export const MONSTERS = {
     },
   },
   goblin: {
-    skin: SHAMAN, leg: 22, trunk: 25, arm: 12.5, limb: 4.4, shoulders: 11, waist: 10, stoop: 0.22, head: 1.2, weapon: 'crook', feet: 'claws',
+    made: 'skin', skin: SHAMAN, leg: 22, trunk: 25, arm: 12.5, limb: 4.4, shoulders: 11, waist: 10, stoop: 0.22, head: 1.2, weapon: 'crook', feet: 'claws',
     face(kit, hurt, roars) {
       goblinFace(SHAMAN)(kit, hurt, roars);
       kit.next().limb(LEATHER, [0, 5.4, 0], [0, 9, 0], 11.4, 9.8);
@@ -393,7 +471,7 @@ export const MONSTERS = {
     },
   },
   'orc-head': {
-    skin: ORC, leg: 33, trunk: 32, arm: 14.5, limb: 6.2, shoulders: 17, waist: 11, stoop: 0.12, head: 0.94, weapon: 'greataxe', feet: 'boots',
+    made: 'skin', skin: ORC, leg: 33, trunk: 32, arm: 14.5, limb: 6.2, shoulders: 17, waist: 11, stoop: 0.12, head: 0.94, weapon: 'greataxe', feet: 'boots',
     face(kit, hurt, roars) {
       orcFace(ORC)(kit, hurt, roars);
       const hair: Rgb = [40, 34, 38];
@@ -412,15 +490,21 @@ export const MONSTERS = {
     },
   },
   ogre: {
-    skin: OGRE, leg: 27, trunk: 38, arm: 18, limb: 8, shoulders: 21, waist: 19, stoop: 0.14, head: 0.82, weapon: 'club',
+    made: 'hide', skin: OGRE, leg: 27, trunk: 38, arm: 18, limb: 8, shoulders: 21, waist: 19, stoop: 0.14, head: 0.82, weapon: 'club',
     face(kit, hurt, roars) {
-      kit.ball(OGRE, [0, 0, 0], [11.4, 11, 11.4]);
-      kit.ball(OGRE, [3.4, -8, 0], [11, 8, 12]);
-      ears(kit, OGRE, null, 5, 4, 16, 3.8);
-      kit.next().ball(shade(OGRE, 1.12), [12, -2.6, 0], [4.2, 3.6, 4.4]);
-      maw(kit, 12, -9.6, 7, roars);
-      fangs(kit, 14.4, -11, false, [-5, 4.6], 4.4, 1.7);
-      fangs(kit, 14.4, -8.4, true, [0.6], 3.4, 1.5);
+      kit.as('hide', () => {
+        // A small skull on a jaw like a shovel.
+        loft(kit, OGRE, [[[-6, 1, 0], 9.4, 9.6], [[0, 1.6, 0], 10.4, 11.2], [[6, 0, 0], 8, 10]]);
+        loft(kit, OGRE, [[[-2, -5, 0], 7.6, 11.4], [[6, -9, 0], 6.4, 11.6], [[12.6, -10.6, 0], 4, 8]]);
+        for (const s of BOTH) kit.ball(OGRE, [6.6, -3.6, s * 7], [5, 4.4, 4.4]);
+        ears(kit, OGRE, shade(OGRE, 0.72), 5, 4, 16.4, 4.4);
+        kit.next().ball(shade(OGRE, 1.08), [12, -2.6, 0], [3.8, 3.4, 4.8]);
+        for (const s of BOTH) kit.kept(() => kit.ball(DARK, [15.2, -3.6, s * 2], 0.9));
+        brow(kit, shade(OGRE, 0.84), 9, 5.6, 9, 2.4);
+      });
+      maw(kit, 13, -8.6, 7, roars);
+      fangs(kit, 15.4, -11, false, [-5, 4.6], 4.8, 1.8);
+      fangs(kit, 15, -7.4, true, [0.6], 3.4, 1.5);
       eyesOf(kit, hurt, 10, 3, 4.2, [250, 244, 224], [40, 30, 34], shade(OGRE, 0.58));
       kit.next().pipe([70, 48, 32], [[-3, 9, 0], [-5, 16, 0], [-9, 20, 0]], 4.4, 1.6);
       kit.next().ball([70, 48, 32], [-4, 5, 0], [8.4, 7.4, 9.6]);
@@ -434,15 +518,22 @@ export const MONSTERS = {
     },
   },
   troll: {
-    skin: TROLL, leg: 31, trunk: 34, arm: 21, limb: 6, shoulders: 17, waist: 11, stoop: 0.52, head: 0.86, claws: true, feet: 'claws',
+    made: 'hide', skin: TROLL, leg: 31, trunk: 34, arm: 21, limb: 6, shoulders: 17, waist: 11, stoop: 0.52, head: 0.86, claws: true, feet: 'claws',
     face(kit, hurt, roars) {
-      kit.ball(TROLL, [0, 0, 0], [10.4, 11.4, 10]);
-      kit.ball(TROLL, [4, -8, 0], [9.6, 7, 9]);
-      ears(kit, TROLL, null, 10, 6, 21, 4.4);
-      kit.next().pipe(shade(TROLL, 1.18), [[8, 2, 0], [16, -1, 0], [20, -8, 0]], 3.6, 3);
-      maw(kit, 11, -10, 6, roars);
-      fangs(kit, 13.6, roars ? -13 : -11, false, [-4.6, 4.6], 5, 1.6);
-      fangs(kit, 13.6, -8, true, [1.4], 3.2);
+      kit.as('hide', () => {
+        loft(kit, TROLL, [[[-7, 1, 0], 8.4, 8.6], [[0, 1.4, 0], 10, 10.2], [[5.6, 0, 0], 8.4, 8.6]]);
+        loft(kit, TROLL, [[[0, -5, 0], 7, 9], [[6, -9.4, 0], 5, 8], [[12, -12, 0], 3, 5]]);
+        for (const s of BOTH) kit.ball(TROLL, [6, -3, s * 6], [4.2, 4, 3.6]);
+        ears(kit, TROLL, shade(TROLL, 0.7), 12, 7, 22, 4.8);
+        // The long nose hangs over its mouth.
+        kit.next();
+        loft(kit, shade(TROLL, 1.18), [[[8, 3, 0], 2.4, 2.4], [[15, 0.4, 0], 3, 3.2], [[19.6, -4, 0], 3.2, 3.4], [[19.4, -9.6, 0], 2, 2.2]], 10);
+        kit.ball(shade(TROLL, 0.8), [17.6, -1.4, 2.4], 1.1);
+        brow(kit, shade(TROLL, 0.8), 8.4, 6, 8, 2.2);
+      });
+      maw(kit, 11.4, -9, 6, roars);
+      fangs(kit, 13.6, roars ? -13 : -11, false, [-4.6, 4.6], 5.4, 1.6);
+      fangs(kit, 13, -7, true, [1.4], 3.2);
       eyesOf(kit, hurt, 9, 3, 4.2, [255, 170, 50], [40, 30, 34], shade(TROLL, 0.5));
       kit.next();
       for (const [x, y, z] of [[3, 20, 0], [-5, 22, 3], [-12, 17, -2], [-17, 9, 2], [-3, 18, 8], [-4, 18, -8], [-12, 10, 9], [-13, 9, -9]] as const) kit.spike([62, 84, 62], [x * 0.35, 6, z * 0.6], [x, y, z], 4);
@@ -456,18 +547,21 @@ export const MONSTERS = {
     },
   },
   minotaur: {
-    skin: BULL, leg: 35, trunk: 35, arm: 15.5, limb: 6.8, shoulders: 20, waist: 11, stoop: 0.18, head: 0.86, weapon: 'greataxe', feet: 'hooves',
+    made: 'fur', skin: BULL, leg: 35, trunk: 35, arm: 15.5, limb: 6.8, shoulders: 20, waist: 11, stoop: 0.18, head: 0.86, weapon: 'greataxe', feet: 'hooves',
     face(kit, hurt, roars) {
       const horn: Rgb = [246, 236, 208];
-      kit.ball(BULL, [0, 1, 0], [11, 11.4, 10.4]);
-      kit.limb(BULL, [3, -1, 0], [18, -8, 0], 9, 6.6);
-      kit.next().ball(shade(BULL, 1.25), [18, -8, 0], [5.4, 6, 6.6]);
-      for (const s of BOTH) kit.ball(DARK, [22.4, -6.6, s * 2.8], 1.5);
+      kit.as('fur', () => {
+        // A bull: a wide brow, a long face that ends square, and a deep jaw.
+        loft(kit, BULL, [[[-5, 2, 0], 9.6, 9.4], [[2, 1.6, 0], 10.4, 10.6], [[9, -2, 0], 7.4, 7.8], [[16, -7, 0], 6, 6.6]]);
+        loft(kit, BULL, [[[-1, -5, 0], 6.4, 8], [[8, -9, 0], 4.4, 5.6], [[15, -11.4, 0], 3, 4.6]]);
+      });
+      kit.next().as('skin', () => loft(kit, shade(BULL, 1.25), [[[15.4, -7, 0], 5.6, 6.6], [[19.4, -9.2, 0], 5, 6.4]], 10));
+      for (const s of BOTH) kit.ball(DARK, [23, -8, s * 3], [1.2, 1.8, 1.4]);
+      kit.as('fur', () => brow(kit, shade(BULL, 0.78), 8.4, 7, 8.6, 2.2));
       if (roars) maw(kit, 17, -13.4, 4.4, false);
       kit.next().rod(GOLD, Array.from({ length: 9 }, (_, n): V => { const t = (n / 8) * Math.PI * 2; return [23.4, -11.4 + Math.cos(t) * 3.4, Math.sin(t) * 3.4]; }), 1);
       for (const s of BOTH) {
-        kit.next().pipe(horn, [[-1, 8, s * 7], [-1, 10, s * 15], [2, 15, s * 20]], 3.8, 2.9);
-        kit.spike(horn, [1.6, 14.4, s * 19.8], [6, 26, s * 20], 2.9);
+        kit.next().as('hide', () => loft(kit, horn, [[[-1, 8, s * 6], 4, 4], [[-1.4, 9.6, s * 14], 3.5, 3.5], [[1, 14, s * 20], 2.8, 2.8], [[4.4, 20.6, s * 21], 1.7, 1.7], [[7, 27, s * 19], 0.3, 0.3]], 10));
         kit.next().spike(shade(BULL, 0.7), [-3, 3, s * 8], [-7, 0, s * 19], 3.6, 0.6);
       }
       kit.next();
@@ -488,7 +582,7 @@ export const MONSTERS = {
     },
   },
   'witch-face': {
-    skin: HAG, leg: 29, trunk: 27, arm: 16, limb: 4, shoulders: 11, waist: 9, stoop: 0.5, head: 1.02, claws: true, sleeves: [62, 74, 58],
+    made: 'skin', skin: HAG, leg: 29, trunk: 27, arm: 16, limb: 4, shoulders: 11, waist: 9, stoop: 0.5, head: 1.02, claws: true, sleeves: [62, 74, 58],
     face(kit, hurt, roars) {
       const hair: Rgb = [176, 184, 160];
       kit.ball(HAG, [0, 0, 0], [10.2, 11.8, 9.8]);
