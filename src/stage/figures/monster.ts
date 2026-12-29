@@ -116,10 +116,12 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
         // Thigh, knee, calf and ankle in one.
         const thigh = () => {
           kit.next();
-          loft(kit, bare, [[add(hip, [0, 1.6, 0]), limb * 1.3, limb * 1.24], [between(hip, knee, 0.34), limb * 1.42, limb * 1.28], [between(hip, knee, 0.82), limb * 0.98, limb * 0.92], [knee, limb * 0.94, limb * 0.9], [add(between(knee, end, 0.28), [-limb * 0.22, 0, 0]), limb * 1.08, limb * 0.98], [between(knee, end, 0.68), limb * 0.74, limb * 0.72], [end, limb * 0.66, limb * 0.68]], 10);
+          loft(kit, bare, [[add(hip, [0, 1.6, 0]), limb * 1.3, limb * 1.24], [between(hip, knee, 0.34), limb * 1.42, limb * 1.28], [between(hip, knee, 0.82), limb * 0.98, limb * 0.92], [knee, limb * 0.94, limb * 0.9], [add(between(knee, end, 0.28), [-limb * 0.22, 0, 0]), limb * 1.08, limb * 0.98], [between(knee, end, 0.68), limb * 0.74, limb * 0.72], [end, limb * 0.66, limb * 0.68]], 7);
         };
         if (bare === skin) flesh(thigh);
         else thigh();
+        // The joints, inside it: paint counts them by how much they cover (body.ts).
+        for (const [at, r] of [[knee, 0.9], [between(hip, knee, 0.34), 1.2]] as const) kit.ball(bare, at, limb * r);
       }
       kit.next();
       if (m.feet === 'hooves') kit.limb([58, 44, 40], add(end, [1, -3, 0]), add(end, [0.5, 5, 0]), limb * 1.2, limb * 0.75);
@@ -135,7 +137,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
       } else {
         // A broad foot with its toes.
         const sole = () => {
-          loft(kit, shade(bare, 0.9), [[add(end, [-limb * 0.3, -0.4, 0]), limb * 0.62, limb * 0.72], [add(end, [limb * 0.9, -1.4, 0]), limb * 0.5, limb * 0.94], [add(end, [limb * 1.7, -1.9, 0]), limb * 0.36, limb * 0.98]], 10);
+          loft(kit, shade(bare, 0.9), [[add(end, [-limb * 0.3, -0.4, 0]), limb * 0.62, limb * 0.72], [add(end, [limb * 0.9, -1.4, 0]), limb * 0.5, limb * 0.94], [add(end, [limb * 1.7, -1.9, 0]), limb * 0.36, limb * 0.98]], 7);
           for (const z of [-1, 0, 1]) kit.next().ball(shade(bare, 0.9), add(end, [limb * (2 - Math.abs(z) * 0.22), -2, z * limb * 0.64]), [limb * 0.6, limb * 0.4, limb * 0.36]);
         };
         if (bare === skin) flesh(sole);
@@ -164,7 +166,13 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
         [[0.4, m.trunk * 0.8, 0], b * 0.68, b * 0.99],
         [[-1.2, m.trunk * 0.93, 0], b * 0.5, b * 0.86],
         [[-1, m.trunk * 1.01, 0], b * 0.3, b * 0.44],
-      ], 14)));
+      ], 9)));
+      // Inside them, what paint counts them by, as the parts of before covered it (body.ts).
+      kit.ball(skin, hips, [w * 0.66, 5.5, w * 0.9]);
+      if (!m.rides) {
+        kit.ball(skin, on([0, m.trunk * 0.8, 0]), [b * 0.52, m.trunk * 0.15, b * 0.9]);
+        kit.limb(skin, on([0, 0, 0]), on([0, m.trunk * 0.8, 0]), w * 0.6, b * 0.56, 0.74, twist);
+      }
     }
     m.dress?.(body);
 
@@ -172,7 +180,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
     const neck = on([0, m.trunk, 0]);
     const ahead = Math.sin(m.stoop) * 6;
     if (m.bones) kit.next().limb(shade(skin, 0.86), add(neck, [-1, -2, 0]), add(neck, [1.5 + ahead, 5, 0]), 2.2, 2);
-    else { kit.next(); flesh(() => loft(kit, shade(skin, 0.9), [[add(neck, [-2, -4, 0]), limb * 1.3, limb * 1.7], [add(neck, [-0.4, 0, 0]), limb * 1.12, limb * 1.2], [add(neck, [1.5 + ahead, 6, 0]), limb, limb]], 10)); }
+    else { kit.next(); flesh(() => loft(kit, shade(skin, 0.9), [[add(neck, [-2, -4, 0]), limb * 1.3, limb * 1.7], [add(neck, [-0.4, 0, 0]), limb * 1.12, limb * 1.2], [add(neck, [1.5 + ahead, 6, 0]), limb, limb]], 7)); }
     const nod = at({ hurt: 0.35, windup: 0.12, strike: -0.08, cast: 0.3, down: 0.12, dodge: 0.1, kneel: -0.15, use: 0.18 }, pose);
     const headAt = new THREE.Matrix4().makeTranslation(neck[0] + 2 + ahead, neck[1] + 1 + 11 * m.head, 0)
       .multiply(new THREE.Matrix4().makeRotationZ(nod)).multiply(new THREE.Matrix4().makeScale(m.head, m.head, m.head));
@@ -209,7 +217,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
         }
         // Shoulder, upper arm, elbow, forearm and wrist in one.
         kit.next();
-        loft(kit, c, [[add(from, [0, limb * 0.4, -side * limb * 0.2]), limb * 1.2, limb * 1.2], [between(from, elbow, 0.22), limb * 1.3, limb * 1.28], [between(from, elbow, 0.6), limb * 1.02, limb], [elbow, limb * 0.8, limb * 0.8], [between(elbow, end, 0.3), limb * 1.04, limb * 1.02], [between(elbow, end, 0.82), limb * 0.66, limb * 0.66], [end, limb * 0.62, limb * 0.64]], 10);
+        loft(kit, c, [[add(from, [0, limb * 0.4, -side * limb * 0.2]), limb * 1.2, limb * 1.2], [between(from, elbow, 0.22), limb * 1.3, limb * 1.28], [between(from, elbow, 0.6), limb * 1.02, limb], [elbow, limb * 0.8, limb * 0.8], [between(elbow, end, 0.3), limb * 1.04, limb * 1.02], [between(elbow, end, 0.82), limb * 0.66, limb * 0.66], [end, limb * 0.62, limb * 0.64]], 7);
       };
       if (m.sleeves) {
         thick();
@@ -217,6 +225,7 @@ export function buildMonster(kit: Kit, m: Monster, stance: Stance, accent: Rgb, 
         flesh(() => kit.bone(skin, between(elbow, end, 0.6), end, limb * 0.7, limb * 0.62));
       } else if (c === skin) flesh(thick);
       else thick();
+      if (!m.bones && !(m.rides && c !== skin)) kit.ball(c, elbow, limb * 0.76);
       // A hand closes round what it holds; fists of stone or steel, bones and paws with nails stay what they are.
       const along = side > 0 ? (isBow(weapon) || weapon === 'none' || isGlove(weapon) || step?.gone ? null : hold.d) : isBow(weapon) || hold.both !== undefined ? hold.d : null;
       if (m.bones || m.fists || m.claws || kit.coarse) kit.next().ball(m.bones ? shade(BONE, 0.95) : m.fists ?? m.arms ?? skin, end, m.bones ? 3 : limb * 1.02);
@@ -292,14 +301,14 @@ const ears = (kit: Kit, c: Rgb, inner: Rgb | null, back: number, up: number, out
     const root: V = [-0.6, -0.4, s * 8.4];
     const q = (k: number, x = 0): V => add(between(root, to, k), [x, 0, 0]);
     kit.next();
-    loft(kit, c, [[root, r * 0.62, r * 0.7], [q(0.34), r * 0.42, r * 0.92], [q(0.7), r * 0.26, r * 0.56], [to, r * 0.07, r * 0.09]], 8);
+    loft(kit, c, [[root, r * 0.62, r * 0.7], [q(0.34), r * 0.42, r * 0.92], [q(0.7), r * 0.26, r * 0.56], [to, r * 0.07, r * 0.09]], 6);
     if (inner) loft(kit, inner, [[q(0.14, r * 0.42), r * 0.13, r * 0.4], [q(0.4, r * 0.4), r * 0.13, r * 0.56], [q(0.74, r * 0.24), r * 0.08, r * 0.24]], 6);
   }
 };
 /** A brow that goes over both eyes, heavy in the middle. */
 const brow = (kit: Kit, c: Rgb, x: number, y: number, wide: number, deep: number) => {
   kit.next();
-  loft(kit, c, [[[x - 3.4, y - 1.4, -wide], deep * 0.5, deep * 0.5], [[x, y, -wide * 0.55], deep, deep], [[x + 0.6, y - 0.9, 0], deep * 0.86, deep * 0.86], [[x, y, wide * 0.55], deep, deep], [[x - 3.4, y - 1.4, wide], deep * 0.5, deep * 0.5]], 8);
+  loft(kit, c, [[[x - 3.4, y - 1.4, -wide], deep * 0.5, deep * 0.5], [[x, y, -wide * 0.55], deep, deep], [[x + 0.6, y - 0.9, 0], deep * 0.86, deep * 0.86], [[x, y, wide * 0.55], deep, deep], [[x - 3.4, y - 1.4, wide], deep * 0.5, deep * 0.5]], 6);
 };
 export const fangs = (kit: Kit, x: number, y: number, down: boolean, zs: number[], long = 4, r = 1.3) => {
   kit.kept(() => kit.as('hide', () => { for (const z of zs) kit.spike(TOOTH, [x, y, z], [x + 0.4, y + (down ? -long : long), z], r); }));
@@ -329,7 +338,7 @@ const goblinFace = (skin: Rgb) => (kit: Kit, hurt: boolean, roars: boolean) => {
     ears(kit, skin, [206, 120, 104], 9, 9, 29, 5.6);
     // A long nose with a hook.
     kit.next();
-    loft(kit, shade(skin, 1.12), [[[8, 2.4, 0], 2.2, 2], [[14.6, -0.4, 0], 2.6, 2.8], [[18.6, -3, 0], 1.7, 1.8], [[19.6, -5.6, 0], 0.5, 0.5]], 8);
+    loft(kit, shade(skin, 1.12), [[[8, 2.4, 0], 2.2, 2], [[14.6, -0.4, 0], 2.6, 2.8], [[18.6, -3, 0], 1.7, 1.8], [[19.6, -5.6, 0], 0.5, 0.5]], 6);
     brow(kit, shade(skin, 0.86), 9, 4.6, 8.4, 1.7);
   });
   maw(kit, 8.6, -6.6, 5, roars);
@@ -346,7 +355,7 @@ const orcFace = (skin: Rgb) => (kit: Kit, hurt: boolean, roars: boolean) => {
     for (const s of BOTH) kit.ball(skin, [6.2, -2.4, s * 6.6], [4.4, 3.8, 3.8]);
     ears(kit, skin, shade(skin, 0.7), 7, 4, 17.6, 4.2);
     kit.next();
-    loft(kit, shade(skin, 0.88), [[[9.6, 1.6, 0], 1.6, 1.8], [[11.6, -1.8, 0], 2.6, 3.8]], 8);
+    loft(kit, shade(skin, 0.88), [[[9.6, 1.6, 0], 1.6, 1.8], [[11.6, -1.8, 0], 2.6, 3.8]], 6);
     for (const s of BOTH) kit.kept(() => kit.ball(DARK, [13.4, -2.6, s * 1.6], [0.8, 0.7, 0.9]));
     brow(kit, shade(skin, 0.82), 8.8, 5.4, 8.6, 2.3);
   });
@@ -527,7 +536,7 @@ export const MONSTERS = {
         ears(kit, TROLL, shade(TROLL, 0.7), 12, 7, 22, 4.8);
         // The long nose hangs over its mouth.
         kit.next();
-        loft(kit, shade(TROLL, 1.18), [[[8, 3, 0], 2.4, 2.4], [[15, 0.4, 0], 3, 3.2], [[19.6, -4, 0], 3.2, 3.4], [[19.4, -9.6, 0], 2, 2.2]], 10);
+        loft(kit, shade(TROLL, 1.18), [[[8, 3, 0], 2.4, 2.4], [[15, 0.4, 0], 3, 3.2], [[19.6, -4, 0], 3.2, 3.4], [[19.4, -9.6, 0], 2, 2.2]], 7);
         kit.ball(shade(TROLL, 0.8), [17.6, -1.4, 2.4], 1.1);
         brow(kit, shade(TROLL, 0.8), 8.4, 6, 8, 2.2);
       });
@@ -555,13 +564,13 @@ export const MONSTERS = {
         loft(kit, BULL, [[[-5, 2, 0], 9.6, 9.4], [[2, 1.6, 0], 10.4, 10.6], [[9, -2, 0], 7.4, 7.8], [[16, -7, 0], 6, 6.6]]);
         loft(kit, BULL, [[[-1, -5, 0], 6.4, 8], [[8, -9, 0], 4.4, 5.6], [[15, -11.4, 0], 3, 4.6]]);
       });
-      kit.next().as('skin', () => loft(kit, shade(BULL, 1.25), [[[15.4, -7, 0], 5.6, 6.6], [[19.4, -9.2, 0], 5, 6.4]], 10));
+      kit.next().as('skin', () => loft(kit, shade(BULL, 1.25), [[[15.4, -7, 0], 5.6, 6.6], [[19.4, -9.2, 0], 5, 6.4]], 7));
       for (const s of BOTH) kit.ball(DARK, [23, -8, s * 3], [1.2, 1.8, 1.4]);
       kit.as('fur', () => brow(kit, shade(BULL, 0.78), 8.4, 7, 8.6, 2.2));
       if (roars) maw(kit, 17, -13.4, 4.4, false);
       kit.next().rod(GOLD, Array.from({ length: 9 }, (_, n): V => { const t = (n / 8) * Math.PI * 2; return [23.4, -11.4 + Math.cos(t) * 3.4, Math.sin(t) * 3.4]; }), 1);
       for (const s of BOTH) {
-        kit.next().as('hide', () => loft(kit, horn, [[[-1, 8, s * 6], 4, 4], [[-1.4, 9.6, s * 14], 3.5, 3.5], [[1, 14, s * 20], 2.8, 2.8], [[4.4, 20.6, s * 21], 1.7, 1.7], [[7, 27, s * 19], 0.3, 0.3]], 10));
+        kit.next().as('hide', () => loft(kit, horn, [[[-1, 8, s * 6], 4, 4], [[-1.4, 9.6, s * 14], 3.5, 3.5], [[1, 14, s * 20], 2.8, 2.8], [[4.4, 20.6, s * 21], 1.7, 1.7], [[7, 27, s * 19], 0.3, 0.3]], 7));
         kit.next().spike(shade(BULL, 0.7), [-3, 3, s * 8], [-7, 0, s * 19], 3.6, 0.6);
       }
       kit.next();
