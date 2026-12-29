@@ -305,12 +305,13 @@ export function cutSprite(picture: Pixels, { kind, flip = false, pose = 0, share
 
   // Poses and magic are measured apart: a great burst makes no thin figure disappear, nor a figure a small bolt.
   const cellSize = (width * height) / (ACROSS * down);
-  const seen = patches.filter((p) => p.pixels.length > cellSize * 0.0002);
+  const isSeen = (p: Patch) => p.pixels.length > cellSize * 0.0002;
+  const seen = patches.filter(isSeen);
   const ends = rowEnds(seen, width, height, down);
   const isMagic = (p: Patch) => as === 'twelve' && p.y >= ends[1]!;
-  // From `seen`: beside nobody at all, a speck that a JPEG left of the background would be the largest there is.
-  const people = withoutSpecks(seen.filter((p) => !isMagic(p)));
-  if (!people.length) return 'empty';
+  const people = withoutSpecks(patches.filter((p) => !isMagic(p)));
+  // Beside nobody at all, a speck that a JPEG left of the background is the largest there is. Beside a small figure, a speck may be a spark of theirs.
+  if (!people.some(isSeen)) return 'empty';
   const magic = seen.filter(isMagic);
   const poses: number[][] = as === 'one' ? [people.flatMap((p) => p.pixels)] : share([...people, ...magic], width, ends).cells;
   const least = most(poses.slice(0, POSES.length)) * 0.2;
