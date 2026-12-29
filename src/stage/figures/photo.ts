@@ -13,8 +13,8 @@ export const STUFF = {
 } as const;
 export type Stuff = keyof typeof STUFF;
 /** The greys that steel, iron and tin are painted with, and the gold, brass and copper of coins and fittings: a shade of one of these is metal for sure. */
-const METALS: Rgb[] = [[170, 178, 190], [214, 222, 232], [240, 245, 250], [150, 158, 170], [195, 204, 212], [188, 190, 198], [176, 184, 192], [176, 182, 192], [184, 190, 198], [168, 176, 188], [166, 176, 190], [92, 97, 108], [92, 98, 110], [56, 60, 70], [58, 62, 72]];
-const GOLDS: Rgb[] = [[212, 166, 74], [226, 180, 66], [232, 184, 62], [206, 160, 62], [214, 168, 66], [196, 150, 76], [232, 194, 90], [178, 104, 62]];
+const METALS: Rgb[] = [[170, 178, 190], [214, 222, 232], [240, 245, 250], [150, 158, 170], [195, 204, 212], [188, 190, 198], [176, 184, 192], [184, 190, 198], [168, 176, 188], [166, 176, 190], [92, 97, 108], [92, 98, 110], [56, 60, 70], [58, 62, 72]];
+const GOLDS: Rgb[] = [[212, 166, 74], [226, 180, 66], [232, 184, 62], [206, 160, 62], [214, 168, 66], [196, 150, 76], [232, 194, 90], [178, 104, 62], [226, 178, 70], [240, 200, 96]];
 /**
  * What a color is, for who has said nothing. `skin` and `hair` are the figure's own. `loose`: a person, in whose clothes a
  * bluish grey is armor; on a creature or a thing it is as likely a wolf or a stone, and only a metal's own color is metal.
@@ -29,7 +29,7 @@ export function stuffOf(c: Rgb, known: { skin?: Rgb; hair?: Rgb; mail?: Rgb; loo
   if (known.loose) {
     if (top > 95 && c[2] >= c[0] && (top - low) / top < 0.2) return STUFF.metal;
     if (like([212, 166, 74], 0.1) && top > 120) return STUFF.metal;
-  } else if ((top > 60 && METALS.some((m) => like(m, 0.009))) || (top > 120 && GOLDS.some((m) => like(m, 0.028)))) return STUFF.metal;
+  } else if ((top > 60 && METALS.some((m) => like(m, 0.005))) || (top > 120 && GOLDS.some((m) => like(m, 0.008)))) return STUFF.metal;
   if (like([92, 64, 42], 0.09) && top < 170) return STUFF.leather;
   return STUFF.cloth;
 }
