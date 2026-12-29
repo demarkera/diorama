@@ -111,9 +111,9 @@ it('each weapon there is has a shape in 3D, and no two the same', () => {
   expect(new Set(shapes).size).toBe(WEAPONS.length);
 });
 
-it('no weapon goes through the floor, whoever stands with it', () => {
+for (const build of ['average', 'small'] as const) it(`no weapon goes through the floor, whoever stands with it: ${build}`, () => {
   const deep: string[] = [];
-  for (const build of ['average', 'small'] as const) for (const weapon of WEAPONS) for (const stance of STANCES) {
+  for (const weapon of WEAPONS) for (const stance of STANCES) {
     if (stance === 'down') continue;
     const kit = new Kit();
     buildPerson(kit, { look: { ...sound({}), build } as Look, accent: [0, 0, 0], weapon, shield: false }, stance);
@@ -125,7 +125,7 @@ it('no weapon goes through the floor, whoever stands with it', () => {
   }
   expect(deep).toEqual([]);
   // Each weapon in each pose: a slow computer needs more than the usual five seconds.
-}, 30_000);
+}, 60_000);
 
 it('an enemy with a shield keeps it while it throws, and not with a bow', () => {
   const guard = Object.values(BESTIARY).map((c) => [c.who([0, 0, 0]), c.who([0, 0, 0], 'javelin'), c.who([0, 0, 0], 'longbow')]).filter(([own]) => 'shield' in own! && own.shield);

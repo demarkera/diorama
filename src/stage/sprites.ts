@@ -7,12 +7,13 @@ import { creatureArt } from '../core/art.js';
 import { COLORS, type Color } from '../core/colors.js';
 import { BUILDS, FLYERS, FOUR_LEGS, STANDS, type MonsterSprite } from '../core/monsterSprite.js';
 import type { Actor, Beat } from '../core/story.js';
-import type { Pose } from '../core/recapFilm.js';
+import type { Pose, Struck } from '../core/recapFilm.js';
+import { byNature, weaponNamed } from '../core/weaponNames.js';
 import { CELL_H, CELL_W, FALLEN, FLOOR, gridOf, hasSides, POSE_STANDING, STANDING, SIDES, SIDES_AT, sidesAt } from '../core/spriteSheet.js';
 import { guessOf, type Guess } from '../core/recapLooks.js';
 import { BESTIARY, inHand, isPerson, kinOf } from './bestiary.js';
 import { bodyPartsOf, figureOf, type Creature3d, type ExtraName, type Figure, type Somebody, type Stance } from './figures/index.js';
-import { BUILD, lookOf, type Look, type Rgb } from './looks.js';
+import { BUILD, shapeOf, lookOf, type Look, type Rgb } from './looks.js';
 import { css, drawBeast, drawImp, drawPerson, finish, H, isShot, NO_SHIELD, rgbOf, shade, W, type Emblem, type Weapon } from './people.js';
 import { settings } from './settings.js';
 
@@ -30,6 +31,8 @@ export interface Sprite {
   frames: Record<Shown, HTMLCanvasElement>;
   /** People and creatures with a body of their own have photos from eight sides: the scene shows those, and `frames` is their portrait. */
   figure?: Figure;
+  /** The same with what this blow was struck with in the hand. Before a blow `figure` is shown. Who changes one changes both: `inOther`. */
+  armed?: (struck: Struck) => Figure;
   /** Uploaded, in `sideSeen`'s order: shown as they are, never mirrored. */
   sides?: HTMLCanvasElement[];
   /** Uploaded too: a pose from one of the sides, cut when it is first seen; null where there is none. */
@@ -47,6 +50,8 @@ export interface Sprite {
   flies: number;
   /** All frames are the same picture: the scene tilts it instead. */
   still: boolean;
+  /** Uploaded with a blow and without a spell: a spell is their blow (`swungFor`). */
+  swings?: boolean;
   /** The parts of a monster that have a color to choose, for `actor.colors`: none where it is somebody's own picture, or a hero. */
   parts?: readonly [string, string?];
   /** How they are drawn; null when that is their own picture, an animal or a silhouette. */
@@ -225,55 +230,14 @@ const SHIELDS = new Set(['holy-symbol', 'templar-shield', 'oak-leaf']);
 /** What a creature of the book may have in the hand instead of its own, once it is what they shoot or throw with. */
 const FROM_AFAR = (w: Weapon) => isShot(w) || w === 'throwingKnives' || w === 'throwingAxe' || w === 'javelin' || w === 'harpoon' || w === 'cannonball' || w === 'sling' || w === 'bolas' || w === 'dart' || w === 'net' || w === 'throwingStars' || w === 'lasso' || w === 'throwingDiscs' || w === 'tangleOrbs' || w === 'spinningTops' || w === 'firecracker' || w === 'horseshoe' || w === 'silverKnives' || w === 'curtainRope';
 
-/** Nothing in the hand: claws, teeth, fists. */
-const BY_NATURE = /\b(claws?(?![ -]?glove)|bite|slam|(?<!power[ -]?)fists?|talons?|tail|horns?|gore|ho(?:of|ove)s?|sting(?:er)?|beak|tusks?|tentacles?|pincers?|touch|unarmed|punch(?:es)?|kicks?|garras?|mordida|soco)\b|^(?:nails|slap|splash)$/i;
-/** The first that fits: a throwing axe before an axe. Names in English, D&D's "Crossbow, hand" too, and in Portuguese. */
-const NAMED: readonly [RegExp, Weapon][] = [
-  // An old city at night, before a cane, a knife, a gun and a lance.
-  [/letter[ -]?opener|abridor de cartas/i, 'letterOpener'], [/candle[ -]?stick|castiçal/i, 'candlestick'], [/cleaver|cutelo/i, 'cleaver'], [/\b(big|long|kitchen) knife\b|faca de cozinha/i, 'kitchenKnife'], [/\bpoker\b|atiçador/i, 'firePoker'], [/museum sword/i, 'museumSword'], [/whaling lance/i, 'whalingLance'], [/(sword|blade) cane|cane sword/i, 'swordCane'],
-  [/crow[ -]?bar|pé de cabra/i, 'crowbar'], [/silver knives|facas de prata/i, 'silverKnives'], [/\brevolver\b/i, 'revolver'], [/army rifle|^rifle$/i, 'armyRifle'], [/hunting rifle/i, 'longRifle'], [/pocket pistol/i, 'derringer'], [/sawed[ -]?off/i, 'sawedOff'], [/elephant gun/i, 'elephantGun'], [/harpoon gun/i, 'harpoonGun'], [/curtain rope/i, 'curtainRope'],
-  [/scissors|tesoura/i, 'bigScissors'], [/curtain pole/i, 'curtainPole'], [/\blong hook\b/i, 'watchHook'],
-  // A town full of legends, before a cane, a spear and a knife.
-  [/pocket[ -]?knife/i, 'pocketKnife'], [/rolling[ -]?pin|rolo de massa/i, 'rollingPin'], [/cane[ -]?cutter|podão/i, 'caneCutter'], [/fishing[ -]?spear|\bfisga\b/i, 'fishingSpear'], [/walking[ -]?stick/i, 'walkingStick'], [/\bpestle\b|mão de pilão/i, 'giantPestle'], [/canoe[ -]?paddle/i, 'canoePaddle'], [/greasy[ -]?pole|pau de sebo/i, 'greasyPole'],
-  [/umbrella|guarda-chuva|sombrinha/i, 'umbrella'], [/\bcoconuts?\b/i, 'coconutRope'], [/spinning[ -]?tops?/i, 'spinningTops'], [/fire[ -]?crackers?/i, 'firecracker'], [/bottle[ -]?rocket/i, 'bottleRocket'], [/horse[ -]?shoe|ferradura/i, 'horseshoe'], [/rocket[ -]?tube/i, 'rocketTube'], [/spare bone/i, 'spareBone'], [/big stick/i, 'club'],
-  // Between the stars, first of all: a laser rifle before a rifle, a dart gun before a blowgun. "Laser saber" is the plasma blade.
-  [/\b(laser|ray) (knife|dagger)\b/i, 'laserKnife'], [/giant laser sword/i, 'giantLaserSword'], [/laser sword/i, 'laserSword'], [/laser axe/i, 'laserAxe'], [/laser rifle/i, 'laserRifle'], [/long laser/i, 'longLaser'], [/pocket laser/i, 'pocketLaser'], [/\bray[ -]?gun\b/i, 'rayGun'],
-  [/\bwrench\b|chave inglesa/i, 'wrench'], [/hull cutter/i, 'hullCutter'], [/claw glove/i, 'clawGlove'], [/energy spear/i, 'energySpear'], [/gravity staff/i, 'gravityStaff'], [/magnet mace/i, 'magnetMace'], [/asteroid drill/i, 'asteroidDrill'], [/docking hook/i, 'dockingHook'], [/needle blade/i, 'needleBlade'], [/comet flail/i, 'cometFlail'],
-  [/throwing dis[ck]s?/i, 'throwingDiscs'], [/\bdart[ -]?gun\b/i, 'dartGun'], [/plasma rifle/i, 'plasmaRifle'], [/scatter[ -]?gun/i, 'scatterGun'], [/plasma cannon/i, 'plasmaCannon'], [/tangle orbs?/i, 'tangleOrbs'], [/screw[ -]?driver|chave de fenda/i, 'screwdriver'],
-  // The sea, before the plain ones: a brace of pistols before a pistol, a giant slingshot before a slingshot.
-  [/belaying[ -]?pin/i, 'belayingPin'], [/\bhook[ -]?hand\b|gancho/i, 'hookHand'], [/gutting[ -]?knife/i, 'guttingKnife'], [/cutlass/i, 'cutlass'], [/\bboat[ -]?hook\b/i, 'boatHook'], [/\b(oars?|paddle|remo)\b/i, 'oar'], [/\bfrying[ -]?pan\b|frigideira/i, 'fryingPan'], [/\banchor\b|âncora/i, 'anchor'],
-  [/swordfish|peixe-espada/i, 'frozenSwordfish'], [/ball (and|&) chain|bola de ferro/i, 'ballAndChain'], [/brace of pistols/i, 'braceOfPistols'], [/flintlock(?!.*\b(musket|rifle|carbine)\b)/i, 'flintlock'], [/harpoon(?!.*\bgun\b)|arp[aã]o/i, 'harpoon'], [/blunderbuss|bacamarte/i, 'blunderbuss'], [/cannon[ -]?ball/i, 'cannonball'],
-  [/giant sling[ -]?shot/i, 'giantSlingshot'], [/\b(musket|mosquete)\b/i, 'musket'], [/\bladle\b/i, 'ladle'], [/palm[ -]?tree/i, 'palmTree'], [/\bship'?s'? bell\b/i, 'shipBell'], [/\bdirk\b/i, 'dagger'], [/blow[ -]?pipe/i, 'blowgun'],
-  // A city of tomorrow, before the plain ones: a shock spear before a spear.
-  [/switchblade|canivete/i, 'switchblade'], [/\bbaton\b|cassetete/i, 'baton'], [/machete|fac[aã]o/i, 'machete'], [/katana/i, 'katana'], [/\bfire[ -]?axe\b/i, 'fireAxe'], [/shock[ -]?spear/i, 'shockSpear'], [/steel[ -]?pipe/i, 'steelPipe'],
-  [/power[ -]?fist/i, 'powerFist'], [/chain[ -]?saw|motosserra/i, 'chainsaw'], [/plasma[ -]?(blade|sword)|(light|laser|energy)[ -]?sab(er|re)|sabre de luz/i, 'plasmaBlade'], [/arc[ -]glaive/i, 'arcGlaive'], [/mono[ -]?wire/i, 'monowire'], [/shock[ -]?hammer/i, 'shockHammer'],
-  [/blow[ -]?gun|zarabatana/i, 'blowgun'], [/throwing[ -]stars?|shuriken/i, 'throwingStars'], [/\b(snare|net)[ -]?gun\b/i, 'snareGun'], [/silenced (pistol|handgun)/i, 'silencedPistol'], [/\b(magnum|pistols?|revolver|handgun|pistola)\b/i, 'magnum'], [/\b(smg|submachine gun|submetralhadora)\b/i, 'smg'],
-  // The Wild West, before the plain ones too.
-  [/\bbowie\b/i, 'bowieKnife'], [/\bsab(er|re)\b(?![ -]?tooth)/i, 'saber'], [/\bwood(cutter'?s)?[ -]?axe\b|felling axe/i, 'woodAxe'], [/pitch[ -]?fork|forcado/i, 'pitchfork'], [/\bcane\b|bengala/i, 'cane'], [/branding[ -]?iron/i, 'brandingIron'],
-  [/\btwo[ -]man[ -]saw\b/i, 'twoManSaw'], [/scythe/i, 'scythe'], [/sling[ -]?shot|estilingue/i, 'slingshot'], [/derringer/i, 'derringer'], [/\brepeater\b(?!.*crossbow)(?<!crossbow.*)|repeating rifle/i, 'repeater'], [/\blong rifle\b/i, 'longRifle'], [/buffalo rifle/i, 'buffaloRifle'],
-  [/\bfork\b/i, 'tableFork'], [/\blasso\b|\blariat\b/i, 'lasso'], [/\b(shovel|spade)\b/i, 'shovel'], [/tree[ -]?trunk/i, 'treeTrunk'],
-  [/rail[ -]?carbine/i, 'railCarbine'], [/\bcarbine\b|carabina/i, 'carbine'], [/\brail[ -]?gun\b/i, 'railgun'], [/sniper/i, 'sniperRifle'], [/\b(rifle|fuzil|machine gun|metralhadora)\b/i, 'assaultRifle'], [/shot[ -]?gun|\b(gun|espingarda)\b/i, 'shotgun'],
-  [/(?<!\b(off|main|one|two)[ -])hand[ -]?crossbow|crossbow\W+hand\b|besta de m[aã]o/i, 'handCrossbow'], [/heavy[ -]?crossbow|crossbow\W+heavy|besta pesada/i, 'heavyCrossbow'], [/crossbow|\bbesta\b/i, 'crossbow'],
-  [/long[ -]?bow|arco longo/i, 'longbow'],
-  [/throwing (knife|knives|daggers?)|facas? de arremesso/i, 'throwingKnives'], [/throwing[ -]?axe|machad(o|inha) de arremesso/i, 'throwingAxe'], [/(?<!\b(off|main|one|two)[ -])hand[ -]?axe|\bhatchet\b|machadinha|machado de m[aã]o/i, 'handaxe'],
-  [/great[ -]?axe|machado grande/i, 'greataxe'], [/great[ -]?sword|espada grande|montante/i, 'greatsword'], [/short[ -]?sword|espada curta/i, 'shortsword'], [/halberd|alabarda/i, 'halberd'], [/glaive/i, 'glaive'], [/\bpike\b|\bpique\b/i, 'pike'],
-  [/war ?-?pick|picareta de guerra/i, 'warPick'], [/pick ?-?axe|picareta/i, 'pickaxe'], [/axe|machado/i, 'axe'],
-  [/javelin|azagaia/i, 'javelin'], [/trident/i, 'trident'], [/\blances?\b|lan[cç]a de montaria/i, 'lance'], [/spear|\blancer\b|\blan[cç]as?\b(?!-chamas)/i, 'spear'], [/rapier/i, 'rapier'], [/scimitar|cimitarra/i, 'scimitar'], [/sickle/i, 'sickle'],
-  [/quarter ?staff|bord[aã]o/i, 'quarterstaff'], [/staff|cajado/i, 'staff'],
-  [/\bflail\b|mangual/i, 'flail'], [/\b(slings?|funda)\b/i, 'sling'], [/\b(bolas|boleadeiras?)\b/i, 'bolas'], [/great ?club|clava grande/i, 'greatclub'], [/club|clava|porrete/i, 'club'],
-  [/light hammer|martelo leve/i, 'lightHammer'], [/\bmaul\b|sledge[ -]?hammer|marreta|malho/i, 'maul'], [/hammer|martelo/i, 'warhammer'], [/morning ?-?star|ma[cç]a[ -]estrela|estrela da manh[aã]/i, 'morningstar'],
-  [/\bdarts?\b|\bdardos?\b/i, 'dart'], [/\b(bull)?whips?\b|chicote/i, 'whip'], [/\bnet\b|\brede\b/i, 'net'],
-];
-/** What they strike with most, by the names of their attacks. */
+/** What this blow is struck with; undefined for claws and fists: what they hold stays in the hand. The master of the stories has "Stick" on his page. */
+function weaponOfBlow({ label, style }: Struck, own?: Weapon): Weapon | undefined {
+  const w = own === 'walkingStick' && /^stick\b/i.test(label) ? own : weaponNamed(label, style);
+  return w === 'none' ? undefined : w;
+}
+/** What they struck with last: that is in the hand until they use another. */
 function struckWith(id: string, beats: readonly Beat[], own?: Weapon): Weapon | undefined {
-  const label = beats.flatMap((b) => (b.kind === 'strike' && b.who === id ? [b] : []));
-  const count = new Map<Weapon, number>();
-  for (const { label: l, style } of label) {
-    // The master of the stories has "Stick" on his page.
-    const w = own === 'walkingStick' && /^stick\b/i.test(l) ? own : BY_NATURE.test(l) ? 'none' : NAMED.find(([name]) => name.test(l))?.[1] ?? (style === 'blunt' ? 'mace' : /dagger|knife|adaga/i.test(l) ? 'dagger' : style === 'arrow' ? 'bow' : style === 'slash' || style === 'pierce' ? 'sword' : 'none');
-    if (w !== 'none') count.set(w, (count.get(w) ?? 0) + 1);
-  }
-  return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return beats.reduce<Weapon | undefined>((last, b) => (b.kind === 'strike' && b.who === id && weaponOfBlow(b, own)) || last, undefined);
 }
 
 /** The names of what can be painted: a person's clothes, and of a creature what covers most of it, and next. */
@@ -295,25 +259,36 @@ export function bodyFor(actor: Pick<Actor, 'hero' | 'name'>, slug: string | null
 }
 /** What somebody has in the hands, and what else is on them. */
 export interface Arms { weapon: Weapon; shield: boolean; /** On the shield and on a coat of mail; without a word, a cross. */ emblem?: Emblem; extras?: readonly ExtraName[] }
+/** What they came with; without a word of a shield, their class says it. */
+type Has = Omit<Arms, 'shield'> & Partial<Pick<Arms, 'shield'>>;
 
-function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Arms): Arms {
+function weaponOf({ id, art }: Actor, beats: readonly Beat[], has?: Has): { weapon: Weapon; shield: boolean } {
   // A caster who strikes with nothing known has a staff; whoever fights with claws or fists needs none.
-  const magic = beats.some((b) => (b.kind === 'cast' || (b.kind === 'strike' && !BY_NATURE.test(b.label))) && b.who === id);
+  const magic = beats.some((b) => (b.kind === 'cast' || (b.kind === 'strike' && !byNature(b.label))) && b.who === id);
   const theirs = struckWith(id, beats, has?.weapon) ?? has?.weapon ?? CLASS_WEAPONS[art ?? ''] ?? (magic ? 'staff' : 'none');
   // Between the stars the book says "Staff" and means their own. A caster's quarterstaff is the one with the gem.
   if (theirs === 'staff' && has?.weapon === 'gravityStaff') return { weapon: 'gravityStaff', shield: false };
   const weapon = theirs === 'quarterstaff' && (CLASS_WEAPONS[art ?? ''] === 'staff' || beats.some((b) => b.kind === 'cast' && b.who === id)) ? 'staff' : theirs;
-  return { weapon, shield: (has ? has.shield : !!art && SHIELDS.has(art)) && !NO_SHIELD.has(weapon) };
+  return { weapon, shield: (has?.shield ?? (!!art && SHIELDS.has(art))) && !NO_SHIELD.has(weapon) };
 }
 
-/** What of their blows is seen in how they are drawn: with another they are drawn again. */
-export function armsOf(actor: Actor, beats: readonly Beat[], has?: Arms): string {
-  const { weapon, shield } = weaponOf(actor, beats, has);
-  return `${weapon} ${shield} ${shootsMost(actor, beats)}`;
+/** A sprite whose figure an app shows in another way (in light, with wings), whatever is in its hands. */
+export function inOther(sprite: Sprite, way: (figure: Figure) => Figure): Sprite {
+  const { figure, armed } = sprite;
+  if (!figure) return sprite;
+  const known = new Map<Figure, Figure>();
+  const other = (of: Figure) => { const made = known.get(of) ?? way(of); known.set(of, made); return made; };
+  return { ...sprite, figure: other(figure), ...(armed && { armed: (struck: Struck) => other(armed(struck)) }) };
 }
-function shootsMost({ id }: Actor, beats: readonly Beat[]): boolean {
-  const strikes = beats.filter((b) => b.kind === 'strike' && b.who === id);
-  return strikes.filter((b) => b.kind === 'strike' && b.style === 'arrow').length * 2 > strikes.length;
+
+/** What is in their hands after these blows, for who shows them without a scene. */
+export function armsOf(actor: Actor, beats: readonly Beat[], has?: Has): string {
+  const { weapon, shield } = weaponOf(actor, beats, has);
+  return `${weapon} ${shield} ${shootsLast(actor, beats)}`;
+}
+function shootsLast({ id }: Actor, beats: readonly Beat[]): boolean {
+  const last = beats.findLast((b) => b.kind === 'strike' && b.who === id);
+  return last?.kind === 'strike' && last.style === 'arrow';
 }
 
 /** The colours of a portrait: painted dark and dusty, so they are brought up. Heads are in the upper middle of nearly all. */
@@ -332,7 +307,7 @@ function coloursOf(pic: HTMLCanvasElement) {
 }
 
 /** A sprite as it was uploaded (spriteSheet.ts): one pose for everything, or a cell for each. An empty cell takes the pose nearest to it. Null when there is nobody who stands: then they are who they are without it. */
-function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' | 'posed' | 'room' | 'lies' | 'still' | 'magic'> | null {
+function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' | 'posed' | 'room' | 'lies' | 'still' | 'magic' | 'swings'> | null {
   const { across, down } = gridOf(picture);
   const cellOf = (n: number) => {
     if (n >= across * down) return null;
@@ -351,12 +326,14 @@ function ownFrames(picture: HTMLImageElement): Pick<Sprite, 'frames' | 'sides' |
   const of = (...places: number[]) => places.map((n) => cells[n]).find(Boolean) ?? any;
   const [idle, hurt] = [of(0), of(6, 0)];
   const posed = sides && allPoses(cellOf);
+  const drew = (frame: Shown) => Boolean(cells[SHOWN.indexOf(frame)] || SIDES.some((_, side) => posed?.(frame, side)));
   return {
     ...(sides && { sides, posed: posed!, room: (STANDING / POSE_STANDING) * turned!.by }),
     frames: { idle, step1: of(1, 2, 0), step2: of(2, 0), windup: of(3, 0), strike: of(4, 0), cast: of(5, 0), hurt, down: of(7, 6, 0) },
     lies: Boolean(cells[FALLEN] || posed?.('down', 1)),
     magic: Object.fromEntries(MAGIC.flatMap((m, n) => { const c = all[SHOWN.length + n]; return c ? [[m, c]] : []; })),
     still: !cells.slice(1).some(Boolean),
+    swings: !drew('cast') && drew('strike'),
   };
 }
 
@@ -425,8 +402,15 @@ function allSides(cells: (HTMLCanvasElement | null)[], standing?: HTMLCanvasElem
   }) };
 }
 
+/** What they come with into a fight, before its first blow: what they are known to have (`has`), or else what they strike with first. A spell says that they are a caster. */
+function opening(id: string, beats: readonly Beat[], has?: Has): Beat[] {
+  const first = has ? undefined : beats.find((b) => b.kind === 'strike' && b.who === id && weaponOfBlow(b));
+  return beats.filter((b) => b === first || (b.kind === 'cast' && b.who === id));
+}
+
 /** `guess` is what the server says of a player's character; `change` what the watcher changed of it; `own` the sprite that was uploaded, and `monster` how that stands when it is a monster's; `has` what a hero holds before the fight shows another weapon. */
-export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Guess | null = null, change: Partial<Look> = {}, own: HTMLImageElement | null = null, monster?: Pick<MonsterSprite, 'stands' | 'build'>, has?: Arms): Promise<Sprite> {
+export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Guess | null = null, change: Partial<Look> = {}, own: HTMLImageElement | null = null, monster?: Pick<MonsterSprite, 'stands' | 'build'>, has?: Has): Promise<Sprite> {
+  const before = opening(actor.id, beats, has);
   const hexed = (c: Color | undefined) => (c && !actor.hero ? COLORS[c].hex : undefined);
   const painted = { primary: hexed(actor.colors?.primary), secondary: hexed(actor.colors?.secondary) };
   const accent = rgbOf(actor.color);
@@ -444,10 +428,19 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   const faceOf = (c: HTMLCanvasElement) => pic ?? c;
   const tall = SIZES[actor.size];
   /** The photos of somebody; undefined where the browser can't take them, and then they are drawn. */
-  const inPhotos = (who: Somebody | Creature3d) => {
+  const inPhotos = (who: Somebody | Creature3d, holding: (beats: readonly Beat[]) => Somebody | Creature3d | null | undefined) => {
     const figure = figureOf(who);
     const front = figure.portrait();
-    return front ? { figure, frames: same(front), face: pic ?? figure.face() ?? front } : undefined;
+    if (!front) return undefined;
+    // Asked for in every frame.
+    const known = new Map<string, Figure>();
+    const armed = (struck: Struck) => {
+      const name = `${struck.style} ${struck.label}`;
+      const now = known.get(name) ?? figureOf(holding([{ kind: 'strike', who: actor.id, target: null, outcome: null, crit: false, damage: null, part: null, hurts: [], ...struck }]) ?? who);
+      known.set(name, now);
+      return now;
+    };
+    return { figure, armed, frames: same(front), face: pic ?? figure.face() ?? front };
   };
   const drawn = { tall, flies: 0, still: false, lies: false, magic: {}, look: null };
   const kin = guess ?? guessOf({ race: '', kind: `${slug ?? ''} ${actor.name}` });
@@ -464,10 +457,11 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   const { held } = heldApart(change);
   const creature = actor.hero || !slug?.startsWith('enemies/') ? undefined : BESTIARY[slug.slice('enemies/'.length)];
   if (creature) {
-    const { weapon: struck } = weaponOf(actor, beats);
-    const shoots = FROM_AFAR(struck) ? struck : shootsMost(actor, beats) ? 'bow' : undefined;
+    const shootsWith = (blows: readonly Beat[]) => { const { weapon } = weaponOf(actor, blows); return FROM_AFAR(weapon) ? weapon : shootsLast(actor, blows) ? 'bow' : undefined; };
+    const shoots = shootsWith(before);
     const { who, parts } = paintedAs(creature.who(accent, shoots), painted);
-    const photos = inPhotos('creature' in who ? { ...who, ...held } : inHand(who, held));
+    const inTheirs = (one: Somebody | Creature3d) => ('creature' in one ? { ...one, ...held } : inHand(one, held));
+    const photos = inPhotos(inTheirs(who), (blows) => inTheirs(paintedAs(creature.who(accent, shootsWith(blows)), painted).who));
     const worn = 'creature' in who ? held : { ...held, cloth: who.look.cloth };
     const { draw: byHand } = creature;
     // Without 3D nobody has a drawing of a machine: the sign on its token stands there.
@@ -481,9 +475,10 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   }
   // Somebody may have dressed a goblin as a person before it had a body of its own: that stays.
   const portrait = pic !== null && !cut && !actor.imageUrl.includes(`${settings.art}/`);
-  const kin3d = bodyFor(actor, slug, accent, change, { weapon: struckWith(actor.id, beats), oneself: actor.played || portrait });
+  const kinWith = (blows: readonly Beat[]) => bodyFor(actor, slug, accent, change, { weapon: struckWith(actor.id, blows), oneself: actor.played || portrait });
+  const kin3d = kinWith(before);
   const dressed = kin3d && paintedAs(kin3d.who, painted);
-  const itself = dressed && inPhotos(dressed.who);
+  const itself = dressed && inPhotos(dressed.who, (blows) => { const kin = kinWith(blows); return kin && paintedAs(kin.who, painted).who; });
   if (itself) return { ...drawn, parts: dressed!.parts, ...itself, tall: (kin3d!.upright ? Math.max(tall, SIZES.medium) : tall) * kin3d!.tall, flies: kin3d!.flies ?? (FLYERS.test(slug!) ? 0.45 : 0) };
   if (!actor.hero && slug === 'imp') {
     const frames = all((f) => drawImp(flat, f));
@@ -504,11 +499,13 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
 
   // Only a real portrait has colours worth taking: not a sign in two colours.
   const look = { ...lookOf(kin, pic && !cut ? coloursOf(pic) : {}, actor.color), ...change };
-  const { weapon, shield } = weaponOf(actor, beats, has);
-  const who = { look: { ...look, ...(painted.primary && { cloth: painted.primary }) }, accent: painted.secondary ? rgbOf(painted.secondary) : accent, weapon, shield, ...(has?.emblem && { emblem: has.emblem }), ...(has?.extras && { extras: has.extras }) };
-  const photos = inPhotos(who);
+  // A build that somebody chose is the one they want to see.
+  if (change.build && change.muscle === undefined) delete look.muscle;
+  const withArms = (blows: readonly Beat[]) => ({ look: { ...look, ...(painted.primary && { cloth: painted.primary }) }, accent: painted.secondary ? rgbOf(painted.secondary) : accent, ...weaponOf(actor, blows, has), ...(has?.emblem && { emblem: has.emblem }), ...(has?.extras && { extras: has.extras }) });
+  const who = withArms(before);
+  const photos = inPhotos(who, withArms);
   const frames = photos?.frames ?? all((f) => drawPerson(who, f));
-  return { ...drawn, ...(!actor.hero && { parts: WORN }), face: faceOf(frames.idle), ...photos, frames, look, tall: heightOf(look.build) };
+  return { ...drawn, ...(!actor.hero && { parts: WORN }), face: faceOf(frames.idle), ...photos, frames, look, tall: look.muscle === undefined ? heightOf(look.build) : Math.max(tall, SIZES.medium) * shapeOf(look).tall };
 }
 
 /**
@@ -549,8 +546,15 @@ export function frameOf(pose: Pose, part: number, second: number): Frame {
   }
 }
 
+/** A spell of who has only the pictures of a blow: drawn back until the light leaves, and then the blow. */
+export function swungFor({ swings }: Pick<Sprite, 'swings'>, { pose, part }: { pose: Pose; part: number }, name = ''): { pose: Pose; part: number } {
+  if (!swings || usesThing(name) || pose !== 'cast') return { pose, part };
+  return part < 0.4 ? { pose: 'windup', part: part / 0.4 } : { pose: 'strike', part: (part - 0.4) / 0.6 };
+}
+
 /** A potion or a kit in the hand, by the name of what they do. */
 const THINGS = /\b(potions?|elixirs?|philtre|flask|vial|antidote|bandages?|kit|po(?:ção|ções)|bandagem)(?!\p{L})/iu;
+export const usesThing = (name: string) => THINGS.test(name);
 /** The same for who has photos, who have more poses. */
 export function stanceOf(pose: Pose, part: number, second: number, doing = ''): Stance {
   switch (pose) {

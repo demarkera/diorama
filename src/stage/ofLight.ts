@@ -1,6 +1,7 @@
 /** The same body, made of light: its darks glow in one color and its lights are nearly white. For a spirit, a summoned hound, a memory. */
 import type { Rgb } from './looks.js';
-import type { Sprite } from './sprites.js';
+import type { Figure } from './figures/index.js';
+import { inOther, type Sprite } from './sprites.js';
 
 export function ofLight(drawn: Sprite, color: Rgb): Sprite {
   const lit = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
@@ -24,10 +25,11 @@ export function ofLight(drawn: Sprite, color: Rgb): Sprite {
     lit.set(from, c);
     return c as T;
   };
-  const { figure, sides, posed } = drawn;
+  const { sides, posed } = drawn;
+  const inLight = (of: Figure): Figure => ({ ...of, photo: (does, side) => light(of.photo(does, side)), face: () => light(of.face()), portrait: () => light(of.portrait()) });
   const all = <K extends string>(of: Partial<Record<K, HTMLCanvasElement>>) => Object.fromEntries(Object.entries(of).map(([k, c]) => [k, light(c as HTMLCanvasElement)]));
-  return {
+  return inOther({
     ...drawn, face: light(drawn.face), frames: all(drawn.frames) as Sprite['frames'], magic: all(drawn.magic), ...(sides && { sides: sides.map(light) }), ...(posed && { posed: (frame, side) => light(posed(frame, side)) }),
-    ...(figure && { figure: { ...figure, photo: (stance, side) => light(figure.photo(stance, side)), face: () => light(figure.face()), portrait: () => light(figure.portrait()) } }),
-  };
+    
+  }, inLight);
 }

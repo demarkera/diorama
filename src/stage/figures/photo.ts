@@ -1,0 +1,161 @@
+/**
+ * The photo of a figure. Its body is a small solid one; it is taken with a soft light, its own shadow, materials (cloth,
+ * leather, metal, mail, skin, hair) and thin lines in the color of the part. All of that happens once for each photo: the
+ * table still shows one flat picture.
+ */
+import * as THREE from 'three';
+import type { Rgb } from '../looks.js';
+
+export const STUFF = { cloth: 0, leather: 1, metal: 2, mail: 3, skin: 4, hair: 5, eye: 6, glow: 7, /** Skin too, with a softer line between the fingers. */ hand: 4.3 } as const;
+export type Stuff = keyof typeof STUFF;
+/** What a color is, for who has said nothing. `skin` and `hair` are the figure's own. */
+export function stuffOf(c: Rgb, known: { skin?: Rgb; hair?: Rgb; mail?: Rgb }): number {
+  const top = Math.max(...c, 1);
+  const like = (o: Rgb | undefined, by: number) => { if (!o) return false; const t = Math.max(...o, 1); return Math.max(...c.map((v, i) => Math.abs(v / top - o[i]! / t))) < by; };
+  if (like(known.mail, 0.03)) return STUFF.mail;
+  if (like(known.skin, 0.012)) return STUFF.skin;
+  if (like(known.hair, 0.012)) return STUFF.hair;
+  const low = Math.min(...c);
+  if (top > 95 && c[2] >= c[0] && (top - low) / top < 0.2) return STUFF.metal;
+  if (like([212, 166, 74], 0.1) && top > 120) return STUFF.metal;
+  if (like([92, 64, 42], 0.09) && top < 170) return STUFF.leather;
+  return STUFF.cloth;
+}
+
+const NOISE = /* glsl */ `
+float hash(vec3 p){ p = fract(p * 0.3183099 + vec3(.1,.2,.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec3 p){ return noise(p)*0.55 + noise(p*2.1)*0.3 + noise(p*4.3)*0.15; }`;
+
+const body = new THREE.ShaderMaterial({
+  glslVersion: THREE.GLSL3, side: THREE.DoubleSide,
+  vertexShader: /* glsl */ `
+    in vec3 color; in vec3 own; in vec2 kind; out vec3 vTint, vOwn, vN; out float vZ; flat out vec2 vKind;
+    void main(){ vTint = color; vOwn = own; vKind = kind; vN = normalMatrix * normal; vec4 p = modelViewMatrix * vec4(position,1.0); vZ = p.z; gl_Position = projectionMatrix * p; }`,
+  fragmentShader: /* glsl */ `
+    in vec3 vTint, vOwn, vN; in float vZ; flat in vec2 vKind;
+    layout(location=0) out vec4 oColor; layout(location=1) out vec4 oNormal; layout(location=2) out vec4 oDepth;
+    ${NOISE}
+    void main(){
+      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+      vec3 c = vTint; float k = vKind.y; vec3 p = vOwn;
+      vec3 bump = vec3(0.0);
+      if (k < 0.5) { // cloth: soft folds, and a little of the thread
+        float e = 0.35; vec3 q = p * vec3(0.24,0.085,0.24) + 7.0;
+        float f = fbm(q); bump = vec3(fbm(q+vec3(e,0,0))-f, (fbm(q+vec3(0,e,0))-f)*0.5, fbm(q+vec3(0,0,e))-f) * 0.6;
+        c *= 0.94 + 0.12 * noise(p * 1.3); c *= 0.97 + 0.06 * noise(p * 0.3);
+      } else if (k < 1.5) { // leather and wood
+        c *= 0.8 + 0.4 * fbm(p * vec3(0.9,0.3,0.9)); bump = (vec3(noise(p*0.9),noise(p*0.9+9.0),noise(p*0.9+21.0))-0.5)*0.3;
+      } else if (k < 2.5) { // metal: brushed, with a few marks
+        c *= 0.92 + 0.12 * noise(p * vec3(1.6,0.35,1.6)); bump = (vec3(noise(p*0.35),noise(p*0.35+9.0),noise(p*0.35+21.0))-0.5)*0.22;
+      } else if (k < 3.5) { // mail: rows of small rings
+        float a = atan(p.z, p.x) / 6.2832 * 26.0; vec2 g = vec2(a, p.y / 1.75); float row = floor(g.y); g.x += mod(row, 2.0) * 0.5; vec2 r = fract(g) - 0.5;
+        float ring = smoothstep(0.17, 0.05, abs(length(r * vec2(1.0, 0.92)) - 0.36)); c *= 0.52 + 0.7 * ring; bump = vec3(r.x, r.y, 0.0) * ring * 0.7;
+      } else if (k < 4.5) { c *= 0.97 + 0.06 * noise(p * 0.9);
+      } else if (k < 5.5) { // hair: strands
+        float s = noise(p * vec3(2.6,0.28,2.6)); c *= 0.7 + 0.55 * s; bump = vec3(s-0.5, 0.0, noise(p*vec3(2.6,0.28,2.6)+5.0)-0.5) * 0.7;
+      }
+      oColor = vec4(c, 1.0); oNormal = vec4(normalize(n + bump), k); oDepth = vec4(vZ, vKind.x, 0.0, 1.0);
+    }`,
+});
+
+const developed = new THREE.ShaderMaterial({
+  glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
+  uniforms: { tC: { value: null }, tN: { value: null }, tD: { value: null }, size: { value: new THREE.Vector2() }, unit: { value: 1 }, up: { value: new THREE.Vector3() }, base: { value: 0 } },
+  vertexShader: 'out vec2 uvv; void main(){ uvv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: /* glsl */ `
+    precision highp float; in vec2 uvv; out vec4 o; uniform sampler2D tC, tN, tD; uniform vec2 size; uniform float unit; /* dots for one unit of the figure */ uniform vec3 up; uniform float base;
+    float cover(ivec2 q){ if (q.x < 0 || q.y < 0 || q.x >= int(size.x) || q.y >= int(size.y)) return 0.0; return texelFetch(tC, q, 0).a; }
+    vec2 dp(ivec2 q){ return texelFetch(tD, clamp(q, ivec2(0), ivec2(size) - 1), 0).xy; }
+    void main(){
+      ivec2 at = ivec2(gl_FragCoord.xy);
+      float wide = max(1.0, unit * 0.36);
+      if (cover(at) < 0.5) { // the line round all of it
+        float near = 0.0; vec3 by = vec3(0.0);
+        for (int i = 0; i < 16; i++) { float t = float(i) * 0.3927; ivec2 q = at + ivec2(round(vec2(cos(t), sin(t)) * wide * 1.5)); if (cover(q) > 0.5) { near += 1.0; by += texelFetch(tC, q, 0).rgb; } }
+        if (near > 0.0) o = vec4(mix(vec3(0.055,0.04,0.055), by / near * 0.22, 0.45), 1.0); else o = vec4(0.0);
+        return;
+      }
+      vec4 C = texelFetch(tC, at, 0), N = texelFetch(tN, at, 0); vec2 D = dp(at); vec3 n = normalize(N.xyz), c = C.rgb; float k = N.w;
+      // Dark where parts are close to each other.
+      float ao = 0.0, all = 0.0;
+      for (int i = 0; i < 32; i++) {
+        float f = (float(i) + 0.5) / 32.0, t = float(i) * 2.39996; float r = mix(0.6, 9.0, f * f); ivec2 q = at + ivec2(vec2(cos(t), sin(t)) * r * unit);
+        all += 1.0; if (cover(q) < 0.5) continue; float over = dp(q).x - D.x; vec3 way = vec3(vec2(q - at) / unit, over); float l = length(way);
+        ao += max(0.0, dot(way / l, n) - 0.12) * smoothstep(16.0, 2.0, l);
+      }
+      ao = 1.0 - clamp(ao / all * 2.5, 0.0, 0.72);
+      // Its own shadow: a look from here towards the light.
+      vec3 L = normalize(vec3(0.62, 0.86, 0.78)); float shadow = 0.0;
+      for (int i = 1; i <= 26; i++) { float s = 0.8 + float(i) * 1.05; vec3 p = L * s; ivec2 q = at + ivec2(p.xy * unit); if (cover(q) < 0.5) continue; float over = dp(q).x - (D.x + p.z); if (over > 0.5 && over < 15.0) shadow = max(shadow, 1.0 - float(i) / 34.0); }
+      bool skin = k > 3.5 && k < 4.5; if (skin) { shadow *= 0.16; ao = mix(1.0, ao, 0.38); }
+      float raw = dot(n, L); float lit = smoothstep(-0.32, 0.86, raw); lit = skin ? smoothstep(-0.9, 0.8, raw) : mix(lit, smoothstep(0.18, 0.72, lit), 0.45); lit *= 1.0 - shadow * 0.62;
+      float sky = n.y * 0.5 + 0.5; vec3 V = vec3(0,0,1); vec3 H = normalize(L + V); float spec = max(dot(n, H), 0.0); float edge = pow(1.0 - max(n.z, 0.0), 3.0);
+      vec3 warm = vec3(1.12, 1.03, 0.9), cool = vec3(0.40, 0.42, 0.56);
+      vec3 light = mix(cool * (0.78 + 0.34 * sky), warm, lit);
+      vec3 col = c * light;
+      if (k > 1.5 && k < 3.5) { // what shines
+        vec3 r = reflect(-V, n); float band = smoothstep(-0.1, 0.22, r.y) * 0.7 + smoothstep(0.45, 0.9, r.y) * 0.45 + smoothstep(-0.35, -0.9, r.y) * 0.25;
+        float strong = k < 2.5 ? 1.0 : 0.45; col = mix(col, c * (0.34 + band * 0.92) * mix(vec3(0.82,0.88,1.05), vec3(1.08,1.02,0.92), lit) * (1.0 - shadow * 0.35), 0.72 * strong); col += (pow(spec, 34.0) * 0.75 * strong) * (1.0 - shadow);
+      } else if (k > 0.5 && k < 1.5) col += c * pow(spec, 16.0) * 0.45 * (1.0 - shadow);
+      else if (skin) { col = c * mix(vec3(0.74, 0.66, 0.63), vec3(1.07, 1.03, 0.98), lit); col += vec3(0.10,0.07,0.05) * pow(spec, 12.0); }
+      else if (k > 4.5 && k < 5.5) col += (c * 0.9 + 0.08) * pow(max(0.0, 1.0 - abs(n.y - 0.52) * 2.6), 3.0) * 0.5 * (1.0 - shadow * 0.7);
+      else if (k > 5.5 && k < 6.5) col = c * mix(0.78, 1.04, lit) + pow(spec, 60.0) * 0.6;
+      else if (k > 6.5) col = c * 1.12;
+      if (k < 5.5) { col *= mix(1.0, ao, 0.92); col += (c * 0.6 + 0.10) * vec3(0.72, 0.85, 1.15) * edge * smoothstep(-0.2, 0.7, n.y * 0.6 - n.x * 0.75) * 0.75; }
+      // Lines in a dark tone of the part itself, on the one that is behind.
+      float line = 0.0; int w = int(ceil(wide));
+      for (int i = 0; i < 12; i++) { float t = float(i) * 0.5236; ivec2 q = at + ivec2(round(vec2(cos(t), sin(t)) * wide)); if (cover(q) < 0.5) { line = max(line, 0.55); continue; }
+        vec2 d = dp(q); float jump = d.x - D.x; if (abs(d.y - D.y) > 0.002 && jump > -0.15) line = max(line, 0.82); else if (jump > 2.6) line = max(line, 0.55);
+        // Between two fingers, where the light turns at once.
+        else if (k > 4.2 && k < 4.4) { float turn = dot(n, normalize(texelFetch(tN, clamp(q, ivec2(0), ivec2(size) - 1), 0).xyz)); if (jump > 0.8) line = max(line, 0.7); else if (jump > -0.3) line = max(line, 0.85 * smoothstep(0.5, 0.0, turn)); } }
+      if (k > 5.5) line *= 0.35; if (k > 4.2 && k < 4.4) line *= 0.72;
+      col = mix(col, col * vec3(0.30, 0.24, 0.30), line);
+      col = mix(vec3(dot(col, vec3(0.3,0.59,0.11))), col, 1.08);
+      o = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`,
+});
+
+/** So many dots of a photo to one of the frame. */
+export const SHARP = 2;
+/** Taken so much larger still, and made small: no ragged edges. */
+const AGAIN = 2;
+/** `dispose` alone keeps the drawing context, and a browser has only so many: the oldest would go, which may be the table's. */
+const close = (renderer: THREE.WebGLRenderer) => { renderer.forceContextLoss(); renderer.dispose(); };
+/** Null where the browser can't keep what the light needs: then the plain studio takes them (kit.ts). */
+export function photoStudio() {
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  const gl = renderer.getContext();
+  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) { close(renderer); return null; }
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setPixelRatio(1); renderer.setClearColor(0, 0);
+  const target = new THREE.WebGLRenderTarget(8, 8, { count: 3, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, 0, -400, 400);
+  const scene = new THREE.Scene(); const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(undefined, body); mesh.frustumCulled = false; scene.add(mesh);
+  const flat = new THREE.Scene(); const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), developed); quad.frustumCulled = false; flat.add(quad);
+  return {
+    lost: () => gl.isContextLost(), close: () => close(renderer),
+    shoot(kit: { shapes(): { figure: THREE.BufferGeometry; parts: THREE.BufferGeometry } }, side: number, { w, h, under, dot: k, pitch }: { w: number; h: number; under: number; dot: number; pitch: number }): HTMLCanvasElement | null {
+      const [W, H] = [w * SHARP * AGAIN, h * SHARP * AGAIN];
+      renderer.setSize(W, H, false); target.setSize(W, H);
+      [camera.left, camera.right, camera.top, camera.bottom] = [(-w / 2) * k, (w / 2) * k, (h - under) * k, -under * k]; camera.updateProjectionMatrix();
+      const { figure, parts } = kit.shapes();
+      parts.dispose();
+      mesh.geometry = figure;
+      const turn = (side / 8) * Math.PI * 2;
+      camera.position.set(Math.cos(turn) * Math.cos(pitch), Math.sin(pitch), Math.sin(turn) * Math.cos(pitch)).multiplyScalar(100); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+      renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, camera);
+      const u = developed.uniforms; [u.tC!.value, u.tN!.value, u.tD!.value] = target.textures; u.size!.value.set(W, H); u.unit!.value = (SHARP * AGAIN) / k;
+      renderer.setRenderTarget(null); renderer.clear(); renderer.render(flat, camera);
+      figure.dispose();
+      // A browser may take the drawing context away at any time: then this is no photo.
+      if (gl.isContextLost()) return null;
+      const photo = Object.assign(document.createElement('canvas'), { width: w * SHARP, height: h * SHARP });
+      const pen = photo.getContext('2d')!;
+      pen.imageSmoothingQuality = 'high';
+      pen.drawImage(renderer.domElement, 0, 0, w * SHARP, h * SHARP);
+      return photo;
+    },
+  };
+}

@@ -2,30 +2,13 @@
 import { goesCapeless, isCityWear, isNightWear, isSeaWear, isSpaceWear, isTaleWear, isWestWear } from '../core/recapLooks.js';
 import { BUILD, type Look, type Rgb } from './looks.js';
 import { weaponDye } from './dye.js';
+import { WEAPONS, type Weapon } from '../core/weaponNames.js';
 import type { Frame } from './sprites.js';
 
 export const W = 168;
 export const H = 104;
 
-export const WEAPONS = [
-  'axe', 'sword', 'greatsword', 'rapier', 'mace', 'staff', 'bow', 'crossbow', 'dagger', 'sickle', 'club', 'spear', 'halberd', 'greataxe', 'crook', 'skullStaff',
-  'handaxe', 'shortsword', 'flail', 'throwingKnives', 'sling', 'handCrossbow', 'javelin', 'throwingAxe', 'longbow', 'heavyCrossbow', 'bolas', 'none',
-  // The rest of the SRD, and a city of tomorrow (figures/moreArms.ts).
-  'greatclub', 'lightHammer', 'warhammer', 'maul', 'morningstar', 'warPick', 'scimitar', 'glaive', 'pike', 'lance', 'trident', 'quarterstaff', 'dart', 'whip', 'blowgun', 'net',
-  'switchblade', 'baton', 'machete', 'katana', 'fireAxe', 'shockSpear', 'steelPipe', 'powerFist', 'chainsaw', 'plasmaBlade', 'arcGlaive', 'monowire', 'shockHammer', 'throwingStars',
-  'silencedPistol', 'magnum', 'smg', 'snareGun', 'assaultRifle', 'railCarbine', 'shotgun', 'sniperRifle', 'railgun',
-  // The Wild West (figures/westArms.ts).
-  'bowieKnife', 'saber', 'woodAxe', 'pitchfork', 'cane', 'brandingIron', 'twoManSaw', 'scythe', 'pickaxe', 'slingshot', 'derringer', 'repeater', 'carbine', 'longRifle', 'buffaloRifle', 'lasso', 'shovel', 'treeTrunk',
-  // The sea (figures/seaArms.ts).
-  'belayingPin', 'hookHand', 'guttingKnife', 'cutlass', 'boatHook', 'oar', 'fryingPan', 'anchor', 'frozenSwordfish', 'ballAndChain', 'flintlock', 'braceOfPistols', 'harpoon', 'blunderbuss', 'cannonball', 'giantSlingshot', 'musket', 'tableFork', 'ladle', 'palmTree', 'shipBell',
-  // Between the stars (figures/spaceArms.ts).
-  'laserKnife', 'wrench', 'hullCutter', 'clawGlove', 'laserSword', 'laserAxe', 'energySpear', 'gravityStaff', 'magnetMace', 'asteroidDrill', 'giantLaserSword', 'dockingHook', 'needleBlade', 'cometFlail', 'throwingDiscs', 'dartGun', 'pocketLaser', 'laserRifle', 'rayGun', 'plasmaRifle', 'scatterGun', 'longLaser', 'plasmaCannon', 'tangleOrbs', 'screwdriver',
-  // A town full of legends (figures/taleArms.ts).
-  'pocketKnife', 'rollingPin', 'caneCutter', 'fishingSpear', 'walkingStick', 'giantPestle', 'canoePaddle', 'greasyPole', 'umbrella', 'coconutRope', 'spinningTops', 'firecracker', 'bottleRocket', 'horseshoe', 'rocketTube', 'spareBone',
-  // An old city at night (figures/nightArms.ts).
-  'letterOpener', 'candlestick', 'cleaver', 'kitchenKnife', 'firePoker', 'museumSword', 'whalingLance', 'swordCane', 'crowbar', 'silverKnives', 'revolver', 'armyRifle', 'sawedOff', 'elephantGun', 'harpoonGun', 'curtainRope', 'bigScissors', 'curtainPole', 'watchHook',
-] as const;
-export type Weapon = (typeof WEAPONS)[number];
+export { WEAPONS, type Weapon };
 /** Where the browser has no 3D, people are drawn by hand (`drawPerson`): the newer weapons as the one that is most like them. */
 const FLAT_AS: Partial<Record<Weapon, Weapon>> = {
   greatclub: 'club', lightHammer: 'handaxe', warhammer: 'mace', maul: 'mace', morningstar: 'mace', warPick: 'axe', scimitar: 'sword', glaive: 'halberd', pike: 'spear', lance: 'spear', trident: 'spear', quarterstaff: 'staff',

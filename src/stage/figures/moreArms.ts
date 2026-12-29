@@ -15,7 +15,7 @@ export const onGround = ([x, y, z]: V): V => [x, Math.max(2, y), z];
 /** A lash from the end of its handle: it hangs in a loop, and swung forward it flies out. */
 function lash({ at, d }: Tools, from: number, long: number): V[] {
   const start = at(from);
-  if (d[1] < 0.2) return Array.from({ length: 15 }, (_, k) => at(from + (k / 14) * long, Math.sin(k * 0.75) * 4 * (k / 14), Math.sin(k * 0.6) * 3));
+  if (d[1] < 0.5) return Array.from({ length: 15 }, (_, k) => at(from + (k / 14) * long, Math.sin(k * 0.75) * 4 * (k / 14), Math.sin(k * 0.6) * 3));
   return Array.from({ length: 17 }, (_, k): V => {
     const t = k / 16;
     // Up a little out of the hand, over, and down beside the leg with a curl at its end.

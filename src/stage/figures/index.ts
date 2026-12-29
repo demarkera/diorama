@@ -2,8 +2,9 @@
 import type { BufferGeometry } from 'three';
 import type { Rgb } from '../looks.js';
 import { H, W } from '../people.js';
+import { stanceOfAct, type Act } from './motions.js';
 import { figureFrame, HIGH, Kit, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from './kit.js';
-import type { Weapon } from '../people.js';
+import { rgbOf, type Weapon } from '../people.js';
 import { BEAST_SHAPES, buildBeast, type BeastName } from './beast.js';
 import { buildMonster, MONSTERS, type MonsterName } from './monster.js';
 import { bodyDye, partsOfBody, piecesOf, type BodyPart } from './body.js';
@@ -22,6 +23,7 @@ import { WILD, type DragonHide, type WildName } from './wild.js';
 
 export { HIGH, PHOTO_H, PHOTO_W, under };
 export { STANCES, type Somebody, type Stance } from './person.js';
+export { actAt, LEAVES, stanceOfAct, STEPS, type Act } from './motions.js';
 
 export { animalOf } from './beast.js';
 export type { DragonHide } from './wild.js';
@@ -57,7 +59,7 @@ export function bodyPartsOf({ creature, hide }: Pick<Creature3d, 'creature' | 'h
   return parts;
 }
 export function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance) {
-  if (!('creature' in who)) return buildPerson(kit, who, stance);
+  if (!('creature' in who)) { kit.known = { skin: rgbOf(who.look.skin), hair: rgbOf(who.look.hairColor) }; return buildPerson(kit, who, stance); }
   if (who.primary || who.secondary) kit.body = bodyDye(bodyPartsOf(who), piecesOf((notes) => buildCreature(notes, { ...who, accent: NOTED }, stance)), who);
   buildCreature(kit, who, stance);
 }
@@ -91,10 +93,12 @@ const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
 };
 
 export interface Figure {
-  /** `side` as sideSeen has it; null where the browser can't take one now. */
-  photo(stance: Stance, side: number): HTMLCanvasElement | null;
+  /** `side` as sideSeen has it; null where the browser can't take one now. An attack moves for who has arms; an animal has its two poses. */
+  photo(does: Stance | Act, side: number): HTMLCanvasElement | null;
   /** Its shape for the shadow it throws, as it was built: a person is about 94 high and looks along x. */
-  shadow(stance: Stance): BufferGeometry;
+  shadow(does: Stance | Act): BufferGeometry;
+  /** Whether that photo is there already: to take one costs as much as a picture of the scene. With this it knows the moments of an attack too; a figure of an app's own that has none gets the poses only. */
+  has?(does: Stance | Act, side: number): boolean;
   /** From half in front, as wide and high as a drawing: for lists. */
   portrait(): HTMLCanvasElement | null;
   /** Where a name goes over them, in dots over the ground: a wolf is lower than a person, who is `HIGH`. */
@@ -108,11 +112,14 @@ export interface Figure {
  * uploaded sheet (`shares` of cutSprite), whose template is this figure. It needs no browser.
  */
 export function sharesOf(who: Somebody | Creature3d, stance: Stance): number[] {
-  const seen = (of: Stance, side: number) => {
-    const { pitch } = figureFrame(of === 'down');
+  // The body is built once for all its sides.
+  const built = (of: Stance) => {
     const kit = new Kit();
     buildAnyone(kit, who, of);
-    const at = kit.shapes().figure.getAttribute('position').array;
+    return kit.shapes().figure.getAttribute('position').array;
+  };
+  const seen = (of: Stance, at: ArrayLike<number>, side: number) => {
+    const { pitch } = figureFrame(of === 'down');
     const [cos, sin] = [Math.cos((side / 8) * Math.PI * 2), Math.sin((side / 8) * Math.PI * 2)];
     let [left, right, low, high] = [Infinity, -Infinity, Infinity, -Infinity];
     for (let i = 0; i < at.length; i += 3) {
@@ -122,9 +129,21 @@ export function sharesOf(who: Somebody | Creature3d, stance: Stance): number[] {
     }
     return { wide: right - left, high: high - low };
   };
-  return Array.from({ length: 8 }, (_, side) => (stance === 'down' ? seen('down', side % 4 ? side : side + 1).wide : seen(stance, side).high) / seen('idle', side).high);
+  const [does, stands] = [built(stance), built('idle')];
+  return Array.from({ length: 8 }, (_, side) => (stance === 'down' ? seen('down', does, side % 4 ? side : side + 1).wide : seen(stance, does, side).high) / seen('idle', stands, side).high);
 }
 
+/** A part of a standing figure's photo, so wide and high, from `top` dots over the ground down; as sharp as the photo is. */
+export function cutOf(photo: HTMLCanvasElement, wide: number, high: number, top: number): HTMLCanvasElement {
+  const k = photo.width / PHOTO_W;
+  const c = Object.assign(document.createElement('canvas'), { width: wide * k, height: high * k });
+  c.getContext('2d', { willReadFrequently: true })!.drawImage(photo, ((wide - PHOTO_W) / 2) * k, (top + under(false) - PHOTO_H) * k);
+  return c;
+}
+/** So many photos stay, of all figures together, about half a megabyte each. The first is the one nobody has looked at for the longest. */
+export const KEPT = 240;
+const taken = new Map<string, HTMLCanvasElement>();
+let figures = 0;
 /** Two who look the same share their photos, for as long as one of them is there. */
 const known = new Map<string, WeakRef<Figure>>();
 
@@ -134,42 +153,52 @@ export function figureOf(anyone: Somebody | Creature3d): Figure {
   const same = known.get(key)?.deref();
   if (same) return same;
   for (const [k, f] of known) if (!f.deref()) known.delete(k);
-  const taken = new Map<string, HTMLCanvasElement>();
-  const photo: Figure['photo'] = (stance, seen) => {
-    // Who lies with the head or the feet to the camera is a small heap: a little from the side there is a body.
-    const side = stance === 'down' && seen % 4 === 0 ? seen + 1 : seen;
-    const name = `${stance} ${side}`;
-    const made = taken.get(name) ?? photograph((kit) => buildAnyone(kit, who, stance), side, stance === 'down');
-    if (made) taken.set(name, made);
+  const id = ++figures;
+  /** Whether an attack of theirs has moments: known once one was built. */
+  let moves: boolean | undefined;
+  const built = (does: Stance | Act) => (kit: Kit) => {
+    if (typeof does === 'string') return buildAnyone(kit, who, does);
+    kit.act = does;
+    buildAnyone(kit, who, stanceOfAct(does));
+    moves = kit.moved;
+  };
+  /** What tells this photo from the others of the same side. */
+  const poseOf = (does: Stance | Act) => (typeof does === 'string' ? does : moves === false ? stanceOfAct(does) : `${does.does} ${does.step}`);
+  const nameOf = (does: Stance | Act, seen: number) => `${id} ${poseOf(does)} ${sideOf(does, seen)}`;
+  /** Who lies with the head or the feet to the camera is a small heap: a little from the side there is a body. */
+  const sideOf = (does: Stance | Act, seen: number) => (does === 'down' && seen % 4 === 0 ? seen + 1 : seen);
+  const photo: Figure['photo'] = (does, seen) => {
+    const made = taken.get(nameOf(does, seen)) ?? photograph(built(does), sideOf(does, seen), does === 'down');
+    if (!made) return null;
+    // Asked again: only now it is known whether they move.
+    const name = nameOf(does, seen);
+    taken.delete(name);
+    taken.set(name, made);
+    if (taken.size > KEPT) taken.delete(taken.keys().next().value!);
     return made;
   };
   /** This much of it from half in front, from so many dots over the ground down. */
-  const cut = (wide: number, high: number, top: number) => {
-    const front = photo('idle', 1);
-    if (!front) return null;
-    const c = Object.assign(document.createElement('canvas'), { width: wide, height: high });
-    c.getContext('2d', { willReadFrequently: true })!.drawImage(front, (wide - PHOTO_W) / 2, top + under(false) - PHOTO_H);
-    return c;
-  };
+  const cut = (wide: number, high: number, top: number) => { const front = photo('idle', 1); return front && cutOf(front, wide, high, top); };
   let top = 0;
   const high = () => {
     const front = top ? null : photo('idle', 1);
     if (front) {
-      const { data } = front.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, PHOTO_W, PHOTO_H);
-      const row = Math.floor(data.findIndex((v, i) => i % 4 === 3 && v > 0) / 4 / PHOTO_W);
+      const { data } = front.getContext('2d')!.getImageData(0, 0, front.width, front.height);
+      const row = (Math.floor(data.findIndex((v, i) => i % 4 === 3 && v > 0) / 4 / front.width) * PHOTO_W) / front.width;
       // Antlers and feathers count, a raised staff of a person doesn't.
       top = Math.min('creature' in who ? HIGH + 14 : HIGH, PHOTO_H - under(false) - row + 10);
     }
     return top || HIGH;
   };
-  const shadows = new Map<Stance, BufferGeometry>();
-  const shadow: Figure['shadow'] = (stance) => {
-    const made = shadows.get(stance) ?? shadowOf((kit) => buildAnyone(kit, who, stance));
-    shadows.set(stance, made);
+  const shadows = new Map<string, BufferGeometry>();
+  const shadow: Figure['shadow'] = (does) => {
+    const made = shadows.get(poseOf(does)) ?? shadowOf(built(does));
+    shadows.set(poseOf(does), made);
     return made;
   };
   const figure: Figure = {
     photo,
+    has: (does, side) => taken.has(nameOf(does, side)),
     shadow,
     high,
     portrait: () => cut(W, H, H + 6),

@@ -6,6 +6,11 @@ import * as THREE from 'three';
 import { finish } from '../people.js';
 import type { Dye } from '../dye.js';
 import type { Rgb } from '../looks.js';
+import { softwareOnly } from '../device.js';
+import { settings } from '../settings.js';
+import { photoStudio, STUFF, stuffOf, type Stuff } from './photo.js';
+import type { Act } from './motions.js';
+import type { ArmUsed } from './reach.js';
 
 export type V = [number, number, number];
 
@@ -28,6 +33,9 @@ function partsOf(sphere: THREE.SphereGeometry, sides: number) {
     },
   };
 }
+/** For the photo of a figure. */
+const SMOOTH = partsOf(new THREE.SphereGeometry(1, 36, 26), 32);
+/** Enough for large things, which are photographed in fewer dots. */
 const FINE = partsOf(new THREE.SphereGeometry(1, 14, 10), 10);
 /** Enough for a shadow: a tree is a hundred leaves. */
 const COARSE = partsOf(new THREE.SphereGeometry(1, 7, 5), 6);
@@ -45,12 +53,40 @@ export class Kit {
   private colors: number[] = [];
   private parts: number[] = [];
   private corners: number[] = [];
+  private own: number[] = [];
+  private kind: number[] = [];
+  /** What its skin, hair and mail look like: by that a part knows what it is made of. */
+  known: { skin?: Rgb; hair?: Rgb; mail?: Rgb } = {};
+  private made: Stuff | null = null;
+  /** What the parts of `build` are made of, whatever their color says. */
+  as(made: Stuff, build: () => void) { const was = this.made; this.made = made; try { build(); } finally { this.made = was; } }
+  /** For the photo of a figure: round, and with what its light has to know. */
+  readonly smooth: boolean;
+  /** Only for a shadow: no fingers. */
+  readonly coarse: boolean;
+  /** The moment of an attack it is built in; `moved`: somebody asked for it, so each moment is another picture. */
+  act: Act | null = null;
+  moved = false;
+  /** What each arm of a person has to do in it. */
+  readonly arms: ArmUsed[] = [];
+  moment(): Act | null {
+    this.moved ||= this.act !== null;
+    return this.act;
+  }
   /** Where the next parts stand. */
   at = new THREE.Matrix4();
   private part = 0;
 
   /** `dye`: what it is painted with; without, it has its own colors. */
-  constructor(private readonly round = FINE, readonly dye: Dye | null = null) {}
+  constructor(private round = FINE, readonly dye: Dye | null = null) {
+    [this.smooth, this.coarse] = [round === SMOOTH, round === COARSE];
+  }
+  /** Parts of `build` are small, as fingers are: they need not be as round. */
+  small(build: () => void) {
+    const was = this.round;
+    this.round = this.smooth ? FINE : COARSE;
+    try { build(); } finally { this.round = was; }
+  }
 
   private by: ((c: Rgb) => Rgb) | null = null;
   /** Parts of `build` with each color changed. */
@@ -86,19 +122,29 @@ export class Kit {
     const drawn = this.body && !this.keeps ? this.body(given) : given;
     const color = this.dye ? this.dye.rgb(drawn) : drawn;
     const place = new THREE.Matrix4().compose(vec(at), turn, vec(size)).premultiply(this.at);
-    const lean = new THREE.Matrix3().getNormalMatrix(place);
-    const [points, normals, index] = [shape.getAttribute('position'), shape.getAttribute('normal'), shape.getIndex()];
+    const lean = new THREE.Matrix3().getNormalMatrix(place).elements;
+    const m = place.elements;
+    const [points, normals, index] = [shape.getAttribute('position').array, shape.getAttribute('normal').array, shape.getIndex()];
     const first = this.places.length / 3;
-    const p = new THREE.Vector3();
-    for (let i = 0; i < points.count; i++) {
-      p.fromBufferAttribute(points, i).applyMatrix4(place);
-      this.places.push(p.x, p.y, p.z);
-      p.fromBufferAttribute(normals, i).applyMatrix3(lean).normalize();
-      this.normals.push(p.x, p.y, p.z);
-      this.colors.push(color[0] / 255, color[1] / 255, color[2] / 255);
-      this.parts.push((((this.part * 37) % 251) + 4) / 255, 0, 0);
+    const [red, green, blue] = [color[0] / 255, color[1] / 255, color[2] / 255];
+    const part = (((this.part * 37) % 251) + 4) / 255;
+    const what = this.smooth ? (this.made ? STUFF[this.made] : stuffOf(color, this.known)) : 0;
+    // Ten thousands of points for each figure: written out, without an object for each.
+    for (let i = 0; i < points.length; i += 3) {
+      const [x, y, z] = [points[i]!, points[i + 1]!, points[i + 2]!];
+      const [nx, ny, nz] = [normals[i]!, normals[i + 1]!, normals[i + 2]!];
+      this.places.push(m[0]! * x + m[4]! * y + m[8]! * z + m[12]!, m[1]! * x + m[5]! * y + m[9]! * z + m[13]!, m[2]! * x + m[6]! * y + m[10]! * z + m[14]!);
+      const [p, q, r] = [lean[0]! * nx + lean[3]! * ny + lean[6]! * nz, lean[1]! * nx + lean[4]! * ny + lean[7]! * nz, lean[2]! * nx + lean[5]! * ny + lean[8]! * nz];
+      const long = Math.sqrt(p * p + q * q + r * r) || 1;
+      this.normals.push(p / long, q / long, r / long);
+      this.colors.push(red, green, blue);
+      this.parts.push(part, 0, 0);
+      if (this.smooth) {
+        this.own.push(x * size[0] + first * 0.013, y * size[1] + at[1], z * size[2]);
+        this.kind.push(part, what);
+      }
     }
-    const count = index ? index.count : points.count;
+    const count = index ? index.count : points.length / 3;
     for (let i = 0; i < count; i++) this.corners.push(first + (index ? index.getX(i) : i));
   }
   /** All of it as one shape, twice: in its colours, and each part in a colour of its own. One shape is drawn much faster than a hundred. */
@@ -109,6 +155,7 @@ export class Kit {
     figure.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
     figure.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
     parts.setAttribute('color', new THREE.Float32BufferAttribute(this.parts, 3));
+    if (this.smooth) figure.setAttribute('own', new THREE.Float32BufferAttribute(this.own, 3)).setAttribute('kind', new THREE.Float32BufferAttribute(this.kind, 2));
     return { figure, parts };
   }
   ball(c: Rgb, at: V, r: number | V) {
@@ -160,7 +207,8 @@ export class Kit {
     });
   }
   /** A cloth over a grid of points, row by row. */
-  sheet(c: Rgb, rows: V[][]) {
+  sheet(c: Rgb, given: V[][]) {
+    const rows = this.smooth ? finer(given) : given;
     const [cols, at] = [rows[0]!.length, [] as number[]];
     for (let r = 0; r < rows.length - 1; r++) for (let k = 0; k < cols - 1; k++) {
       const i = r * cols + k;
@@ -174,11 +222,26 @@ export class Kit {
   }
   /** A flat outline, `deep` thick. It lies in the plane of `up` and `across`, from `at` on. */
   plate(c: Rgb, outline: [across: number, up: number][], at: V, up: V, across: V, deep: number) {
-    const g = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b))), { depth: deep, bevelEnabled: false });
-    g.translate(0, 0, -deep / 2);
+    const slope = this.smooth ? Math.min(0.9, deep * 0.4) : 0;
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b))), slope ? { depth: Math.max(0.05, deep - slope * 2), bevelEnabled: true, bevelThickness: slope, bevelSize: slope, bevelOffset: -slope, bevelSegments: 1 } : { depth: deep, bevelEnabled: false });
+    g.translate(0, 0, -(slope ? Math.max(0.05, deep - slope * 2) : deep) / 2);
     const [x, y] = [vec(across).normalize(), vec(up).normalize()];
     this.put(g, c, at, [1, 1, 1], new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))));
   }
+}
+
+/** The same cloth with more points, bent softly between those it had. */
+function finer(rows: V[][]): V[][] {
+  const along = (line: V[], n: number): V[] => {
+    if (line.length < 3) return line.length < 2 ? line : Array.from({ length: n + 1 }, (_, k) => between(line[0]!, line[1]!, k / n));
+    const [a, b] = [line[0]!, line.at(-1)!];
+    const shut = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.01;
+    const curve = new THREE.CatmullRomCurve3((shut ? line.slice(0, -1) : line).map(vec), shut, 'catmullrom', 0.5);
+    return Array.from({ length: (line.length - 1) * n + 1 }, (_, k) => curve.getPoint(Math.min(1, k / ((line.length - 1) * n))).toArray() as V);
+  };
+  const wide = rows.map((r) => along(r, 4));
+  const cols = wide[0]!.map((_, i) => along(wide.map((r) => r[i]!), 4));
+  return cols[0]!.map((_, r) => cols.map((col) => col[r]!));
 }
 
 /** The joint between a and b, two bones of `l1` and `l2`, bent towards `pole`; and the end, as far as it gets. */
@@ -289,6 +352,24 @@ function take(kit: Kit, sides: readonly number[], frame: Frame): HTMLCanvasEleme
     return null;
   }
 }
+let bright: ReturnType<typeof photoStudio> | undefined;
+/** One photo of a figure, `SHARP` times the dots of its frame; null where the browser can't. */
+function sharply(build: (kit: Kit) => void, side: number, frame: Frame): HTMLCanvasElement | null {
+  try {
+    if (bright?.lost()) {
+      bright.close();
+      bright = undefined;
+    }
+    // Asked once: null stays null.
+    if (bright === undefined) bright = photoStudio();
+  } catch {
+    return null;
+  }
+  return bright && bright.shoot(built(build, new Kit(SMOOTH)), side, frame);
+}
+let slow: boolean | undefined;
+/** Without a graphics card a photo with all its light takes ten times as long: there the plain studio takes them. */
+const plainly = () => settings.photos === 'plain' || (settings.photos !== 'sharp' && (slow ??= softwareOnly()));
 const built = (build: (kit: Kit) => void, kit = new Kit()) => {
   build(kit);
   return kit;
@@ -299,7 +380,7 @@ export function shadowOf(build: (kit: Kit) => void): THREE.BufferGeometry {
   return figure.deleteAttribute('normal').deleteAttribute('color');
 }
 /** What is built, seen from one of eight sides: 0 from the front, then round by its right hand, 4 from behind. Null where the browser can't. */
-export const photograph = (build: (kit: Kit) => void, side: number, lying = false): HTMLCanvasElement | null => take(built(build), [side], figureFrame(lying));
+export const photograph = (build: (kit: Kit) => void, side: number, lying = false): HTMLCanvasElement | null => (plainly() ? null : sharply(build, side, figureFrame(lying))) ?? take(built(build), [side], figureFrame(lying));
 /** These sides beside each other, each as large as any side needs to be: `dot` wide a dot, from `pitch` above. */
 export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[], dye: Dye | null = null): { picture: HTMLCanvasElement; frame: Frame } | null {
   const kit = built(build, new Kit(FINE, dye));

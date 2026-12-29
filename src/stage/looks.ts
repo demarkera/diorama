@@ -16,7 +16,31 @@ export const BUILD: Record<(typeof BUILDS)[number], { tall: number; wide: number
   huge: { tall: 1.24, wide: 1.36, body: 1, head: 1 },
 };
 
+/** `wide`: the shoulders; `thick`: hips and legs; `arms`, `neck`: how thick those are; `body`, `head`: how much of the height they are. */
+export interface Shape { tall: number; wide: number; thick: number; arms: number; neck: number; body: number; head: number; muscle: number }
+const STRENGTH = [
+  { tall: 0.98, wide: 0.76, thick: 0.72, arms: 0.66, neck: 0.74, body: 1.05, head: 0.95 },
+  { tall: 1, wide: 1, thick: 0.96, arms: 0.96, neck: 1, body: 1, head: 1 },
+  { tall: 1.1, wide: 1.26, thick: 1.1, arms: 1.24, neck: 1.3, body: 1.05, head: 0.94 },
+  { tall: 1.24, wide: 1.5, thick: 1.24, arms: 1.48, neck: 1.62, body: 1.1, head: 0.88 },
+] as const;
+export function shapeOf(look: Look): Shape {
+  const b = BUILD[look.build];
+  const thick = 1 + (b.wide - 1) * 0.75;
+  if (look.muscle === undefined) return { ...b, thick, arms: thick, neck: thick, muscle: 1 };
+  const s = STRENGTH[look.muscle];
+  // Who is short stays short: small people and dwarves.
+  if (look.build === 'small') return { ...s, tall: 0.6 + look.muscle * 0.02, body: 0.8, head: 1.16, muscle: look.muscle };
+  if (look.build === 'stout') return { ...s, tall: 0.76 + look.muscle * 0.02, wide: s.wide * 1.06, thick: s.thick * 1.1, body: 0.82, head: 1.1, muscle: look.muscle };
+  if (look.head === 'elf') return { ...s, tall: 1.06, wide: s.wide * 0.95, body: 1.1, head: 0.92, muscle: look.muscle };
+  // A giant's people are large, whatever their scores.
+  if (look.build === 'huge') return { ...s, tall: Math.max(1.2, s.tall), wide: s.wide * 1.08, muscle: look.muscle };
+  return { ...s, muscle: look.muscle };
+}
+
 export interface Look {
+  /** From the scores (core/physique.ts). Without it, as wide as `build` says. */
+  muscle?: 0 | 1 | 2 | 3;
   build: (typeof BUILDS)[number];
   head: (typeof HEADS)[number];
   wears: (typeof WEARS)[number];

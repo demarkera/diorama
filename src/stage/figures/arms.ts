@@ -37,7 +37,7 @@ export interface Tools {
 const otherArms = () => ({ ...MORE_ARMS, ...WEST_ARMS, ...SEA_ARMS, ...SPACE_ARMS, ...TALE_ARMS, ...NIGHT_ARMS });
 let others: ReturnType<typeof otherArms> | undefined;
 /** How far a shaft goes on under the hand. */
-export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29, quarterstaff: 43, glaive: 37, pike: 37, trident: 35, lance: 22, maul: 31, shockSpear: 35, arcGlaive: 37, pitchfork: 35, scythe: 37, shovel: 31, boatHook: 35, oar: 41, harpoon: 29, shipBell: 42, energySpear: 35, gravityStaff: 43, dockingHook: 37, asteroidDrill: 23, fishingSpear: 35, walkingStick: 42, giantPestle: 29, canoePaddle: 32, greasyPole: 37, whalingLance: 35, curtainPole: 37, watchHook: 35 };
+export const BELOW: Partial<Record<Weapon, number>> = { staff: 43, skullStaff: 43, crook: 41, spear: 35, halberd: 37, greataxe: 33, javelin: 29, quarterstaff: 43, glaive: 37, pike: 37, trident: 35, lance: 22, maul: 31, shockSpear: 35, arcGlaive: 37, pitchfork: 35, scythe: 37, shovel: 31, boatHook: 35, oar: 41, harpoon: 29, shipBell: 42, energySpear: 35, gravityStaff: 43, dockingHook: 37, asteroidDrill: 23, fishingSpear: 35, walkingStick: 45, giantPestle: 29, canoePaddle: 32, greasyPole: 37, whalingLance: 35, curtainPole: 37, watchHook: 35 };
 
 /** `colors`: those that were chosen for it. */
 export const holdWeapon = (kit: Kit, weapon: Weapon, held: Held, colors: Pick<Look, 'blade' | 'grip'> = {}) => kit.kept(() => kit.recolored(weaponDye(weapon, colors), () => buildWeapon(kit, weapon, held)));

@@ -41,11 +41,11 @@ const collar = (kit: Kit, c: Rgb, y: number, r: number, thick: number, n = 14) =
 function steelArm(b: Dressed, side: 0 | 1, wide: number, whole = false, c = CHROME) {
   const { kit, thick } = b;
   const [from, elbow, hand] = [b.shoulders[side], b.elbows[side], b.hands[side]];
-  const r = 5 * thick * wide;
+  const r = 5 * thick * Math.min(wide, 1.6 / thick);
   if (whole) { kit.next().bone(c, from, elbow, r * 1.1, r * 0.86); kit.next().limb(shade(c, 0.6), between(from, elbow, 0.42), between(from, elbow, 0.56), r * 1.1, r * 1.08); }
   kit.next().ball(shade(c, 0.55), elbow, r * 0.98);
-  kit.next().bone(shade(c, 0.96), between(elbow, hand, 0.14), between(elbow, hand, 0.86), r * 0.96, r * 0.82);
-  kit.next().ball(shade(c, 0.6), hand, r * 0.92);
+  // The hand is drawn by the arm itself, in steel.
+  kit.next().bone(shade(c, 0.96), between(elbow, hand, 0.12), between(elbow, hand, 0.62), r * 0.92, r * 0.6);
 }
 
 export const EXTRAS = {

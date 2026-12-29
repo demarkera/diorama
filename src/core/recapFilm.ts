@@ -2,6 +2,7 @@
  * The film of a fight (recap.ts): which beats get how long, and what stands where at any second of it. Pure and
  * without memory: the same second always gives the same picture, so it can be dragged back and forth, and saved.
  */
+import { weaponNamed } from './weaponNames.js';
 import { tokenCells, type Cell } from './cells.js';
 import { UPRIGHT, type Actor, type Beat, type Bearing, type Hurt, type Recap } from './story.js';
 
@@ -30,7 +31,10 @@ export interface Standing extends Cell, Bearing {
   /** On the floor: out, or by a condition (`flat`). */
   lying: boolean;
   dead: boolean;
+  /** Their last blow of this fight with a weapon: it is still in the hand. None yet: what they came with. */
+  struck?: Struck;
 }
+export type Struck = Pick<Extract<Beat, { kind: 'strike' }>, 'label' | 'style'>;
 /** Puts somebody how they are now, on the floor or on their feet. */
 export function stand<T extends Standing>(s: T, now: Partial<Standing>): T {
   Object.assign(s, now);
@@ -153,10 +157,15 @@ export function filmOf(recap: Recap, { maxSeconds = secondsFor(recap.result.roun
 
 const standing = (a: Actor): Standing => stand({ x: a.start?.x ?? 0, y: a.start?.y ?? 0, here: a.start !== null, health: a.health, out: a.down || a.dead, lying: false, dead: a.dead, ...UPRIGHT }, a.bearing ?? {});
 
+/** After this blow they hold what it was struck with. With a fist or a spell that is what they had. */
+export function hold(s: { struck?: Struck }, { label, style }: Struck) {
+  if (weaponNamed(label, style) !== 'none') s.struck = { label, style };
+}
 function apply(now: Map<string, Standing>, b: Beat) {
   const who = 'who' in b ? now.get(b.who) : undefined;
   if (who && b.kind === 'enter') stand(who, { ...b.at, here: true, ...(b.bearing ?? UPRIGHT) });
   if (who && (b.kind === 'condition' || b.kind === 'height') && b.bearing) stand(who, b.bearing);
+  if (who && b.kind === 'strike') hold(who, b);
   if (who && b.kind === 'leave') who.here = false;
   if (who && b.kind === 'shift') {
     who.here = false;
@@ -220,6 +229,7 @@ export function sceneOf(film: { shots: readonly Shot[]; before: readonly Readonl
       }
       if (b.kind === 'leave') a.shown = 1 - part;
       if (b.kind === 'shift') Object.assign(a, s.lying || part < LANDS ? { pose: s.lying ? 'lying' : 'cast', part: within(part, 0, LANDS) } : {}, { shown: part < LANDS ? 1 : 0 });
+      if (b.kind === 'strike') hold(a, b);
       if (!s.lying && b.kind === 'strike') Object.assign(a, part < LANDS - 0.08 ? { pose: 'windup', part: within(part, 0, LANDS - 0.08) } : part < 0.7 ? { pose: 'strike', part: within(part, LANDS - 0.08, 0.7) } : {});
       if (!s.lying && b.kind === 'cast' && part < 0.75) Object.assign(a, { pose: 'cast', part: within(part, 0, 0.75) });
     }

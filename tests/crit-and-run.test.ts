@@ -95,9 +95,9 @@ it('the cast of Folclore holds what the book gives, with a washboard where the h
   expect(['Cattle thief', 'Forest burner', 'Ranch guard', 'Poacher', 'Crooked ice-pop seller', 'Hired thug', 'Trapper', 'Tin Colonel', 'Alamoa', 'Land Baron'].map(holds)).toEqual(['club', 'pocketKnife', 'pitchfork and washboard', 'bow', 'walkingStick', 'scythe', 'machete', 'caneCutter', 'none', 'caneCutter']);
   expect(FOLK_HEROES.map(({ name }) => holds(name))).toEqual(['caneCutter and washboard', 'spinningTops and washboard', 'walkingStick and washboard', 'fishingSpear and washboard', 'bottleRocket and washboard', 'umbrella and washboard', 'coconutRope and washboard', 'longbow', 'canoePaddle', 'walkingStick and washboard']);
   const lorota = readyNamed('Mestre Lorota')!;
-  // His page says "Stick"; what he strikes with most is in his hand.
+  // His page says "Stick"; what he struck with last is in his hand.
   const struck = (...labels: string[]) => armsOf(actorOf(lorota, 'l', { x: 0, y: 0 }), labels.map((label) => ({ kind: 'strike', who: 'l', target: 'x', label, style: 'blunt', outcome: 'hit', crit: false, hurts: [] }) as unknown as Beat), lorota.arms);
-  expect([struck('Stick'), struck('Stick', 'Pocket knife', 'Pocket knife')]).toEqual(['walkingStick true false', 'pocketKnife true false']);
+  expect([struck('Stick'), struck('Stick', 'Stick', 'Pocket knife'), struck('Pocket knife', 'Hooves')]).toEqual(['walkingStick true false', 'pocketKnife true false', 'pocketKnife true false']);
 });
 
 it('the cast of Nightmare holds what the book gives, with a silver tray where the hand is free', () => {
