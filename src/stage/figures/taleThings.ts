@@ -4,6 +4,7 @@ import type { Rgb } from '../looks.js';
 import { shade } from '../people.js';
 import type { Shaper, Solid, V } from '../solid.js';
 import { around, lathe, ring, slab, up } from './shapes.js';
+import { madeOf } from './cityThings.js';
 
 const BOTH = [1, -1] as const;
 const OAK: Rgb = [138, 94, 56];
@@ -270,17 +271,19 @@ const toucan: Solid = (kit) => {
 };
 const capybara: Solid = (kit) => {
   const c: Rgb = [158, 110, 68]; legs(kit, shade(c, 0.86), [-20, 14], 10, 20, 6); kit.next().ball(c, [-6, 32, 0], [32, 19, 18]); for (let k = 0; k < 8; k++) kit.next().limb(shade(c, 0.86), [-32 + k * 7, 49 - Math.abs(k - 3), (k % 2) * 6 - 3], [-38 + k * 7, 47 - Math.abs(k - 3), (k % 2) * 8 - 4], 2, 1);
-  kit.next().limb(c, [18, 38, 0], [32, 44, 0], 14, 12); slab(kit, c, [38, 45, 0], [25, 19, 18]); slab(kit, shade(c, 0.72), [50, 44, 0], [3, 13, 14]); eyes(kit, 40, 53, 9.4, 2.2); for (const s of BOTH) { kit.next().ball(shade(c, 0.8), [28, 56, s * 7], [3.4, 5, 3]); kit.next().ball(INK, [52, 48, s * 3.4], 1.4); }
+  kit.next().limb(c, [18, 38, 0], [32, 44, 0], 14, 12); kit.next().ball(c, [32, 45, 0], [13, 11, 11]); kit.limb(c, [32, 45, 0], [48, 44, 0], 10.4, 8.4); kit.ball(c, [48, 44, 0], [5, 8.4, 8.4]); kit.next().ball(shade(c, 0.72), [50.6, 44, 0], [3.4, 6, 7]); eyes(kit, 40, 53, 9.4, 2.2); for (const s of BOTH) { kit.next().ball(shade(c, 0.8), [28, 56, s * 7], [3.4, 5, 3]); kit.next().ball(INK, [52, 48, s * 3.4], 1.4); }
   // As in life, somebody sits on it.
   kit.next().ball(YELLOW, [-8, 55, 0], [6, 5, 5]); kit.next().ball(YELLOW, [-2, 61, 0], 3.8); kit.next().spike([236, 130, 40], [1, 61, 0], [6, 60, 0], 1.4); kit.next().ball(INK, [0, 62, 2.8], 0.9); kit.next().ball(INK, [0, 62, -2.8], 0.9);
 };
 const anteater: Solid = (kit) => {
   const [c, dark]: [Rgb, Rgb] = [[132, 116, 100], [52, 46, 46]]; legs(kit, shade(c, 1.2), [-14, 16], 9, 26, 5.4, CREAM); kit.next().ball(c, [0, 38, 0], [26, 14, 13]); for (const s of BOTH) { kit.next().rod(CREAM, [[-10, 46, s * 11], [8, 40, s * 13], [21, 30, s * 11]], 1.8); kit.next().rod(dark, [[-8, 42, s * 12], [9, 35, s * 13.4], [20, 24, s * 11]], 4); }
   kit.next().limb(c, [22, 40, 0], [36, 36, 0], 9, 6); kit.next().limb(c, [34, 37, 0], [58, 20, 0], 6, 2.6); kit.next().ball(INK, [58.6, 19.6, 0], 2.4); kit.next().rod(PINK, [[59, 18, 0], [66, 10, 0], [72, 8, 0]], 0.9); eyes(kit, 38, 37, 5, 1.5); for (const s of BOTH) kit.next().ball(c, [29, 44, s * 6], [3, 4, 2]);
-  for (let k = 0; k < 9; k++) kit.next().limb(shade(dark, 1 + (k % 3) * 0.34), [-22 - k * 3, 42, 0], [-32 - k * 3.6, 9 + (k % 3) * 4, ((k % 3) - 1) * 7], 5, 1.6); kit.next().rod(dark, [[-22, 42, 0], [-36, 45, 0], [-50, 38, 0]], 5);
+  // Its tail, a brush as long as itself that hangs behind.
+  kit.next(); kit.limb(dark, [-22, 42, 0], [-38, 40, 0], 7, 12); kit.ball(dark, [-38, 40, 0], [12, 12, 8]); kit.limb(dark, [-38, 40, 0], [-51, 22, 0], 11, 5);
+  for (let k = 0; k < 7; k++) kit.next().spike(shade(dark, 1.3 + (k % 2) * 0.3), [-34 - k * 2.6, 38 - k * 2.8, ((k % 3) - 1) * 6], [-42 - k * 3.4, 16 - k * 1.6, ((k % 3) - 1) * 8], 4);
 };
 const pinkDolphin: Solid = (kit) => {
-  const c: Rgb = [236, 146, 166]; kit.next().rod(c, [[-30, 2, 0], [-20, 24, 0], [0, 38, 0], [20, 30, 0], [28, 18, 0]], 11); kit.next().ball(c, [2, 34, 0], [22, 14, 13]); kit.next().ball(c, [27, 20, 0], [12, 13, 11]); kit.next().limb(shade(c, 1.12), [35, 16, 0], [54, 7, 0], 4.6, 2.8); eyes(kit, 33, 22, 9.4, 1.7); kit.next().rod(shade(c, 0.7), [[38, 14, 4], [52, 6, 2.6]], 0.8);
+  const c: Rgb = [236, 146, 166]; kit.next().rod(c, [[-30, 2, 0], [-20, 24, 0], [0, 38, 0], [20, 30, 0], [28, 18, 0]], 11); for (const at of [[-20, 24, 0], [0, 38, 0], [20, 30, 0]] as V[]) kit.ball(c, at, 11); kit.next().ball(c, [2, 34, 0], [22, 14, 13]); kit.next().ball(c, [27, 20, 0], [12, 13, 11]); kit.next().limb(shade(c, 1.12), [35, 16, 0], [54, 7, 0], 4.6, 2.8); eyes(kit, 33, 22, 9.4, 1.7); kit.next().rod(shade(c, 0.7), [[38, 14, 4], [52, 6, 2.6]], 0.8);
   kit.next().spike(shade(c, 0.88), [-4, 46, 0], [-15, 59, 0], 9); for (const s of BOTH) { kit.next().limb(shade(c, 0.88), [16, 26, s * 10], [6, 12, s * 24], 6, 2); kit.next().ball(CREAM, [30 - s * 4, 2, s * 17], [12, 3, 5]); kit.next().ball(CREAM, [-32, 2, s * 9], [9, 3, 6]); }
   around(12, (a, b, k) => kit.next().ball(k % 2 ? [214, 234, 240] : [120, 178, 200], [a * 38, 1.2, b * 22], [6, 2, 5]));
 };
@@ -327,9 +330,56 @@ const forestBoy: Solid = (kit) => {
   kit.next().rod([120, 190, 90], [[10.8, 71.6, -4.4], [12.6, 70.4, 0], [10.8, 71.6, 4.4]], 1.4); kit.next().limb(OAK, [12, 2, -19], [12, 92, -19], 2.2, 2); kit.next().spike(IRON, [12, 90, -19], [12, 104, -19], 3); for (const k of [0, 1, 2]) kit.next().limb(party(k), [11, 88, -19], [4, 80 - k * 3, -19 + (k - 1) * 6], 1.6, 0.8);
 };
 
-export const TALE_BUILDS = {
+export const TALE_BUILDS = madeOf({
   bunting, festivalFire, paperBalloon, popcornCart, cornPot, cakeTable, greasedPole, fishingGame, scarecrow, festivalDrum, hornSpeakers, hayBales, festivalOx,
   streetPhone, icePopCart, dominoTable, streetShrine, clayFilter, woodStove, mortarPestle, milkCans, bicycle, sugarCane, cornStalks, coffeeBush, termiteMound,
   umbrellaPine, trumpetTree, clawFlower, hangingVines, giantLily, backwardTracks, whirlwind, whirlBottle, fireflies, dugout, redCap, pillowPile, herbRack,
   toucan, capybara, anteater, pinkDolphin, caiman, sloth, zebu, saci, forestBoy,
-} satisfies Partial<Record<Thing, Solid>>;
+} satisfies Partial<Record<Thing, Solid>>, [
+  ['wood', [OAK, DARK_OAK, PALE_OAK, BARK]],
+  ['metal', [IRON, DARK_IRON, TIN, GOLD]],
+  ['leaf', [LEAF]],
+], {
+  festivalFire: [['glow', [DEEP, HOT, FLAME]]],
+  paperBalloon: [['glow', [DEEP, HOT, FLAME]], ['stone', [[140, 134, 124]]]],
+  popcornCart: [['slime', [[150, 200, 220]]]],
+  cornPot: [['glow', [DEEP, HOT, FLAME]], ['stone', [[146, 138, 130]]], ['hide', [YELLOW]], ['cloth', [[236, 240, 244]]]],
+  cakeTable: [['stone', [CLAY]], ['slime', [RED]]],
+  greasedPole: [['metal', [GOLD]], ['hide', [[206, 112, 92], [176, 62, 48]]], ['stone', [EARTH]]],
+  fishingGame: [['stone', [[222, 204, 138]]]],
+  scarecrow: [['wood', [STRAW]]],
+  festivalDrum: [['hide', [CREAM]], ['metal', [TIN]]],
+  hayBales: [['wood', [STRAW]]],
+  streetPhone: [['hide', [[244, 138, 40]]]],
+  dominoTable: [['fur', [GREEN]]],
+  streetShrine: [['stone', [CLAY]], ['glow', [HOT]]],
+  clayFilter: [['stone', [TERRA]], ['slime', [[170, 210, 226]]]],
+  woodStove: [['glow', [HOT, FLAME]], ['metal', [[112, 62, 40]]]],
+  mortarPestle: [['hide', [[232, 200, 110], [232, 214, 160]]]],
+  bicycle: [['wood', [STRAW]]],
+  cornStalks: [['hide', [YELLOW]], ['fur', [[216, 180, 104]]]],
+  coffeeBush: [['leaf', [[44, 108, 54]]], ['slime', [RED]]],
+  termiteMound: [['stone', [[170, 92, 56]]]],
+  umbrellaPine: [['leaf', [[52, 104, 62], [60, 118, 68]]], ['wood', [[150, 98, 54]]]],
+  trumpetTree: [['wood', [[112, 92, 78]]], ['leaf', [[246, 198, 40]]]],
+  clawFlower: [['hide', [RED, YELLOW]]],
+  hangingVines: [['leaf', [[84, 122, 56]]]],
+  giantLily: [['leaf', [[92, 158, 82], [140, 192, 112], [150, 84, 78]]]],
+  backwardTracks: [['stone', [[92, 62, 44]]]],
+  whirlwind: [['cloth', [[206, 176, 134]]], ['leaf', [LEAF, [190, 110, 50]]]],
+  whirlBottle: [['slime', [[150, 206, 190]]]],
+  fireflies: [['glow', [[250, 246, 130]]], ['slime', [[198, 222, 168]]]],
+  dugout: [['wood', [[142, 96, 60], STRAW]], ['slime', [[128, 156, 168]]]],
+  redCap: [['glow', [FLAME]]],
+  herbRack: [['stone', [CLAY, GREEN, [120, 70, 150], GOLD]]],
+  toucan: [['feather', [[34, 34, 42], CREAM, [80, 158, 210]]], ['stone', [[238, 124, 36]]], ['hide', [[86, 120, 170]]], ['eye', [INK]]],
+  capybara: [['fur', [[158, 110, 68]]], ['feather', [YELLOW]], ['eye', [INK]]],
+  anteater: [['fur', [[132, 116, 100], [52, 46, 46], CREAM]], ['hide', [PINK]], ['eye', [INK]]],
+  pinkDolphin: [['slime', [[236, 146, 166], CREAM, [214, 234, 240], [120, 178, 200]]], ['eye', [INK]]],
+  caiman: [['scale', [[92, 112, 62]]], ['hide', [[214, 206, 150]]], ['stone', [CREAM]], ['eye', [INK, YELLOW]]],
+  sloth: [['fur', [[164, 138, 106], [234, 214, 176], [84, 62, 48]]], ['stone', [CREAM]], ['eye', [INK]]],
+  zebu: [['fur', [[226, 218, 206]]], ['stone', [[92, 80, 70]]], ['hide', [[96, 84, 80]]], ['leather', [[140, 76, 44]]], ['eye', [INK]]],
+  festivalOx: [['stone', [CREAM]], ['metal', [GOLD]], ['leather', [DARK_OAK]], ['eye', [INK]]],
+  saci: [['skin', [[92, 60, 44]]], ['wood', [DARK_OAK]], ['cloth', [[214, 186, 146], [226, 226, 228]]], ['eye', [INK]]],
+  forestBoy: [['skin', [[156, 100, 64]]], ['glow', [DEEP, HOT, FLAME]], ['eye', [INK]]],
+});
