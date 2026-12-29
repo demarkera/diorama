@@ -13,7 +13,8 @@ import { at, FEET, flask, HEAVY, HOLDS, POLE, type Holds, type Pose, type Stance
 
 const LEATHER: Rgb = [108, 74, 46];
 const TOOTH: Rgb = [246, 240, 222];
-const MOUTH: Rgb = [84, 20, 28];
+/** Inside a mouth, and between its lips. */
+const SHUT: Rgb = [44, 14, 18];
 
 /** Where the painters of a body find it. */
 export interface Body {
@@ -303,8 +304,21 @@ const brow = (kit: Kit, c: Rgb, x: number, y: number, wide: number, deep: number
 export const fangs = (kit: Kit, x: number, y: number, down: boolean, zs: number[], long = 4, r = 1.3) => {
   kit.kept(() => kit.as('hide', () => { for (const z of zs) kit.spike(TOOTH, [x, y, z], [x + 0.4, y + (down ? -long : long), z], r); }));
 };
-/** Open wide when it roars. */
-export const maw = (kit: Kit, x: number, y: number, wide: number, open: boolean) => kit.next().ball(MOUTH, [x, y, 0], [3.4, open ? 4 : 1.7, wide]);
+/** Shut, a dark line; when it roars, a dark hollow in the face with teeth above and below. `x`: just behind the skin of the face. */
+export const maw = (kit: Kit, x: number, y: number, wide: number, open: boolean) => {
+  kit.next();
+  // Round the face: the corners further back than the middle.
+  const lip = (at: number): V => [x + 2.6 - at * at * 2.2, y, at * wide * 0.92];
+  if (!open) return kit.rod(SHUT, [-1, -0.6, -0.2, 0.2, 0.6, 1].map(lip), 0.62);
+  kit.ball(SHUT, [x + 0.6, y - 0.6, 0], [2.2, 3.6, wide * 0.84]);
+  kit.kept(() => kit.as('hide', () => {
+    for (const k of [-0.56, -0.2, 0.2, 0.56]) {
+      const [px, , z] = lip(k);
+      kit.spike(TOOTH, [px - 0.1, y + 2.4, z], [px + 0.1, y + 0.4, z], 0.8);
+      if (Math.abs(k) > 0.3) kit.spike(TOOTH, [px - 0.3, y - 3.4, z], [px - 0.1, y - 1.6, z], 0.75);
+    }
+  }));
+};
 
 const goblinFace = (skin: Rgb) => (kit: Kit, hurt: boolean, roars: boolean) => {
   kit.as('skin', () => {
@@ -372,7 +386,7 @@ export const MONSTERS = {
       kit.ball(ROT, [0, 0, 0], [10.8, 12.2, 10.4]);
       kit.ball(ROT, [3.6, -7.6, 0], [7, 5.6, 6.6]);
       maw(kit, 9.4, -7, 4.2, true);
-      if (roars) kit.ball(MOUTH, [9, -9, 0], [3, 3.4, 3.8]);
+      if (roars) kit.ball(SHUT, [9, -9, 0], [2.2, 3.2, 3.6]);
       fangs(kit, 11, -4.6, true, [-2.6, 1.8], 2.8);
       kit.next();
       for (const s of BOTH) {
