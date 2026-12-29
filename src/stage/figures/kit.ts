@@ -55,9 +55,12 @@ export class Kit {
   private corners: number[] = [];
   private own: number[] = [];
   private kind: number[] = [];
-  /** What its skin, hair and mail look like: by that a part knows what it is made of. */
-  known: { skin?: Rgb; hair?: Rgb; mail?: Rgb } = {};
+  /** What its skin, hair and mail look like: by that a part knows what it is made of. `loose`: it is a person, with armor to guess (photo.ts). */
+  known: { skin?: Rgb; hair?: Rgb; mail?: Rgb; loose?: boolean } = {};
   private made: Stuff | null = null;
+  /** What each part is made of, in the order they are put; and, for a painted body, what they were without paint. */
+  readonly stuffs: number[] = [];
+  unpainted: readonly number[] | undefined;
   /** What the parts of `build` are made of, whatever their color says. */
   as(made: Stuff, build: () => void) { const was = this.made; this.made = made; try { build(); } finally { this.made = was; } }
   /** For the photo of a figure: round, and with what its light has to know. */
@@ -118,6 +121,7 @@ export class Kit {
     this.at = was;
   }
   put(shape: THREE.BufferGeometry, own: Rgb, at: V, size: V, turn = new THREE.Quaternion()) {
+    // What it is made of is told by `own`, its color before any paint: a chair painted yellow has no gold on it.
     const given = this.by ? this.by(own) : own;
     const drawn = this.body && !this.keeps ? this.body(given) : given;
     const color = this.dye ? this.dye.rgb(drawn) : drawn;
@@ -128,20 +132,25 @@ export class Kit {
     const first = this.places.length / 3;
     const [red, green, blue] = [color[0] / 255, color[1] / 255, color[2] / 255];
     const part = (((this.part * 37) % 251) + 4) / 255;
-    const what = this.smooth ? (this.made ? STUFF[this.made] : stuffOf(color, this.known)) : 0;
+    const what = this.smooth ? (this.made ? STUFF[this.made] : this.unpainted?.[this.stuffs.length] ?? stuffOf(own, this.known)) : 0;
+    this.stuffs.push(what);
+    // The grain of wood runs along the longest side of its part: its own place is turned so that this one is up.
+    const long = this.made !== 'wood' ? 1 : size[0] > size[1] && size[0] >= size[2] ? 0 : size[2] > size[1] ? 2 : 1;
     // Ten thousands of points for each figure: written out, without an object for each.
     for (let i = 0; i < points.length; i += 3) {
       const [x, y, z] = [points[i]!, points[i + 1]!, points[i + 2]!];
       const [nx, ny, nz] = [normals[i]!, normals[i + 1]!, normals[i + 2]!];
       this.places.push(m[0]! * x + m[4]! * y + m[8]! * z + m[12]!, m[1]! * x + m[5]! * y + m[9]! * z + m[13]!, m[2]! * x + m[6]! * y + m[10]! * z + m[14]!);
       const [p, q, r] = [lean[0]! * nx + lean[3]! * ny + lean[6]! * nz, lean[1]! * nx + lean[4]! * ny + lean[7]! * nz, lean[2]! * nx + lean[5]! * ny + lean[8]! * nz];
-      const long = Math.sqrt(p * p + q * q + r * r) || 1;
-      this.normals.push(p / long, q / long, r / long);
+      const length = Math.sqrt(p * p + q * q + r * r) || 1;
+      this.normals.push(p / length, q / length, r / length);
       this.colors.push(red, green, blue);
       this.parts.push(part, 0, 0);
       if (this.smooth) {
-        this.own.push(x * size[0] + first * 0.013, y * size[1] + at[1], z * size[2]);
-        this.kind.push(part, what);
+        const place = [x * size[0], y * size[1], z * size[2]] as const;
+        const seed = first * 0.013;
+        this.own.push(place[long === 0 ? 1 : 0] + seed, place[long] + at[1], place[long === 2 ? 1 : 2]);
+        this.kind.push(part, what, seed);
       }
     }
     const count = index ? index.count : points.length / 3;
@@ -155,7 +164,7 @@ export class Kit {
     figure.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
     figure.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
     parts.setAttribute('color', new THREE.Float32BufferAttribute(this.parts, 3));
-    if (this.smooth) figure.setAttribute('own', new THREE.Float32BufferAttribute(this.own, 3)).setAttribute('kind', new THREE.Float32BufferAttribute(this.kind, 2));
+    if (this.smooth) figure.setAttribute('own', new THREE.Float32BufferAttribute(this.own, 3)).setAttribute('kind', new THREE.Float32BufferAttribute(this.kind, 3));
     return { figure, parts };
   }
   ball(c: Rgb, at: V, r: number | V) {
@@ -400,9 +409,25 @@ let slow: boolean | undefined;
 /** Without a graphics card a photo with all its light takes ten times as long: there the plain studio takes them. */
 const plainly = () => settings.photos === 'plain' || (settings.photos !== 'sharp' && (slow ??= softwareOnly()));
 const built = (build: (kit: Kit) => void, kit = new Kit()) => {
+  // Some bodies take the chosen color for their coat or clothes themselves: what they are made of is asked of one without paint.
+  if (kit.smooth && kit.dye && Object.keys(kit.dye.worn).length) {
+    const bare = new Kit(SMOOTH);
+    build(bare);
+    kit.unpainted = bare.stuffs;
+  }
   build(kit);
   return kit;
 };
+/** What it is made of in the sharp studio, and of how many points each: for tests, which have no graphics card. */
+export function stuffsOf(build: (kit: Kit) => void, dye: Dye | null = null): Partial<Record<Stuff, number>> {
+  const { kind } = built(build, new Kit(SMOOTH, dye)) as unknown as { kind: number[] };
+  const all: Partial<Record<Stuff, number>> = {};
+  for (let i = 1; i < kind.length; i += 3) {
+    const stuff = (Object.keys(STUFF) as Stuff[]).find((s) => STUFF[s] === kind[i])!;
+    all[stuff] = (all[stuff] ?? 0) + 1;
+  }
+  return all;
+}
 /** The shape itself, only good for its shadow. */
 export function shadowOf(build: (kit: Kit) => void): THREE.BufferGeometry {
   const { figure } = built(build, new Kit(COARSE)).shapes();

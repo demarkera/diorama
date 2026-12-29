@@ -2,6 +2,7 @@
  * Crit and Run's creatures as sprites, drawn in code like everyone in the film. By the picture their token has
  * (/token-art/enemies): that is what the players saw. The bestiary itself is the game master's and stays on the server.
  */
+import { SRD_ALOFT, SRD_KINDS, type SrdMoreName } from './figures/srdMore.js';
 import type { Look, Rgb } from './looks.js';
 import { DARK, drawPerson, GOLD, NO_SHIELD, shade, STEEL, tools, type Ctx, type Person, type Weapon } from './people.js';
 import { drawFigure, FIGURES, type Figure } from './monsterFigures.js';
@@ -319,7 +320,11 @@ const TRADE = /(?<!\p{L})(cultist|cult fanatic|priest(ess)?|knight|rider|hunter|
 const hasTrade = (name: string) => TRADE.test(name.replace(/(?<!\p{L})(of|from|do|da|de|dos|das)(?!\p{L}).*$|\(.*$/iu, ''));
 const kindOf = (slug: string, name: string): [CreatureName, number] | null => {
   const [own, high = 1] = SHARED[slug] ?? [];
-  if (!own && !BY_TYPE.has(slug)) return null;
+  const shares = !!own || BY_TYPE.has(slug);
+  // Those of srdMore.ts first: theirs may be the longer name. Some of them have a picture of their own.
+  const more = SRD_KINDS.find(([list, , , art]) => (art ? art.test(slug) : shares) && words(list).test(name));
+  if (more) return [more[1], more[2]];
+  if (!shares) return null;
   const kind = KINDS.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
   return kind ? [kind[1], kind[2]] : own ? [own, high] : null;
 };
@@ -337,7 +342,7 @@ export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself
   if (kind) {
     const [creature, tall] = kind;
     // Small folk are as high on a medium token as on a small one: a kobold beside a goblin.
-    return { who: { creature, accent, ...(weapon && { weapon }) }, tall, upright: creature === 'kobold', flies: ALOFT[creature] ?? 0 };
+    return { who: { creature, accent, ...(weapon && { weapon }) }, tall, upright: creature === 'kobold', flies: ALOFT[creature] ?? SRD_ALOFT[creature as SrdMoreName] ?? 0 };
   }
   if (SHARED[slug]) return null;
   if (FOUR_LEGS.has(slug)) return { who: { creature: animalOf(slug), accent }, tall: 0.95, upright: false };

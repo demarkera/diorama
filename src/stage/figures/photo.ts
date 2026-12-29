@@ -6,18 +6,30 @@
 import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 
-export const STUFF = { cloth: 0, leather: 1, metal: 2, mail: 3, skin: 4, hair: 5, eye: 6, glow: 7, /** Skin too, with a softer line between the fingers. */ hand: 4.3 } as const;
+export const STUFF = {
+  cloth: 0, leather: 1, metal: 2, mail: 3, skin: 4, hair: 5, eye: 6, glow: 7, /** Skin too, with a softer line between the fingers. */ hand: 4.3,
+  /** Of creatures and things: said with `kit.as`, never guessed from a color. */
+  fur: 8, hide: 9, scale: 10, feather: 11, wood: 12, stone: 13, leaf: 14, slime: 15,
+} as const;
 export type Stuff = keyof typeof STUFF;
-/** What a color is, for who has said nothing. `skin` and `hair` are the figure's own. */
-export function stuffOf(c: Rgb, known: { skin?: Rgb; hair?: Rgb; mail?: Rgb }): number {
+/** The greys that steel, iron and tin are painted with, and the gold, brass and copper of coins and fittings: a shade of one of these is metal for sure. */
+const METALS: Rgb[] = [[170, 178, 190], [214, 222, 232], [240, 245, 250], [150, 158, 170], [195, 204, 212], [188, 190, 198], [176, 184, 192], [176, 182, 192], [184, 190, 198], [168, 176, 188], [166, 176, 190], [92, 97, 108], [92, 98, 110], [56, 60, 70], [58, 62, 72], [128, 134, 146], [130, 137, 152]];
+const GOLDS: Rgb[] = [[212, 166, 74], [226, 180, 66], [232, 184, 62], [206, 160, 62], [214, 168, 66], [196, 150, 76], [232, 194, 90], [178, 104, 62]];
+/**
+ * What a color is, for who has said nothing. `skin` and `hair` are the figure's own. `loose`: a person, in whose clothes a
+ * bluish grey is armor; on a creature or a thing it is as likely a wolf or a stone, and only a metal's own color is metal.
+ */
+export function stuffOf(c: Rgb, known: { skin?: Rgb; hair?: Rgb; mail?: Rgb; loose?: boolean }): number {
   const top = Math.max(...c, 1);
   const like = (o: Rgb | undefined, by: number) => { if (!o) return false; const t = Math.max(...o, 1); return Math.max(...c.map((v, i) => Math.abs(v / top - o[i]! / t))) < by; };
   if (like(known.mail, 0.03)) return STUFF.mail;
   if (like(known.skin, 0.012)) return STUFF.skin;
   if (like(known.hair, 0.012)) return STUFF.hair;
   const low = Math.min(...c);
-  if (top > 95 && c[2] >= c[0] && (top - low) / top < 0.2) return STUFF.metal;
-  if (like([212, 166, 74], 0.1) && top > 120) return STUFF.metal;
+  if (known.loose) {
+    if (top > 95 && c[2] >= c[0] && (top - low) / top < 0.2) return STUFF.metal;
+    if (like([212, 166, 74], 0.1) && top > 120) return STUFF.metal;
+  } else if ((top > 60 && METALS.some((m) => like(m, 0.009))) || (top > 120 && GOLDS.some((m) => like(m, 0.028)))) return STUFF.metal;
   if (like([92, 64, 42], 0.09) && top < 170) return STUFF.leather;
   return STUFF.cloth;
 }
@@ -32,10 +44,10 @@ float fbm(vec3 p){ return noise(p)*0.55 + noise(p*2.1)*0.3 + noise(p*4.3)*0.15; 
 const body = new THREE.ShaderMaterial({
   glslVersion: THREE.GLSL3, side: THREE.DoubleSide,
   vertexShader: /* glsl */ `
-    in vec3 color; in vec3 own; in vec2 kind; out vec3 vTint, vOwn, vN; out float vZ; flat out vec2 vKind;
+    in vec3 color; in vec3 own; in vec3 kind; out vec3 vTint, vOwn, vN; out float vZ; flat out vec3 vKind;
     void main(){ vTint = color; vOwn = own; vKind = kind; vN = normalMatrix * normal; vec4 p = modelViewMatrix * vec4(position,1.0); vZ = p.z; gl_Position = projectionMatrix * p; }`,
   fragmentShader: /* glsl */ `
-    in vec3 vTint, vOwn, vN; in float vZ; flat in vec2 vKind;
+    in vec3 vTint, vOwn, vN; in float vZ; flat in vec3 vKind;
     layout(location=0) out vec4 oColor; layout(location=1) out vec4 oNormal; layout(location=2) out vec4 oDepth;
     ${NOISE}
     void main(){
@@ -51,11 +63,36 @@ const body = new THREE.ShaderMaterial({
       } else if (k < 2.5) { // metal: brushed, with a few marks
         c *= 0.92 + 0.12 * noise(p * vec3(1.6,0.35,1.6)); bump = (vec3(noise(p*0.35),noise(p*0.35+9.0),noise(p*0.35+21.0))-0.5)*0.22;
       } else if (k < 3.5) { // mail: rows of small rings
-        float a = atan(p.z, p.x) / 6.2832 * 26.0; vec2 g = vec2(a, p.y / 1.75); float row = floor(g.y); g.x += mod(row, 2.0) * 0.5; vec2 r = fract(g) - 0.5;
+        float a = atan(p.z, p.x - vKind.z) / 6.2832 * 26.0; // own is shifted along x for the noise; round a part it must not be vec2 g = vec2(a, p.y / 1.75); float row = floor(g.y); g.x += mod(row, 2.0) * 0.5; vec2 r = fract(g) - 0.5;
         float ring = smoothstep(0.17, 0.05, abs(length(r * vec2(1.0, 0.92)) - 0.36)); c *= 0.52 + 0.7 * ring; bump = vec3(r.x, r.y, 0.0) * ring * 0.7;
       } else if (k < 4.5) { c *= 0.97 + 0.06 * noise(p * 0.9);
       } else if (k < 5.5) { // hair: strands
         float s = noise(p * vec3(2.6,0.28,2.6)); c *= 0.7 + 0.55 * s; bump = vec3(s-0.5, 0.0, noise(p*vec3(2.6,0.28,2.6)+5.0)-0.5) * 0.7;
+      } else if (k < 7.5) { // eyes and what gives light: as they are
+      } else if (k < 8.5) { // fur: short strands in tufts
+        vec3 q = p * vec3(1.5,0.5,1.5); float s = noise(q), tuft = noise(p * vec3(0.42,0.26,0.42) + 3.0); c *= 0.66 + 0.4 * s + 0.3 * tuft;
+        bump = vec3(s - 0.5, (tuft - 0.5) * 0.6, noise(q + 5.0) - 0.5) * 0.85;
+      } else if (k < 9.5) { // hide: thick and creased
+        float e = 0.3; vec3 q = p * 0.5; float f = fbm(q); bump = vec3(fbm(q+vec3(e,0,0))-f, fbm(q+vec3(0,e,0))-f, fbm(q+vec3(0,0,e))-f) * 0.9;
+        c *= 0.88 + 0.16 * noise(p * 0.28) + 0.08 * noise(p * 1.4) - 0.16 * smoothstep(0.08, 0.0, abs(noise(p * vec3(0.35,0.8,0.35)) - 0.5));
+      } else if (k < 11.5) { // scales, and feathers: rows of them, each over the next
+        bool fine = k < 10.5; float a = atan(p.z, p.x - vKind.z) / 6.2832 * (fine ? 22.0 : 14.0);
+        vec2 g = vec2(a, p.y / (fine ? 2.3 : 4.6)); float row = floor(g.y); g.x += mod(row, 2.0) * 0.5; vec2 r = fract(g) - vec2(0.5, 0.0);
+        float d = length(r * vec2(1.7, 0.85)), rim = smoothstep(0.6, 0.95, d);
+        c *= 0.9 + 0.2 * hash(vec3(floor(g.x), row, 1.0));
+        if (fine) { c *= 1.1 - 0.42 * rim; bump = vec3(r.x, r.y - 0.4, 0.0) * 0.55; }
+        else { c *= 1.08 - 0.3 * rim - 0.2 * smoothstep(0.09, 0.02, abs(r.x)) * r.y + 0.1 * noise(p * vec3(2.8,0.9,2.8)) - 0.05; bump = vec3(r.x, (r.y - 0.5) * 0.5, 0.0) * 0.4; }
+      } else if (k < 12.5) { // wood: grain along its longest side
+        float w = fbm(p * vec3(0.55,0.05,0.55)); float ring = abs(fract(w * 9.0) - 0.5) * 2.0; float s = noise(p * vec3(2.2,0.12,2.2));
+        c *= 0.78 + 0.2 * smoothstep(0.1, 0.8, ring) + 0.22 * s; bump = vec3(s - 0.5, 0.0, noise(p * vec3(2.2,0.12,2.2) + 7.0) - 0.5) * 0.35;
+      } else if (k < 13.5) { // stone: blotched, pitted
+        float e = 0.3; vec3 q = p * 0.3; float f = fbm(q); bump = vec3(fbm(q+vec3(e,0,0))-f, fbm(q+vec3(0,e,0))-f, fbm(q+vec3(0,0,e))-f) * 1.5;
+        c *= 0.76 + 0.34 * fbm(p * 0.16 + 4.0) + 0.14 * noise(p * 1.5); c *= 1.0 - 0.18 * smoothstep(0.68, 0.82, noise(p * 0.9 + 11.0));
+      } else if (k < 14.5) { // leaves: a mass of small ones
+        vec3 q = p * 0.42; float s = noise(q), t = noise(q * 2.1 + 9.0); c *= 0.6 + 0.55 * s + 0.3 * t;
+        bump = vec3(noise(q*1.7)-0.5, noise(q*1.7+9.0)-0.5, noise(q*1.7+21.0)-0.5) * 1.3;
+      } else { // slime: smooth, thicker here and there
+        c *= 0.88 + 0.24 * fbm(p * 0.14); bump = (vec3(noise(p*0.2),noise(p*0.2+9.0),noise(p*0.2+21.0))-0.5)*0.35;
       }
       oColor = vec4(c, 1.0); oNormal = vec4(normalize(n + bump), k); oDepth = vec4(vZ, vKind.x, 0.0, 1.0);
     }`,
@@ -91,6 +128,8 @@ const developed = new THREE.ShaderMaterial({
       vec3 L = normalize(vec3(0.62, 0.86, 0.78)); float shadow = 0.0;
       for (int i = 1; i <= 26; i++) { float s = 0.8 + float(i) * 1.05; vec3 p = L * s; ivec2 q = at + ivec2(p.xy * unit); if (cover(q) < 0.5) continue; float over = dp(q).x - (D.x + p.z); if (over > 0.5 && over < 15.0) shadow = max(shadow, 1.0 - float(i) / 34.0); }
       bool skin = k > 3.5 && k < 4.5; if (skin) { shadow *= 0.16; ao = mix(1.0, ao, 0.38); }
+      // Light goes a little into fur, feathers, leaves and slime: they are never as dark as cloth.
+      bool soft = (k > 7.5 && k < 8.5) || (k > 10.5 && k < 11.5) || k > 13.5; if (soft) { shadow *= 0.6; ao = mix(1.0, ao, 0.75); }
       float raw = dot(n, L); float lit = smoothstep(-0.32, 0.86, raw); lit = skin ? smoothstep(-0.9, 0.8, raw) : mix(lit, smoothstep(0.18, 0.72, lit), 0.45); lit *= 1.0 - shadow * 0.62;
       float sky = n.y * 0.5 + 0.5; vec3 V = vec3(0,0,1); vec3 H = normalize(L + V); float spec = max(dot(n, H), 0.0); float edge = pow(1.0 - max(n.z, 0.0), 3.0);
       vec3 warm = vec3(1.12, 1.03, 0.9), cool = vec3(0.40, 0.42, 0.56);
@@ -103,15 +142,19 @@ const developed = new THREE.ShaderMaterial({
       else if (skin) { col = c * mix(vec3(0.74, 0.66, 0.63), vec3(1.07, 1.03, 0.98), lit); col += vec3(0.10,0.07,0.05) * pow(spec, 12.0); }
       else if (k > 4.5 && k < 5.5) col += (c * 0.9 + 0.08) * pow(max(0.0, 1.0 - abs(n.y - 0.52) * 2.6), 3.0) * 0.5 * (1.0 - shadow * 0.7);
       else if (k > 5.5 && k < 6.5) col = c * mix(0.78, 1.04, lit) + pow(spec, 60.0) * 0.6;
-      else if (k > 6.5) col = c * 1.12;
-      if (k < 5.5) { col *= mix(1.0, ao, 0.92); col += (c * 0.6 + 0.10) * vec3(0.72, 0.85, 1.15) * edge * smoothstep(-0.2, 0.7, n.y * 0.6 - n.x * 0.75) * 0.75; }
+      else if (k > 6.5 && k < 7.5) col = c * 1.12;
+      else if (k > 7.5 && k < 8.5) col += (c * 0.55 + 0.05) * pow(max(0.0, 1.0 - n.z), 2.0) * 0.45 * (1.0 - shadow);
+      else if (k > 9.5 && k < 10.5) col += (c * 0.5 + 0.12) * pow(spec, 22.0) * 0.55 * (1.0 - shadow);
+      else if (k > 8.5 && k < 9.5) col += c * pow(spec, 10.0) * 0.14 * (1.0 - shadow);
+      else if (k > 14.5) col = col * 0.92 + c * 0.18 * (1.0 - lit) + (pow(spec, 70.0) * 0.85 + pow(spec, 12.0) * 0.16) * (1.0 - shadow) + (c + 0.2) * edge * 0.35;
+      if (k < 5.5 || k > 7.5) { col *= mix(1.0, ao, 0.92); col += (c * 0.6 + 0.10) * vec3(0.72, 0.85, 1.15) * edge * smoothstep(-0.2, 0.7, n.y * 0.6 - n.x * 0.75) * 0.75; }
       // Lines in a dark tone of the part itself, on the one that is behind.
       float line = 0.0; int w = int(ceil(wide));
       for (int i = 0; i < 12; i++) { float t = float(i) * 0.5236; ivec2 q = at + ivec2(round(vec2(cos(t), sin(t)) * wide)); if (cover(q) < 0.5) { line = max(line, 0.55); continue; }
         vec2 d = dp(q); float jump = d.x - D.x; if (abs(d.y - D.y) > 0.002 && jump > -0.15) line = max(line, 0.82); else if (jump > 2.6) line = max(line, 0.55);
         // Between two fingers, where the light turns at once.
         else if (k > 4.2 && k < 4.4) { float turn = dot(n, normalize(texelFetch(tN, clamp(q, ivec2(0), ivec2(size) - 1), 0).xyz)); if (jump > 0.8) line = max(line, 0.7); else if (jump > -0.3) line = max(line, 0.85 * smoothstep(0.5, 0.0, turn)); } }
-      if (k > 5.5) line *= 0.35; if (k > 4.2 && k < 4.4) line *= 0.72;
+      if (k > 5.5 && k < 7.5) line *= 0.35; if (k > 4.2 && k < 4.4) line *= 0.72;
       col = mix(col, col * vec3(0.30, 0.24, 0.30), line);
       col = mix(vec3(dot(col, vec3(0.3,0.59,0.11))), col, 1.08);
       o = vec4(clamp(col, 0.0, 1.0), 1.0);
