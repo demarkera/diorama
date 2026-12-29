@@ -34,6 +34,15 @@ test('what gives light is not darker with all its light than without', async ({ 
   expect(all.filter(({ plain, sharp }) => sharp < plain * 0.9)).toEqual([]);
 });
 
+test('a white thing is white, not beige, and a light grey one light grey', async ({ page }) => {
+  await open(page);
+  const [white, grey] = await page.evaluate(() => engine.whites());
+  expect(Math.min(...white!)).toBeGreaterThan(235);
+  expect(Math.min(...grey!)).toBeGreaterThan(185);
+  // The warm light left blue far behind red.
+  for (const [r, , b] of [white!, grey!]) expect(r! - b!).toBeLessThan(10);
+});
+
 test('with room for little, the photos on a map stay and old ones go', async ({ page }) => {
   await open(page);
   expect(await page.evaluate(() => engine.memory())).toEqual({ chair: true, table: false });
