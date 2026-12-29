@@ -267,7 +267,7 @@ const powderKeg: Build = (kit) => {
   kit.next().as('wood', () => kit.limb(shade(PALE, 0.9), [0, 56, 0], [0, 58, 0], 21, 21));
   // Its fuse, and the sign that says to stay away with a light.
   kit.next().as('fur', () => kit.rod(LINEN, [[0, 58, 0], [3, 66, 2], [10, 70, 0], [15, 66, -4]], 1.7));
-  around(4, (c, s) => kit.within(turned(Math.atan2(s, c)), () => kit.next().plate(GEM, [[-7, 0], [7, 0], [0, 13]], [27.4, 23, 0], [0, 1, 0], [0, 0, 1], 2)));
+  around(4, (c, s) => kit.within(turned(Math.atan2(s, c)), () => kit.next().as('paint', () => kit.plate(GEM, [[-7, 0], [7, 0], [0, 13]], [27.4, 23, 0], [0, 1, 0], [0, 0, 1], 2))));
 };
 const pickaxes: Build = (kit) => {
   kit.as('wood', () => {

@@ -384,7 +384,7 @@ const globe: Build = (kit) => {
     for (let k = 0; k < 3; k++) { const t = (k / 3) * Math.PI * 2; kit.next().limb(DARK_OAK, [Math.cos(t) * 24, 0, Math.sin(t) * 24], [Math.cos(t) * 5, 28, Math.sin(t) * 5], 3.4, 3.4); }
     up(kit, OAK, 0, 0, 24, 34, 5);
   });
-  kit.next().as('slime', () => kit.ball([58, 124, 190], [0, 65, 0], 29));
+  kit.next().as('paint', () => kit.ball([58, 124, 190], [0, 65, 0], 29));
   // Lands with coasts, on the sea and not out of it.
   kit.next().as('leaf', () => {
     for (const [i, [t, p, r]] of ([[0.2, 0.3, 0.5], [0.8, -0.3, 0.3], [2.1, 0.5, 0.44], [2.6, -0.25, 0.38], [3.7, 0.15, 0.52], [4.6, -0.55, 0.34], [5.3, 0.45, 0.4], [1.3, -0.8, 0.3]] as const).entries()) {
@@ -428,7 +428,8 @@ const plant: Build = (kit, kind) => {
     }, {}, 0, 0.999));
   }
 };
-const urn: Build = (kit) => kit.as('stone', () => {
+// Glazed clay.
+const urn: Build = (kit) => kit.as('paint', () => {
   lathe(kit.next(), CLAY, [[0, 13], [6, 11], [30, 27], [48, 28], [64, 15], [74, 12], [80, 18], [84, 18]]);
   for (const [y, r] of [[40, 28.8], [50, 28.6]] as const) ring(kit.next(), [64, 42, 40], [0, y, 0], r - 0.6, 'y', 2, 16);
   for (let k = 0; k < 8; k++) { const t = (k / 8) * Math.PI * 2; kit.next().ball([236, 196, 122], [Math.cos(t) * 27.6, 45, Math.sin(t) * 27.6], 2.4); }
@@ -462,10 +463,12 @@ const target: Build = (kit) => {
   });
   const face = (from: number, to: number, r: number, c: Rgb) => kit.next().limb(c, [from, 66 + from * -0.1, 0], [to, 66 + to * -0.1, 0], r, r);
   kit.as('fur', () => face(-2, 9, 42, STRAW));
-  face(9, 10.4, 37, [240, 234, 218]);
-  face(10.4, 11.6, 28, [70, 120, 176]);
-  face(11.6, 12.8, 19, RED);
-  face(12.8, 14, 9, [246, 210, 84]);
+  kit.as('paint', () => {
+    face(9, 10.4, 37, [240, 234, 218]);
+    face(10.4, 11.6, 28, [70, 120, 176]);
+    face(11.6, 12.8, 19, RED);
+    face(12.8, 14, 9, [246, 210, 84]);
+  });
   for (const [y, z] of [[70, 5], [54, -14]] as const) {
     kit.next().limb(PALE, [12, y, z], [40, y + 5, z + 3], 1.4, 1.4);
     kit.next().plate([236, 236, 236], [[-5, 0], [5, 0], [5, 9], [-5, 9]], [32, y + 3.6, z + 2.2], [1, 0.18, 0.1], [0, 0, 1], 1);
