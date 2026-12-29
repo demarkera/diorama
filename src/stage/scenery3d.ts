@@ -13,7 +13,8 @@ import { doorPicture, frontOf, joinsOf, leafOf, postPicture, railingOf, shapeOf,
 import { goesAcross } from './cityPlaces.js';
 import { portcullisPicture } from './pieces.js';
 import { swingPicture } from './westPlaces.js';
-import { BUILDS, photosTaken, shadowOfThing, sizeOf, takePhotos, type Photos } from './figures/built.js';
+import { BUILDS, holdPhotos, photosTaken, shadowOfThing, sizeOf, takePhotos, type Photos } from './figures/built.js';
+import { filtered, photosReady } from './figures/kit.js';
 import type { Casters } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
 import { lookOf } from '../core/fronts.js';
@@ -32,6 +33,8 @@ interface Stand {
   seen: THREE.InstancedBufferAttribute;
   /** Which photo of its picture each one shows, where there is more than one. */
   photo?: THREE.InstancedBufferAttribute;
+  /** Lets its photos go. */
+  release?: () => void;
 }
 
 /**
@@ -50,8 +53,8 @@ if (position.y < 0.0) {
 }`;
 
 /** Lit as the ground is, whichever way they are turned; what is in the way is shown as every other dot. */
-function standing(picture: THREE.Texture, sides: number): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial({ map: picture, alphaTest: 0.5, side: THREE.DoubleSide });
+function standing(picture: THREE.Texture, sides: number, /** Thinner than this a dot is not there; less for a smooth picture, or its thin rods are lost from far. */ alphaTest: number): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ map: picture, alphaTest, side: THREE.DoubleSide });
   // The same program for all, a drawing too: it is one picture of one side.
   m.onBeforeCompile = (shader) => {
     shader.uniforms.sides = { value: sides };
@@ -72,7 +75,7 @@ const pixels = (c: HTMLCanvasElement) => {
   t.generateMipmaps = false;
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  return filtered(t);
 };
 
 /** `casters`: only where there are shadows. */
@@ -81,7 +84,9 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
   let joined: THREE.Mesh[] = [];
   /** Kept from one stroke to the next. */
   const textures = new Map<HTMLCanvasElement, THREE.Texture>();
+  let used = new Set<HTMLCanvasElement>();
   const textureOf = (c: HTMLCanvasElement) => {
+    used.add(c);
     let t = textures.get(c);
     if (!t) textures.set(c, (t = pixels(c)));
     return t;
@@ -121,7 +126,8 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
   const [spot, turn, size, dim, euler] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Color(), new THREE.Euler()];
   const place = new THREE.Vector3();
 
-  const away = ({ mesh }: Stand) => {
+  const away = ({ mesh, release }: Stand) => {
+    release?.();
     world.remove(mesh);
     mesh.geometry.dispose();
     (mesh.material as THREE.Material).dispose();
@@ -138,7 +144,11 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
     const photo = each(0);
     shape.setAttribute('photo', photo);
     if (photos && photos.sides > 1) stand.photo = photo;
-    const mesh = (stand.mesh = new THREE.InstancedMesh(shape, standing(textureOf(photos?.picture ?? (from as HTMLCanvasElement)), photos?.sides ?? 1), at.length));
+    const texture = textureOf(photos?.picture ?? (from as HTMLCanvasElement));
+    // The sides of a thing lie side by side: none may run round to the first.
+    if (photos) texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+    if (photos) stand.release = holdPhotos(photos);
+    const mesh = (stand.mesh = new THREE.InstancedMesh(shape, standing(texture, photos?.sides ?? 1, photos && photos.dots > 1 ? 0.35 : 0.5), at.length));
     mesh.frustumCulled = false;
     at.forEach((p, i) => mesh.setColorAt(i, dim.setScalar(light(p.x, p.y))));
     world.add(mesh);
@@ -149,6 +159,8 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
   /** Takes the photos of one thing; or, for a film that begins, of all that wait. Whether there is more to take now. */
   const develop = (all = false): boolean => {
     if (all) shown = undefined;
+    // The light of the sharp studio is still being made: the drawings stay for a few pictures more.
+    else if (waiting.length && !photosReady()) return true;
     while (waiting.length && (all || performance.now() >= again)) {
       const { thing, shape, colors, stand } = waiting[0]!;
       const photos = takePhotos(thing, shape, colors);
@@ -177,10 +189,22 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
     [stands, joined, waiting] = [[], [], []];
   };
 
+  /** What the map that is shown doesn't use goes out of the card's memory. */
+  const sweep = () => {
+    for (const [c, t] of textures) {
+      if (used.has(c)) continue;
+      t.dispose();
+      textures.delete(c);
+      const drawn = uploads.get(c);
+      if (drawn) c.removeEventListener('drawn', drawn);
+      uploads.delete(c);
+    }
+  };
   const set = (scenery: Scenery | null, cols: number, rows: number, relief: Relief, own: OwnByNumber = {}) => {
     clear();
+    used = new Set();
     casters?.things([]);
-    if (!scenery) return;
+    if (!scenery) return sweep();
     light = (x, y) => (relief.dim?.(Math.floor(x), Math.floor(y)) ? 0.3 : 1);
     const groups = new Map<HTMLCanvasElement, { wide: number; tall: number; at: Spot[]; built?: { thing: Thing; shape: number; colors: Colors | null } }>();
     const faces = new Map<HTMLCanvasElement, { at: number[]; uv: number[]; tint: number[] }>();
@@ -338,6 +362,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       world.add(m);
       joined.push(m);
     }
+    sweep();
   };
 
   /** Turned to the camera, leaning back when it is high up, as the figures do. In each shot of a film the sides are chosen anew, or it would not always be the same. */
@@ -374,6 +399,8 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
     shown = shot;
   };
 
+  // Made while the stage is put up, so that the first thing does not stop it.
+  photosReady();
   return {
     set,
     face,

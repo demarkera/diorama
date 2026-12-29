@@ -8,7 +8,7 @@ import type { Dye } from '../dye.js';
 import type { Rgb } from '../looks.js';
 import { softwareOnly } from '../device.js';
 import { settings } from '../settings.js';
-import { photoStudio, STUFF, stuffOf, type Stuff } from './photo.js';
+import { photoStudio, SHARP, STUFF, stuffOf, type Stuff } from './photo.js';
 import type { Act } from './motions.js';
 import type { ArmUsed } from './reach.js';
 
@@ -35,6 +35,8 @@ function partsOf(sphere: THREE.SphereGeometry, sides: number) {
 }
 /** For the photo of a figure: the light follows the round shape, so more sides are not seen, only waited for. */
 const SMOOTH = partsOf(new THREE.SphereGeometry(1, 24, 16), 24);
+/** Things with all their light are seen smaller than figures, and a tree is hundreds of balls: half as many points are built twice as fast. */
+const MIDDLE = partsOf(new THREE.SphereGeometry(1, 16, 12), 14);
 /** Enough for large things, which are photographed in fewer dots. */
 const FINE = partsOf(new THREE.SphereGeometry(1, 14, 10), 10);
 /** Enough for a shadow: a tree is a hundred leaves. */
@@ -56,7 +58,7 @@ export class Kit {
   private own: number[] = [];
   private kind: number[] = [];
   /** What its skin, hair and mail look like: by that a part knows what it is made of. `loose`: it is a person, with armor to guess (photo.ts). */
-  known: { skin?: Rgb; hair?: Rgb; mail?: Rgb; loose?: boolean } = {};
+  known: { skin?: Rgb; hair?: Rgb; mail?: Rgb; loose?: boolean; /** It is a thing that gives light, in this color or with a flame. */ light?: Rgb | true } = {};
   private made: Stuff | null = null;
   /** What each part is made of, in the order they are put; and, for a painted body, what they were without paint. */
   readonly stuffs: number[] = [];
@@ -82,7 +84,7 @@ export class Kit {
 
   /** `dye`: what it is painted with; without, it has its own colors. */
   constructor(private round = FINE, readonly dye: Dye | null = null) {
-    [this.smooth, this.coarse] = [round === SMOOTH, round === COARSE];
+    [this.smooth, this.coarse] = [round === SMOOTH || round === MIDDLE, round === COARSE];
   }
   /** Parts of `build` are small, as fingers are: they need not be as round. */
   small(build: () => void) {
@@ -391,27 +393,58 @@ function smoothly(build: (kit: Kit) => void, name: string | undefined): Kit {
   if (lately.size > LATELY) lately.delete(lately.keys().next().value!);
   return kit;
 }
-/** One photo of a figure, `SHARP` times the dots of its frame; null where the browser can't. */
-function sharply(build: (kit: Kit) => void, side: number, frame: Frame, name?: string): HTMLCanvasElement | null {
+function sharpStudio() {
+  if (bright?.lost()) {
+    bright.close();
+    [bright, warmed] = [undefined, undefined];
+  }
+  // Asked once: null stays null.
+  if (bright === undefined) bright = photoStudio();
+  return bright;
+}
+/** Photos with all their light beside each other, `SHARP` times the dots of their frame; null where the browser can't. */
+function sharply(kit: () => Kit, sides: readonly number[], frame: Frame | ((kit: Kit) => Frame)): HTMLCanvasElement | null {
   try {
-    if (bright?.lost()) {
-      bright.close();
-      bright = undefined;
-    }
-    // Asked once: null stays null.
-    if (bright === undefined) bright = photoStudio();
+    const studio = sharpStudio();
+    if (!studio) return null;
+    const body = kit();
+    return studio.shoot(body, sides, typeof frame === 'function' ? frame(body) : frame);
   } catch {
     return null;
   }
-  return bright && bright.shoot(smoothly(build, name), side, frame);
+}
+let warmed: { done: boolean } | undefined;
+/**
+ * Whether a photo can be taken without the page standing still for it. The first time it is asked, the light of the sharp
+ * studio is made beside the page's work; without that studio there is nothing to wait for.
+ */
+export function photosReady(): boolean {
+  if (plainly()) return true;
+  try {
+    const studio = sharpStudio();
+    if (!studio) return true;
+    if (!warmed) {
+      const made: { done: boolean } = { done: false };
+      warmed = made;
+      void studio.warm().catch(() => {}).then(() => { made.done = true; });
+    }
+    return warmed.done;
+  } catch {
+    return true;
+  }
 }
 let slow: boolean | undefined;
 /** Without a graphics card a photo with all its light takes ten times as long: there the plain studio takes them. */
-const plainly = () => settings.photos === 'plain' || (settings.photos !== 'sharp' && (slow ??= softwareOnly()));
+export const plainly = () => settings.photos === 'plain' || (settings.photos !== 'sharp' && (slow ??= asked()));
+/** A browser that can't even say what draws has no card to count on. */
+function asked(): boolean {
+  try { return softwareOnly(); } catch { return true; }
+}
 const built = (build: (kit: Kit) => void, kit = new Kit()) => {
   // Some bodies take the chosen color for their coat or clothes themselves: what they are made of is asked of one without paint.
   if (kit.smooth && kit.dye && Object.keys(kit.dye.worn).length) {
-    const bare = new Kit(SMOOTH);
+    const bare = new Kit(MIDDLE);
+    bare.known = { ...kit.known };
     build(bare);
     kit.unpainted = bare.stuffs;
   }
@@ -428,21 +461,49 @@ export function stuffsOf(build: (kit: Kit) => void, dye: Dye | null = null): Par
   }
   return all;
 }
+/**
+ * A picture that is seen at any size: smooth where the photos are sharp, or the small dots of a photo and of a ground show
+ * as blocks. Without a graphics card everything stays as it was.
+ */
+export function filtered<T extends THREE.Texture>(t: T): T {
+  if (plainly()) return t;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  return t;
+}
 /** The shape itself, only good for its shadow. */
 export function shadowOf(build: (kit: Kit) => void): THREE.BufferGeometry {
   const { figure } = built(build, new Kit(COARSE)).shapes();
   return figure.deleteAttribute('normal').deleteAttribute('color');
 }
 /** What is built, seen from one of eight sides: 0 from the front, then round by its right hand, 4 from behind. Null where the browser can't. `name`: only one body has it. */
-export const photograph = (build: (kit: Kit) => void, side: number, lying = false, name?: string): HTMLCanvasElement | null => (plainly() ? null : sharply(build, side, figureFrame(lying), name)) ?? take(built(build), [side], figureFrame(lying));
-/** These sides beside each other, each as large as any side needs to be: `dot` wide a dot, from `pitch` above. */
-export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[], dye: Dye | null = null): { picture: HTMLCanvasElement; frame: Frame } | null {
-  const kit = built(build, new Kit(FINE, dye));
+export const photograph = (build: (kit: Kit) => void, side: number, lying = false, name?: string): HTMLCanvasElement | null => (plainly() ? null : sharply(() => smoothly(build, name), [side], figureFrame(lying))) ?? take(built(build), [side], figureFrame(lying));
+/** The frame that holds what is built from all sides, `dot` wide a dot, with `room` dots to each edge. */
+function around(kit: Kit, dot: number, pitch: number, room: number): Frame {
   const { out, over, under } = kit.extent(pitch);
-  const [low, room] = [Math.ceil(under / dot) + 2, 2];
-  const frame = { w: Math.ceil((out * 2) / dot) + room * 2, h: Math.ceil(over / dot) + room + low, under: low, dot, pitch };
+  const low = Math.ceil(under / dot) + room;
+  return { w: Math.ceil((out * 2) / dot) + room * 2, h: Math.ceil(over / dot) + room + low, under: low, dot, pitch };
+}
+/** So many dots of room round a sharp frame: seen small, its sides and its edges must not run into each other. */
+const ROOM = 2;
+/** A dot of a sharp frame is so much wider than one of a plain frame: all the sharp photos of a map take no more than five times the memory. */
+const WIDER = 8 / 7;
+/**
+ * These sides beside each other, each as large as any side needs to be: `dot` wide a dot of the frame, from `pitch` above.
+ * `dots`: of the picture to one of the frame, `SHARP` in the sharp studio and 1 in the plain one.
+ */
+export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[], dye: Dye | null = null): { picture: HTMLCanvasElement; frame: Frame; dots: number } | null {
+  if (!plainly()) {
+    let frame: Frame | undefined;
+    const picture = sharply(() => built(build, new Kit(MIDDLE, dye)), sides, (body) => (frame = around(body, dot * WIDER, pitch, ROOM)));
+    if (picture) return { picture, frame: frame!, dots: SHARP };
+  }
+  const kit = built(build, new Kit(FINE, dye));
+  const frame = around(kit, dot, pitch, 2);
   const picture = take(kit, sides, frame);
-  return picture && { picture, frame };
+  return picture && { picture, frame, dots: 1 };
 }
 
 /** `n` + 1 points of the bend from a to d that b and c pull at. */

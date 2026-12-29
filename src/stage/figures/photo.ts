@@ -19,7 +19,7 @@ const GOLDS: Rgb[] = [[212, 166, 74], [226, 180, 66], [232, 184, 62], [206, 160,
  * What a color is, for who has said nothing. `skin` and `hair` are the figure's own. `loose`: a person, in whose clothes a
  * bluish grey is armor; on a creature or a thing it is as likely a wolf or a stone, and only a metal's own color is metal.
  */
-export function stuffOf(c: Rgb, known: { skin?: Rgb; hair?: Rgb; mail?: Rgb; loose?: boolean }): number {
+export function stuffOf(c: Rgb, known: { skin?: Rgb; hair?: Rgb; mail?: Rgb; loose?: boolean; light?: Rgb | true }): number {
   const top = Math.max(...c, 1);
   const like = (o: Rgb | undefined, by: number) => { if (!o) return false; const t = Math.max(...o, 1); return Math.max(...c.map((v, i) => Math.abs(v / top - o[i]! / t))) < by; };
   if (like(known.mail, 0.03)) return STUFF.mail;
@@ -30,6 +30,8 @@ export function stuffOf(c: Rgb, known: { skin?: Rgb; hair?: Rgb; mail?: Rgb; loo
     if (top > 95 && c[2] >= c[0] && (top - low) / top < 0.2) return STUFF.metal;
     if (like([212, 166, 74], 0.1) && top > 120) return STUFF.metal;
   } else if ((top > 60 && METALS.some((m) => like(m, 0.005))) || (top > 120 && GOLDS.some((m) => like(m, 0.008)))) return STUFF.metal;
+  // On a thing that gives light: what has the color of its light, of a flame, or is as loud as a neon tube.
+  if (known.light && ((known.light !== true && top > 150 && like(known.light, 0.12)) || (top > 215 && (top - low) / top > 0.45 && (c[1] > 90 || c[2] > 150)))) return STUFF.glow;
   if (like([92, 64, 42], 0.09) && top < 170) return STUFF.leather;
   return STUFF.cloth;
 }
@@ -39,9 +41,24 @@ float hash(vec3 p){ p = fract(p * 0.3183099 + vec3(.1,.2,.3)); p *= 17.0; return
 float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm(vec3 p){ return noise(p)*0.55 + noise(p*2.1)*0.3 + noise(p*4.3)*0.15; }`;
-
+float fbm(vec3 p){ return noise(p)*0.55 + noise(p*2.1)*0.3 + noise(p*4.3)*0.15; }
+uniform highp sampler3D grains;
+// The same kind of noise from a small block of it, for the materials of creatures and things: written out as sums, their
+// noise made the programs take three seconds longer. One look gives three of them.
+vec3 three(vec3 x){ vec3 i = floor(x), f = fract(x); return textureLod(grains, (i + f*f*(3.0-2.0*f) + 0.5) / 32.0, 0.0).rgb; }
+float tn(vec3 x){ return three(x).r; }`;
+/** 32 by 32 by 32 dots of chance, three to each, the same in every page. */
+function grains(): THREE.Data3DTexture {
+  const data = new Uint8Array(32 ** 3 * 4);
+  for (let i = 0, n = 7; i < data.length; i++) data[i] = (n = (Math.imul(n, 1103515245) + 12345) >>> 0) >>> 24;
+  const t = new THREE.Data3DTexture(data, 32, 32, 32);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+  t.needsUpdate = true;
+  return t;
+}
 const body = new THREE.ShaderMaterial({
+  uniforms: { grains: { value: grains() } },
   glslVersion: THREE.GLSL3, side: THREE.DoubleSide,
   vertexShader: /* glsl */ `
     in vec3 color; in vec3 own; in vec3 kind; out vec3 vTint, vOwn, vN; out float vZ; flat out vec3 vKind;
@@ -70,29 +87,29 @@ const body = new THREE.ShaderMaterial({
         float s = noise(p * vec3(2.6,0.28,2.6)); c *= 0.7 + 0.55 * s; bump = vec3(s-0.5, 0.0, noise(p*vec3(2.6,0.28,2.6)+5.0)-0.5) * 0.7;
       } else if (k < 7.5) { // eyes and what gives light: as they are
       } else if (k < 8.5) { // fur: short strands in tufts
-        vec3 q = p * vec3(1.5,0.5,1.5); float s = noise(q), tuft = noise(p * vec3(0.42,0.26,0.42) + 3.0); c *= 0.66 + 0.4 * s + 0.3 * tuft;
-        bump = vec3(s - 0.5, (tuft - 0.5) * 0.6, noise(q + 5.0) - 0.5) * 0.85;
+        vec3 q = p * vec3(1.5,0.5,1.5); float s = tn(q), tuft = tn(p * vec3(0.42,0.26,0.42) + 3.0); c *= 0.66 + 0.4 * s + 0.3 * tuft;
+        bump = vec3(s - 0.5, (tuft - 0.5) * 0.6, tn(q + 5.0) - 0.5) * 0.85;
       } else if (k < 9.5) { // hide: thick and creased
-        float e = 0.3; vec3 q = p * 0.5; float f = fbm(q); bump = vec3(fbm(q+vec3(e,0,0))-f, fbm(q+vec3(0,e,0))-f, fbm(q+vec3(0,0,e))-f) * 0.9;
-        c *= 0.88 + 0.16 * noise(p * 0.28) + 0.08 * noise(p * 1.4) - 0.16 * smoothstep(0.08, 0.0, abs(noise(p * vec3(0.35,0.8,0.35)) - 0.5));
+        vec3 b = three(p * 0.55); bump = (b - 0.5) * 0.5;
+        c *= 0.88 + 0.16 * b.x + 0.08 * tn(p * 1.4) - 0.16 * smoothstep(0.08, 0.0, abs(tn(p * vec3(0.35,0.8,0.35)) - 0.5));
       } else if (k < 11.5) { // scales, and feathers: rows of them, each over the next
         bool fine = k < 10.5; float a = atan(p.z, p.x - vKind.z) / 6.2832 * (fine ? 22.0 : 14.0);
         vec2 g = vec2(a, p.y / (fine ? 2.3 : 4.6)); float row = floor(g.y); g.x += mod(row, 2.0) * 0.5; vec2 r = fract(g) - vec2(0.5, 0.0);
         float d = length(r * vec2(1.7, 0.85)), rim = smoothstep(0.6, 0.95, d);
         c *= 0.9 + 0.2 * hash(vec3(floor(g.x), row, 1.0));
         if (fine) { c *= 1.1 - 0.42 * rim; bump = vec3(r.x, r.y - 0.4, 0.0) * 0.55; }
-        else { c *= 1.08 - 0.3 * rim - 0.2 * smoothstep(0.09, 0.02, abs(r.x)) * r.y + 0.1 * noise(p * vec3(2.8,0.9,2.8)) - 0.05; bump = vec3(r.x, (r.y - 0.5) * 0.5, 0.0) * 0.4; }
+        else { c *= 1.08 - 0.3 * rim - 0.2 * smoothstep(0.09, 0.02, abs(r.x)) * r.y + 0.1 * tn(p * vec3(2.8,0.9,2.8)) - 0.05; bump = vec3(r.x, (r.y - 0.5) * 0.5, 0.0) * 0.4; }
       } else if (k < 12.5) { // wood: grain along its longest side
-        float w = fbm(p * vec3(0.55,0.05,0.55)); float ring = abs(fract(w * 9.0) - 0.5) * 2.0; float s = noise(p * vec3(2.2,0.12,2.2));
-        c *= 0.78 + 0.2 * smoothstep(0.1, 0.8, ring) + 0.22 * s; bump = vec3(s - 0.5, 0.0, noise(p * vec3(2.2,0.12,2.2) + 7.0) - 0.5) * 0.35;
+        float w = tn(p * vec3(0.55,0.05,0.55)); float ring = abs(fract(w * 9.0) - 0.5) * 2.0; float s = tn(p * vec3(2.2,0.12,2.2));
+        c *= 0.78 + 0.2 * smoothstep(0.1, 0.8, ring) + 0.22 * s; bump = vec3(s - 0.5, 0.0, tn(p * vec3(2.2,0.12,2.2) + 7.0) - 0.5) * 0.35;
       } else if (k < 13.5) { // stone: blotched, pitted
-        float e = 0.3; vec3 q = p * 0.3; float f = fbm(q); bump = vec3(fbm(q+vec3(e,0,0))-f, fbm(q+vec3(0,e,0))-f, fbm(q+vec3(0,0,e))-f) * 1.5;
-        c *= 0.76 + 0.34 * fbm(p * 0.16 + 4.0) + 0.14 * noise(p * 1.5); c *= 1.0 - 0.18 * smoothstep(0.68, 0.82, noise(p * 0.9 + 11.0));
+        vec3 b = three(p * 0.36); bump = (b - 0.5) * 0.7; float grain = tn(p * 1.5);
+        c *= 0.76 + 0.34 * tn(p * 0.16 + 4.0) + 0.14 * grain; c *= 1.0 - 0.18 * smoothstep(0.68, 0.82, tn(p * 0.9 + 11.0));
       } else if (k < 14.5) { // leaves: a mass of small ones
-        vec3 q = p * 0.42; float s = noise(q), t = noise(q * 2.1 + 9.0); c *= 0.6 + 0.55 * s + 0.3 * t;
-        bump = vec3(noise(q*1.7)-0.5, noise(q*1.7+9.0)-0.5, noise(q*1.7+21.0)-0.5) * 1.3;
+        vec3 b = three(p * 0.7); float s = tn(p * 0.42); c *= 0.6 + 0.55 * s + 0.3 * b.x;
+        bump = (b - 0.5) * 1.3;
       } else { // slime: smooth, thicker here and there
-        c *= 0.88 + 0.24 * fbm(p * 0.14); bump = (vec3(noise(p*0.2),noise(p*0.2+9.0),noise(p*0.2+21.0))-0.5)*0.35;
+        vec3 b = three(p * 0.18); c *= 0.88 + 0.24 * b.x; bump = (b - 0.5) * 0.35;
       }
       oColor = vec4(c, 1.0); oNormal = vec4(normalize(n + bump), k); oDepth = vec4(vZ, vKind.x, 0.0, 1.0);
     }`,
@@ -179,26 +196,37 @@ export function photoStudio() {
   const flat = new THREE.Scene(); const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), developed); quad.frustumCulled = false; flat.add(quad);
   return {
     lost: () => gl.isContextLost(), close: () => close(renderer),
-    shoot(kit: { shapes(): { figure: THREE.BufferGeometry; parts: THREE.BufferGeometry } }, side: number, { w, h, under, dot: k, pitch }: { w: number; h: number; under: number; dot: number; pitch: number }): HTMLCanvasElement | null {
+    /** Makes the programs without the page waiting for them: the first photo of a page would stop it for half a second. */
+    warm(): Promise<unknown> {
+      mesh.geometry = new THREE.PlaneGeometry(1, 1);
+      const [a, b] = [renderer.compileAsync(scene, camera), renderer.compileAsync(flat, camera)];
+      return Promise.all([a, b]).finally(() => mesh.geometry.dispose());
+    },
+    /** Beside each other, one from each of these sides. */
+    shoot(kit: { shapes(): { figure: THREE.BufferGeometry; parts: THREE.BufferGeometry } }, sides: readonly number[], { w, h, under, dot: k, pitch }: { w: number; h: number; under: number; dot: number; pitch: number }): HTMLCanvasElement | null {
       const [W, H] = [w * SHARP * AGAIN, h * SHARP * AGAIN];
-      renderer.setSize(W, H, false); target.setSize(W, H);
+      // To set the size of the canvas anew costs time, even the same one.
+      if (renderer.domElement.width !== W || renderer.domElement.height !== H) renderer.setSize(W, H, false);
+      target.setSize(W, H);
       [camera.left, camera.right, camera.top, camera.bottom] = [(-w / 2) * k, (w / 2) * k, (h - under) * k, -under * k]; camera.updateProjectionMatrix();
       const { figure, parts } = kit.shapes();
       parts.dispose();
       mesh.geometry = figure;
-      const turn = (side / 8) * Math.PI * 2;
-      camera.position.set(Math.cos(turn) * Math.cos(pitch), Math.sin(pitch), Math.sin(turn) * Math.cos(pitch)).multiplyScalar(100); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
-      renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, camera);
-      const u = developed.uniforms; [u.tC!.value, u.tN!.value, u.tD!.value] = target.textures; u.size!.value.set(W, H); u.unit!.value = (SHARP * AGAIN) / k;
-      renderer.setRenderTarget(null); renderer.clear(); renderer.render(flat, camera);
-      figure.dispose();
-      // A browser may take the drawing context away at any time: then this is no photo.
-      if (gl.isContextLost()) return null;
-      const photo = Object.assign(document.createElement('canvas'), { width: w * SHARP, height: h * SHARP });
+      const u = developed.uniforms;
+      const photo = Object.assign(document.createElement('canvas'), { width: w * SHARP * sides.length, height: h * SHARP });
       const pen = photo.getContext('2d')!;
       pen.imageSmoothingQuality = 'high';
-      pen.drawImage(renderer.domElement, 0, 0, w * SHARP, h * SHARP);
-      return photo;
+      sides.forEach((side, i) => {
+        const turn = (side / 8) * Math.PI * 2;
+        camera.position.set(Math.cos(turn) * Math.cos(pitch), Math.sin(pitch), Math.sin(turn) * Math.cos(pitch)).multiplyScalar(100); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+        renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, camera);
+        [u.tC!.value, u.tN!.value, u.tD!.value] = target.textures; u.size!.value.set(W, H); u.unit!.value = (SHARP * AGAIN) / k;
+        renderer.setRenderTarget(null); renderer.clear(); renderer.render(flat, camera);
+        pen.drawImage(renderer.domElement, i * w * SHARP, 0, w * SHARP, h * SHARP);
+      });
+      figure.dispose();
+      // A browser may take the drawing context away at any time: then this is no photo.
+      return gl.isContextLost() ? null : photo;
     },
   };
 }
