@@ -438,12 +438,13 @@ const PAINTED: Partial<Record<Ground, (ctx: Ctx) => void>> = {
   water(ctx) {
     fill(ctx, '#356581', 0, 0, SIDE, SIDE);
     mottle(ctx, SIDE, SIDE, ['#2a5270', '#427a93', '#2f6079', '#3c6f8c'], 430, 40, 120, 0.5, 9);
-    // Here and there the sky in a ripple.
-    for (let i = 0; i < SPAN * SPAN; i++) {
-      const [wide, high] = [12 + chance(i, 81) * 22, 2 + chance(i, 82) * 4];
+    // Here and there a short light on it, all lying the same way.
+    for (let i = 0; i < SPAN * SPAN / 2; i++) {
+      const long = 10 + chance(i, 81) * 14;
       wrapped(SIDE, SIDE, chance(i, 83) * SIDE, chance(i, 84) * SIDE, 40, (x, y) => {
-        stroke(ctx, '#a6cad6', 2, [[x - wide / 2, y], [x - wide / 5, y - high], [x + wide / 5, y - high], [x + wide / 2, y]], 0.38);
-        stroke(ctx, '#1f425c', 2, [[x - wide / 3, y + 5], [x, y + 5 - high / 2], [x + wide / 3, y + 5]], 0.35);
+        const at = [[x - long / 2, y], [x + long / 2, y - long * 0.08]] as const;
+        stroke(ctx, '#a6cad6', 4, at, 0.1);
+        stroke(ctx, '#a6cad6', 1.6, at, 0.28);
       });
     }
   },

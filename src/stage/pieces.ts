@@ -304,14 +304,12 @@ export const top = (ctx: Ctx, dark: string, light: string, lit: string, [left, r
 
 export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins: Joins) => void>> = {
   caveWall(ctx, which, joins) {
-    fill(ctx, '#4a4742', 0, 0, S, S);
-    // A few broad faces of the rock.
-    for (let i = 0; i < 5; i++) {
-      const [x, y, r] = [6 + chance(i, which, 1) * 20, 6 + chance(i, which, 2) * 20, 5 + chance(i, 3) * 4];
-      const at = Array.from({ length: 6 }, (_, n) => [x + Math.cos(n * 1.05 + i) * r * (0.8 + chance(n, i) * 0.4), y + Math.sin(n * 1.05 + i) * r * 0.8] as const);
-      shape(ctx, '#3d3a35', at.map(([px, py]) => [px + 0.7, py + 1.4] as const));
-      shape(ctx, i % 2 ? '#4c4943' : '#5c5850', at);
-      shape(ctx, '#6e6960', [at[3]!, at[4]!, at[5]!, [x, y]], 0.6);
+    fill(ctx, '#4d4942', 0, 0, S, S);
+    // One mass, with two broad faces that hardly show.
+    for (let i = 0; i < 2; i++) {
+      const [x, y, r] = [8 + chance(i, which, 1) * 16, 8 + chance(i, which, 2) * 16, 9 + chance(i, 3) * 4];
+      const at = Array.from({ length: 6 }, (_, n) => [x + Math.cos(n * 1.05 + i) * r * (0.8 + chance(n, i) * 0.4), y + Math.sin(n * 1.05 + i) * r * 0.7] as const);
+      shape(ctx, i ? '#46433e' : '#5c5850', at, 0.4);
     }
     rim(ctx, '#25221e', joins, 2);
   },

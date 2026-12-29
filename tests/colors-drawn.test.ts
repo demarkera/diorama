@@ -9,16 +9,32 @@ const canvas = (): Canvas => {
   const ink = new Map<string, number>();
   const add = (color: string, much: number) => ink.set(color, (ink.get(color) ?? 0) + much);
   let fill = '';
+  let line = '';
+  // The box round the path: enough to say how much of a color there is.
+  let path: [number, number][] = [];
+  const to = (x: number, y: number) => { path.push([x, y]); };
+  const box = (x: number, y: number, w: number, h: number) => { to(x, y); to(x + w, y + h); };
+  const painted = (color: string) => {
+    const [xs, ys] = [path.map(([x]) => x), path.map(([, y]) => y)];
+    if (path.length) add(color, Math.max(1, Math.max(...xs) - Math.min(...xs)) * Math.max(1, Math.max(...ys) - Math.min(...ys)));
+  };
   const data = (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
   const does: Record<string, unknown> = {
     fillRect: (_x: number, _y: number, w: number, h: number) => add(fill, w * h),
     drawImage: (from: Canvas) => { for (const [color, much] of from.ink) add(color, much); },
     getImageData: (_x: number, _y: number, w: number, h: number) => data(w, h),
     createImageData: data,
+    beginPath: () => { path = []; },
+    moveTo: to,
+    lineTo: to,
+    rect: box,
+    roundRect: box,
+    fill: () => painted(fill),
+    stroke: () => painted(line),
   };
   const ctx = new Proxy(does, {
     get: (_, key) => does[key as string] ?? (() => ({ addColorStop() {} })),
-    set: (_, key, value) => { if (key === 'fillStyle') fill = value; return true; },
+    set: (_, key, value) => { if (key === 'fillStyle') fill = value; if (key === 'strokeStyle') line = value; return true; },
   });
   return { ink, width: 0, height: 0, getContext: () => ctx, toDataURL: () => [...ink].sort().join(' ') };
 };
