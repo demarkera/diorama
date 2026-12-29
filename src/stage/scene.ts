@@ -16,6 +16,7 @@ import { HOURS, VOID, type Hour } from './hours.js';
 import type { CutAway } from './thirdPerson.js';
 import { marksOnStage, type Mark } from './marksOnStage.js';
 import { photosTaken } from './figures/built.js';
+import { filtered } from './figures/kit.js';
 import { CASTERS_ONLY, castersIn } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
 import { CELL_H, FLOOR } from '../core/spriteSheet.js';
@@ -272,7 +273,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     holes.add(made);
     return made;
   };
-  const picture = keep(pixels(map));
+  const picture = keep(filtered(pixels(map)));
   const shown = surface(picture);
   const blank = () => pixels(Object.assign(document.createElement('canvas'), { width: 1, height: 1 }));
   const drawn: THREE.IUniform<THREE.CanvasTexture> = { value: blank() };
@@ -309,7 +310,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     const picture = sidePicture(side, of ? dyeOf(of, colors) : null);
     let made = surfaces.get(picture);
     if (!made) {
-      const t = keep(pixels(picture));
+      const t = keep(filtered(pixels(picture)));
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       surfaces.set(picture, (made = surface(t)));
     }
