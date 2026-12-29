@@ -80,7 +80,7 @@ export function buildBeast(kit: Kit, b: BeastShape, stance: Stance) {
   const gait: Gait = b.gait ?? (b.paw === 'hooves' ? 'hoof' : 'paw');
   const whole = new THREE.Matrix4();
   // On its side, the legs away from the body.
-  if (down) whole.makeRotationX(Math.PI / 2 - 0.12).setPosition(0, Math.max(rump, chest) * 0.8, -b.back * 0.45);
+  if (down) whole.makeRotationX(Math.PI / 2 - 0.12).setPosition(0, Math.max(rump, chest) * 0.8 + 0.5, -b.back * 0.45);
   // Up on the hind legs, or a little down over the forelegs.
   const pitch = at({ step1: 0.02, step2: -0.02, windup: Math.min(0.42, 24 / b.back), strike: 0.08, cast: 0.05, hurt: -0.05 }, stance);
   if (!down) whole.makeTranslation(x0, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(pitch)).multiply(new THREE.Matrix4().makeTranslation(-x0, 0, 0));
