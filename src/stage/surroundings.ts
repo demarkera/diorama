@@ -3,6 +3,7 @@
  * one sees, tufts of reeds that thin out, and a dark line of trees far off. For `Stage.world`.
  */
 import * as THREE from 'three';
+import { filtered } from './figures/kit.js';
 import type { Scenery } from '../core/scenery.js';
 import { chance } from './glow.js';
 import { HOURS, VOID, type Hour } from './hours.js';
@@ -62,6 +63,7 @@ export function surroundings({ cols, rows, kind, map, plain, hour }: Around): { 
   const ground = keep(new THREE.CanvasTexture(patch));
   ground.colorSpace = THREE.SRGBColorSpace;
   ground.magFilter = THREE.NearestFilter;
+  filtered(ground);
   ground.wrapS = ground.wrapT = THREE.RepeatWrapping;
   // Only round the map: under it there may be pits. A little under its edge, or the sky shows between. One picture of the ground for each square.
   const under = 0.12;
