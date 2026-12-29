@@ -69,7 +69,7 @@ export const flames = (kit: Kit, at_: V, high: number, r: number) => {
 export type Hull = readonly (readonly [x: number, y: number, rx: number, ry: number, rz: number])[];
 /**
  * A mouth that lies on the face, not before it: shut, a thin dark line; open (`high`: half of how far), a dark hollow with
- * teeth above, or above and below. (`maw` of monster.ts is a ball, which near by looks like a red nose.)
+ * teeth above, or above and below. (`maw` of monster.ts takes a flat front; this one follows the round faces of these bodies.)
  */
 export function mouth(kit: Kit, hull: Hull, y: number, half: number, high = 0, teeth?: 'up' | 'both') {
   const front = (py: number, z: number) => Math.max(...hull.map(([x, cy, rx, ry, rz]) => {
@@ -101,6 +101,42 @@ export const fiendHead = (skin: Rgb, eye: Rgb, more?: (kit: Kit, hurt: boolean, 
 };
 
 /** A man's shape under another head and clothes (monster.ts). */
-export const manlike = (m: Monster): SrdBuild => (kit, stance, accent, weapon, held) => buildMonster(kit, m, stance, accent, weapon, held);
+/** A body whose clothes are cut to it: how wide its shoulders and its waist are. */
+export type Worn = Body & { waist: number; shoulders: number };
+type Clothed = Omit<Monster, 'dress'> & { dress?: (b: Worn) => void };
+const worn = ({ dress, ...m }: Clothed): Monster => ({ ...m, dress: dress && ((b) => dress({ ...b, waist: m.waist, shoulders: m.shoulders })) });
+export const manlike = (m: Clothed): SrdBuild => (kit, stance, accent, weapon, held) => buildMonster(kit, worn(m), stance, accent, weapon, held);
 /** One whose whole body is of wood or stone or steel. */
-export const made = (stuff: 'wood' | 'stone' | 'metal' | 'hide' | 'scale', m: Monster): SrdBuild => (kit, stance, accent, weapon, held) => kit.as(stuff, () => buildMonster(kit, m, stance, accent, weapon, held));
+export const made = (stuff: 'wood' | 'stone' | 'metal' | 'hide' | 'scale', m: Clothed): SrdBuild => (kit, stance, accent, weapon, held) => kit.as(stuff, () => buildMonster(kit, worn(m), stance, accent, weapon, held));
+
+/** The trunk of `buildMonster`, from the hips up: how high (of the trunk), how far forward, how deep (of waist, of shoulders), how wide (of each). */
+const TRUNK = [
+  [0, -0.3, 0.7, 0, 0.96, 0], [0.26, 0, 0.68, 0, 0.92, 0], [0.58, 0.8, 0.36, 0.36, 0.49, 0.49],
+  [0.8, 0.4, 0, 0.68, 0, 0.99], [0.93, -1.2, 0, 0.5, 0, 0.86], [1.01, -1, 0, 0.3, 0, 0.44],
+] as const;
+/** The trunk at this height: where its middle is, how deep and how wide, with the cloth over it. */
+function round({ waist, shoulders }: Worn, q: number): [number, number, number] {
+  const i = Math.max(1, TRUNK.findIndex((at) => at[0] >= q) < 0 ? TRUNK.length - 1 : TRUNK.findIndex((at) => at[0] >= q));
+  const [a, b] = [TRUNK[i - 1]!, TRUNK[i]!];
+  const t = Math.min(1, Math.max(0, (q - a[0]) / (b[0] - a[0])));
+  const mix = (of: (at: (typeof TRUNK)[number]) => number) => of(a) * (1 - t) + of(b) * t;
+  return [mix((at) => at[1]), mix((at) => at[2] * waist + at[3] * shoulders) * 1.05 + 0.7, mix((at) => at[4] * waist + at[5] * shoulders) * 1.04 + 0.7];
+}
+/** Over the trunk, close to it, from one height to another. */
+export function vest(b: Worn, c: Rgb, from = 0, to = 0.9) {
+  b.kit.next().sheet(c, [0, 0.25, 0.5, 0.75, 1].map((k) => {
+    const q = from + (to - from) * k;
+    const [x, deep, wide] = round(b, q);
+    return Array.from({ length: 19 }, (_, n): V => { const t = (n / 18) * Math.PI * 2; return b.on([x + Math.cos(t) * deep, b.trunk * q, Math.sin(t) * wide]); });
+  }));
+}
+/** Over one shoulder to the other hip, on the skin. */
+export function sash(b: Worn, wide = 2, c: Rgb = [74, 50, 34]) {
+  for (const s of BOTH) b.kit.next().rod(c, Array.from({ length: 11 }, (_, n): V => {
+    const k = n / 10;
+    const q = 0.93 - k * 0.75;
+    const [x, deep, across] = round(b, q);
+    const z = Math.max(-0.97, Math.min(0.97, 0.66 - k * 1.4));
+    return b.on([x + s * Math.sqrt(1 - z * z) * deep, b.trunk * q, z * across]);
+  }), wide * 0.8);
+}

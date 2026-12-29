@@ -8,10 +8,10 @@ import { DARK, shade, type Weapon } from '../people.js';
 import { beastEyes, buildBeast, cord, dog, type BeastShape } from './beast.js';
 import { BOTH, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
-import { buildMonster, fangs, gown, loincloth, strap, vest, type Body, type Monster } from './monster.js';
+import { buildMonster, fangs, gown, loincloth, type Monster } from './monster.js';
 import { at, type Stance } from './person.js';
 import { BEAT, roars, shut } from './wild.js';
-import { HORN, TOOTH, MOUTH, IRON, GOLD, EMBER, FLAME, moved, tipped, sized, lunge, horns, wings, feathers, birdWings, tail, barb, flames, fiendHead, manlike, made, mouth, type SrdBuild } from './srdKit.js';
+import { HORN, TOOTH, MOUTH, IRON, GOLD, EMBER, FLAME, moved, tipped, sized, lunge, horns, wings, feathers, birdWings, tail, barb, flames, fiendHead, manlike, made, mouth, vest, sash, type Worn, type SrdBuild } from './srdKit.js';
 
 export type { SrdBuild } from './srdKit.js';
 
@@ -20,7 +20,7 @@ export type { SrdBuild } from './srdKit.js';
 interface Giant {
   skin: Rgb; hair: Rgb | null; beard?: number; cloth: Rgb; weapon: Weapon;
   broad?: number; stoop?: number; head?: number; eye?: Rgb;
-  crown?(kit: Kit): void; dress(b: Body): void;
+  crown?(kit: Kit): void; dress(b: Worn): void;
 }
 const giantHead = (g: Giant) => (kit: Kit, hurt: boolean, open: boolean) => {
   kit.ball(g.skin, [0, 0, 0], [11, 11.6, 11]);
@@ -53,8 +53,8 @@ const hillGiant = giant({
   skin: HILL, hair: [86, 60, 40], cloth: [116, 86, 56], weapon: 'greatclub', stoop: 0.2, head: 0.74, broad: 1.08,
   dress(b) {
     b.kit.next().ball(b.kit.coarse ? HILL : shade(HILL, 1.02), b.on([5, b.trunk * 0.3, 0]), [13, 13, 14]);
-    b.kit.as('fur', () => vest(b, [132, 104, 70], 15, 20, 0.62, 0.92));
-    strap(b, 20, 3.4, [92, 62, 40]);
+    b.kit.as('fur', () => vest(b, [132, 104, 70], 0.62, 0.92));
+    sash(b, 3.4, [92, 62, 40]);
     loincloth(b, [116, 86, 56], 15.4, 19, [70, 48, 30]);
     b.kit.next().ball([92, 62, 40], add(b.hips, [2, -2, 15]), [6, 7, 4]);
   },
@@ -64,7 +64,7 @@ const stoneGiant = giant({
   skin: STONE_SKIN, hair: null, cloth: [94, 84, 74], weapon: 'greatclub', head: 0.76,
   dress(b) {
     loincloth(b, [94, 84, 74], 13.6, 18, [62, 52, 44]);
-    strap(b, 20, 2.6, [94, 84, 74]);
+    sash(b, 2.6, [94, 84, 74]);
     // Grooves of his own carving.
     for (const y of [0.55, 0.72]) b.kit.next().rod(shade(STONE_SKIN, 0.55), [-1, -0.5, 0, 0.5, 1].map((z) => b.on([14.6 - z * z * 4, b.trunk * (y - Math.abs(z) * 0.14), z * 14])), 0.9);
   },
@@ -82,7 +82,7 @@ const frostGiant = giant({
       for (let n = 0; n < 9; n++) b.kit.next().spike([206, 208, 204], b.on([-12, b.trunk * 0.96, (n - 4) * 5]), b.on([-17, b.trunk * 0.72, (n - 4) * 5.6]), 4);
     });
     b.kit.next();
-    b.kit.as('metal', () => vest(b, IRON, 13, 16, 0.1, 0.5));
+    b.kit.as('metal', () => vest(b, IRON, 0.1, 0.5));
     loincloth(b, [104, 78, 58], 14, 20, [60, 42, 30]);
   },
 });
@@ -93,7 +93,7 @@ const fireGiant = giant({
   dress(b) {
     const plate: Rgb = [58, 60, 70];
     b.kit.as('metal', () => {
-      vest(b, plate, 14, 20, 0.05, 0.93);
+      vest(b, plate, 0.05, 0.93);
       for (const s of BOTH) {
         b.kit.next().ball(shade(plate, 1.35), b.on([0, b.trunk * 0.96, s * 21]), [10, 7.6, 9]);
         b.kit.spike(IRON, b.on([0, b.trunk * 1.06, s * 22]), b.on([-2, b.trunk * 1.3, s * 27]), 3);
@@ -109,7 +109,7 @@ const cloudGiant = giant({
   crown(kit) { kit.next().limb(GOLD, [-1, 7.6, 0], [-1, 10.4, 0], 11.6, 11.4); kit.ball([90, 200, 230], [10.6, 9, 0], 1.8); },
   dress(b) {
     const silk: Rgb = [112, 132, 196];
-    vest(b, silk, 13, 18, 0, 0.82);
+    vest(b, silk, 0, 0.82);
     gown(b, silk, 14, 14);
     b.kit.next().limb(GOLD, b.on([0, 0, 0]), b.on([0, 4.6, 0]), 15.4, 15, 0.82);
     for (let n = 0; n < 9; n++) { const t = (n / 8 - 0.5) * 2.4; b.kit.next().ball(GOLD, b.on([Math.cos(t) * 14, b.trunk * (0.94 - Math.cos(t) * 0.18), Math.sin(t) * 13]), 2); }
@@ -125,8 +125,8 @@ const stormGiant = giant({
   dress(b) {
     const cloak: Rgb = [66, 60, 116];
     b.kit.next().sheet(cloak, [1, 0.7, 0.35, 0].map((q) => [-1, -0.5, 0, 0.5, 1].map((z): V => add(b.on([-13 - (1 - q) * 8, b.trunk * q * 0.95, z * (18 + (1 - q) * 6)]), [0, q ? 0 : -14, 0]))));
-    b.kit.as('mail', () => vest(b, [166, 176, 190], 13, 18, 0.05, 0.72));
-    strap(b, 18, 3, GOLD);
+    b.kit.as('mail', () => vest(b, [166, 176, 190], 0.05, 0.72));
+    sash(b, 3, GOLD);
     loincloth(b, cloak, 14, 18, GOLD);
     b.kit.kept(() => b.kit.as('glow', () => b.kit.next().rod([220, 250, 255], [[15.4, 0.7, -3], [16.4, 0.55, 2], [16.4, 0.5, -2], [15.4, 0.3, 3]].map(([x, y, z]) => b.on([x!, b.trunk * y!, z!])), 1.1)));
   },
@@ -140,8 +140,8 @@ const ettin = manlike({
     for (const s of BOTH) kit.within(moved(s > 0 ? 3 : -1, s > 0 ? 0 : 2.4, s * 12).multiply(new THREE.Matrix4().makeRotationY(-s * 0.35)), () => { kit.next(); ettinHead(kit, hurt, s > 0 ? open : !open && !hurt); });
   },
   dress(b) {
-    b.kit.as('fur', () => vest(b, [106, 80, 56], 14, 21, 0.55, 0.95));
-    strap(b, 22, 3.4, [72, 50, 34]);
+    b.kit.as('fur', () => vest(b, [106, 80, 56], 0.55, 0.95));
+    sash(b, 3.4, [72, 50, 34]);
     loincloth(b, [96, 72, 52], 14, 19, [60, 42, 28]);
     b.kit.next().ball([230, 220, 196], add(b.hips, [13, 0, -6]), [3.4, 4.4, 3.4]);
   },
@@ -231,7 +231,7 @@ const balor = manlike({
     wings(b, shade(BALOR, 0.7), [66, 24, 30], 56, 36, 2.6);
     for (let n = 0; n < 5; n++) flames(b.kit, b.on([-9, b.trunk * (0.25 + n * 0.18), n % 2 ? 5 : -5]), 14, 4);
     for (const s of BOTH) flames(b.kit, b.on([0, b.trunk, s * 17]), 16, 4.4);
-    strap(b, 17, 2.6, [56, 40, 40]);
+    sash(b, 2.6, [56, 40, 40]);
     loincloth(b, [56, 40, 40], 11, 17, [180, 130, 50]);
     tail(b, BALOR, 3.6, (p) => flames(b.kit, p, 10, 3.4));
   },
@@ -268,7 +268,7 @@ const hornedDevil = manlike({
   }),
   dress(b) {
     wings(b, HORNED, [180, 112, 72], 52, 34, 2.4);
-    strap(b, 15, 2.4, [70, 46, 30]);
+    sash(b, 2.4, [70, 46, 30]);
     loincloth(b, [70, 46, 30], 10, 15);
     tail(b, HORNED, 3.2, barb(b.kit, HORN));
   },
@@ -324,7 +324,7 @@ const beardedDevil = manlike({
     }
   }),
   dress(b) {
-    b.kit.as('scale', () => vest(b, [88, 92, 74], 9.6, 14, 0.05, 0.85));
+    b.kit.as('scale', () => vest(b, [88, 92, 74], 0.05, 0.85));
     loincloth(b, [106, 62, 48], 10, 16);
     tail(b, BEARD, 2.6);
   },
@@ -363,7 +363,7 @@ const chainDevil = manlike({
     links(kit, Array.from({ length: 12 }, (_, n): V => [Math.cos(n / 1.9) * 11.4, 5.6 - n * 1.5, Math.sin(n / 1.9) * 11.4]), 1.7);
   },
   dress(b) {
-    vest(b, [66, 48, 48], 10, 13, 0, 0.55);
+    vest(b, [66, 48, 48], 0, 0.55);
     loincloth(b, [66, 48, 48], 10, 22);
     b.kit.as('metal', () => {
       for (const [from, turns] of [[0.95, 1.2], [0.55, -1.1]] as const) links(b.kit, Array.from({ length: 22 }, (_, n): V => { const t = (n / 21) * Math.PI * 2 * turns; return b.on([Math.cos(t) * 13, b.trunk * (from - (n / 21) * 0.5), Math.sin(t) * 15]); }));
@@ -396,9 +396,9 @@ const erinyes = manlike({
   face: fiendWoman(FAIR, [40, 32, 40], [255, 80, 60], (kit) => horns(kit, [[2, 9, 6], [-1, 15, 9], [-6, 17, 9]], 2, [70, 40, 40])),
   dress(b) {
     birdWings(b, [52, 46, 62], 48, 22);
-    b.kit.as('metal', () => { vest(b, [62, 58, 66], 8, 11.6, 0.1, 0.86); for (const s of BOTH) b.kit.next().ball(GOLD, b.on([0, b.trunk * 0.97, s * 13]), [5, 4, 5]); });
+    b.kit.as('metal', () => { vest(b, [62, 58, 66], 0.1, 0.86); for (const s of BOTH) b.kit.next().ball(GOLD, b.on([0, b.trunk * 0.97, s * 13]), [5, 4, 5]); });
     loincloth(b, [130, 34, 40], 8.4, 19, GOLD);
-    strap(b, 12, 1.6, [130, 34, 40]);
+    sash(b, 1.6, [130, 34, 40]);
   },
 });
 const ROSE: Rgb = [212, 132, 130];
@@ -407,7 +407,7 @@ const succubus = manlike({
   face: fiendWoman(ROSE, [66, 30, 66], [255, 210, 90], (kit) => horns(kit, [[3, 9, 5], [0, 15, 8], [4, 19, 9]], 2.2, [66, 40, 44])),
   dress(b) {
     wings(b, shade(ROSE, 0.7), [100, 40, 80], 44, 28, 1.8);
-    vest(b, [84, 34, 78], 7, 10.4, 0.05, 0.8);
+    vest(b, [84, 34, 78], 0.05, 0.8);
     gown(b, [84, 34, 78], 7.6, 20);
     b.kit.next().limb(GOLD, b.on([0, 0, 0]), b.on([0, 3, 0]), 8.4, 8.2, 0.82);
     tail(b, ROSE, 2, (p) => { b.kit.next().spike([84, 34, 78], add(p, [2, 0, 0]), add(p, [-7, 4, 0]), 3.4, 0.4); });
@@ -422,7 +422,7 @@ const nightHag = manlike({
   }),
   dress(b) {
     const rag: Rgb = [58, 46, 66];
-    vest(b, rag, 10, 12);
+    vest(b, rag);
     gown(b, rag, 10.4, 4);
     b.kit.next().limb([122, 84, 56], b.on([0, 0, 0]), b.on([0, 3, 0]), 11.6, 11.4, 0.84);
     // Her bag of souls, and the heartstone.
@@ -586,7 +586,7 @@ const rakshasa = manlike({
   },
   dress(b) {
     const silk: Rgb = [122, 36, 62];
-    vest(b, silk, 10, 15, 0, 0.95);
+    vest(b, silk, 0, 0.95);
     gown(b, silk, 10.6, 16);
     b.kit.next().limb(GOLD, b.on([0, 0, 0]), b.on([0, 4, 0]), 11.6, 11.4, 0.82);
     for (const s of BOTH) b.kit.next().rod(GOLD, [b.on([4, b.trunk * 0.98, s * 7]), b.on([12.4, b.trunk * 0.62, s * 3]), b.on([11, b.trunk * 0.1, s * 2])], 1.4);
@@ -619,7 +619,7 @@ const marilith: SrdBuild = (kit, stance, accent, weapon, held) => {
     rides: true, skin: SIXFOLD, leg: 30, trunk: 30, arm: 14, limb: 4.4, shoulders: 13, waist: 8, stoop: 0, head: 0.9, weapon: 'scimitar',
     face: fiendWoman(SIXFOLD, [44, 30, 34], [255, 210, 70], (k) => k.next().limb(GOLD, [-1, 7, 0], [-1, 10, 0], 10.8, 10.2)),
     dress(b) {
-      b.kit.as('metal', () => { vest(b, [170, 120, 50], 8.6, 12, 0.5, 0.82); vest(b, [170, 120, 50], 8.8, 9, 0, 0.14); });
+      b.kit.as('metal', () => { const worn = { ...b, waist: 8, shoulders: 13 }; vest(worn, [170, 120, 50], 0.5, 0.82); vest(worn, [170, 120, 50], 0, 0.14); });
       // Four more arms, each with its blade.
       for (const [row, s] of [[0, 1], [0, -1], [1, 1], [1, -1]] as const) {
         const from = b.on([0, b.trunk * (0.66 - row * 0.3), s * (12 - row * 2.4)]);
@@ -664,7 +664,7 @@ const hellHound: SrdBuild = (kit, stance) => {
 
 // ---------- hags and the undead ----------
 
-const hag = (skin: Rgb, hair: Rgb, rag: Rgb, trim: (b: Body) => void, locks: number, eye: Rgb) => manlike({
+const hag = (skin: Rgb, hair: Rgb, rag: Rgb, trim: (b: Worn) => void, locks: number, eye: Rgb) => manlike({
   skin, leg: 29, trunk: 28, arm: 17, limb: 3.8, shoulders: 11, waist: 8.4, stoop: 0.46, head: 1.08, claws: true, sleeves: rag,
   face(kit, hurt, open) {
     kit.ball(skin, [0, 0, 0], [10, 11.6, 9.6]);
@@ -678,7 +678,7 @@ const hag = (skin: Rgb, hair: Rgb, rag: Rgb, trim: (b: Body) => void, locks: num
     });
   },
   dress(b) {
-    vest(b, rag, 8.6, 11);
+    vest(b, rag);
     gown(b, rag, 9, 4);
     trim(b);
   },
@@ -741,7 +741,7 @@ const vampireSpawn = manlike({
   skin: PALLID, leg: 34, trunk: 29, arm: 16, limb: 4.2, shoulders: 13, waist: 7.6, stoop: 0.34, head: 0.98, claws: true,
   face: vampireHead(PALLID, [66, 56, 62], true),
   dress(b) {
-    vest(b, [88, 74, 82], 8, 12, 0.05, 0.9);
+    vest(b, [88, 74, 82], 0.05, 0.9);
     loincloth(b, [66, 52, 66], 8.6, 18);
     for (const [y, z, h] of [[0.86, -1.4, 5], [0.8, 1, 8], [0.88, 2.6, 3]] as const) b.kit.next().box([132, 24, 34], b.on([9.6, b.trunk * y, z]), [0.8, h, 1.3]);
   },
@@ -751,7 +751,7 @@ const vampire = manlike({
   face: vampireHead(PALLID, [32, 28, 36], false),
   dress(b) {
     const lining: Rgb = [146, 26, 40];
-    vest(b, [42, 36, 48], 8.6, 13, 0, 0.94);
+    vest(b, [42, 36, 48], 0, 0.94);
     b.kit.next().sheet([236, 232, 224], [0.92, 0.5].map((q) => [-1, 1].map((z): V => b.on([12, b.trunk * q, z * (q > 0.7 ? 4 : 1)]))));
     b.kit.next().ball(lining, b.on([12, b.trunk * 0.9, 0]), 2);
     // The cloak and its high collar.
@@ -811,10 +811,10 @@ const medusa = manlike({
   },
   dress(b) {
     const linen: Rgb = [134, 84, 148];
-    vest(b, linen, 8, 11, 0, 0.82);
+    vest(b, linen, 0, 0.82);
     gown(b, linen, 8.6, 5);
     b.kit.next().limb(GOLD, b.on([0, 0, 0]), b.on([0, 3, 0]), 9.4, 9.2, 0.82);
-    b.kit.next().rod(GOLD, [b.on([2, b.trunk * 0.92, 11]), b.on([10, b.trunk * 0.4, -2]), b.on([4, 0, -9])], 1.4);
+    sash(b, 1.8, GOLD);
   },
 });
 
@@ -1357,7 +1357,7 @@ export const SRD_MORE = {
   treant, 'awakened-tree': awakenedTree, 'awakened-shrub': awakenedShrub, 'shambling-mound': shamblingMound,
   raven, vulture, eagle, 'giant-eagle': giantEagle, hawk, 'blood-hawk': bloodHawk, roc, 'raven-swarm': ravens,
   'reef-shark': reefShark, 'hunter-shark': hunterShark, 'giant-shark': giantShark, 'killer-whale': orca,
-  aboleth, chuul, cloaker, 'gibbering-mouther': gibberingMouther, otyugh, griffon, 'guardian-naga': fitted(0.945, naga),
+  aboleth, chuul, cloaker, 'gibbering-mouther': gibberingMouther, otyugh, griffon: fitted(0.97, griffon), 'guardian-naga': fitted(0.945, naga),
 } satisfies Record<string, SrdBuild>;
 export type SrdMoreName = keyof typeof SRD_MORE;
 /** Bodies of other files that fit a monster as they are. */
