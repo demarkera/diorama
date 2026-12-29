@@ -57,10 +57,15 @@ export function loft(kit: Kit, c: Rgb, line: readonly (readonly [p: V, deep: num
   const cap = (r: (typeof rings)[number], t: V, far: number, size: number) => ({ ...r, p: add(r.p, t, far * Math.min(r.deep, r.wide)), deep: r.deep * size, wide: r.wide * size });
   const [a, b] = [rings[0]!, rings.at(-1)!];
   const all = [cap(a, way[0]!, -0.72, 0.04), cap(a, way[0]!, -0.5, 0.74), ...rings, cap(b, way.at(-1)!, 0.5, 0.74), cap(b, way.at(-1)!, 0.72, 0.04)];
-  kit.sheet(c, all.map((r) => Array.from({ length: sides + 1 }, (_, k): V => {
+  // Built along its own length: paint counts a part by the box round it, which else is huge for one that lies across.
+  const axis = new THREE.Vector3(...add(b.p, a.p, -1));
+  const own = new THREE.Matrix4().compose(new THREE.Vector3(...a.p), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.lengthSq() > 1 ? axis.normalize() : new THREE.Vector3(0, 1, 0)), new THREE.Vector3(1, 1, 1));
+  const back = own.clone().invert();
+  const local = new THREE.Vector3();
+  kit.within(own, () => kit.sheet(c, all.map((r) => Array.from({ length: sides + 1 }, (_, k): V => {
     const u = ((k % sides) / sides) * Math.PI * 2;
-    return add(add(r.p, r.out, Math.cos(u) * r.deep), r.side, Math.sin(u) * r.wide);
-  })));
+    return local.set(...add(add(r.p, r.out, Math.cos(u) * r.deep), r.side, Math.sin(u) * r.wide)).applyMatrix4(back).toArray() as V;
+  }))));
 }
 
 export function buildBeast(kit: Kit, b: BeastShape, stance: Stance) {
@@ -278,7 +283,7 @@ export const cord = (r: number, long: number, c?: Rgb, tuft?: Rgb): NonNullable<
     const end = points.at(-1)!;
     const way = unit(add(end, points.at(-2)!, -1));
     kit.next();
-    loft(kit, tuft, [[end, r, r], [add(end, way, r * 2.2), r * 1.9, r * 1.9], [add(end, way, r * 5.6), r * 0.1, r * 0.1]], 6);
+    loft(kit, tuft, [[end, r, r], [add(end, way, r * 1.5), r * 1.8, r * 1.8], [add(end, way, r * 3.4), r * 0.1, r * 0.1]], 6);
   }
 };
 
@@ -412,7 +417,7 @@ const HORSE: Form = [[1.08, 0.94, 1.06], [0.93, 0.82, 0.92], [0.93, 0.96, 0.96],
 function lionMane(kit: Kit, c: Rgb) {
   kit.next();
   loft(kit, shade(c, 0.9), [[[1, 0, 0], 11.6, 12], [[-6, -2, 0], 15.6, 15], [[-13, -7, 0], 13, 12], [[-18, -12, 0], 7, 7]], 7);
-  for (const [ring, n, x, r, out, back, wide] of [[0, 15, -8, 12.6, 20, 11, 5], [1, 14, -4, 11.6, 17, 7, 4.4], [2, 12, -1, 10.6, 13.6, 4, 3]] as const) {
+  for (const [ring, n, x, r, out, back, wide] of [[0, 15, -8, 11.4, 17.4, 10, 5], [1, 14, -4, 11.2, 16, 7, 4.4], [2, 12, -1, 10.6, 13.6, 4, 3]] as const) {
     for (let k = 0; k < n; k++) {
       const t = ((k + ring / 2) / n) * Math.PI * 2;
       // Longer under the chin, where it hangs.
@@ -430,8 +435,8 @@ const ANTLER: Rgb = [214, 196, 160];
 export const BEAST_SHAPES = {
   rat: ratOf(), wolf, boar, bear,
   hyena: { ...wolf, fur: [168, 138, 92], back: 61, chest: 19, rump: 11.4, neck: [21, 12], thick: 10.6, crest: 7, throat: 1.24, form: [[0.8, 0.84, 0.9], [0.86, 0.7, 0.8], [1, 0.92, 0.9], [1.3, 1.12, 1], [1.08, 1.08, 0.96]], tail: brush(3.6, 18, [60, 46, 38]), head: dog(16, 8, [110, 86, 60], [230, 190, 90]), coat(kit, f, top, thick) { mane([92, 70, 50], 11, 10, 0.3, 1.2)(kit, f, top, thick); for (const [q, y, s] of [[0.1, 10, 1], [0.3, 14, 1], [0.5, 9, 1], [0.7, 15, 1], [0.15, 13, -1], [0.4, 8, -1], [0.6, 14, -1]] as const) { const r = thick(q); const z = Math.sqrt(Math.max(0, 1 - (1 - y / r) ** 2)) * r * 0.79; kit.ball([96, 72, 50], add(top(q), [0, -y, s * z]), [2.8 + (y % 3) * 0.5, 2.4, 1.1]); } } },
-  lion: { fur: [206, 160, 92], long: 49, back: 63, rump: 14.6, chest: 19, legs: 5.6, paw: CLAW, neck: [23, 12], thick: 11, made: 'skin', crest: 3, throat: 1.2, form: [[1, 0.86, 0.94], [0.88, 0.72, 0.82], [0.9, 0.9, 0.92], [1.12, 1.12, 1.04], [1.02, 1.1, 1]], tail: cord(2, 36, undefined, [112, 66, 36]), head: cat((kit) => lionMane(kit, [134, 78, 40])) },
-  tiger: { fur: [222, 136, 58], long: 54, back: 57, rump: 14.6, chest: 17.6, legs: 5.6, paw: CLAW, neck: [23, 7], thick: 11, made: 'skin', throat: 1.1, form: [[1.04, 0.9, 1], [0.92, 0.8, 0.9], [0.94, 0.96, 0.96], [1.1, 1.08, 1.06], [0.98, 1.02, 1]], tail: cord(2.6, 36), head: cat((kit, f) => {
+  lion: { fur: [206, 160, 92], long: 49, back: 62, rump: 14.6, chest: 18.4, legs: 5.4, paw: CLAW, neck: [23, 12], thick: 11, made: 'skin', crest: 3, throat: 1.2, form: [[1, 0.86, 0.94], [0.88, 0.72, 0.82], [0.9, 0.9, 0.92], [1.12, 1.12, 1.04], [1.02, 1.1, 1]], tail: cord(2, 36, undefined, [112, 66, 36]), head: cat((kit) => lionMane(kit, [134, 78, 40])) },
+  tiger: { fur: [222, 136, 58], long: 52, back: 57, rump: 14.6, chest: 17.6, legs: 5.6, paw: CLAW, neck: [23, 7], thick: 11, made: 'skin', throat: 1.1, form: [[1.04, 0.9, 1], [0.92, 0.8, 0.9], [0.94, 0.96, 0.96], [1.1, 1.08, 1.06], [0.98, 1.02, 1]], tail: cord(2.6, 36), head: cat((kit, f) => {
     kit.next();
     for (const x of [2, -3, -8]) kit.limb([44, 32, 30], [x, 10.6 - Math.abs(x) * 0.1, -4], [x, 10.6 - Math.abs(x) * 0.1, 4], 1.2, 1.2);
     for (const s of BOTH) {
@@ -443,11 +448,11 @@ export const BEAST_SHAPES = {
   }), coat: stripes([44, 32, 30], 6) },
   sabre: { fur: [178, 132, 84], long: 45, back: 66, rump: 14, chest: 23, legs: 6.8, paw: CLAW, neck: [25, 8], thick: 13.6, made: 'fur', crest: 4, throat: 1.2, form: [[0.9, 0.86, 0.9], [0.84, 0.72, 0.8], [0.96, 0.96, 0.94], [1.22, 1.14, 1.08], [1.04, 1.12, 1.02]], tail: cord(2.6, 14), head: cat(undefined, 15), coat: mane([134, 92, 58], 7, 6, 0.5, 1.15) },
   horse: { fur: [142, 92, 58], long: 50, back: 78, rump: 17, chest: 18, legs: 4.6, paw: 'hooves', neck: [26, 26], thick: 9.2, belly: 1, made: 'skin', crest: 6, throat: 1.32, form: HORSE, tail: brush(4.6, 32, [54, 40, 34]), head: grazer({ mane: [54, 40, 34] }) },
-  unicorn: { fur: [236, 234, 240], long: 49, back: 80, rump: 16, chest: 17, legs: 4.2, paw: 'hooves', neck: [26, 28], thick: 8.6, made: 'skin', crest: 8, throat: 1.3, form: HORSE, tail: brush(5, 36, [214, 176, 226]), head: grazer({ mane: [214, 176, 226], muzzle: [226, 196, 204] }, (kit) => {
+  unicorn: { fur: [236, 234, 240], long: 49, back: 80, rump: 16, chest: 17, legs: 4.2, paw: 'hooves', neck: [25, 24], thick: 8.6, made: 'skin', crest: 8, throat: 1.3, form: HORSE, tail: brush(5, 36, [214, 176, 226]), head: grazer({ mane: [214, 176, 226], muzzle: [226, 196, 204] }, (kit) => {
     // A twisted horn: smaller turns, one on the other.
     kit.next().as('hide', () => {
-      kit.spike([246, 220, 140], [5, 7, 0], [19, 25, 0], 2.4);
-      for (let n = 0; n < 5; n++) { const q = n / 6; kit.ball([232, 196, 104], [5 + 14 * q, 7 + 18 * q, 0], 2.5 * (1 - q) + 0.3); }
+      kit.spike([246, 220, 140], [5, 7, 0], [18, 22.6, 0], 2.4);
+      for (let n = 0; n < 5; n++) { const q = n / 6; kit.ball([232, 196, 104], [5 + 13 * q, 7 + 15.6 * q, 0], 2.5 * (1 - q) + 0.3); }
     });
   }) },
   deer: { fur: DEER, long: 42, back: 71, rump: 13.4, chest: 15.4, legs: 3.4, paw: 'hooves', neck: [20, 27], thick: 7, belly: [214, 196, 160], made: 'skin', crest: 4, throat: 1.24, form: [[1.02, 0.86, 0.9], [0.9, 0.68, 0.74], [0.92, 0.9, 0.82], [1.1, 1.08, 0.9], [0.94, 1.04, 0.86]], tail(kit, f, p) { kit.next().spike(shade(f, 0.8), p, add(p, [-8, 1, 0]), 3.6); }, head: grazer({}, (kit) => {
