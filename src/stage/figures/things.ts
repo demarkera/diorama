@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Thing } from '../../core/scenery.js';
 import type { Look, Rgb } from '../looks.js';
-import { GOLD, shade, STEEL } from '../people.js';
+import { GOLD, rgbOf, shade, STEEL } from '../people.js';
 import { BOTH } from './head.js';
 import { add, bend, Kit, type V } from './kit.js';
 import { buildPerson } from './person.js';
@@ -285,6 +285,7 @@ const statue: Build = (kit) => kit.as('stone', () => {
 });
 const armor: Build = (kit) => {
   kit.as('wood', () => slab(kit, DARK_OAK, [0, 5, 0], [54, 10, 54]));
+  kit.known = { loose: true };
   kit.small(() => figure(kit, [0, 10, 0], 1.1, null, { look: { ...LOOK, skin: '#24262e', hairColor: '#24262e' }, accent: [150, 38, 42], weapon: 'halberd', shield: false }));
 };
 const spectators: Build = (kit, kind) => {
@@ -293,6 +294,7 @@ const spectators: Build = (kit, kind) => {
   // Another crowd on each square: others stand in each place.
   crowd.forEach(([x, z, k], i) => {
     const [, , , cloth, hair, skin] = crowd[(i + kind * 2) % crowd.length]!;
+    kit.known = { skin: rgbOf(skin), hair: rgbOf(['#3a2a1e', '#8a5a2c', '#5a5550'][(i + kind) % 3]!) };
     // Five of them: less round than one who stands alone.
     kit.small(() => figure(kit, [x, x < 0 ? 48 : 30, z], k, null, { look: { ...LOOK, wears: 'nothing', outfit: 'leather', cloth, hair, skin, hairColor: ['#3a2a1e', '#8a5a2c', '#5a5550'][(i + kind) % 3]! }, accent: [120, 100, 60], weapon: 'none', shield: false, cape: false }));
   });
