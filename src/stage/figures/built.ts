@@ -1,6 +1,7 @@
 /** What the game master builds, in photos: one picture of a thing, with it from each of eight sides, taken once for the page. */
 import type { Colors } from '../../core/colors.js';
-import type { Thing } from '../../core/scenery.js';
+import { THINGS, type Thing } from '../../core/scenery.js';
+import { rgbOf } from '../people.js';
 import { dyeOf } from '../dye.js';
 import { CRITTER_BUILDS } from './critters.js';
 import type { BufferGeometry } from 'three';
@@ -32,14 +33,47 @@ export interface Photos {
   frame: Frame;
   /** How many are beside each other in the picture. */
   sides: number;
+  /** Dots of the picture to one of the frame: 2 from the sharp studio, 1 from the plain one. */
+  dots: number;
 }
 /** As wide and high as one photo is on the map, and how much of it is below the middle of the square. */
-export const sizeOf = ({ frame: { w, h, under } }: Photos) => ({ wide: w / DOTS, high: h / DOTS, under: under / DOTS });
+export const sizeOf = ({ frame: { w, h, under, dot } }: Photos) => ({ wide: (w * dot) / 100, high: (h * dot) / 100, under: (under * dot) / 100 });
 
 const taken = new Map<string, Photos>();
 const nameOf = (thing: Thing, shape: number) => `${thing} ${ONE_KIND.includes(thing) ? 0 : shape}`;
 const photoOf = (thing: Thing, shape: number, colors: Colors | null) => `${nameOf(thing, shape)} ${dyeOf(thing, colors)?.key ?? ''}`;
-export const photosTaken = (thing: Thing, shape: number, colors: Colors | null = null) => taken.get(photoOf(thing, shape, colors));
+export function photosTaken(thing: Thing, shape: number, colors: Colors | null = null): Photos | undefined {
+  const name = photoOf(thing, shape, colors);
+  const photos = taken.get(name);
+  // The last one is the one that was looked at last.
+  if (photos) { taken.delete(name); taken.set(name, photos); }
+  return photos;
+}
+/** So many bytes of photos are kept; those on a map that is open are never among the ones that go. A test makes it small. */
+export const kept = { bytes: 96 * 2 ** 20 };
+const bytesOf = ({ picture }: Photos) => picture.width * picture.height * 4;
+const held = new Map<Photos, number>();
+/** How many bytes of photos are kept now. */
+export const photoBytes = () => [...taken.values()].reduce((sum, p) => sum + bytesOf(p), 0);
+/** While they stand on a map they are kept. Gives back what lets them go. */
+export function holdPhotos(photos: Photos): () => void {
+  held.set(photos, (held.get(photos) ?? 0) + 1);
+  return () => {
+    const left = held.get(photos)! - 1;
+    if (left) held.set(photos, left);
+    else held.delete(photos);
+  };
+}
+function keep(name: string, photos: Photos) {
+  taken.set(name, photos);
+  let all = photoBytes();
+  for (const [old, p] of taken) {
+    if (all <= kept.bytes) break;
+    if (old === name || held.has(p)) continue;
+    taken.delete(old);
+    all -= bytesOf(p);
+  }
+}
 const shadows = new Map<string, BufferGeometry>();
 /** Its shape for the shadow it throws, the same in all colors, a square of the map 100 wide and looking along x; null for what is only drawn. */
 export function shadowOfThing(thing: Thing, shape: number): BufferGeometry | null {
@@ -54,9 +88,14 @@ export function takePhotos(thing: Thing, shape: number, colors: Colors | null = 
   const [build, done] = [BUILDS[thing], photosTaken(thing, shape, colors)];
   if (done || !build) return done ?? null;
   const sides = ROUND.includes(thing) ? [1] : ALL;
-  const made = photographRound((kit) => build(kit, shape), 100 / DOTS, PITCH, sides, dyeOf(thing, colors));
+  const { fire } = THINGS[thing];
+  const made = photographRound((kit) => {
+    // Its flame or its tube is not in the shade of the light it gives.
+    if (fire) kit.known = { light: fire.glow ? rgbOf(fire.glow) : true };
+    build(kit, shape);
+  }, 100 / DOTS, PITCH, sides, dyeOf(thing, colors));
   if (!made) return null;
   const photos = { ...made, sides: sides.length };
-  taken.set(photoOf(thing, shape, colors), photos);
+  keep(photoOf(thing, shape, colors), photos);
   return photos;
 }

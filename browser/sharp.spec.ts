@@ -1,0 +1,45 @@
+import { expect, open, test } from './test.js';
+
+// The photos with all their light, of things too. With a graphics card where there is one: without, each takes ten times as long.
+test.use({ channel: 'chromium', launchOptions: { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] } });
+// One after the other: two pages at once on one card is as much as it stands.
+test.describe.configure({ mode: 'serial' });
+let errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors = [];
+  page.on('console', (m) => { if (m.type() === 'error' && /shader|program|WebGL/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+test('the studio is made beside the page, and then it is ready', async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate(() => engine.warming())).toEqual({ at: false, then: true });
+});
+
+const PARTS = 4;
+for (let part = 0; part < PARTS; part++) test(`every thing has a sharp photo that is whole, part ${part + 1} of ${PARTS}`, async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate(([part, parts]) => engine.sharpThings(part, parts), [part, PARTS] as const)).toEqual([]);
+});
+
+test('each material of a creature or a thing looks its own way', async ({ page }) => {
+  await open(page);
+  const prints = await page.evaluate(() => engine.materials(['cloth', 'leather', 'metal', 'fur', 'hide', 'scale', 'feather', 'wood', 'stone', 'leaf', 'slime', 'glow']));
+  expect(new Set(prints).size).toBe(prints.length);
+});
+
+test('what gives light is not darker with all its light than without', async ({ page }) => {
+  await open(page);
+  const all = await page.evaluate(() => engine.lit(['lampPost', 'neonSign', 'lightTube', 'orbLamp', 'fairLights', 'paperBalloon']));
+  expect(all.filter(({ plain, sharp }) => sharp < plain * 0.9)).toEqual([]);
+});
+
+test('with room for little, the photos on a map stay and old ones go', async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate(() => engine.memory())).toEqual({ chair: true, table: false });
+});
+
+test('a thing that is taken off the map is taken off the card too', async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate(() => engine.dropped())).toBeGreaterThan(0);
+});
