@@ -176,6 +176,12 @@ describe('a picture becomes a sprite', () => {
     expect(cutSprite(picture(1536, 1152, [0, 255, 0], [[25, 795, 1, 2, speck]], 0))).toBe('empty');
   });
 
+  it('a small figure in a large picture keeps its sparks', () => {
+    const spark: Rgb = [250, 220, 60];
+    const cut = sprite(picture(1200, 1200, GREEN, [...person(600, 700), [650, 610, 8, 8, spark]]), { kind: 'one' });
+    expect([...cell(cut.sprite, 0).colors]).toContain(spark.join());
+  });
+
   it('a picture already cut out is taken as it is, and a dark green cloak is not taken for background', () => {
     const cloak: Rgb = [50, 105, 55];
     const cut = sprite(picture(300, 300, null, [...person(150, 250), [130, 160, 40, 50, cloak]]));
