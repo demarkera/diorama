@@ -480,6 +480,6 @@ export const upright = (m: Monster): Build => (kit, stance, accent, weapon, colo
 
 export const CITY = {
   'can-rat': made('metal', canRat), 'four-rotors': made('paint', fourRotors), 'fin-hound': made('metal', finHound), 'dome-walker': made('paint', domeWalker), forks: made('paint', forks), 'crawler-arm': made('paint', crawlerArm), blocky: made('paint', upright(blocky)), strutted: made('paint', upright(strutted)), plugs: upright(plugs),
-  bands: made('glow', bands), cubes: made('paint', cubes), chromed: upright(chromed), 'horn-drop': made('paint', hornDrop), 'vat-grown': upright(vatGrown), seamed: upright(seamed), ram: made('paint', ram), forge: made('metal', forge), oozing: upright(oozing),
+  bands: made('paint', bands), cubes: made('paint', cubes), chromed: upright(chromed), 'horn-drop': made('paint', hornDrop), 'vat-grown': upright(vatGrown), seamed: upright(seamed), ram: made('paint', ram), forge: made('metal', forge), oozing: upright(oozing),
 } satisfies Record<string, Build>;
 export type CityName = keyof typeof CITY;

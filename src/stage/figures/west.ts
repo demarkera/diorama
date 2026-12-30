@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { DARK, GOLD, shade, STEEL } from '../people.js';
-import { BEAST_SHAPES, beastEyes, beastTeeth, brush, buildBeast, cord, dog, grazer, lock, ratOf, type BeastShape } from './beast.js';
+import { BEAST_SHAPES, beastEyes, beastTeeth, brush, buildBeast, cord, dog, grazer, loft, ratOf, type BeastShape } from './beast.js';
 import { calm, hoop, lit, made, oozes, placed, round, upright, type Build } from './city.js';
 import { BOTH, buildHead, eyesOf, wideHat } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
@@ -18,7 +18,12 @@ export const wild = (build: Wild): Build => (kit, stance, accent) => build(kit, 
 export const glows = (kit: Kit, build: () => void) => kit.kept(build);
 export const beast = (shape: BeastShape | ((accent: Rgb) => BeastShape), as: (s: Stance) => Stance = (s) => s): Build => (kit, stance, accent) => buildBeast(kit, typeof shape === 'function' ? shape(accent) : shape, as(stance));
 /** A lock of fur from its root to its end: round and pointed, where a flat spike was a board. */
-export const tuft = (kit: Kit, c: Rgb, root: V, tip: V, r: number) => kit.as('fur', () => lock(kit, c, root, between(root, tip, 0.45), tip, r, 0.8));
+export const tuft = (kit: Kit, c: Rgb, root: V, tip: V, r: number) => {
+  // Out from the body first, then down: it curves.
+  const [x, y, z] = between(root, tip, 0.5);
+  const bend: V = [x + (tip[0] - root[0]) * 0.2, y + (root[1] - tip[1]) * 0.1, z + (tip[2] - root[2]) * 0.2];
+  kit.as('fur', () => loft(kit, c, [[root, r * 0.85, r], [bend, r * 0.68, r * 0.8], [tip, r * 0.08, r * 0.1]], 7));
+};
 /** Puffs, each larger than the last. */
 const smoke = (kit: Kit, from: V, c: Rgb, n = 4) => glows(kit, () => { for (let k = 0; k < n; k++) kit.next().ball(shade(c, 1 - k * 0.05), add(from, [-k * k * 1.5 - k * 2, 5 + k * 6.4, (k % 2 ? 1.4 : -1.4) * k * 0.6]), 3.4 + k * 1.5); });
 

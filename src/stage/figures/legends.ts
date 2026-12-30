@@ -428,8 +428,8 @@ const scaledWitch: Monster = {
     glows(kit, () => { for (const s of BOTH) for (const q of [13, 18, 23, 28]) kit.next().spike(TOOTH, [q, -6.4, s * (6.4 - q * 0.08)], [q, -11, s * (6.4 - q * 0.08)], 1.3); });
     for (const s of BOTH) { kit.next().ball(shade(SCALE, 1.2), [3, 8, s * 6.4], [5.4, 5, 4.8]); glows(kit, () => { if (hurt) return kit.next().box(DARK, [7.6, 8.4, s * 7], [2, 1.4, 5]); kit.next().ball([255, 216, 80], [6, 8.8, s * 7], [3, 3.4, 3.2]); kit.ball(DARK, [8.4, 8.8, s * 7.4], [0.9, 2.6, 1]); }); }
     // White as a hen, and as well kept.
-    const hair: Rgb = [232, 230, 236]; kit.next().ball(hair, [-5, 5, 0], [9, 9.4, 11.4]);
-    for (const [k, z] of [-11, -7.4, -3.6, 0, 3.6, 7.4, 11].entries()) kit.next().pipe(k % 2 ? hair : shade(hair, 0.82), bend(6, [-5, 11 - Math.abs(z) * 0.5, z * 0.8], [-17, 14, z * 1.2], [-15, -8, z * 1.6], [-23, -23 + (k % 3) * 4, z * 1.8]), 4, 1.2);
+    const hair: Rgb = [232, 230, 236]; kit.next().as('fur', () => kit.ball(hair, [-5, 5, 0], [9, 9.4, 11.4]));
+    for (const [k, z] of [-11, -7.4, -3.6, 0, 3.6, 7.4, 11].entries()) kit.next().as('fur', () => kit.pipe(k % 2 ? hair : shade(hair, 0.82), bend(6, [-5, 11 - Math.abs(z) * 0.5, z * 0.8], [-17, 14, z * 1.2], [-15, -8, z * 1.6], [-23, -23 + (k % 3) * 4, z * 1.8]), 4, 1.2));
     kit.next().pipe([112, 78, 58], [[-7, 13, -13], [-9, 15, 0], [-7, 13, 13]], 1.6, 1.6);
   },
   dress(b) {
@@ -443,7 +443,7 @@ const scaledWitch: Monster = {
     const end = 4; const tail = pose === 'down' ? bend(9, [hips[0] - 8, hips[1], 0], [hips[0] - 14, hips[1] - 10, 6], [hips[0] - 12, hips[1] - 16, 20], [hips[0] + 4, hips[1] - 18, 30]) : bend(9, [hips[0] - 8, hips[1] - 2, 0], [hips[0] - 24, hips[1] - 12, 3], [hips[0] - 26, end + 2, 12], [hips[0] - 42, end, 20]);
     kit.next().pipe(SCALE, tail, 8, 1.8); tail.slice(1, 8).forEach((p, k) => kit.next().spike(shade(SCALE, 0.66), add(p, [0, 5 - k * 0.5, 0]), add(p, [-5, 13 - k, 0]), 3, 0.5));
   },
-  over({ kit }, arms) { for (const { from, elbow, end } of arms) { kit.next().bone([118, 76, 142], from, elbow, 7, 6.4); kit.next().limb([118, 76, 142], elbow, between(elbow, end, 0.56), 6, 10); } },
+  over({ kit }, arms) { for (const { from, elbow, end } of arms) { kit.next().bone([118, 76, 142], from, elbow, 8.8, 8); kit.next().limb([118, 76, 142], elbow, between(elbow, end, 0.56), 6, 10); } },
 };
 
 export const LEGENDS = {
