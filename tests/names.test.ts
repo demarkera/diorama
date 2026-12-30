@@ -8,6 +8,7 @@ test('a wolf spider stands as a spider, though its picture is the one of a wolf'
 });
 
 test('a guardian is the creature of its picture; a guard with that picture is a person', () => {
-  for (const name of ['Guardian Naga', 'Image of the serpent', 'Pilgrimage serpent', 'Serpent Strider']) expect([name, kinOf('snake-tongue', name, [0, 0, 0])?.who.creature]).toEqual([name, 'cobra']);
+  expect(kinOf('snake-tongue', 'Guardian Naga', [0, 0, 0])?.who.creature).toBe('guardian-naga');
+  for (const name of ['Image of the serpent', 'Pilgrimage serpent', 'Serpent Strider']) expect([name, kinOf('snake-tongue', name, [0, 0, 0])?.who.creature]).toEqual([name, 'cobra']);
   for (const name of ['Town Guard', 'Snake priestess', 'Guards of the temple', 'Archmage', 'Bodyguard', 'Vanguard', 'Outrider']) expect([name, kinOf('snake-tongue', name, [0, 0, 0])]).toEqual([name, null]);
 });

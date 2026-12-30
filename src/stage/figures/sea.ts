@@ -43,8 +43,8 @@ const longJaws: BeastShape = {
     kit.next(); for (const s of BOTH) kit.ball(f, [3, 9, s * 6], [5.4, 4.4, 4.4]);
     beastEyes(kit, closed, [6, 10.4, 7], 2.4, [244, 214, 84], shade(f, 0.6));
   },
-  tail(kit, f, p, sway) { const spine = bend(9, p, add(p, [-22, -1, sway * 0.6]), add(p, [-34, -5, 12 + sway]), add(p, [-49, -7, 2 + sway * 1.4])); kit.next().pipe(f, spine, 11, 2); spine.slice(0, 8).forEach((q, n) => kit.next().spike(shade(f, 0.62), add(q, [2, 7 - n * 0.7, 0]), add(q, [-4, 15 - n * 1.1, 0]), 3.6, 0.5)); },
-  coat(kit, f, top, thick) { for (const s of BOTH) for (const q of [-0.1, 0.12, 0.34, 0.56, 0.78, 1]) { const p = add(top(q), [0, -2.4, s * thick(q) * 0.42]); kit.next().spike(shade(f, 0.62), p, add(p, [-5, 8, s * 2]), 3.8, 0.7); } kit.next().ball([206, 206, 152], add(top(0.5), [2, -27, 0]), [31, 4.6, 9]); },
+  tail(kit, f, p, sway) { const spine = bend(9, p, add(p, [-22, -1, sway * 0.6]), add(p, [-34, -5, 12 + sway]), add(p, [-49, -7, 2 + sway * 1.4])); kit.next().pipe(f, spine, 11, 2); spine.slice(0, 8).forEach((q, n) => kit.next().spike(shade(f, 0.62), add(q, [2, 7 - n * 0.7, 0]), add(q, [-5, 17 - n * 1.1, 0]), 4.6, 0.5)); },
+  coat(kit, f, top, thick) { for (const s of BOTH) for (const q of [-0.1, 0.12, 0.34, 0.56, 0.78, 1]) { const p = add(top(q), [0, -2.4, s * thick(q) * 0.42]); kit.next().spike(shade(f, 0.62), p, add(p, [-6, 10, s * 2]), 5, 0.7); } kit.next().ball([206, 206, 152], add(top(0.5), [2, -27, 0]), [25, 3.6, 7]); },
 };
 
 /** Long: a little smaller than it is written, and it never stands on two legs. */
@@ -319,7 +319,7 @@ const cutlassBones: Monster = {
 };
 const SOAKED: Rgb = [126, 158, 160];
 const soaked: Monster = {
-  ...MONSTERS['shambling-zombie'], skin: SOAKED, feet: 'boots', legs: [66, 80, 104],
+  ...MONSTERS['shambling-zombie'], skin: SOAKED, feet: 'boots', legs: [72, 94, 124],
   face(kit, hurt, open) {
     kit.ball(SOAKED, [0, 0, 0], [11, 12, 11]); kit.ball(shade(SOAKED, 1.08), [3.6, -6.6, 0], [8, 6.4, 8.4]);
     maw(kit, 11, -7.4, 4, true); if (open) kit.next().limb(WATER, [11, -8, 0], [17, -17, 0], 2.4, 1.2);
@@ -330,7 +330,7 @@ const soaked: Monster = {
   },
   dress(b) {
     const { kit, on, trunk } = b;
-    vest(b, [206, 214, 204], 10, 13, 0, 0.94); striped(b, [78, 104, 136], 10, 13);
+    vest(b, [206, 214, 204], 10, 13, 0, 0.94); striped(b, [78, 104, 136], 10.8, 14);
     belted(b, 11.4);
     weed(kit, on([9, trunk * 0.92, 5]), 18, 1); weed(kit, on([8, trunk * 0.94, -6]), 14, -1); weed(kit, on([10, 2, -4]), 15, -1, shade(WEED, 1.2));
     barnacle(kit, on([10, trunk * 0.4, 6]), [1, 0, 0.3]); kit.next().rod(b.accent, [on([9.6, trunk * 0.98, -7]), on([11.4, trunk * 0.82, 0]), on([9.6, trunk * 0.98, 7])], 2);
@@ -466,12 +466,12 @@ const hornedHelm: Monster = {
   dress(b) {
     const { kit, on, trunk } = b;
     const steel: Rgb = [150, 162, 176];
-    vest(b, steel, 14.6, 19.6, 0.06, 0.94); kit.next().ball(shade(steel, 1.2), on([7, trunk * 0.66, 0]), [10, trunk * 0.26, 15]);
+    kit.as('metal', () => vest(b, steel, 14.6, 19.6, 0.06, 0.94)); kit.as('metal', () => kit.next().ball(shade(steel, 1.2), on([7, trunk * 0.66, 0]), [10, trunk * 0.26, 15]));
     kit.next().sheet(b.accent, [[0.86, 16.6], [0.44, 17.4], [0.02, 14.6], [-0.4, 14]].map(([y, x]) => [-6, 0, 6].map((z): V => on([x! + (z ? 0 : 1.2), trunk * y!, z]))));
     kit.next().pipe(GOLD, [on([18.8, trunk * 0.5, 0]), on([18.8, trunk * 0.72, 0])], 1.1, 1.1); kit.pipe(GOLD, [on([18.4, trunk * 0.56, -4]), on([18.8, trunk * 0.5, 0]), on([18.4, trunk * 0.56, 4])], 1.1, 1.1);
     belted(b, 16);
   },
-  over({ kit }, arms) { arms.forEach(({ from, elbow }, i) => { kit.next().ball([176, 188, 200], add(from, [0, 2, i ? -1.6 : 1.6]), [9.4, 7.4, 8.6]); kit.next().ball([176, 188, 200], elbow, 6.6); }); },
+  over({ kit }, arms) { arms.forEach(({ from, elbow }, i) => kit.as('metal', () => { kit.next().ball([176, 188, 200], add(from, [0, 2, i ? -1.6 : 1.6]), [9.4, 7.4, 8.6]); kit.next().ball([176, 188, 200], elbow, 6.6); })); },
 };
 
 export const SEA = {

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { DARK, GOLD, shade, STEEL } from '../people.js';
 import { BEAST_SHAPES, beastEyes, brush, cord, dog, ratOf, type BeastShape } from './beast.js';
-import { calm, round, upright, type Build } from './city.js';
+import { calm, lit, made, round, upright, type Build } from './city.js';
 import { BOTH, buildHead, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
 import { fangs, maw, MONSTERS, vest, type Monster } from './monster.js';
@@ -22,9 +22,9 @@ const [STAR, HOT]: [Rgb, Rgb] = [[255, 240, 176], [255, 150, 60]];
 const ICE: Rgb = [176, 220, 244];
 const ring = (c: V, r: number, up = 0, n = 16): V[] => Array.from({ length: n + 1 }, (_, k) => { const t = (k / n) * Math.PI * 2; return add(c, [Math.cos(t) * r, Math.sin(t) * up, Math.sin(t) * r]); });
 /** A stone with corners. */
-const rock = (kit: Kit, c: Rgb, p: V, r: number, turn = 0) => { kit.next().box(c, p, [r * 1.7, r * 1.5, r * 1.6], [turn, turn * 1.7 + 0.5, 0.4 - turn]); kit.box(shade(c, 1.1), p, [r * 1.5, r * 1.7, r * 1.4], [0.7 + turn, turn, 0.8]); };
+const rock = (kit: Kit, c: Rgb, p: V, r: number, turn = 0) => kit.as('stone', () => { kit.next().box(c, p, [r * 1.7, r * 1.5, r * 1.6], [turn, turn * 1.7 + 0.5, 0.4 - turn]); kit.box(shade(c, 1.1), p, [r * 1.5, r * 1.7, r * 1.4], [0.7 + turn, turn, 0.8]); });
 /** A thing of six sides that grows out of something, bright inside. */
-const crystal = (kit: Kit, c: Rgb, p: V, out: V, r: number) => { kit.next().limb(c, p, add(p, out, 0.66), r, r * 0.86); kit.spike(shade(c, 1.4), add(p, out, 0.62), add(p, out), r * 0.9); };
+const crystal = (kit: Kit, c: Rgb, p: V, out: V, r: number) => kit.as('paint', () => { kit.next().limb(c, p, add(p, out, 0.66), r, r * 0.86); kit.spike(shade(c, 1.4), add(p, out, 0.62), add(p, out), r * 0.9); });
 
 // ---------- on more legs than two ----------
 
@@ -53,13 +53,13 @@ const jarRat = beast((accent) => {
 const MOON: Rgb = [198, 208, 230];
 const INDIGO: Rgb = [104, 98, 186];
 const twoTailed = beast({
-  fur: MOON, long: 48, back: 66, rump: 13, chest: 18, legs: 4.6, paw: [92, 104, 146], neck: [23, 14], thick: 10,
-  head(kit, f, look) { dog(20, 15, INDIGO, [120, 240, 255])(kit, f, look); glows(kit, () => { kit.next().rod(RAY, Array.from({ length: 7 }, (_, n): V => { const t = -1 + (n / 6) * 2; return [8 + Math.cos(t) * 1.4, 9.4 + Math.cos(t) * 3.4, Math.sin(t) * 5]; }), 1); }); },
+  fur: MOON, made: 'fur', long: 48, back: 66, rump: 13, chest: 18, legs: 4.6, paw: [92, 104, 146], neck: [23, 14], thick: 10,
+  head(kit, f, look) { dog(20, 15, INDIGO, [120, 240, 255])(kit, f, look); lit(kit, () => { kit.next().rod(RAY, Array.from({ length: 7 }, (_, n): V => { const t = -1 + (n / 6) * 2; return [8 + Math.cos(t) * 1.4, 9.4 + Math.cos(t) * 3.4, Math.sin(t) * 5]; }), 1); }); },
   tail(kit, f, p, sway, rise) { for (const s of BOTH) brush(4.4, 25, INDIGO)(kit, f, add(p, [0, 1, s * 4]), sway + s * 13, rise); },
   coat(kit, f, top, thick) {
     for (let k = 0; k < 16; k++) { const q = 0.52 + (k % 8) * 0.075; const s = k < 8 ? 1 : -1; const p = add(top(q), [0, -3, s * thick(q) * 0.36]); if (k % 2 === 0) kit.next(); kit.spike(k % 2 ? INDIGO : shade(INDIGO, 1.24), p, add(p, [-9, 8, s * 5]), 4.6, 0.7); }
     // The moon it was born under, on both sides.
-    glows(kit, () => { for (const s of BOTH) { const m = add(top(0.3), [0, -14, s * thick(0.3) * 0.79]); kit.next().rod(RAY, Array.from({ length: 9 }, (_, n): V => { const t = 0.6 + (n / 8) * 3.6; return add(m, [Math.cos(t) * 6, Math.sin(t) * 6, s * 0.6]); }), 1.3); for (const [x, y] of [[13, 5], [20, -2], [27, 6]] as const) kit.next().ball(RAY, add(m, [x, y, s * 2.4]), 1.5); } });
+    lit(kit, () => { for (const s of BOTH) { const m = add(top(0.3), [0, -14, s * thick(0.3) * 0.79]); kit.next().rod(RAY, Array.from({ length: 9 }, (_, n): V => { const t = 0.6 + (n / 8) * 3.6; return add(m, [Math.cos(t) * 6, Math.sin(t) * 6, s * 0.6]); }), 1.3); for (const [x, y] of [[13, 5], [20, -2], [27, 6]] as const) kit.next().ball(RAY, add(m, [x, y, s * 2.4]), 1.5); } });
   },
 });
 
@@ -75,7 +75,7 @@ const shardLegs: Build = (kit, stance, accent) => {
 
 const RUST: Rgb = [128, 74, 56];
 const pittedTusker = grazing(beast((accent) => ({
-  fur: [156, 148, 146], long: 40, back: 58, rump: 20, chest: 24, legs: 5.4, paw: 'hooves', neck: [24, -8], thick: 14, hangs: 21,
+  fur: [156, 148, 146], made: 'hide', long: 40, back: 58, rump: 20, chest: 24, legs: 5.4, paw: 'hooves', neck: [24, -8], thick: 14, hangs: 21,
   head(kit, f, { shut: closed, open }) {
     kit.ball(f, [-3, 1, 0], [15, 15, 14.4]);
     kit.next().limb(shade(f, 0.9), [6, -3, 0], [20, -6, 0], 9, 7.4);
@@ -94,7 +94,7 @@ const pittedTusker = grazing(beast((accent) => ({
       kit.next().limb(shade(f, 1.3), add(p, out, -1.6), add(p, out, 1.8), r, r * 0.8); kit.next().limb(RUST, add(p, out, 0.4), add(p, out, 2), r * 0.62, r * 0.6);
     }
     for (const q of [0.2, 0.7]) rock(kit, RUST, add(top(q), [0, 1, 0]), 5.4, q);
-    glows(kit, () => kit.next().ball(accent, add(top(0.45), [0, 3, 0]), 2.2));
+    lit(kit, () => kit.next().ball(accent, add(top(0.45), [0, 3, 0]), 2.2));
   },
 })));
 
@@ -105,14 +105,14 @@ const boulderBack = beast({
   coat(kit, _f, top, thick) {
     for (const [q, z, r] of [[-0.02, 0, 8], [0.22, 9, 7], [0.24, -10, 7.4], [0.5, 1, 9.4], [0.76, 11, 8.4], [0.8, -11, 8], [1.02, 2, 9]] as const) rock(kit, r > 8 ? shade(STONE, 1.24) : STONE, add(top(q), [0, -2 - Math.abs(z) * 0.3, z]), r, q + z * 0.1);
     // It is still hot in the cracks, and small stones never left it.
-    glows(kit, () => { for (const s of BOTH) for (const [q, y] of [[0.1, 14], [0.44, 12], [0.8, 15]] as const) { const p = add(top(q), [0, -y, s * thick(q) * 0.76]); kit.next().rod(HOT, [add(p, [-6, 4, 0]), p, add(p, [2, -6, 0]), add(p, [8, -8, 0])], 1.3); } });
+    lit(kit, () => { for (const s of BOTH) for (const [q, y] of [[0.1, 14], [0.44, 12], [0.8, 15]] as const) { const p = add(top(q), [0, -y, s * thick(q) * 0.76]); kit.next().rod(HOT, [add(p, [-6, 4, 0]), p, add(p, [2, -6, 0]), add(p, [8, -8, 0])], 1.3); } });
     for (const [q, y, z, r] of [[0.1, 19, 13, 3.6], [0.5, 25, -9, 4.4], [0.96, 22, 14, 3.4], [0.72, 27, 5, 2.6]] as const) rock(kit, shade(STONE, 1.1), add(top(q), [0, y, z]), r, y);
   },
 });
 
 const HIDE: Rgb = [186, 88, 74];
 const threeHorns = grazing(beast((accent) => ({
-  fur: HIDE, long: 46, back: 64, rump: 21, chest: 24, legs: 7.4, paw: 'hooves', neck: [27, -8], thick: 15, hangs: 24,
+  fur: HIDE, made: 'hide', long: 46, back: 64, rump: 21, chest: 24, legs: 7.4, paw: 'hooves', neck: [27, -8], thick: 15, hangs: 24,
   head(kit, f, { shut: closed, open }) {
     // The frill stands up behind the head; its edge is in the color of its token.
     const edge = (r: number): V[] => Array.from({ length: 15 }, (_, n) => { const t = -0.5 + (n / 14) * (Math.PI + 1); return [-5 - Math.sin(t) * r * 0.16, 5 + Math.sin(t) * r, Math.cos(t) * r * 1.1]; });
@@ -141,7 +141,7 @@ const nightDrake: Build = (kit, stance, accent) => {
   const neck = bend(9, [x + 24, y + 5, 0], [x + 48, y + 2, 0], [hx - 32, hy - 10, 0], [hx - 5, hy - 1, 0]);
   kit.next().pipe(skin, tail, 11, 2.4); kit.next().pipe(skin, neck, 12.6, 8);
   const end = tail.at(-1)!;
-  glows(kit, () => { kit.next().ball(STAR, end, 4.6); for (let k = 0; k < 5; k++) { const a = k * 1.256; kit.spike(STAR, end, add(end, [Math.cos(a) * 11, Math.sin(a) * 11, 0]), 2.8); } });
+  lit(kit, () => { kit.next().ball(STAR, end, 4.6); for (let k = 0; k < 5; k++) { const a = k * 1.256; kit.spike(STAR, end, add(end, [Math.cos(a) * 11, Math.sin(a) * 11, 0]), 2.8); } });
   neck.slice(0, -1).forEach((p, n) => kit.next().ball(belly, add(p, down ? [0, -3, 0] : [4 - n * 0.2, -4, 0]), [7.6 - n * 0.3, 7 - n * 0.3, 8.6 - n * 0.4]));
   // Fins of thin skin on the shoulders: more to look at than to fly with.
   const beat = down ? -0.2 : at({ idle: 0.5, step1: 0.7, step2: 0.3, windup: 1.1, strike: 0.6, cast: 1, hurt: -0.2, dodge: 0.7, kneel: 0, use: 0.4 }, stance);
@@ -162,9 +162,9 @@ const nightDrake: Build = (kit, stance, accent) => {
   }
   kit.next().ball(skin, [x - 9, y, 0], [17, 15.4, 14]); kit.next().ball(shade(skin, 1.1), [x + 12, y + 2, 0], [22, 17, 15.6]); kit.next().ball(belly, [x + 10, y - 6, 0], [21, 11, 12]);
   // The night is still in it.
-  glows(kit, () => { for (let n = 0; n < 26; n++) { const t = n * 2.4; const q = (n / 26) * 2 - 1; const s = n % 2 ? 1 : -1; kit.next().ball(n % 3 ? [255, 255, 255] : STAR, [x + 4 + q * 25, y + 3 + Math.sin(t) * 9, s * (14.6 - q * q * 5 - Math.abs(Math.sin(t)) * 3.4)], n % 4 ? 1.1 : 1.9); } for (const p of [...tail.slice(1, 6), ...neck.slice(2, 8)]) for (const s of BOTH) kit.next().ball([255, 255, 255], add(p, [0, 4, s * 8]), 1.1); });
+  lit(kit, () => { for (let n = 0; n < 26; n++) { const t = n * 2.4; const q = (n / 26) * 2 - 1; const s = n % 2 ? 1 : -1; kit.next().ball(n % 3 ? [255, 255, 255] : STAR, [x + 4 + q * 25, y + 3 + Math.sin(t) * 9, s * (14.6 - q * q * 5 - Math.abs(Math.sin(t)) * 3.4)], n % 4 ? 1.1 : 1.9); } for (const p of [...tail.slice(1, 6), ...neck.slice(2, 8)]) for (const s of BOTH) kit.next().ball([255, 255, 255], add(p, [0, 4, s * 8]), 1.1); });
   // Its mane, from the brow to the tail.
-  glows(kit, () => { for (const [n, p] of [...neck].reverse().entries()) { kit.next().pipe(n % 2 ? glow : [164, 130, 246], bend(5, add(p, [-3, 6, 0]), add(p, [-9, 15, 3]), add(p, [-17, 15, -3]), add(p, [-25, 9 + (n % 3) * 3, n % 2 ? 4 : -4])), 4, 0.8); } });
+  lit(kit, () => { for (const [n, p] of [...neck].reverse().entries()) { kit.next().pipe(n % 2 ? glow : [164, 130, 246], bend(5, add(p, [-3, 6, 0]), add(p, [-9, 15, 3]), add(p, [-17, 15, -3]), add(p, [-25, 9 + (n % 3) * 3, n % 2 ? 4 : -4])), 4, 0.8); } });
   const open = roars(stance);
   kit.within(new THREE.Matrix4().makeTranslation(hx, hy, 0).multiply(new THREE.Matrix4().makeRotationZ(at({ windup: 0.2, strike: -0.15, cast: -0.05, hurt: -0.25, use: -0.5 }, stance))), () => {
     kit.next().ball(skin, [1, 1, 0], [12.6, 11, 11]); kit.next().limb(skin, [6, 0, 0], [28, -3, 0], 8.6, 5, 0.8); kit.ball(skin, [28, -2, 0], [4.4, 4, 5]);
@@ -232,14 +232,14 @@ const bellDrifter: Build = (kit, stance, accent) => {
     for (const [a, b] of [[5, 5], [-5, 5], [0, -7]] as const) kit.next().pipe([250, 206, 232], bend(7, [a, 2, b], [a + 7, -12, b + 4], [a - 7, -22, b - 4], [a + wave, down ? -14 : -34, b]), 4.6, 1.8);
     kit.next().sheet(JELLY, [rim(-2, 27, 4), rim(5, 27.4), rim(15, 24.4), rim(23, 18), rim(29, 9.4), rim(31, 0.4)]);
     kit.next().sheet(shade(JELLY, 0.62), [rim(-1, 26), rim(3, 14), rim(5, 0.4)]);
-    glows(kit, () => { for (const [q, r, n] of [[13, 25.6, 8], [23.4, 18.6, 5]] as const) round(n, (c, s) => kit.next().ball([255, 236, 170], [c * r * puff, q, s * r * puff], [2, 2.6, 2.6]), 0.4); });
+    lit(kit, () => { for (const [q, r, n] of [[13, 25.6, 8], [23.4, 18.6, 5]] as const) round(n, (c, s) => kit.next().ball([255, 236, 170], [c * r * puff, q, s * r * puff], [2, 2.6, 2.6]), 0.4); });
     kit.next().rod(accent, rim(1.4, 27.6), 1.4);
     // Its face is on the bell.
     glows(kit, () => {
       for (const s of BOTH) { if (shut(stance)) kit.next().box(DARK, [23.6 * puff, 10, s * 9], [2.4, 1.6, 6], [s * -0.35, 0, 0]); else { kit.next().ball([66, 40, 84], [23.4 * puff, 10.6, s * 8.6], [3.2, 4.6, 3.8]); kit.ball([255, 255, 255], [26 * puff, 12.4, s * 7.8], 1.4); } }
       kit.next().ball(MOUTH, [26.4 * puff, 4, 0], [2, roars(stance) ? 4.6 : 1.6, roars(stance) ? 4 : 4.6]);
     });
-    if (stance === 'cast' || stance === 'windup') glows(kit, () => { for (const [a, b, c] of [[36, 22, -12], [44, 12, 9], [30, 32, 12]] as const) { kit.next().ball(STAR, [a, b, c], [3, 2.2, 2.6]); kit.rod(STAR, [[a, b, c + 2.2], [a, b + 9, c + 2.2], [a - 1, b + 7, c + 6]], 0.8); } });
+    if (stance === 'cast' || stance === 'windup') lit(kit, () => { for (const [a, b, c] of [[36, 22, -12], [44, 12, 9], [30, 32, 12]] as const) { kit.next().ball(STAR, [a, b, c], [3, 2.2, 2.6]); kit.rod(STAR, [[a, b, c + 2.2], [a, b + 9, c + 2.2], [a - 1, b + 7, c + 6]], 0.8); } });
   });
 };
 
@@ -260,7 +260,7 @@ const lostAndFound: Build = (kit, stance, accent) => {
   round(6, (c, s, k) => { const a = add(middle(0.72), [c * r(0.72), 0, s * r(0.72)]); kit.next().limb(shade(GOO, 1.2), a, add(a, [c * 3, -(15 + (k % 3) * 6) * tall, s * 3]), 2.6, 3.8); }, 0.5);
   if (down) return void glows(kit, () => { for (const [ex, z] of [[14, 8], [4, -16], [24, -8]] as const) { kit.next().ball(EYE, [ex, 13, z], 5); kit.box(DARK, [ex, 17.4, z], [6, 1.2, 1.6]); } });
   // What was in the hold is in it now.
-  glows(kit, () => { const p = add(middle(0.32), [r(0.32) * 0.86, 0, 9]); kit.next().limb(IRON, add(p, [2, -8, 0]), add(p, [3, 8, 5]), 2.2, 2.2); kit.next().ball(IRON, add(p, [3, 10, 6]), [3, 5, 5]); kit.next().ball(ORANGE, add(middle(0.3), [r(0.3) * 0.86, -3, -10]), [5, 7, 7]); kit.next().box([232, 204, 120], add(middle(0.46), [-r(0.46) * 0.9, 0, 6]), [6, 9, 12], [0.4, 0, 0.3]); });
+  glows(kit, () => { const p = add(middle(0.32), [r(0.32) * 0.86, 0, 9]); kit.as('metal', () => kit.next().limb(IRON, add(p, [2, -8, 0]), add(p, [3, 8, 5]), 2.2, 2.2)); kit.as('metal', () => kit.next().ball(IRON, add(p, [3, 10, 6]), [3, 5, 5])); kit.next().ball(ORANGE, add(middle(0.3), [r(0.3) * 0.86, -3, -10]), [5, 7, 7]); kit.next().box([232, 204, 120], add(middle(0.46), [-r(0.46) * 0.9, 0, 6]), [6, 9, 12], [0.4, 0, 0.3]); });
   for (const [ex, up, z, size] of [[2, 17, 0, 7.4], [-1, 11, 13, 5.6], [-1, 10, -13, 5.6]] as const) {
     const top = add(middle(0.97), [ex, up * tall, z]);
     kit.next().pipe(GOO, [add(middle(0.9), [0, 0, z * 0.6]), between(middle(0.92), top, 0.6), top], 4.6, 3.4);
@@ -291,7 +291,7 @@ const jellyCrown: Build = (kit, stance, accent) => {
   const low = at({ kneel: 13 }, stance);
   const lean = at({ windup: -6, strike: 10, hurt: -8, dodge: -9, cast: 2 }, stance);
   const lap = (y: number, r: number, wave = 0): V[] => Array.from({ length: 25 }, (_, n) => { const t = (n / 24) * Math.PI * 2; const w = r * (1 + wave * Math.sin(t * 6 + y * 0.1)); return [lean * (y / 90) + sway * (1 - y / 60) * 0.4 + Math.cos(t) * w * 0.9, y, Math.sin(t) * w]; });
-  const crown = (c: V) => glows(kit, () => { kit.next().limb(GOLD, c, add(c, [0, 4, 0]), 8.4, 8.8); round(5, (a, b) => { const p = add(c, [a * 8.4, 4, b * 8.4]); kit.next().spike(GOLD, p, add(p, [a * 2.4, 9, b * 2.4]), 2.8); kit.next().ball([240, 82, 120], add(p, [a * 2.4, 10, b * 2.4]), 1.5); }); });
+  const crown = (c: V) => kit.as('metal', () => glows(kit, () => { kit.next().limb(GOLD, c, add(c, [0, 4, 0]), 8.4, 8.8); round(5, (a, b) => { const p = add(c, [a * 8.4, 4, b * 8.4]); kit.next().spike(GOLD, p, add(p, [a * 2.4, 9, b * 2.4]), 2.8); kit.next().ball([240, 82, 120], add(p, [a * 2.4, 10, b * 2.4]), 1.5); }); }));
   if (down) return crown([26, 14, -14]);
   // A skirt that never quite stops, and what floats in it.
   kit.next().sheet(SLIME, [lap(1, 40, 0.08), lap(4, 36, 0.07), lap(14 - low * 0.4, 27, 0.05), lap(28 - low * 0.7, 18, 0.03), lap(42 - low, 10.4)]);
@@ -331,7 +331,7 @@ const ticketHolder: Build = (kit, stance, accent) => {
   })(kit, stance, accent);
   const p: V = stance === 'down' ? [-20, 12, 22] : add([22, 25, 23], at<V>({ step1: [3, 2, 0], step2: [-3, -2, 0], windup: [-14, 12, 4], strike: [16, 4, -8], cast: [0, 10, 4], hurt: [-10, -4, 4], dodge: [-8, 8, 4], kneel: [2, -9, 0] }, stance, [0, 0, 0]));
   glows(kit, () => {
-    kit.next().box([152, 98, 62], p, [22, 16, 8], [0, 0, 0.12]); for (const o of [-7, 7]) kit.next().box([222, 176, 96], add(p, [o, o * 0.12, 0]), [2.6, 16.8, 8.8], [0, 0, 0.12]);
+    kit.as('leather', () => kit.next().box([152, 98, 62], p, [22, 16, 8], [0, 0, 0.12])); for (const o of [-7, 7]) kit.next().box([222, 176, 96], add(p, [o, o * 0.12, 0]), [2.6, 16.8, 8.8], [0, 0, 0.12]);
     kit.next().rod(RUBBER, [add(p, [-5, 8, 0]), add(p, [-4, 12, 0]), add(p, [4, 13, 0]), add(p, [5, 9, 0])], 1.1);
     for (const [x, y, c] of [[-2, 2, [232, 92, 84]], [3, -3, [110, 206, 220]]] as [number, number, Rgb][]) for (const s of BOTH) kit.next().limb(c, add(p, [x, y, s * 4]), add(p, [x, y, s * 4.8]), 2.6, 2.6);
   });
@@ -342,7 +342,7 @@ const holeInside: Build = (kit, stance, accent) => {
     neck(k, on) {
       if (stance === 'down') return;
       const c = on([14, -12, 0]);
-      glows(k, () => {
+      lit(k, () => {
         k.next().ball([8, 6, 16], c, [5, 9.4, 9.4]);
         for (const [r, col, w] of [[11, STAR, 1.7], [14.4, HOT, 1.5], [17.4, [206, 80, 160], 1.1]] as [number, Rgb, number][]) k.next().rod(col, Array.from({ length: 21 }, (_, n): V => { const t = (n / 20) * Math.PI * 2; return add(c, [Math.cos(t) * r * 0.24 + 3, Math.sin(t) * r * 0.62 + Math.cos(t) * r * 0.5, Math.cos(t) * r * 0.86 - Math.sin(t) * r * 0.2]); }), w);
         for (let n = 0; n < 18; n++) { const t = 1.2 + n * 0.23; const h = -8 - (n % 5) * 9; k.next().ball([255, 255, 255], on([Math.cos(t) * (14 - h * 0.09), h, Math.sin(t) * (15 - h * 0.09)]), n % 3 ? 0.9 : 1.6); }
@@ -357,34 +357,34 @@ const holeInside: Build = (kit, stance, accent) => {
 
 const bowlBones: Monster = {
   ...MONSTERS.skeleton, weapon: 'wrench',
-  face(kit, hurt) { buildHead(kit, calm('#e8dfc8', { head: 'skull' }), hurt); if (!hurt) glows(kit, () => { for (const s of BOTH) kit.ball([255, 176, 84], [10.8, 0.4, s * 4.1], 1.5); }); glassBowl(kit, [206, 212, 220], 16.4); },
+  face(kit, hurt) { buildHead(kit, calm('#e8dfc8', { head: 'skull' }), hurt); if (!hurt) lit(kit, () => { for (const s of BOTH) kit.ball([255, 176, 84], [10.8, 0.4, s * 4.1], 1.5); }); glassBowl(kit, [206, 212, 220], 16.4); },
   dress(b) {
     const { kit, on, trunk } = b;
     // What is left of a suit: the collar, half a chest, one shoulder and the belt.
-    kit.next().sheet(WHITE, [0.98, 0.72, 0.44].map((y, row) => Array.from({ length: 11 }, (_, n): V => { const t = 0.2 + (n / 10) * 3.6; return on([Math.cos(t) * 10.4, trunk * y - (row === 2 && n % 2 ? 4 : 0), Math.sin(t) * 12.8]); })));
-    kit.next().ball(WHITE, on([0, trunk, 13]), [7.4, 6, 6.6]); kit.next().limb(ORANGE, on([0, trunk - 5, 13.6]), on([0, trunk - 3, 13.4]), 7, 7);
-    kit.next().box([186, 194, 206], on([10.6, trunk * 0.62, 5]), [3.4, 8, 9]); glows(kit, () => { kit.next().ball([255, 90, 80], on([12.8, trunk * 0.66, 7]), 1.4); });
+    kit.as('paint', () => kit.next().sheet(WHITE, [0.98, 0.72, 0.44].map((y, row) => Array.from({ length: 11 }, (_, n): V => { const t = 0.2 + (n / 10) * 3.6; return on([Math.cos(t) * 10.4, trunk * y - (row === 2 && n % 2 ? 4 : 0), Math.sin(t) * 12.8]); }))));
+    kit.as('paint', () => kit.next().ball(WHITE, on([0, trunk, 13]), [7.4, 6, 6.6])); kit.next().limb(ORANGE, on([0, trunk - 5, 13.6]), on([0, trunk - 3, 13.4]), 7, 7);
+    kit.next().box([186, 194, 206], on([10.6, trunk * 0.62, 5]), [3.4, 8, 9]); lit(kit, () => { kit.next().ball([255, 90, 80], on([12.8, trunk * 0.66, 7]), 1.4); });
     kit.next().limb(b.accent, on([0, -1, 0]), on([0, 4, 0]), 9.6, 9.6, 0.86); kit.next().box(STEEL, on([8.4, 1.4, 0]), [1.8, 5, 6]);
   },
 };
 const SUIT: Rgb = [214, 224, 236];
 const thawed: Monster = {
-  skin: SUIT, leg: 30, trunk: 31, arm: 14, limb: 7, shoulders: 16.4, waist: 13, stoop: 0.18, head: 1.02, feet: 'boots', boots: [104, 118, 144], fists: [104, 118, 144],
+  skin: SUIT, leg: 30, trunk: 31, arm: 14, limb: 7, shoulders: 16.4, waist: 13, stoop: 0.18, head: 1.02, feet: 'boots', boots: [94, 108, 136], fists: [104, 118, 144],
   face(kit, hurt) {
-    kit.next().ball(SUIT, [-0.8, 1, 0], [14.6, 14.4, 14]); kit.next().limb([140, 152, 176], [0, -13, 0], [0, -9, 0], 12.6, 12.6);
-    kit.next().ball([70, 104, 150], [4.4, 1, 0], [11.6, 9.4, 11.4]);
-    glows(kit, () => { for (const s of BOTH) { if (hurt) kit.next().box(ICE, [15, 1.6, s * 4.4], [1.4, 1.4, 5]); else kit.next().ball([206, 246, 255], [14.6, 1.6, s * 4.4], [1.8, 2.4, 2.4]); } kit.next().rod(WHITE, [[14.4, 7, 5], [15.4, 3, 8], [13.4, -2, 9]], 0.7); });
-    for (const [x, y, z] of [[-4, 13, 4], [2, 14, -4], [-9, 9, -5]] as const) crystal(kit, ICE, [x, y, z], [x * 0.5, 11, z * 0.9], 3.2);
+    kit.as('paint', () => kit.next().ball(SUIT, [-0.8, 1, 0], [14.6, 14.4, 14])); kit.next().limb([140, 152, 176], [0, -13, 0], [0, -9, 0], 12.6, 12.6);
+    kit.as('paint', () => kit.next().ball([70, 104, 150], [4.4, 1, 0], [11.6, 9.4, 11.4]));
+    lit(kit, () => { for (const s of BOTH) { if (hurt) kit.next().box(ICE, [15, 1.6, s * 4.4], [1.4, 1.4, 5]); else kit.next().ball([206, 246, 255], [14.6, 1.6, s * 4.4], [1.8, 2.4, 2.4]); } kit.next().rod(WHITE, [[14.4, 7, 5], [15.4, 3, 8], [13.4, -2, 9]], 0.7); });
+    for (const [x, y, z] of [[-4, 13, 4], [2, 14, -4], [-9, 9, -5]] as const) crystal(kit, ICE, [x, y, z], [x * 0.5, 12, z * 0.9], 4);
     for (const z of [-7, -2, 4, 8]) kit.next().spike(ICE, [9 - Math.abs(z) * 0.4, -9, z], [9.6 - Math.abs(z) * 0.4, -19 + Math.abs(z), z], 2);
   },
   dress(b) {
     const { kit, on, trunk } = b;
-    vest(b, SUIT, 13.4, 17, 0, 0.94); kit.next().box([140, 152, 176], on([13, trunk * 0.6, 0]), [6, 11, 15]); glows(kit, () => { kit.next().ball(RAY, on([16.6, trunk * 0.68, 4]), 1.5); kit.next().ball([70, 80, 104], on([16.6, trunk * 0.68, -1]), 1.5); });
+    vest(b, SUIT, 13.4, 17, 0, 0.94); kit.next().box([140, 152, 176], on([13, trunk * 0.6, 0]), [6, 11, 15]); lit(kit, () => { kit.next().ball(RAY, on([16.6, trunk * 0.68, 4]), 1.5); kit.next().ball([70, 80, 104], on([16.6, trunk * 0.68, -1]), 1.5); });
     for (const y of [0.1, 0.28]) kit.next().limb(b.accent, on([0, trunk * y, 0]), on([0, trunk * y + 2.6, 0]), 14.4, 14.4, 0.84);
     kit.next().box([140, 152, 176], on([-14, trunk * 0.62, 0]), [10, trunk * 0.7, 22]);
-    for (const [x, y, z, o] of [[8, 0.94, 10, [6, 12, 6]], [-8, 1, 9, [-6, 15, 5]], [-10, 0.98, -8, [-7, 17, -5]], [6, 0.94, -12, [6, 11, -8]], [-19, 0.6, 6, [-11, 7, 4]], [-19, 0.7, -7, [-12, 9, -4]]] as [number, number, number, V][]) crystal(kit, ICE, on([x, trunk * y, z]), o, 3.8);
+    for (const [x, y, z, o] of [[8, 0.94, 10, [6, 12, 6]], [-8, 1, 9, [-6, 15, 5]], [-10, 0.98, -8, [-7, 17, -5]], [6, 0.94, -12, [6, 11, -8]], [-19, 0.6, 6, [-11, 7, 4]], [-19, 0.7, -7, [-12, 9, -4]]] as [number, number, number, V][]) crystal(kit, ICE, on([x, trunk * y, z]), o, 4.8);
   },
-  over({ kit }, arms) { arms.forEach(({ from, elbow, end }, i) => { crystal(kit, ICE, add(from, [0, 3, i ? -3 : 3]), [-1, 13, i ? -8 : 8], 4.4); for (const q of [0.3, 0.7]) { const p = between(elbow, end, q); kit.next().spike(ICE, add(p, [0, -3, 0]), add(p, [0, -13, 0]), 2.2); } }); },
+  over({ kit }, arms) { arms.forEach(({ from, elbow, end }, i) => { crystal(kit, ICE, add(from, [0, 3, i ? -3 : 3]), [-1, 14, i ? -8 : 8], 5.4); for (const q of [0.3, 0.7]) { const p = between(elbow, end, q); kit.next().spike(ICE, add(p, [0, -3, 0]), add(p, [0, -13, 0]), 2.2); } }); },
 };
 const VOLT: Rgb = [150, 172, 128];
 const wallSocket: Monster = {
@@ -396,14 +396,14 @@ const wallSocket: Monster = {
     glows(kit, () => { for (const s of BOTH) { kit.next().ball([40, 48, 40], [8.6, 2, s * 4.4], [2.6, 3.8, 3.6]); if (hurt) kit.box(DARK, [11.2, 2, s * 4.4], [0.8, 1.2, 4]); else kit.ball([255, 240, 110], [10.4, 2, s * 4.3], 2.2); } });
     // Two poles, and the spark between.
     for (const [s, c] of [[1, [214, 84, 66]], [-1, [70, 84, 110]]] as [number, Rgb][]) { kit.next().limb(c, [-2, 10, s * 5], [-3, 17, s * 8], 3, 3); kit.next().ball(STEEL, [-3.2, 19, s * 8.6], 3); }
-    if (!hurt) glows(kit, () => kit.next().rod([255, 244, 140], [[-3, 20, 7], [-2, 25, 3], [-4, 21, 1], [-2, 26, -3], [-3, 20, -7]], 0.9));
+    if (!hurt) lit(kit, () => kit.next().rod([255, 244, 140], [[-3, 20, 7], [-2, 25, 3], [-4, 21, 1], [-2, 26, -3], [-3, 20, -7]], 0.9));
   },
   dress(b) {
     MONSTERS['fanged-skull'].dress(b);
     const { kit, on, trunk } = b;
     // Its dinner, on its back.
     kit.next().limb(RUBBER, on([-14, -2, 0]), on([-14, trunk * 0.66, 0]), 8.4, 8.4); kit.next().limb([206, 140, 72], on([-14, trunk * 0.66, 0]), on([-14, trunk * 0.98, 0]), 8.6, 8.6); kit.next().limb(STEEL, on([-14, trunk * 0.98, 0]), on([-14, trunk * 1.1, 0]), 3.4, 3.4);
-    glows(kit, () => { for (const y of [0.12, 0.28, 0.44]) kit.next().box([255, 236, 110], on([-22.4, trunk * y, 0]), [1.4, 2.6, 8]); });
+    lit(kit, () => { for (const y of [0.12, 0.28, 0.44]) kit.next().box([255, 236, 110], on([-22.4, trunk * y, 0]), [1.4, 2.6, 8]); });
     for (const s of BOTH) kit.next().pipe(s > 0 ? [214, 84, 66] : [70, 84, 110], bend(7, on([-14, trunk * 1.06, s * 2]), on([-8, trunk * 1.5, s * 12]), on([8, trunk * 1.2, s * 16]), on([8.4, trunk * 0.6, s * 5])), 1.5, 1.5);
     kit.next().limb(b.accent, on([0, 0, 0]), on([0, 3, 0]), 7.6, 7.6, 0.86);
   },
@@ -493,15 +493,15 @@ const broadPlates: Monster = {
     // A helmet as broad as it is high, with two short fins and one long window of light.
     kit.next().ball(PLATE, [0, 1, 0], [13, 12.6, 13]); kit.next().limb(RUBBER, [2, -12, 0], [2, -8, 0], 9.4, 10.4); kit.next().box(UNDER, [6, -7, 0], [15, 6, 17]);
     kit.next().box(UNDER, [-1, 13, 0], [20, 3.4, 5]);
-    glows(kit, () => kit.next().ball(hurt ? [124, 92, 60] : [255, 190, 88], [4.6, 2, 0], [9.8, 2.8, 11.6]));
+    lit(kit, () => kit.next().ball(hurt ? [124, 92, 60] : [255, 190, 88], [4.6, 2, 0], [9.8, 2.8, 11.6]));
     for (const s of BOTH) { kit.next().limb(UNDER, [-1, 1, s * 12], [-1, 1, s * 15], 4.6, 4); kit.next().spike(PLATE, [-4, 5, s * 13], [-15, 21, s * 17], 3.6, 0.5); }
   },
   dress(b) {
     const { kit, on, trunk } = b;
     kit.next().ball(PLATE, on([3.4, trunk * 0.68, 0]), [11, trunk * 0.3, 15]); kit.next().limb(UNDER, on([0, 0, 0]), on([0, trunk * 0.26, 0]), 10.6, 10.6, 0.86);
-    glows(kit, () => { kit.next().ball([255, 190, 88], on([13.6, trunk * 0.7, 0]), [2.4, 3.6, 3.6]); for (const s of BOTH) kit.next().box([255, 190, 88], on([12.6, trunk * 0.62, s * 8]), [2, 1.8, 6], [s * 0.4, 0, 0]); });
+    lit(kit, () => { kit.next().ball([255, 190, 88], on([13.6, trunk * 0.7, 0]), [2.4, 3.6, 3.6]); for (const s of BOTH) kit.next().box([255, 190, 88], on([12.6, trunk * 0.62, s * 8]), [2, 1.8, 6], [s * 0.4, 0, 0]); });
     kit.next().sheet(b.accent, [[0.36, 11], [0.1, 11.4], [-0.26, 11]].map(([y, x]) => [-4, 0, 4].map((z): V => on([x!, trunk * y!, z]))));
-    for (const s of BOTH) { kit.next().bone(RUBBER, on([-11, trunk * 0.3, s * 6]), on([-12, trunk * 0.9, s * 6]), 5.4, 5); glows(kit, () => kit.next().spike(RAY, on([-11, trunk * 0.24, s * 6]), on([-13, -trunk * 0.16, s * 6.4]), 3.2)); }
+    for (const s of BOTH) { kit.next().bone(RUBBER, on([-11, trunk * 0.3, s * 6]), on([-12, trunk * 0.9, s * 6]), 5.4, 5); lit(kit, () => kit.next().spike(RAY, on([-11, trunk * 0.24, s * 6]), on([-13, -trunk * 0.16, s * 6.4]), 3.2)); }
   },
   over({ kit, accent }, arms) {
     arms.forEach(({ from, elbow, end }, i) => {
@@ -515,8 +515,8 @@ const broadPlates: Monster = {
 
 export const SPACE = {
   'jar-rat': jarRat, 'rust-wings': wild(batOf([108, 96, 122], [206, 112, 78])), 'two-tailed': twoTailed, 'shard-legs': shardLegs, 'pitted-tusker': pittedTusker, 'toothed-bloom': toothedBloom, 'boulder-back': boulderBack,
-  'broad-plates': upright(broadPlates), 'bowl-bones': upright(bowlBones), thawed: upright(thawed), 'wall-socket': upright(wallSocket), 'ticket-holder': ticketHolder, 'hole-inside': holeInside,
-  'loose-screw': upright(looseScrew), 'head-mirror': upright(headMirror), 'four-fists': upright(fourFists), 'bell-drifter': bellDrifter, 'stacked-stones': upright(stackedStones), 'lost-and-found': lostAndFound, 'three-horns': threeHorns,
-  'night-drake': nightDrake, 'jelly-crown': jellyCrown,
+  'broad-plates': made('paint', upright(broadPlates)), 'bowl-bones': upright(bowlBones), thawed: upright(thawed), 'wall-socket': upright(wallSocket), 'ticket-holder': ticketHolder, 'hole-inside': holeInside,
+  'loose-screw': upright(looseScrew), 'head-mirror': upright(headMirror), 'four-fists': upright(fourFists), 'bell-drifter': made('slime', bellDrifter), 'stacked-stones': made('stone', upright(stackedStones)), 'lost-and-found': made('slime', lostAndFound), 'three-horns': threeHorns,
+  'night-drake': made('scale', nightDrake), 'jelly-crown': made('slime', jellyCrown),
 } satisfies Record<string, Build>;
 export type SpaceName = keyof typeof SPACE;

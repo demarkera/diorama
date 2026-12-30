@@ -16,7 +16,8 @@ const BODIES: Partial<Record<Origin, string>> = {
   dnd5e: 'hyena lion tiger sabre horse unicorn deer goat elephant beast imp wyvern'
     + ' basilisk behir bulette lizard androsphinx gynosphinx manticore chimera pegasus hippogriff cockatrice owl ankheg rust-monster scorpion xorn purple-worm grick remorhaz couatl hydra gorgon plesiosaurus tyrannosaurus'
     + ' air-elemental stalker fire-elemental water-elemental flying-sword rug black-pudding gray-ooze ochre-jelly gelatinous-cube roper darkmantle shrieker violet-fungus dust-mephit ice-mephit magma-mephit steam-mephit homunculus'
-    + ' kobold lizardfolk sahuagin tarrasque gargoyle earth-elemental magmin azer efreeti shield-guardian face-taker satyr dryad sprite centaur lamia drider merfolk merrow salamander djinni',
+    + ' kobold lizardfolk sahuagin tarrasque gargoyle earth-elemental magmin azer efreeti shield-guardian face-taker satyr dryad sprite centaur lamia drider merfolk merrow salamander djinni'
+    + ' hill-giant stone-giant frost-giant fire-giant cloud-giant storm-giant ettin clay-golem stone-golem iron-golem balor pit-fiend horned-devil ice-devil barbed-devil bearded-devil bone-devil chain-devil erinyes succubus night-hag vrock glabrezu hezrou nalfeshnee dretch lemure rakshasa marilith hell-hound green-hag sea-hag lich vampire-spawn vampire vampire-mist medusa treant awakened-tree awakened-shrub shambling-mound raven vulture eagle giant-eagle hawk blood-hawk roc raven-swarm reef-shark hunter-shark giant-shark killer-whale aboleth chuul cloaker gibbering-mouther otyugh griffon guardian-naga',
   'critrun-medieval': 'skeleton shambling-zombie fanged-skull goblin-head goblin orc-head ogre troll minotaur witch-face rat wolf boar bear bat spider cobra harpy ghost wraith dragon',
   'critrun-cyberpunk': 'can-rat four-rotors fin-hound dome-walker forks crawler-arm blocky strutted plugs bands cubes chromed horn-drop vat-grown seamed ram forge oozing',
   'critrun-wild-west': 'sand-rat dust-bat lean-dog hairy-spider longhorn rattler humped-bear horned-hare old-hare boiler-bull cloaked-rider bald-bird feathered-ghost hat-bones lamp-miner sand-ghoul plaid-giant flowered-cactus tar-witch lamp-engine',
@@ -28,7 +29,7 @@ const BODIES: Partial<Record<Origin, string>> = {
 };
 /** Those of another game that have it too: in D&D the monsters that bestiary.ts gives the body, in Épico RPG the creatures that it suits. */
 const ALSO: Partial<Record<Origin, string>> = {
-  dnd5e: 'skeleton shambling-zombie goblin-head orc-head ogre troll minotaur rat wolf boar bear bat spider cobra harpy ghost wraith dragon wide-claws eight-arms long-jaws humped-serpent many-arms three-horns hollow-steel toad frog mimic angel',
+  dnd5e: 'skeleton shambling-zombie goblin-head orc-head ogre troll minotaur rat wolf boar bear bat spider cobra harpy ghost wraith dragon wide-claws eight-arms long-jaws humped-serpent many-arms three-horns hollow-steel toad frog mimic angel unwound sewn-together',
   epico: 'shambling-zombie fanged-skull goblin-head orc-head ogre minotaur wolf horse harpy ghost dragon wyvern imp gargoyle tyrannosaurus air-elemental fire-elemental earth-elemental shield-guardian face-taker'
     + ' blocky strutted lean-dog seventh-son street-hound digging-legs black-ribs',
 };

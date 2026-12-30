@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { DARK, shade } from '../people.js';
 import { BEAST_SHAPES, beastEyes, beastTeeth, cord, type BeastShape } from './beast.js';
-import { placed, round, upright, type Build } from './city.js';
+import { placed, round, made, upright, type Build } from './city.js';
 import { BOTH } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
 import { fangs, maw, type Monster } from './monster.js';
@@ -69,7 +69,7 @@ export const longJaws = (kit: Kit, c: Rgb, long: number, r: number, open: boolea
 };
 /** Leaves grow on it: in the grass there is nothing to see but the eyes. */
 const leafyLizard = beast((accent) => ({
-  fur: LEAF, long: 58, back: 34, rump: 13, chest: 14, legs: 4.8, paw: CLAW, neck: [23, 2], thick: 9.4, hangs: 20,
+  fur: LEAF, made: 'scale', long: 58, back: 34, rump: 13, chest: 14, legs: 4.8, paw: CLAW, neck: [23, 2], thick: 9.4, hangs: 20,
   head(kit, f, { shut: closed, open }) {
     kit.ball(f, [0, 1, 0], [11, 8.4, 10]); longJaws(kit, f, 25, 9, open, [178, 190, 126]);
     for (const [y, z] of [[9, 5], [11, 0], [9, -5]] as const) frond(kit, [138, 178, 84], [-3, 5, z], [-17, y + 11, z * 2.6], 4);
@@ -86,7 +86,7 @@ const leafyLizard = beast((accent) => ({
 const [ROCK, SLATE]: [Rgb, Rgb] = [[178, 150, 110], [98, 92, 106]];
 /** Mostly armor, and mostly in peace. */
 const platedBack = beast((accent) => ({
-  fur: ROCK, long: 47, back: 66, rump: 23, chest: 25, legs: 9.4, paw: [92, 78, 64], neck: [27, -9], thick: 15, hangs: 24,
+  fur: ROCK, made: 'hide', long: 47, back: 66, rump: 23, chest: 25, legs: 9.4, paw: [92, 78, 64], neck: [27, -9], thick: 15, hangs: 24,
   head(kit, f, { shut: closed, open }) {
     kit.ball(f, [0, 0, 0], [15, 13, 13.6]); kit.limb(f, [3, -2, 0], [20, -6, 0], 11.4, 8.4); kit.ball(f, [20, -6, 0], [8, 7.4, 8.8]);
     kit.next().limb([204, 184, 148], [4, -11, 0], [19, open ? -18 : -13, 0], 8, 6);
@@ -144,7 +144,7 @@ const HIDE: Rgb = [122, 146, 140];
 const HONEY: Rgb = [255, 190, 76];
 /** Its folds keep the cold out, and something sweet and warm in. */
 const foldedHide = beast((accent) => ({
-  fur: HIDE, long: 46, back: 68, rump: 25, chest: 26, legs: 9.6, paw: 'hooves', neck: [27, -8], thick: 17, hangs: 27,
+  fur: HIDE, made: 'hide', long: 46, back: 68, rump: 25, chest: 26, legs: 9.6, paw: 'hooves', neck: [27, -8], thick: 17, hangs: 27,
   head(kit, f, { shut: closed, open }) {
     kit.ball(f, [0, 2, 0], [15, 14, 14]); kit.limb(f, [3, -1, 0], [19, -6, 0], 12, 12.6); kit.ball(f, [20, -6, 0], [9, 10, 13.4]);
     kit.next().ball(shade(f, 1.24), [18, open ? -21 : -15, 0], [10, 5, 11]); if (open) kit.next().ball(MOUTH, [19, -14, 0], [8, 5, 9]);
@@ -459,7 +459,7 @@ const TAN: Rgb = [206, 180, 144];
 const DUSK: Rgb = [112, 88, 78];
 /** It would like your buttons. */
 const cliffThief: Monster = {
-  skin: TAN, leg: 18, trunk: 30, arm: 14, limb: 2.9, shoulders: 9, waist: 8.4, lies: 13, stoop: 0.44, head: 1.3, claws: true, feet: 'claws',
+  skin: TAN, legs: [200, 172, 136], arms: [212, 186, 150], leg: 18, trunk: 30, arm: 14, limb: 2.9, shoulders: 9, waist: 8.4, lies: 13, stoop: 0.44, head: 1.3, claws: true, feet: 'claws',
   face(kit, hurt, open) {
     // The face of an owl on the head of a cat.
     kit.ball(TAN, [0, 0, 0], [10, 9.4, 11.4]); for (const s of BOTH) kit.next().ball(shade(TAN, 1.5), [5, 0.4, s * 4.8], [5.4, 7.4, 6.2]);
@@ -550,9 +550,11 @@ const blackRibs: Monster = {
   over({ kit }, arms) { for (const { from, elbow, end } of arms) { kit.next().ball(SHEEN, add(from, [0, 3, 0]), [6, 4, 5]); kit.next().spike(SHEEN, elbow, add(elbow, add(elbow, end, -1), 0.6), 2.6); } },
 };
 
+/** As wide as its photo: a little smaller, for the line around it. */
+const smaller = (build: Build): Build => (kit, ...how) => kit.within(new THREE.Matrix4().makeScale(0.96, 0.96, 0.96), () => build(kit, ...how));
 export const FAR = {
-  'cliff-thief': upright(cliffThief), 'striped-fish': stripedFish, 'deep-jaws': deepJaws, 'dripping-dark': drippingDark, 'lamp-eyes': upright(lampEyes), 'horned-star': hornedStar, 'ringed-shell': ringedShell, 'stilt-stinger': stiltStinger,
-  'leafy-lizard': leafyLizard, 'mud-coils': mudCoils, 'bog-hulk': upright(bogHulk), 'red-blades': redBlades, 'many-feet': manyFeet, 'pale-wings': paleWings, 'red-feelers': redFeelers, 'bright-beak': brightBeak,
-  'cap-head': upright(capHead), 'toothed-tangle': toothedTangle, 'plated-back': platedBack, 'bramble-bear': brambleBear, 'yellow-spines': yellowSpines, 'folded-hide': foldedHide, 'digging-legs': diggingLegs, 'black-ribs': upright(blackRibs),
+  'cliff-thief': upright(cliffThief), 'striped-fish': made('scale', stripedFish), 'deep-jaws': made('scale', deepJaws), 'dripping-dark': made('slime', drippingDark), 'lamp-eyes': upright(lampEyes), 'horned-star': made('hide', hornedStar), 'ringed-shell': made('paint', ringedShell), 'stilt-stinger': made('paint', stiltStinger),
+  'leafy-lizard': leafyLizard, 'mud-coils': made('slime', mudCoils), 'bog-hulk': made('scale', upright(bogHulk)), 'red-blades': redBlades, 'many-feet': made('paint', manyFeet), 'pale-wings': made('feather', paleWings), 'red-feelers': made('hide', redFeelers), 'bright-beak': brightBeak,
+  'cap-head': upright(capHead), 'toothed-tangle': made('hide', toothedTangle), 'plated-back': platedBack, 'bramble-bear': brambleBear, 'yellow-spines': made('scale', yellowSpines), 'folded-hide': smaller(foldedHide), 'digging-legs': made('paint', diggingLegs), 'black-ribs': made('paint', upright(blackRibs)),
 } satisfies Record<string, Build>;
 export type FarName = keyof typeof FAR;
