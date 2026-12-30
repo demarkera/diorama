@@ -204,10 +204,27 @@ export function photoStudio() {
   return {
     lost: () => gl.isContextLost(), close: () => close(renderer),
     /** Makes the programs without the page waiting for them: the first photo of a page would stop it for half a second. */
-    warm(): Promise<unknown> {
-      mesh.geometry = new THREE.PlaneGeometry(1, 1);
-      const [a, b] = [renderer.compileAsync(scene, camera), renderer.compileAsync(flat, camera)];
-      return Promise.all([a, b]).finally(() => mesh.geometry.dispose());
+    async warm(): Promise<void> {
+      const dummy = new THREE.BufferGeometry();
+      for (const name of ['position', 'normal', 'color', 'own', 'kind']) dummy.setAttribute(name, new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+      mesh.geometry = dummy;
+      await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(flat, camera)]);
+      // Some cards finish a program only when something is drawn with it, and three asks for its log at its first use, which
+      // waits for all that: one small photo that nobody sees, without that question, and the answer comes when the card is done.
+      renderer.debug.checkShaderErrors = false;
+      renderer.setSize(8, 8, false); target.setSize(8, 8);
+      renderer.setRenderTarget(target); renderer.render(scene, camera);
+      const u = developed.uniforms; [u.tC!.value, u.tN!.value, u.tD!.value] = target.textures; u.size!.value.set(8, 8);
+      renderer.setRenderTarget(null); renderer.render(flat, camera);
+      renderer.debug.checkShaderErrors = true;
+      dummy.dispose();
+      const two = gl as WebGL2RenderingContext;
+      const fence = two.fenceSync(two.SYNC_GPU_COMMANDS_COMPLETE, 0)!;
+      two.flush();
+      while (!gl.isContextLost() && two.getSyncParameter(fence, two.SYNC_STATUS) !== two.SIGNALED) await new Promise((done) => setTimeout(done, 16));
+      two.deleteSync(fence);
+      // Asked by hand, since three did not: a shader that does not compile still says so.
+      for (const { program } of renderer.info.programs ?? []) if (!gl.isContextLost() && !gl.getProgramParameter(program as WebGLProgram, gl.LINK_STATUS)) console.error(`Shader program not made: ${gl.getProgramInfoLog(program as WebGLProgram)}`);
     },
     /** Beside each other, one from each of these sides. */
     shoot(kit: { shapes(): { figure: THREE.BufferGeometry; parts: THREE.BufferGeometry } }, sides: readonly number[], { w, h, under, dot: k, pitch }: { w: number; h: number; under: number; dot: number; pitch: number }, thing = false): HTMLCanvasElement | null {
