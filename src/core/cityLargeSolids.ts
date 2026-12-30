@@ -107,8 +107,8 @@ export const CITY_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     s.tube(DARKWOOD, [0.15, 1.97, 1.56], [2.85, 1.97, 1.56], 0.015, 0.015, 4, null);
     for (let k = 0; k < 6; k++) {
       const x = 0.35 + k * 0.46;
-      s.turned('cloth #b0302e', x, 1.98, [[1.2, 0.05], [1.25, 0.11], [1.36, 0.135], [1.47, 0.1], [1.5, 0.05]], 8);
-      for (const z of [1.18, 1.49]) s.turned(BLACK, x, 1.98, [[z, 0.055], [z + 0.035, 0.055]], 8);
+      s.turned('cloth #b0302e', x, 1.95, [[1.2, 0.05], [1.25, 0.11], [1.36, 0.135], [1.47, 0.1], [1.5, 0.05]], 8);
+      for (const z of [1.18, 1.49]) s.turned(BLACK, x, 1.95, [[z, 0.055], [z + 0.035, 0.055]], 8);
     }
     for (const x of [0.02, 2.98]) s.tube(DARKWOOD, [x, 0.8, 1.96], [x, 2, 1.55], 0.035, 0.035, 6);
   },

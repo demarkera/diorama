@@ -99,7 +99,7 @@ export const TALE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
       s.tube(BARK, at(0.9, 0.16, 0.1), at(1.36, 0.02, -0.05), 0.12, 0.035, 6);
       const high = 3.3 + (k % 3) * 0.2;
       s.tube(BARK, at(0.2, 2.5 + (k % 3) * 0.25), at(0.95, high), 0.14, 0.06, 6);
-      clump(s, ...at(0.98, high + 0.15), 0.55, k);
+      clump(s, ...at(0.92, high + 0.15), 0.55, k);
     }
     for (let k = 0; k < 5; k++) { const t = (k / 5) * Math.PI * 2; clump(s, cx + Math.cos(t) * 0.55, cy + Math.sin(t) * 0.55, 3.95 + (k % 2) * 0.14, 0.58, k + 7); }
     clump(s, cx, cy, 4.32, 0.64, 12);

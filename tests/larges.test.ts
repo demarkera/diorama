@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ownLook } from '../src/core/fronts.js';
-import { LARGE_IDS, LARGES, roofsOf, type Large } from '../src/core/large.js';
+import { boardsOf, LARGE_IDS, LARGES, largeSize, roofsOf, type Large } from '../src/core/large.js';
 import { flatRelief, withScenery } from '../src/core/mapRelief.js';
 import { changeScenery, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
 
@@ -111,6 +111,29 @@ describe('a larger piece', () => {
       });
     });
     expect(through).toEqual([]);
+  });
+
+  // What stands out over the edge covers the token beside it.
+  it('keeps to its squares, the way it is turned: nothing stands out more than 0.1', () => {
+    const out = LARGE_IDS.flatMap((id) => ([0, 1, 2, 3] as const).flatMap((turn) => {
+      const { w, h } = largeSize(id, turn);
+      const at = [...boardsOf(id, turn).flatMap((b) => [[b.x0, b.y0], [b.x1, b.y1]]), ...roofsOf(id, turn).flatMap((r) => r.corners)];
+      const worst = Math.max(...at.map(([x, y]) => Math.max(-x!, -y!, x! - w, y! - h)));
+      return worst > 0.1 ? [`${id} turned ${turn}: ${worst.toFixed(3)}`] : [];
+    }));
+    expect(out).toEqual([]);
+  });
+
+  it('has an awning that slopes down over the counter, whichever way the stall is turned', () => {
+    // The lower edge is the buyer's side: down, left, up, right.
+    for (const [stall, awning] of [['marketStall', 'awning'], ['noodleStall', 'redAwning']] as const) {
+      const lowest = ([0, 1, 2, 3] as const).map((turn) => {
+        const all = roofsOf(stall, turn).filter((r) => r.picture === awning).flatMap((r) => r.corners);
+        const low = all.filter((c) => c[2] === Math.min(...all.map((x) => x[2])));
+        return [Math.min(...low.map((c) => c[0])), Math.max(...low.map((c) => c[0])), Math.min(...low.map((c) => c[1])), Math.max(...low.map((c) => c[1]))];
+      });
+      expect(lowest, stall).toEqual([[0, 3, 2, 2], [0, 0, 0, 3], [0, 3, 0, 0], [2, 2, 0, 3]]);
+    }
   });
 
   it('that lies on the floor of a pit is down there, not at its edge', () => {
