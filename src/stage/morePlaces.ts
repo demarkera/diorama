@@ -2,7 +2,7 @@
 import type { Ground, Thing } from '../core/scenery.js';
 import { GOLD, IRON, RED, tube } from './pieces.js';
 import { BUSH, chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
-import { block, disc, doubled, earth, fill, line as brush, scatter, shape, type Painter } from './softPens.js';
+import { block, disc, doubled, earth, fill, line as brush, scatter, shape, type Painter, stroke, tone } from './softPens.js';
 
 const S = DOTS;
 const m = S / 2;
@@ -250,14 +250,30 @@ export const MORE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins:
 // ---------- the floors ----------
 
 export const MORE_GROUNDS: Partial<Record<Ground, Painter>> = {
+  // Dirty water: dark and murky, in slow waves that all lie one way, with scum and dirt on it.
   sewage(ctx: Ctx, n: number) {
-    earth(ctx, n, '#4d5a2a', ['#434f24', '#5b6a32', '#39431e', '#6f8040'], 37, 0.55, 5, 16, 70);
-    // What rises in it.
-    scatter(n, 1.4, 31, 12, (x, y, i) => {
-      const r = 2.5 + chance(i, 33) * 4;
-      disc(ctx, '#8d9e55', x, y, r, r * 0.8, 0.75);
-      disc(ctx, '#4d5a2a', x + 0.5, y + 0.8, r * 0.7, r * 0.55);
-      disc(ctx, '#c8d490', x - r * 0.4, y - r * 0.4, 1.2);
+    earth(ctx, n, '#47462a', ['#33351f', '#56532d', '#2a3024', '#5a4a2b'], 37, 0.65, 2.4, 44, 118);
+    const waves: [number, number][][] = [];
+    scatter(n, 1.2, 32, 40, (x, y, i) => {
+      const long = 28 + chance(i, 34) * 36;
+      waves.push(Array.from({ length: 9 }, (_, k) => [x + (k / 8 - 0.5) * long, y + Math.sin((k / 8) * Math.PI * 2) * (3 + (i % 3))]));
     });
+    // The dull light on their crests.
+    for (const at of waves) stroke(ctx, '#a3a57a', 3.8, at, 0.7);
+    // Dirt that floats, and foam drawn out in streaks of small bubbles: all of one color at once, which is much quicker.
+    const [dirt, foam]: [number, number, number][][] = [[], []];
+    scatter(n, 0.7, 40, 10, (x, y, i) => dirt!.push([x, y, 2.5 + chance(i, 41) * 4]));
+    scatter(n, 0.35, 31, 34, (x, y, i) => {
+      for (let k = 0; k < 11; k++) {
+        const far = chance(i, k, 36) - 0.5;
+        foam!.push([x + far * 40, y + (chance(k, i, 39) - 0.5) * 9 + far * far * 22, (1 - Math.abs(far)) * (1 + chance(i, k, 33) * 2.6)]);
+      }
+    });
+    for (const [color, list] of [['#1f180d', dirt!], ['#b4b08a', foam!]] as const) {
+      ctx.beginPath();
+      for (const [x, y, r] of list) { ctx.moveTo(x + r, y); ctx.ellipse(x, y, r, r * 0.65, 0, 0, Math.PI * 2); }
+      ctx.fillStyle = tone(color);
+      ctx.fill();
+    }
   },
 };
