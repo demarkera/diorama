@@ -21,5 +21,5 @@ export function guessRelief(picture: HTMLImageElement | null, hall: { cols: numb
   if (!picture) return { ...flatRelief(cols, rows), hidden: (x, y) => more.fog?.[Math.floor(y) * cols + Math.floor(x)] === '0' };
   return reliefOf(paintMap(picture, hall, FINE).getContext('2d')!.getImageData(0, 0, cols * FINE, rows * FINE).data, { cols, rows, ...more });
 }
-/** As fine as a picture may be on any computer. */
-export const fineness = ({ cols, rows }: { cols: number; rows: number }) => Math.max(8, Math.min(32, Math.floor(4096 / Math.max(cols, rows))));
+/** As fine as a picture may be on any computer; twice the dots of pens.ts where the map is small enough, so that it takes little more memory. */
+export const fineness = ({ cols, rows }: { cols: number; rows: number }) => { const long = Math.max(cols, rows); return Math.max(8, Math.min(Math.floor(4096 / long), Math.max(32, Math.min(64, Math.floor(2048 / long))))); };

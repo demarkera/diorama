@@ -1,6 +1,7 @@
 /** The pictures of what stands in dungeons, taverns and castles, and of their floors: the second set of the scenery (sceneryArt.ts has the first, and puts both on the map). */
 import type { Ground, Thing } from '../core/scenery.js';
-import { blank, chance, dot, DOTS, GREYS, line, once, oval, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
+import { chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
+import { RES, block, canvas, disc, doubled, earth, fill, footShade, line as brush, pebble, scatter, shape, soft, stroke, type Painter, wrapped } from './softPens.js';
 
 export const IRON = ['#1f2226', '#34383e', '#4c5159', '#6f757f', '#9ba1ab', '#c9ced6'];
 export const GOLD = ['#5e4615', '#8c6a20', '#c9a13b', '#ecd07a'];
@@ -210,46 +211,83 @@ export const PIECE_FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, 
 
 // ---------- the sides of what is raised ----------
 
-/** Rough stone, darker below. */
+/** Rough rock, four squares of it, in broad faces, darker at its foot. */
 export const rockPicture = () => once('side rock', () => {
-  const [c, ctx] = blank(64, 64);
-  dot(ctx, '#4a4742', 0, 0, 64, 64);
-  for (let i = 0; i < 46; i++) {
-    const [x, y, r] = [chance(i, 1) * 64, chance(i, 2) * 64, 6 + chance(i, 3) * 8];
-    for (const dx of [0, -64, 64]) for (const dy of [0, -64, 64]) if (x + dx > -14 && x + dx < 78 && y + dy > -14 && y + dy < 78) stone(ctx, x + dx, y + dy, r, r * 0.75, ['#36332f', '#46433e', '#57534c', '#69645c', '#7c776d'], i);
+  const [c, ctx] = canvas(4 * RES, 2.6 * RES);
+  fill(ctx, '#4a4742', 0, 0, c.width, c.height);
+  // From the foot up, each row over the one below, their places shaken.
+  for (let row = 4; row >= 0; row--) for (let k = 0; k < 7; k++) {
+    const [rx, ry] = [(0.34 + chance(row, k, 1) * 0.3) * RES, (0.27 + chance(row, k, 2) * 0.2) * RES];
+    const color = ['#57534c', '#46433e', '#69645c', '#57534c'][Math.floor(chance(row, k, 3) * 4)]!;
+    wrapped(c.width, c.height * 3, ((k + chance(row, k, 4) * 0.8) / 7) * c.width, ((row + 0.3 + chance(row, k, 5) * 0.5) / 5) * c.height, rx + ry, (x, y) => {
+      const at = Array.from({ length: 7 }, (_, i) => {
+        const [turn, far] = [(i / 7) * Math.PI * 2 + chance(row, k, i) * 0.5, 0.75 + chance(i, k, row) * 0.4];
+        return [x + Math.cos(turn) * rx * far, y + Math.sin(turn) * ry * far] as const;
+      });
+      shape(ctx, '#36332f', at.map(([px, py]) => [px + 2, py + 5] as const), 0.8);
+      shape(ctx, color, at);
+      // Its upper face, that the light meets.
+      shape(ctx, '#7c776d', [at[4]!, at[5]!, at[6]!, [x, y - ry * 0.15]], 0.45);
+      shape(ctx, '#36332f', [at[1]!, at[2]!, [x, y + ry * 0.15]], 0.3);
+    });
   }
+  footShade(ctx, c.width, c.height);
   return c;
 });
-/** Plaster between beams: a square wide, as high as the wall. */
+/** Plaster between beams: a post on each square, four squares of it, here a brace and there none. */
 export const timberPicture = () => once('side timber', () => {
-  const [c, ctx] = blank(40, 104);
-  dot(ctx, '#cbb890', 0, 0, 40, 104);
-  for (let i = 0; i < 150; i++) dot(ctx, i % 2 ? '#bfa97f' : '#d8c8a4', chance(i, 1) * 40, chance(i, 2) * 104, 3, 1);
-  const beam = (x: number, y: number, w: number, h: number) => { dot(ctx, WOOD[1]!, x, y, w, h); dot(ctx, WOOD[3]!, x, y, w > h ? w : 1, w > h ? 1 : h); dot(ctx, WOOD[0]!, w > h ? x : x + w - 1, w > h ? y + h - 1 : y, w > h ? w : 1, w > h ? 1 : h); };
-  line(ctx, WOOD[1]!, 4, 60, 36, 96, 5); line(ctx, WOOD[3]!, 3, 58, 35, 94, 1);
-  beam(0, 0, 40, 7); beam(0, 50, 40, 6); beam(0, 97, 40, 7); beam(0, 0, 5, 104); beam(36, 0, 4, 104);
+  const [c, ctx] = canvas(4 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, '#cbb890', 0, 0, w, h);
+  for (let i = 0; i < 90; i++) soft(ctx, i % 2 ? '#bfa97f' : '#d8c8a4', chance(i, 1) * w, chance(i, 2) * h, 10 + chance(i, 3) * 22, 8 + chance(i, 4) * 18, 0.7);
+  const beam = (x: number, y: number, wide: number, high: number) => {
+    block(ctx, WOOD[1]!, x, y, wide, high, 2, 0.16, 0.3);
+    const flat = wide > high;
+    for (let g = 0; g < 3; g++) {
+      const off = ((g + 0.7) / 3.4) * (flat ? high : wide);
+      stroke(ctx, g % 2 ? WOOD[3]! : WOOD[0]!, 1.1, flat ? [[x + 3, y + off], [x + wide * 0.5, y + off + 1], [x + wide - 3, y + off]] : [[x + off, y + 3], [x + off + 1, y + high * 0.5], [x + off, y + high - 3]], 0.55);
+    }
+  };
+  const [middle, foot] = [h * 0.5, h - 13];
+  for (const [from, to] of [[0, 1], [2, 3]] as const) {
+    const [a, b] = from ? [(from + 1) * RES, to * RES] : [from * RES, to * RES];
+    stroke(ctx, '#2a1b10', 13, [[a + 2, middle + 8], [b + 2, foot + 2]], 0.35);
+    stroke(ctx, WOOD[1]!, 11, [[a, middle + 6], [b, foot]]);
+    stroke(ctx, WOOD[3]!, 2, [[a, middle + 2], [b, foot - 4]], 0.7);
+  }
+  // The shade under each beam, on the plaster.
+  for (const y of [13, middle + 11]) fill(ctx, '#2a1b10', 0, y, w, 4, 0.22);
+  for (let x = -5; x <= w; x += RES) beam(x, 0, 10, h);
+  beam(0, 0, w, 13); beam(0, middle, w, 11); beam(0, h - 13, w, 13);
+  footShade(ctx, w, h);
   return c;
 });
 /** Large, smooth blocks. */
 export const ashlarPicture = () => once('side ashlar', () => {
-  const [c, ctx] = blank(64, 64);
-  dot(ctx, '#77736b', 0, 0, 64, 64);
-  for (let row = 0; row < 3; row++) for (let k = -1; k < 2; k++) {
-    const [x, y, high] = [k * 42 + row * 14 + 6, Math.round((row * 64) / 3), Math.round(((row + 1) * 64) / 3) - Math.round((row * 64) / 3)];
-    const v = 166 + Math.floor(chance(row, (k + 3) % 3, 5) * 26);
-    for (const over of [0, 64, -64]) {
-      dot(ctx, `rgb(${v},${v - 4},${v - 14})`, x + over + 1, y + 1, 40, high - 2);
-      dot(ctx, 'rgba(255,255,255,.3)', x + over + 1, y + 1, 40, 1); dot(ctx, 'rgba(0,0,0,.2)', x + over + 1, y + high - 2, 40, 1);
-      for (let i = 0; i < 8; i++) dot(ctx, i % 2 ? 'rgba(0,0,0,.1)' : 'rgba(255,255,255,.12)', x + over + 3 + chance(row, k, i) * 34, y + 3 + chance(i, k, row) * (high - 7), 4, 1);
+  const [c, ctx] = canvas(3.2 * RES, 1.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, '#77736b', 0, 0, w, h);
+  for (let row = 0; row < 3; row++) {
+    const [top, high] = [Math.round((row * h) / 3), Math.round(((row + 1) * h) / 3) - Math.round((row * h) / 3)];
+    for (let k = 0; k < 3; k++) {
+      const v = 166 + Math.floor(chance(row, k, 5) * 26);
+      const left = (k * w) / 3 + row * 23;
+      for (const over of [0, -w]) {
+        block(ctx, `rgb(${v},${v - 4},${v - 14})`, left + over + 1.5, top + 1.5, w / 3 - 3, high - 3, 4, 0.26, 0.2);
+        for (let i = 0; i < 4; i++) soft(ctx, i % 2 ? '#8b867c' : '#cfc9bc', left + over + 8 + chance(row, k, i) * (w / 3 - 16), top + 7 + chance(i, k, row) * (high - 14), 12, 7, 0.45);
+      }
     }
   }
   return c;
 });
-/** Bars from side to side of a way, two squares high. */
 export const portcullisPicture = () => once('portcullis', () => {
-  const [c, ctx] = blank(36, 84);
-  for (let y = 8; y < 84; y += 13) { dot(ctx, IRON[1]!, 0, y, 36, 3); dot(ctx, IRON[3]!, 0, y, 36, 1); }
-  for (let x = 1; x < 36; x += 7) { dot(ctx, IRON[2]!, x, 0, 3, 81); dot(ctx, IRON[4]!, x, 0, 1, 81); dot(ctx, IRON[4]!, x + 1, 81, 1, 3); for (let y = 8; y < 84; y += 13) dot(ctx, IRON[5]!, x + 1, y + 1, 1, 1); }
+  const [c, ctx] = doubled(36, 84);
+  for (let y = 8; y < 84; y += 13) block(ctx, IRON[1]!, 0, y, 36, 3, 1, 0.34, 0.2);
+  for (let x = 1; x < 36; x += 7) {
+    block(ctx, IRON[2]!, x, -2, 3, 83, 1.5, 0.34, 0.2);
+    shape(ctx, IRON[4]!, [[x, 80], [x + 3, 80], [x + 1.5, 84]]);
+    for (let y = 8; y < 84; y += 13) disc(ctx, IRON[5]!, x + 1.5, y + 1.5, 0.9);
+  }
   return c;
 });
 
@@ -263,53 +301,80 @@ const rim = (ctx: Ctx, color: string, [left, right, up, down]: Joins, thick = 3)
 /** A stone or wooden top, a little in from the edge of its square. */
 export const top = (ctx: Ctx, dark: string, light: string, lit: string, [left, right, up, down]: Joins, inset = 3) => {
   const [x0, y0, x1, y1] = [left ? 0 : inset, up ? 0 : inset, right ? S : S - inset, down ? S : S - inset];
-  dot(ctx, dark, x0, y0, x1 - x0, y1 - y0);
-  const [a, b, c, d] = [left ? 0 : inset + 2, up ? 0 : inset + 2, right ? S : S - inset - 2, down ? S : S - inset - 2];
-  dot(ctx, light, a, b, c - a, d - b);
-  if (!up) dot(ctx, lit, a, b, c - a, 1);
-  if (!left) dot(ctx, lit, a, b, 1, d - b);
+  fill(ctx, dark, x0, y0, x1 - x0, y1 - y0);
+  const [a, b, c, d] = [left ? 0 : inset + 1.5, up ? 0 : inset + 1.5, right ? S : S - inset - 1.5, down ? S : S - inset - 1.5];
+  // Its light is the same over all that joins, or each square would show.
+  fill(ctx, light, a, b, c - a, d - b);
+  if (!up) fill(ctx, lit, a, b, c - a, 1.2);
+  if (!left) fill(ctx, lit, a, b, 1.2, d - b);
 };
 
 export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins: Joins) => void>> = {
-  caveWall(ctx, shape, joins) {
-    dot(ctx, '#4a4742', 0, 0, S, S);
-    for (let i = 0; i < 9; i++) stone(ctx, 4 + chance(i, shape, 1) * 24, 4 + chance(i, shape, 2) * 24, 5 + chance(i, 3) * 3, 4 + chance(i, 4) * 2, ['#3d3a35', '#4c4943', '#5c5850', '#6e6960'], i);
+  caveWall(ctx, which, joins) {
+    fill(ctx, '#4d4942', 0, 0, S, S);
+    // One mass, with two broad faces that hardly show.
+    for (let i = 0; i < 2; i++) {
+      const [x, y, r] = [8 + chance(i, which, 1) * 16, 8 + chance(i, which, 2) * 16, 9 + chance(i, 3) * 4];
+      const at = Array.from({ length: 6 }, (_, n) => [x + Math.cos(n * 1.05 + i) * r * (0.8 + chance(n, i) * 0.4), y + Math.sin(n * 1.05 + i) * r * 0.7] as const);
+      shape(ctx, i ? '#46433e' : '#5c5850', at, 0.4);
+    }
     rim(ctx, '#25221e', joins, 2);
   },
   timberWall(ctx, _, joins) {
-    dot(ctx, WOOD[2]!, 0, 0, S, S);
     const across = joins[0] || joins[1] || !(joins[2] || joins[3]);
-    for (let k = 0; k < 4; k++) { const c = WOOD[2 + (k % 2)]!; if (across) { dot(ctx, c, 0, k * 8, S, 7); dot(ctx, WOOD[0]!, 0, k * 8 + 7, S, 1); } else { dot(ctx, c, k * 8, 0, 7, S); dot(ctx, WOOD[0]!, k * 8 + 7, 0, 1, S); } }
+    fill(ctx, WOOD[0]!, 0, 0, S, S);
+    // Boards along the wall, three to a square.
+    for (let k = 0; k < 3; k++) {
+      const [at, wide] = [(k * S) / 3 + 0.3, S / 3 - 0.6];
+      block(ctx, WOOD[2 + (k % 2)]!, across ? 0 : at, across ? at : 0, across ? S : wide, across ? wide : S, 1, 0.14, 0.18);
+    }
     rim(ctx, '#2a1b10', joins);
   },
   castleWall(ctx, _, joins) {
-    dot(ctx, '#87827a', 0, 0, S, S);
-    for (let k = 0; k < 2; k++) for (let i = -1; i < 2; i++) { const v = 170 + Math.floor(chance(k, i + 1, 9) * 24); const x = i * 24 + k * 12; if (x < S) dot(ctx, `rgb(${v},${v - 4},${v - 13})`, Math.max(0, x + 1), k * 16 + 1, Math.min(S, x + 24) - Math.max(0, x + 1), 15); }
+    fill(ctx, '#87827a', 0, 0, S, S);
+    for (let k = 0; k < 2; k++) for (let i = -1; i < 2; i++) {
+      const v = 170 + Math.floor(chance(k, i + 1, 9) * 24);
+      const x = i * 24 + k * 12;
+      if (x < S && x + 24 > 0) block(ctx, `rgb(${v},${v - 4},${v - 13})`, Math.max(0, x) + 0.4, k * 16 + 0.4, Math.min(S, x + 24) - Math.max(0, x) - 0.8, 15.2, 2, 0.18, 0.14);
+    }
     rim(ctx, '#3a3732', joins);
   },
   battlement(ctx, _, joins) {
     top(ctx, '#3a3732', '#a9a498', '#cfc9bc', joins, 1);
     // Every other half of it is a gap to shoot through.
-    if (joins[2] || joins[3]) for (const y of [4, 20]) dot(ctx, '#6d685f', 3, y, S - 6, 7);
-    else for (const x of [4, 20]) dot(ctx, '#6d685f', x, 3, 7, S - 6);
+    if (joins[2] || joins[3]) for (const y of [4, 20]) block(ctx, '#6d685f', 3, y, S - 6, 7, 1.5, 0, 0.3);
+    else for (const x of [4, 20]) block(ctx, '#6d685f', x, 3, 7, S - 6, 1.5, 0, 0.3);
   },
   stairs(ctx) {
-    dot(ctx, '#2a2723', 1, 1, S - 2, S - 2);
-    for (let k = 0; k < 6; k++) { const v = 176 - k * 25; dot(ctx, `rgb(${v},${v - 5},${v - 14})`, 3, 3 + k * 4.4, S - 6, 4); dot(ctx, 'rgba(255,255,255,.28)', 3, 3 + k * 4.4, S - 6, 1); }
-    dot(ctx, '#8b8478', 1, 1, 2, S - 2); dot(ctx, '#5d5a55', S - 3, 1, 2, S - 2);
+    fill(ctx, '#2a2723', 1, 1, S - 2, S - 2);
+    for (let k = 0; k < 6; k++) {
+      const v = 176 - k * 25;
+      block(ctx, `rgb(${v},${v - 5},${v - 14})`, 3, 3 + k * 4.4, S - 6, 4.2, 1, 0.3, 0.16);
+    }
+    block(ctx, '#8b8478', 1, 1, 2.4, S - 2, 1);
+    block(ctx, '#5d5a55', S - 3.4, 1, 2.4, S - 2, 1);
   },
   trapdoor(ctx) {
-    dot(ctx, '#1f160d', 3, 3, 26, 26);
-    for (let k = 0; k < 5; k++) { dot(ctx, WOOD[k % 2 ? 2 : 3]!, 4 + k * 5, 4, 4, 24); }
-    for (const y of [7, 21]) { dot(ctx, IRON[2]!, 4, y, 24, 3); dot(ctx, IRON[4]!, 4, y, 24, 1); }
-    oval(ctx, IRON[4]!, m, m + 2, 4, 3); oval(ctx, WOOD[1]!, m, m + 2, 2.4, 1.5);
+    block(ctx, '#1f160d', 3, 3, 26, 26, 2, 0, 0);
+    for (let k = 0; k < 5; k++) block(ctx, WOOD[k % 2 ? 2 : 3]!, 4 + k * 4.8, 4, 4.4, 24, 1);
+    for (const y of [7, 21]) block(ctx, IRON[2]!, 4, y, 24, 3.2, 1.2, 0.3, 0.2);
+    disc(ctx, IRON[4]!, m, m + 2, 4, 3);
+    disc(ctx, WOOD[1]!, m, m + 2, 2.4, 1.5);
   },
-  bones(ctx, shape) {
-    const bone = (x: number, y: number, turn: number, long: number) => { const [ex, ey] = [x + Math.cos(turn) * long, y + Math.sin(turn) * long]; line(ctx, '#7d7660', x + 1, y + 1, ex + 1, ey + 1, 2); line(ctx, '#e4dcc4', x, y, ex, ey, 2); for (const [a, b] of [[x, y], [ex, ey]] as const) oval(ctx, '#f3edd9', a, b, 2); };
-    for (let i = 0; i < 6; i++) bone(6 + chance(i, shape, 1) * 16, 7 + chance(i, shape, 2) * 17, chance(i, shape, 3) * 6.3, 7 + chance(i, 4) * 4);
-    const [x, y] = [10 + shape * 5, 11 + shape * 3];
-    oval(ctx, '#8b846c', x + 1, y + 1, 5.5, 5); oval(ctx, '#ece5cf', x, y, 5, 4.6); dot(ctx, '#ece5cf', x - 2, y + 4, 5, 3);
-    for (const dx of [-3, 1]) dot(ctx, '#2b2620', x + dx, y, 2, 2); dot(ctx, '#5b5442', x, y + 3, 1, 1);
+  bones(ctx, which) {
+    const bone = (x: number, y: number, turn: number, long: number) => {
+      const [ex, ey] = [x + Math.cos(turn) * long, y + Math.sin(turn) * long];
+      brush(ctx, '#7d7660', 2.2, x + 0.8, y + 1, ex + 0.8, ey + 1);
+      brush(ctx, '#e4dcc4', 2, x, y, ex, ey);
+      for (const [a, b] of [[x, y], [ex, ey]] as const) disc(ctx, '#f3edd9', a, b, 1.8);
+    };
+    for (let i = 0; i < 6; i++) bone(6 + chance(i, which, 1) * 16, 7 + chance(i, which, 2) * 17, chance(i, which, 3) * 6.3, 7 + chance(i, 4) * 4);
+    const [x, y] = [10 + which * 5, 11 + which * 3];
+    disc(ctx, '#8b846c', x + 1, y + 1, 5.5, 5);
+    disc(ctx, '#ece5cf', x, y, 5, 4.6);
+    block(ctx, '#ece5cf', x - 2.5, y + 3, 5, 3.6, 1.4, 0, 0.1);
+    for (const dx of [-2, 2]) disc(ctx, '#2b2620', x + dx, y + 0.8, 1.3);
+    disc(ctx, '#5b5442', x, y + 3, 0.7);
   },
   stalagmites(ctx, shape) {
     for (const [i, [x, y, r]] of ([[11, 12, 8], [22, 20, 6.5], [8, 24, 4], [23, 7, 4]] as const).entries()) { stone(ctx, x, y, r, r * 0.92, GREYS.slice(0, 5), i + shape * 4); oval(ctx, GREYS[5]!, x - 1, y - 1, r * 0.24); }
@@ -323,20 +388,29 @@ export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins
   sarcophagus(ctx) {
     top(ctx, '#4b4843', '#a49e92', '#c6c0b4', [false, false, false, false], 2);
     // Who lies in it, carved on the lid.
-    oval(ctx, '#7d786e', m, 9, 4, 3.6); dot(ctx, '#7d786e', m - 5, 13, 10, 13); oval(ctx, '#bdb7aa', m - 0.5, 8.5, 3, 2.8); dot(ctx, '#b3ada0', m - 4, 13, 8, 12); dot(ctx, '#7d786e', m - 1, 12, 2, 12); dot(ctx, '#7d786e', m - 3, 14, 6, 1);
+    disc(ctx, '#7d786e', m, 9, 4, 3.6);
+    block(ctx, '#7d786e', m - 5, 13, 10, 13, 3, 0, 0.1);
+    disc(ctx, '#bdb7aa', m - 0.5, 8.5, 3, 2.8);
+    block(ctx, '#b3ada0', m - 4, 13, 8, 12, 2.5, 0.2, 0.1);
+    brush(ctx, '#7d786e', 1.4, m, 13, m, 23);
+    brush(ctx, '#7d786e', 1.2, m - 2.5, 14.5, m + 2.5, 14.5);
   },
   altar(ctx, _, joins) {
     top(ctx, '#4b4843', '#b4aea2', '#d6d0c4', joins, 3);
-    dot(ctx, RED[1]!, 10, joins[2] ? 0 : 4, 12, S - (joins[2] ? 0 : 4) - (joins[3] ? 0 : 4)); dot(ctx, RED[2]!, 11, joins[2] ? 0 : 5, 10, S - (joins[2] ? 0 : 5) - (joins[3] ? 0 : 5));
-    oval(ctx, GOLD[1]!, m, m, 4); oval(ctx, GOLD[3]!, m, m, 2.8); oval(ctx, GOLD[0]!, m, m, 1.6);
+    const [from, to] = [joins[2] ? 0 : 4, joins[3] ? S : S - 4];
+    fill(ctx, RED[1]!, 10, from, 12, to - from);
+    fill(ctx, RED[2]!, 11.2, from, 9.6, to - from);
+    disc(ctx, GOLD[1]!, m, m, 4);
+    disc(ctx, GOLD[3]!, m - 0.3, m - 0.3, 2.8);
+    disc(ctx, GOLD[0]!, m, m, 1.5);
   },
-  counter(ctx, shape, joins) {
+  counter(ctx, which, joins) {
     top(ctx, WOOD[0]!, '#b48651', '#d2a56c', joins, 2);
     const across = joins[0] || joins[1] || !(joins[2] || joins[3]);
-    for (const k of [11, 21]) dot(ctx, '#956b3d', across ? (joins[0] ? 0 : 4) : k, across ? k : (joins[2] ? 0 : 4), across ? S - (joins[0] ? 0 : 4) - (joins[1] ? 0 : 4) : 1, across ? 1 : S - (joins[2] ? 0 : 4) - (joins[3] ? 0 : 4));
+    for (const k of [11, 21]) fill(ctx, '#956b3d', across ? (joins[0] ? 0 : 4) : k, across ? k : (joins[2] ? 0 : 4), across ? S - (joins[0] ? 0 : 4) - (joins[1] ? 0 : 4) : 1, across ? 1 : S - (joins[2] ? 0 : 4) - (joins[3] ? 0 : 4));
     // A mug here, a bottle there.
-    if (shape === 0) { oval(ctx, WOOD[1]!, 12, 13, 3.6); oval(ctx, '#f3ead2', 12, 13, 2.5); dot(ctx, WOOD[1]!, 16, 12, 2, 3); }
-    if (shape === 1) { oval(ctx, '#23401d', 20, 17, 3.2); oval(ctx, '#62943f', 19.5, 16.5, 1.8); }
+    if (which === 0) { brush(ctx, WOOD[1]!, 2, 15, 13, 17.5, 13); disc(ctx, WOOD[1]!, 12, 13, 3.6); disc(ctx, '#f3ead2', 12, 13, 2.5); }
+    if (which === 1) { disc(ctx, '#23401d', 20, 17, 3.2); disc(ctx, '#62943f', 19.5, 16.5, 1.8); }
   },
   roundTable(ctx) {
     oval(ctx, '#2e1d10', m, m, 14.5); oval(ctx, '#ae814d', m, m, 13);
@@ -383,73 +457,79 @@ export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins
 
 /** The way through a wall, over its sill and between its jambs: a leaf that is shut, or bars. */
 export const shutFromAbove = (ctx: Ctx, bars: boolean, across: boolean) => {
-  const box = (color: string, along: number, deep: number, long: number, wide: number) => (across ? dot(ctx, color, along, deep, long, wide) : dot(ctx, color, deep, along, wide, long));
+  const box = (color: string, along: number, deep: number, long: number, wide: number) => block(ctx, color, across ? along : deep, across ? deep : along, across ? long : wide, across ? wide : long, 1, 0.16, 0.18);
   if (bars) {
     box(IRON[0]!, 4, 13, 24, 6);
-    for (let i = 0; i < 5; i++) { box(IRON[4]!, 6 + i * 5, 14, 2, 4); }
+    for (let i = 0; i < 5; i++) box(IRON[4]!, 6 + i * 5, 14, 2, 4);
     return;
   }
-  box(WOOD[0]!, 4, 12, 24, 8); box(WOOD[3]!, 4, 13, 24, 6); box(WOOD[4]!, 4, 13, 24, 1);
+  box(WOOD[0]!, 4, 12, 24, 8);
+  box(WOOD[3]!, 4, 13, 24, 6);
+  box(WOOD[4]!, 4, 13, 24, 1.2);
   for (const a of [8, 22]) box(IRON[2]!, a, 12, 3, 8);
   box(GOLD[3]!, 18, 15, 2, 2);
 };
 
 // ---------- the floors ----------
 
-export const tiles = (ctx: Ctx, long: number, light: (x: number, y: number) => readonly [number, number, number]) => {
-  for (let y = 0; y < TILE / long; y++) for (let x = 0; x < TILE / long; x++) {
-    const [r, g, b] = light(x, y);
-    dot(ctx, `rgb(${r * 0.72},${g * 0.72},${b * 0.72})`, x * long, y * long, long, long);
-    dot(ctx, `rgb(${r},${g},${b})`, x * long, y * long, long - 1, long - 1);
-    dot(ctx, 'rgba(255,255,255,.16)', x * long, y * long, long - 1, 1);
-  }
-};
-export const PIECE_GROUNDS: Partial<Record<Ground, (ctx: Ctx) => void>> = {
-  cobbles(ctx) {
-    dot(ctx, '#4a463f', 0, 0, TILE, TILE);
-    for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
-      const [cx, cy] = [((x + (y % 2) * 0.5) * TILE) / 13 + 4, (y * TILE) / 13 + 5];
-      for (const over of [0, -TILE]) stone(ctx, cx + over, cy, 4.6, 4.2, ['#5d5952', '#726d64', '#868076', '#9a9488'], x * 7 + y * 3);
+export const PIECE_GROUNDS: Partial<Record<Ground, Painter>> = {
+  cobbles(ctx: Ctx, n: number) {
+    fill(ctx, '#4a463f', 0, 0, n * RES, n * RES);
+    // Three round stones a square, every other row half a stone on.
+    const [step, many] = [RES / 3, n * 3];
+    for (let y = 0; y < many; y++) for (let x = 0; x < many; x++) {
+      const color = ['#5d5952', '#726d64', '#868076', '#7a756b'][Math.floor(chance(x, y, 3) * 4)]!;
+      wrapped(n * RES, n * RES, (x + (y % 2) * 0.5 + 0.35 + chance(x, y, 4) * 0.2) * step, (y + 0.4 + chance(y, x, 5) * 0.2) * step, step, (px, py) => pebble(ctx, color, px, py, step * 0.46, step * 0.42));
     }
   },
-  cave(ctx) {
-    speckled(ctx, '#57524a', [['#4b4740', 430, 5, 3], ['#645e55', 360, 4, 2], ['#79736a', 80, 2, 1], ['#3a3731', 90, 3, 1]]);
-    for (let i = 0; i < 16; i++) stone(ctx, 8 + chance(i, 1) * (TILE - 16), 8 + chance(i, 2) * (TILE - 16), 2 + chance(i, 3) * 3, 2 + chance(i, 4) * 2, GREYS.slice(0, 4), i);
+  cave(ctx: Ctx, n: number) {
+    earth(ctx, n, '#57524a', ['#4b4740', '#645e55', '#79736a', '#3a3731'], 19, 0.36, 4.5, 20, 90);
+    scatter(n, 1.1, 58, 20, (x, y, i) => pebble(ctx, GREYS[1 + (i % 3)]!, x, y, 3 + chance(i, 59) * 6));
   },
-  moss(ctx) {
-    speckled(ctx, '#4c5a35', [['#5a6a3b', 380, 5, 3], ['#3f4b2d', 300, 4, 3], ['#71834a', 220, 2, 2], ['#6b665b', 60, 4, 2]]);
-  },
-  flagstones(ctx) {
-    dot(ctx, '#3f3c37', 0, 0, TILE, TILE);
-    // Rows of slabs of uneven length, each row as long as the picture.
-    [[0, 38, 24, 46, 20], [16, 30, 42, 22, 34], [6, 46, 26, 34, 22], [24, 24, 40, 36, 28]].forEach(([from, ...longs], row) => {
-      let x = from!;
-      longs.forEach((long, k) => {
-        const v = 104 + Math.floor(chance(row, k, 3) * 30);
-        for (const over of [0, -TILE]) {
-          dot(ctx, `rgb(${v},${v - 3},${v - 9})`, x + over + 1, row * 32 + 1, long - 2, 30); dot(ctx, 'rgba(255,255,255,.14)', x + over + 1, row * 32 + 1, long - 2, 1);
-          for (let i = 0; i < 9; i++) dot(ctx, i % 2 ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.08)', x + over + 2 + chance(row, k, i) * (long - 8), row * 32 + 3 + chance(i, k, row) * 25, 4, 1);
-        }
-        x += long;
-      });
+  moss(ctx: Ctx, n: number) {
+    earth(ctx, n, '#4c5a35', ['#5a6a3b', '#3f4b2d', '#71834a'], 23, 0.55, 5, 18, 70);
+    // Cushions of it, and a stone that looks through.
+    scatter(n, 7, 60, 16, (x, y, i) => {
+      if (i % 19 === 0) return pebble(ctx, '#6b665b', x, y, 8, 5);
+      const r = 3 + chance(i, 61) * 5;
+      disc(ctx, '#3f4b2d', x + 1, y + 2, r, r * 0.8, 0.7);
+      disc(ctx, i % 2 ? '#5a6a3b' : '#71834a', x, y, r, r * 0.8, 0.8);
     });
   },
-  marble(ctx) {
-    tiles(ctx, 16, (x, y) => ((x + y) % 2 ? [222, 218, 208] : [98, 104, 116]));
-    for (let i = 0; i < 90; i++) { const [x, y] = [chance(i, 1) * TILE, chance(i, 2) * TILE]; line(ctx, i % 2 ? 'rgba(255,255,255,.22)' : 'rgba(60,60,70,.18)', x, y, Math.min(TILE - 1, x + 6), Math.min(TILE - 1, y + 4), 1); }
-  },
-  rug(ctx) {
-    dot(ctx, '#2f4a63', 0, 0, TILE, TILE);
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) for (let j = -14; j <= 14; j++) {
-      const half = 14 - Math.abs(j);
-      dot(ctx, RED[1]!, x * 32 + 16 - half, y * 32 + 16 + j, half * 2 + 1, 1);
-      if (half > 4) dot(ctx, GOLD[2]!, x * 32 + 16 - half + 3, y * 32 + 16 + j, (half - 3) * 2 + 1, 1);
-      if (half > 6) dot(ctx, RED[2]!, x * 32 + 16 - half + 5, y * 32 + 16 + j, (half - 5) * 2 + 1, 1);
-      if (Math.abs(j) < 3) dot(ctx, GOLD[3]!, x * 32 + 14 + Math.abs(j), y * 32 + 16 + j, 5 - Math.abs(j) * 2, 1);
+  flagstones(ctx: Ctx, n: number) {
+    fill(ctx, '#3f3c37', 0, 0, n * RES, n * RES);
+    // A row of slabs for each row of squares, of uneven length: darker and longer than a floor of stone.
+    for (let row = 0; row < n; row++) {
+      const from = chance(row, 71) * n * RES;
+      for (let at = 0, k = 0; at < n * RES; k++) {
+        let long = (0.7 + chance(row, k, 72) * 0.8) * RES;
+        if (n * RES - at - long < 0.6 * RES) long = n * RES - at;
+        const v = 104 + Math.floor(chance(row, k, 3) * 30);
+        const left = (from + at) % (n * RES);
+        for (const over of [0, -n * RES]) if (left + over < n * RES && left + over + long > 0) block(ctx, `rgb(${v},${v - 3},${v - 9})`, left + over + 2, row * RES + 2, long - 4, RES - 4, 9, 0.16, 0.2);
+        at += long;
+      }
     }
-    for (let y = 0; y < TILE; y += 2) dot(ctx, 'rgba(0,0,0,.1)', 0, y, TILE, 1);
+    scatter(n, 3, 73, 16, (x, y, i) => soft(ctx, i % 2 ? '#47443f' : '#8d8980', x, y, 10, 7, 0.3));
   },
-  carpet(ctx) {
-    speckled(ctx, RED[2]!, [[RED[1]!, 420, 3, 1], ['#ab2b30', 420, 3, 1]]);
+  marble(ctx: Ctx, n: number) {
+    for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) block(ctx, (x + y) % 2 ? '#dedad0' : '#626874', (x * RES) / 2 + 0.5, (y * RES) / 2 + 0.5, RES / 2 - 1, RES / 2 - 1, 1, 0.16, 0.1);
+    // Veins through it.
+    scatter(n, 3, 74, 30, (x, y, i) => stroke(ctx, i % 2 ? '#ffffff' : '#3c3c46', 1.2, [[x, y], [x + 8, y + 3 + chance(i, 1) * 6], [x + 13, y + 9 + chance(i, 2) * 8], [x + 24, y + 13 + chance(i, 3) * 8]], 0.22));
+  },
+  rug(ctx: Ctx, n: number) {
+    fill(ctx, '#2f4a63', 0, 0, n * RES, n * RES);
+    // A lozenge on each square.
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const [cx, cy] = [(x + 0.5) * RES, (y + 0.5) * RES];
+      const lozenge = (color: string, far: number) => shape(ctx, color, [[cx - far, cy], [cx, cy - far], [cx + far, cy], [cx, cy + far]]);
+      lozenge(RED[1]!, 29); lozenge(GOLD[2]!, 23); lozenge(RED[2]!, 18); lozenge(GOLD[3]!, 5);
+    }
+    scatter(n, 5, 75, 14, (x, y, i) => soft(ctx, i % 2 ? '#22364a' : '#3b5a76', x, y, 12, 9, 0.25));
+  },
+  carpet(ctx: Ctx, n: number) {
+    earth(ctx, n, RED[2]!, [RED[1]!, '#ab2b30'], 76, 0.4, 5, 14, 56);
+    // Its pile.
+    scatter(n, 14, 77, 8, (x, y, i) => stroke(ctx, i % 2 ? RED[1]! : '#ab2b30', 1.5, [[x, y], [x + 1, y + 5]], 0.55));
   },
 };

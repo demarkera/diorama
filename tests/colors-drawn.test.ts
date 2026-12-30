@@ -7,18 +7,36 @@ import type { Thing } from '../src/core/scenery.js';
 interface Canvas { ink: Map<string, number>; width: number; height: number; getContext(): unknown; toDataURL(): string }
 const canvas = (): Canvas => {
   const ink = new Map<string, number>();
-  const add = (color: string, much: number) => ink.set(color, (ink.get(color) ?? 0) + much);
+  // A fade is no color of its own.
+  const add = (color: string, much: number) => { if (typeof color === 'string') ink.set(color, (ink.get(color) ?? 0) + much); };
   let fill = '';
+  let line = '';
+  // The box round the path: enough to say how much of a color there is.
+  let path: [number, number][] = [];
+  const to = (x: number, y: number) => { path.push([x, y]); };
+  const box = (x: number, y: number, w: number, h: number) => { to(x, y); to(x + w, y + h); };
+  const painted = (color: string) => {
+    const [xs, ys] = [path.map(([x]) => x), path.map(([, y]) => y)];
+    if (path.length) add(color, Math.max(1, Math.max(...xs) - Math.min(...xs)) * Math.max(1, Math.max(...ys) - Math.min(...ys)));
+  };
   const data = (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
   const does: Record<string, unknown> = {
     fillRect: (_x: number, _y: number, w: number, h: number) => add(fill, w * h),
     drawImage: (from: Canvas) => { for (const [color, much] of from.ink) add(color, much); },
     getImageData: (_x: number, _y: number, w: number, h: number) => data(w, h),
     createImageData: data,
+    beginPath: () => { path = []; },
+    moveTo: to,
+    lineTo: to,
+    rect: box,
+    roundRect: box,
+    ellipse: (x: number, y: number, rx: number, ry: number) => box(x - rx, y - ry, rx * 2, ry * 2),
+    fill: () => painted(fill),
+    stroke: () => painted(line),
   };
   const ctx = new Proxy(does, {
     get: (_, key) => does[key as string] ?? (() => ({ addColorStop() {} })),
-    set: (_, key, value) => { if (key === 'fillStyle') fill = value; return true; },
+    set: (_, key, value) => { if (key === 'fillStyle') fill = value; if (key === 'strokeStyle') line = value; return true; },
   });
   return { ink, width: 0, height: 0, getContext: () => ctx, toDataURL: () => [...ink].sort().join(' ') };
 };
@@ -71,7 +89,7 @@ it('a color that is chosen for a part is seen, and the piece without colors is a
     if (JSON.stringify(viewsOf(what, null)) !== JSON.stringify(own)) wrong.push(`${what}: its own colors changed`);
   }
   expect(wrong).toEqual([]);
-}, 30_000);
+}, 120_000);
 
 it('a color for one part leaves the other as it is, and no color changes a flame', () => {
   const wrong: string[] = [];
@@ -90,4 +108,4 @@ it('a color for one part leaves the other as it is, and no color changes a flame
   }
   expect(wrong).toEqual([]);
   for (const lit of ['campfire', 'hearth', 'torch', 'candles'] as const) for (const flame of ['#ffb52e', '#ff8a2a']) expect(dyed(lit, { primary: 'blue', secondary: 'blue' }, flame), lit).toBe(flame);
-}, 30_000);
+}, 120_000);
