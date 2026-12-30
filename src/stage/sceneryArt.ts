@@ -10,7 +10,7 @@ import { isOwn } from '../core/large.js';
 import { isDeck, largeAbove } from './largeArt.js';
 import { dyeOf, type Dye } from './dye.js';
 import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
-import { block, canvas, fill, footShade, mottle, RES, shape, SIDE, soft, SPAN, stroke, wrapped } from './softPens.js';
+import { RES, SPAN, block, canvas, disc, earth, fill, footShade, line as brush, pebble, scatter, shape, soft, stroke, type Painter } from './softPens.js';
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
@@ -335,7 +335,7 @@ export const postPicture = (dye: Dye | null = null) => dyed(dye, () => once('pos
 // ---------- the ground ----------
 
 /** Four by four squares that go on into each other. */
-const GROUND_TILES: Partial<Record<Ground, (ctx: Ctx) => void>> = {
+const GROUND_TILES: Partial<Record<Ground, Painter>> = {
   ...PIECE_GROUNDS,
   ...PLACE_GROUNDS,
   ...MORE_GROUNDS,
@@ -345,56 +345,43 @@ const GROUND_TILES: Partial<Record<Ground, (ctx: Ctx) => void>> = {
   ...SPACE_GROUNDS,
   ...TALE_GROUNDS,
   ...NIGHT_GROUNDS,
-  sand: (ctx) => {
-    speckled(ctx, '#cdb27c', [['#c2a670', 340, 5, 1], ['#dac191', 300, 5, 1], ['#b3965f', 60, 2, 1]]);
-    for (let y = 6; y < TILE; y += 16) for (let x = 0; x < TILE; x += 2) dot(ctx, '#bda06a', x, y + Math.round(Math.sin(((x + y * 3) / TILE) * Math.PI * 4) * 3), 2, 1);
-  },
-  snow: (ctx) => speckled(ctx, '#dfe7ee', [['#d0dbe6', 320, 5, 2], ['#eef4f9', 320, 4, 2], ['#bccbd9', 60, 3, 1]]),
-  lava: (ctx) => {
-    speckled(ctx, '#e2571b', [['#f27d24', 240, 6, 3], ['#ffb23c', 120, 5, 2], ['#ffe07a', 40, 3, 1]]);
-    for (let i = 0; i < 34; i++) { const [x, y, r] = [chance(i, 5) * TILE, chance(i, 6) * TILE, 5 + chance(i, 7) * 7]; for (const dx of [0, -TILE, TILE]) for (const dy of [0, -TILE, TILE]) { oval(ctx, '#2c1a17', x + dx, y + dy, r, r * 0.7); oval(ctx, '#43261f', x + dx - 1, y + dy - 1, r * 0.7, r * 0.4); } }
-  },
 };
-/** Painted smooth, so many squares that no repeat is seen. Calm and not bright: who stands on it is what one looks at. */
-const PAINTED: Partial<Record<Ground, (ctx: Ctx) => void>> = {
-  grass(ctx) {
-    fill(ctx, '#58753a', 0, 0, SIDE, SIDE);
-    mottle(ctx, SIDE, SIDE, ['#68853f', '#4a6834', '#6f8440', '#4f7040'], 520, 30, 110, 0.42, 3);
+/**
+ * How a ground is painted: `n` squares wide and high, so that it goes on into itself. Smooth, and calm and not bright: who stands on it is
+ * what one looks at.
+ */
+const PAINTED: Partial<Record<Ground, Painter>> = {
+  grass(ctx, n) {
+    earth(ctx, n, '#58753a', ['#68853f', '#4a6834', '#6f8440', '#4f7040'], 3);
     // Tufts, each a few blades from one root.
-    for (let i = 0; i < SPAN * SPAN * 4; i++) {
+    scatter(n, 4, 41, 20, (x, y, i) => {
       const color = ['#7f9a48', '#3f5c2c', '#728f40'][i % 3]!;
-      wrapped(SIDE, SIDE, chance(i, 41) * SIDE, chance(i, 42) * SIDE, 20, (x, y) => {
-        for (let k = -1; k <= 1; k++) {
-          const [lean, tall] = [k * 5 + (chance(i, k + 2, 43) - 0.5) * 5, 7 + chance(i, k + 2, 44) * 7 - Math.abs(k) * 2];
-          shape(ctx, color, [[x + k * 2 - 2, y], [x + lean, y - tall], [x + k * 2 + 2, y]], 0.75);
-        }
-      });
-    }
+      for (let k = -1; k <= 1; k++) {
+        const [lean, tall] = [k * 5 + (chance(i, k + 2, 43) - 0.5) * 5, 7 + chance(i, k + 2, 44) * 7 - Math.abs(k) * 2];
+        shape(ctx, color, [[x + k * 2 - 2, y], [x + lean, y - tall], [x + k * 2 + 2, y]], 0.75);
+      }
+    });
   },
-  dirt(ctx) {
-    fill(ctx, '#8b6d4b', 0, 0, SIDE, SIDE);
-    mottle(ctx, SIDE, SIDE, ['#9d8059', '#77593c', '#93714a', '#836a4e'], 560, 24, 100, 0.45, 7);
+  dirt(ctx, n) {
+    earth(ctx, n, '#8b6d4b', ['#9d8059', '#77593c', '#93714a', '#836a4e'], 7, 0.45, 3.9, 24, 100);
     // Few small stones, trodden in.
-    for (let i = 0; i < SPAN * SPAN * 2; i++) {
+    scatter(n, 2, 51, 16, (x, y, i) => {
       const r = 2 + chance(i, 51) ** 2 * 5;
-      wrapped(SIDE, SIDE, chance(i, 52) * SIDE, chance(i, 53) * SIDE, 16, (x, y) => {
-        soft(ctx, '#3f2d1d', x + 1.5, y + 2.5, r * 1.5, r, 0.5);
-        block(ctx, i % 3 ? '#a58d6c' : '#8d8272', x - r, y - r * 0.7, r * 2, r * 1.4, r * 0.7, 0.3, 0.25);
-      });
-    }
+      pebble(ctx, i % 3 ? '#a58d6c' : '#8d8272', x, y, r, r * 0.7);
+    });
   },
-  stone(ctx) {
-    fill(ctx, '#524e47', 0, 0, SIDE, SIDE);
+  stone(ctx, n) {
+    fill(ctx, '#524e47', 0, 0, n * RES, n * RES);
     // A row of slabs for each row of squares, their joints on its lines: one counts the squares by them.
-    for (let row = 0; row < SPAN; row++) {
-      const from = Math.floor(chance(row, 61) * SPAN);
-      for (let at = 0, k = 0; at < SPAN; k++) {
-        const long = Math.min(SPAN - at, chance(row, k, 62) < 0.3 ? 2 : 1);
+    for (let row = 0; row < n; row++) {
+      const from = Math.floor(chance(row, 61) * n);
+      for (let at = 0, k = 0; at < n; k++) {
+        const long = Math.min(n - at, chance(row, k, 62) < 0.3 ? 2 : 1);
         const v = Math.round((chance(row, k, 63) - 0.5) * 16);
         const color = `rgb(${132 + v},${127 + v},${116 + v})`;
-        const [left, top, w] = [((from + at) % SPAN) * RES, row * RES, long * RES];
-        for (const over of [0, -SIDE]) {
-          if (left + over >= SIDE || left + over + w <= 0) continue;
+        const [left, top, w] = [((from + at) % n) * RES, row * RES, long * RES];
+        for (const over of [0, -n * RES]) {
+          if (left + over >= n * RES || left + over + w <= 0) continue;
           const x = left + over;
           block(ctx, color, x + 1.5, top + 1.5, w - 3, RES - 3, 6, 0.13, 0.14);
           for (let i = 0; i < 3 * long; i++) soft(ctx, i % 2 ? '#6c675d' : '#9d988b', x + 10 + chance(row, k, i) * (w - 20), top + 10 + chance(i, k, row) * (RES - 20), 9 + chance(i, 64) * 12, 7 + chance(i, 65) * 8, 0.35);
@@ -407,19 +394,19 @@ const PAINTED: Partial<Record<Ground, (ctx: Ctx) => void>> = {
       }
     }
   },
-  wood(ctx) {
-    fill(ctx, '#46301c', 0, 0, SIDE, SIDE);
+  wood(ctx, n) {
+    fill(ctx, '#46301c', 0, 0, n * RES, n * RES);
     // Three planks a square, each two to four squares long.
     const high = RES / 3;
-    for (let row = 0; row < SPAN * 3; row++) {
-      const [from, top] = [chance(row, 71) * SIDE, row * high];
-      for (let at = 0, k = 0; at < SIDE; k++) {
-        let long = (2 + chance(row, k, 72) * 2) * RES;
-        if (SIDE - at - long < 1.2 * RES) long = SIDE - at;
+    for (let row = 0; row < n * 3; row++) {
+      const [from, top] = [chance(row, 71) * n * RES, row * high];
+      for (let at = 0, k = 0; at < n * RES; k++) {
+        let long = Math.min(n, 2 + chance(row, k, 72) * 2) * RES;
+        if (n * RES - at - long < Math.min(1.2, n / 3) * RES) long = n * RES - at;
         const color = ['#8a6440', '#846039', '#916a44', '#7e5a37'][Math.floor(chance(row, k, 73) * 4)]!;
-        const left = (from + at) % SIDE;
-        for (const over of [0, -SIDE]) {
-          if (left + over >= SIDE || left + over + long <= 0) continue;
+        const left = (from + at) % n * RES;
+        for (const over of [0, -n * RES]) {
+          if (left + over >= n * RES || left + over + long <= 0) continue;
           const x = left + over;
           block(ctx, color, x + 0.8, top + 0.8, long - 1.6, high - 1.6, 2.5, 0.1, 0.16);
           // Its grain: a few long strokes that sway.
@@ -435,29 +422,54 @@ const PAINTED: Partial<Record<Ground, (ctx: Ctx) => void>> = {
       }
     }
   },
-  water(ctx) {
-    fill(ctx, '#356581', 0, 0, SIDE, SIDE);
-    mottle(ctx, SIDE, SIDE, ['#2a5270', '#427a93', '#2f6079', '#3c6f8c'], 430, 40, 120, 0.5, 9);
+  water(ctx, n) {
+    earth(ctx, n, '#356581', ['#2a5270', '#427a93', '#2f6079', '#3c6f8c'], 9, 0.5, 3, 40, 120);
     // Here and there a short light on it, all lying the same way.
-    for (let i = 0; i < SPAN * SPAN / 2; i++) {
+    scatter(n, 0.5, 83, 40, (x, y, i) => {
       const long = 10 + chance(i, 81) * 14;
-      wrapped(SIDE, SIDE, chance(i, 83) * SIDE, chance(i, 84) * SIDE, 40, (x, y) => {
-        const at = [[x - long / 2, y], [x + long / 2, y - long * 0.08]] as const;
-        stroke(ctx, '#a6cad6', 4, at, 0.1);
-        stroke(ctx, '#a6cad6', 1.6, at, 0.28);
-      });
-    }
+      brush(ctx, '#a6cad6', 4, x - long / 2, y, x + long / 2, y - long * 0.08, 0.1);
+      brush(ctx, '#a6cad6', 1.6, x - long / 2, y, x + long / 2, y - long * 0.08, 0.28);
+    });
+  },
+  sand(ctx, n) {
+    earth(ctx, n, '#cdb27c', ['#c2a670', '#dac191', '#d4bc86'], 11, 0.5);
+    // Ripples of the wind, short and all across it.
+    scatter(n, 2.2, 45, 40, (x, y, i) => {
+      const long = 18 + chance(i, 46) * 26;
+      for (const [color, down] of [['#e2cd9d', 0], ['#b3965f', 3]] as const) stroke(ctx, color, 2.5, [[x - long / 2, y + down + 2], [x - long / 6, y + down - 1], [x + long / 6, y + down - 1], [x + long / 2, y + down + 2]], 0.5);
+    });
+  },
+  snow(ctx, n) {
+    earth(ctx, n, '#dfe7ee', ['#cbd8e5', '#eef4f9', '#d0dbe6'], 13, 0.55);
+    scatter(n, 1.6, 47, 8, (x, y, i) => (i % 3 ? disc(ctx, '#ffffff', x, y, 1.5 + chance(i, 48)) : disc(ctx, '#bccbd9', x, y, 5 + chance(i, 49) * 5, 2.5, 0.6)));
+  },
+  lava(ctx, n) {
+    earth(ctx, n, '#e2571b', ['#f27d24', '#ffb23c', '#c8401a', '#ffe07a'], 17, 0.6, 5, 16, 60);
+    // Plates of black crust that swim on it, a glow at their edges.
+    scatter(n, 2.4, 55, 30, (x, y, i) => {
+      const r = 9 + chance(i, 56) * 13;
+      const at = (k: number) => Array.from({ length: 8 }, (_, a) => { const far = r * k * (0.7 + chance(i, a, 57) * 0.5); return [x + Math.cos(a * 0.785) * far, y + Math.sin(a * 0.785) * far * 0.7] as const; });
+      shape(ctx, '#ffb23c', at(1.18), 0.7);
+      shape(ctx, '#2c1a17', at(1));
+      shape(ctx, '#43261f', at(0.6));
+    });
   },
 };
-const groundTile = (g: Ground) => once(`ground ${g}`, () => {
-  const paint = PAINTED[g];
-  const [c, ctx] = paint ? canvas(SIDE, SIDE) : blank(TILE, TILE);
-  if (paint) paint(ctx);
-  else GROUND_TILES[g]?.(ctx);
+/** What is painted in the other files. */
+const painterOf = (g: Ground): Painter | undefined => PAINTED[g] ?? GROUND_TILES[g];
+const isPainted = (g: Ground) => (painterOf(g)?.length ?? 0) > 1;
+/** After so many squares its picture comes again: a pattern sooner than what has no order. */
+const REGULAR: readonly Ground[] = ['marble', 'tiles', 'rug', 'metalFloor', 'danceFloor', 'wavePaving', 'checkers', 'parquet'];
+const spanOf = (g: Ground) => (REGULAR.includes(g) ? 4 : SPAN);
+const groundPicture = (g: Ground, n: number) => {
+  const paint = painterOf(g);
+  const [c, ctx] = isPainted(g) ? canvas(n * RES, n * RES) : blank(TILE, TILE);
+  paint?.(ctx, n);
   return c;
-});
+};
+const groundTile = (g: Ground) => once(`ground ${g}`, () => groundPicture(g, spanOf(g)));
 /** Dots along a square of its picture, and after how many squares it comes again. */
-const fineOf = (g: Ground): [dots: number, span: number] => (PAINTED[g] ? [RES, SPAN] : [DOTS, TILE / DOTS]);
+const fineOf = (g: Ground): [dots: number, span: number] => (isPainted(g) ? [RES, spanOf(g)] : [DOTS, TILE / DOTS]);
 /** Grass, earth or water over the edge of its neighbour: a soft wave that goes on from square to square. `t`: how far along the map's line, in squares. */
 const wave = (t: number, side: number) => 4 + Math.sin(t * 5.3 + side * 2.1) * 1.6 + Math.sin(t * 13.7 + side * 5.7) * 1.1 + Math.sin(t * 29 + side) * 0.5;
 /** What grows or lies loose goes a little over its neighbour's edge, the later over the earlier; what was laid ends straight. */
@@ -770,7 +782,7 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
       const [dots, span] = fineOf(ground);
       const f = dots / DOTS;
       // Smooth where it is painted smooth; dots stay dots.
-      ctx.imageSmoothingEnabled = !!PAINTED[ground];
+      ctx.imageSmoothingEnabled = isPainted(ground);
       ctx.drawImage(groundTile(ground), (x % span) * dots + ox * f, (y % span) * dots + oy * f, w * f, h * f, left + (ox * wide) / DOTS, top + (oy * tall) / DOTS, (w * wide) / DOTS, (h * tall) / DOTS);
       ctx.imageSmoothingEnabled = false;
     };
@@ -938,9 +950,9 @@ export function signOf(what: Thing | Ground | Rough | Large | number, kind: 'thi
   const key = `${kind} ${what} ${dye?.key ?? ''}`;
   let url = signs.get(key);
   if (!url) {
-    const picture = kind === 'ground' ? groundTile(what as Ground) : kind === 'rough' ? roughTile(what as Rough) : kind === 'height' ? heightPicture(what as number) : kind === 'large' ? largeAbove(what as Large, 0, false, dye) : pictureFor(what as Thing, colors);
+    const picture = kind === 'ground' ? groundPicture(what as Ground, isPainted(what as Ground) ? 1 : 4) : kind === 'rough' ? roughTile(what as Rough) : kind === 'height' ? heightPicture(what as number) : kind === 'large' ? largeAbove(what as Large, 0, false, dye) : pictureFor(what as Thing, colors);
     const [c, ctx] = blank(64, 64);
-    ctx.imageSmoothingEnabled = picture.width >= SIDE;
+    ctx.imageSmoothingEnabled = kind === 'ground' ? isPainted(what as Ground) : picture.width > 128;
     const dots = kind === 'ground' ? fineOf(what as Ground)[0] : DOTS;
     if (kind === 'ground') ctx.drawImage(picture, 0, 0, dots, dots, 0, 0, 64, 64);
     else if (kind === 'rough') ctx.drawImage(picture, 0, 0, 64, 64, 0, 0, 64, 64);

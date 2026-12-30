@@ -4,6 +4,7 @@ import { CITY_BUILDS } from './figures/cityThings.js';
 import { blank, chance, dot, DOTS, line, once, oval, speckled, TILE, type Ctx } from './pens.js';
 import { IRON, top } from './pieces.js';
 import { paintAbove, paintFront, widthOf, type Solid } from './solid.js';
+import { type Painter } from './softPens.js';
 
 const S = DOTS;
 type Joins = readonly [boolean, boolean, boolean, boolean];
@@ -148,7 +149,7 @@ export const CITY_ABOVES: Partial<Record<Thing, Above>> = {
 };
 
 const LIT = ['#d8439a', '#7a4fd8', '#3a7be0', '#a23ec4'];
-export const CITY_GROUNDS: Partial<Record<Ground, (ctx: Ctx) => void>> = {
+export const CITY_GROUNDS: Partial<Record<Ground, Painter>> = {
   asphalt(ctx) {
     speckled(ctx, '#383a3f', [['#33353a', 460, 4, 2], ['#3f4147', 420, 3, 2], ['#4b4e55', 130, 1, 1], ['#2b2d31', 120, 2, 1]]);
     for (let i = 0; i < 6; i++) { let [x, y] = [14 + chance(i, 41) * (TILE - 40), 14 + chance(i, 42) * (TILE - 34)]; const way = chance(i, 43) * 6.3; for (let n = 0; n < 7; n++) { const t = way + (chance(i, n, 44) - 0.5) * 1.8; const [nx, ny] = [Math.min(TILE - 4, Math.max(3, x + Math.cos(t) * 4)), Math.min(TILE - 4, Math.max(3, y + Math.sin(t) * 4))]; line(ctx, '#26282c', x, y, nx, ny, 1); [x, y] = [nx, ny]; } }

@@ -2,7 +2,8 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { SEA_BUILDS } from './figures/seaThings.js';
-import { blank, chance, dot, DOTS, once, oval, speckled, TILE, WOOD, type Ctx } from './pens.js';
+import { blank, chance, dot, DOTS, once, oval, TILE, WOOD, type Ctx } from './pens.js';
+import { earth, line as brush, scatter, shape } from './softPens.js';
 
 const S = DOTS;
 /** They grow in three shapes. */
@@ -72,12 +73,16 @@ export const SEA_GROUNDS = {
     }
   },
   /** Fallen leaves, large ones, on dark earth. */
-  jungle(ctx: Ctx) {
-    speckled(ctx, '#3f5a2c', [['#4a6a33', 420, 4, 2], ['#35502a', 380, 3, 2], ['#5a7a3c', 200, 3, 1], ['#6b5a34', 90, 3, 2], ['#2c4222', 140, 2, 2]]);
-    for (let k = 0; k < 34; k++) {
-      const [x, y, turn, long] = [chance(k, 72) * TILE, chance(k, 73) * TILE, chance(k, 74) * Math.PI * 2, 6 + chance(k, 75) * 6];
-      const tone = ['#6f9440', '#587d35', '#8a9a48', '#7f6a38'][k % 4]!;
-      for (let t = 0; t < long; t++) { const half = Math.sin((t / long) * Math.PI) * 2.6; for (let j = -half; j <= half; j++) dot(ctx, Math.abs(j) < 0.6 ? '#a6b964' : tone, (x + Math.cos(turn) * t - Math.sin(turn) * j + TILE) % TILE, (y + Math.sin(turn) * t + Math.cos(turn) * j + TILE) % TILE); }
-    }
+  jungle(ctx: Ctx, n: number) {
+    earth(ctx, n, '#3f5a2c', ['#4a6a33', '#35502a', '#5a7a3c', '#6b5a34'], 43, 0.55, 5, 18, 80);
+    scatter(n, 3.2, 72, 30, (x, y, i) => {
+      const [turn, long] = [chance(i, 74) * Math.PI * 2, 18 + chance(i, 75) * 18];
+      const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+      const at = (t: number, off: number) => [x + cos * t * long - sin * off * long, y + sin * t * long + cos * off * long] as const;
+      const leaf = [at(-0.5, 0), at(-0.15, 0.22), at(0.2, 0.18), at(0.5, 0), at(0.2, -0.18), at(-0.15, -0.22)];
+      shape(ctx, '#1f3019', leaf.map(([a, b]) => [a + 2, b + 3] as const), 0.45);
+      shape(ctx, ['#6f9440', '#587d35', '#8a9a48', '#7f6a38'][i % 4]!, leaf);
+      brush(ctx, '#a6b964', 1.2, ...at(-0.45, 0), ...at(0.4, 0), 0.7);
+    });
   },
 };

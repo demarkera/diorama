@@ -2,8 +2,9 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, halves, solidPictures, type Above } from './cityPlaces.js';
 import { WEST_BUILDS } from './figures/westThings.js';
-import { blank, chance, dot, DOTS, once, oval, speckled, TILE, WOOD, type Ctx } from './pens.js';
+import { blank, chance, dot, DOTS, once, oval, WOOD, type Ctx } from './pens.js';
 import { IRON } from './pieces.js';
+import { RES, earth, stroke } from './softPens.js';
 
 const S = DOTS;
 /** They grow in three shapes. */
@@ -74,16 +75,19 @@ export const WEST_ABOVES: Partial<Record<Thing, Above>> = {
 };
 
 export const WEST_GROUNDS = {
-  crackedEarth(ctx: Ctx) {
-    speckled(ctx, '#b98a5a', [['#b08150', 420, 4, 2], ['#c39566', 380, 3, 2], ['#cfa476', 90, 2, 1], ['#a37547', 80, 2, 1]]);
-    // Plates of dry mud: each crack lies between two of their middles; round the edge it goes on in the next one.
-    const n = 6;
-    const middle = (i: number, j: number) => { const [a, b] = [((i % n) + n) % n, ((j % n) + n) % n]; return [((i + 0.5 + (chance(a, b, 81) - 0.5) * 0.8) * TILE) / n, ((j + 0.5 + (chance(b, a, 82) - 0.5) * 0.8) * TILE) / n] as const; };
-    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
-      const [ci, cj] = [Math.floor((x * n) / TILE), Math.floor((y * n) / TILE)];
-      let [one, two] = [Infinity, Infinity];
-      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { const [mx, my] = middle(i, j); const far = Math.hypot(mx - x, my - y); if (far < one) [one, two] = [far, one]; else if (far < two) two = far; }
-      if (two - one < 1.3) dot(ctx, '#7d5633', x, y); else if (two - one < 2.6) dot(ctx, '#cda273', x, y);
+  crackedEarth(ctx: Ctx, n: number) {
+    earth(ctx, n, '#b98a5a', ['#b08150', '#c39566', '#a37547'], 39, 0.5);
+    // Plates of dry mud, two to a square each way: a crack from each corner to the next, which goes on in the next picture.
+    const [many, step] = [n * 2, RES / 2];
+    const corner = (i: number, j: number) => { const [a, b] = [((i % many) + many) % many, ((j % many) + many) % many]; return [(i + (chance(a, b, 81) - 0.5) * 0.7) * step, (j + (chance(b, a, 82) - 0.5) * 0.7) * step] as const; };
+    for (let j = 0; j <= many; j++) for (let i = 0; i <= many; i++) for (const [di, dj] of [[1, 0], [0, 1]] as const) {
+      // Bricked: every other row has no crack here and there.
+      if (dj && chance(i % many, j % many, 83) < 0.25) continue;
+      const [[ax, ay], [bx, by]] = [corner(i, j), corner(i + di, j + dj)];
+      const bend = (chance(i % many, j % many, di) - 0.5) * 9;
+      const at = [[ax, ay], [(ax + bx) / 2 + dj * bend, (ay + by) / 2 + di * bend], [bx, by]] as const;
+      stroke(ctx, '#cda273', 2, at.map(([x, y]) => [x + 2, y + 2] as const), 0.7);
+      stroke(ctx, '#7d5633', 2.2, at, 0.85);
     }
   },
 };

@@ -5,6 +5,8 @@
 import { chance, paintedBy, type Ctx } from './pens.js';
 
 /** Dots along a square of what is painted smooth. */
+/** Paints a ground of `n` squares, one way and the other. */
+export type Painter = (ctx: Ctx, n: number) => void;
 export const RES = 64;
 /** So many squares a painted ground is wide and high before it comes again. */
 export const SPAN = 12;
@@ -41,13 +43,47 @@ export function soft(ctx: Ctx, color: string, x: number, y: number, rx: number, 
   ctx.restore();
 }
 
-/** Uneven ground: many soft patches all over a picture that goes on. */
+/**
+ * Uneven ground: many soft patches all over a picture that goes on. Painted an eighth as fine and drawn large: they have no edges, and it
+ * is many times quicker.
+ */
 export function mottle(ctx: Ctx, width: number, height: number, colors: readonly string[], n: number, small: number, big: number, alpha: number, seed: number) {
+  const fine = 1 / 8;
+  const [low, pen] = canvas(width * fine, height * fine);
   for (let i = 0; i < n; i++) {
-    const r = small + chance(i, seed, 3) * (big - small);
-    wrapped(width, height, chance(i, seed, 1) * width, chance(i, seed, 2) * height, r, (x, y) => soft(ctx, colors[i % colors.length]!, x, y, r, r * (0.6 + chance(i, seed, 4) * 0.4), alpha));
+    const r = (small + chance(i, seed, 3) * (big - small)) * fine;
+    wrapped(width * fine, height * fine, chance(i, seed, 1) * width * fine, chance(i, seed, 2) * height * fine, r, (x, y) => soft(pen, colors[i % colors.length]!, x, y, r, r * (0.6 + chance(i, seed, 4) * 0.4), alpha));
   }
+  ctx.drawImage(low, 0, 0, width, height);
 }
+/** A ground of so many squares, one way and the other: its color, and uneven all over. */
+export function earth(ctx: Ctx, n: number, base: string, patches: readonly string[], seed: number, alpha = 0.42, many = 3.6, small = 28, big = 106) {
+  fill(ctx, base, 0, 0, n * RES, n * RES);
+  mottle(ctx, n * RES, n * RES, patches, Math.round(n * n * many), small, big, alpha, seed);
+}
+/** So many for each square of a ground that goes on, at places that stay. */
+export function scatter(n: number, each: number, seed: number, reach: number, draw: (x: number, y: number, i: number) => void) {
+  const side = n * RES;
+  for (let i = 0; i < Math.round(n * n * each); i++) wrapped(side, side, chance(i, seed, 1) * side, chance(i, seed, 2) * side, reach, (x, y) => draw(x, y, i));
+}
+
+/** A round or an oval. */
+export function disc(ctx: Ctx, color: string, x: number, y: number, rx: number, ry = rx, alpha = 1) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = tone(color);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+/** Something round that lies there: its shade, itself, and the light on it. */
+export function pebble(ctx: Ctx, color: string, x: number, y: number, rx: number, ry = rx * 0.75) {
+  disc(ctx, '#000000', x + rx * 0.2, y + ry * 0.35, rx * 1.05, ry, 0.3);
+  disc(ctx, color, x, y, rx, ry);
+  disc(ctx, '#ffffff', x - rx * 0.28, y - ry * 0.32, rx * 0.45, ry * 0.35, 0.2);
+}
+/** A straight line, round at its ends. */
+export const line = (ctx: Ctx, color: string, width: number, x0: number, y0: number, x1: number, y1: number, alpha = 1) => stroke(ctx, color, width, [[x0, y0], [x1, y1]], alpha);
 
 export const fill = (ctx: Ctx, color: string, x: number, y: number, w: number, h: number, alpha = 1) => {
   ctx.globalAlpha = alpha;

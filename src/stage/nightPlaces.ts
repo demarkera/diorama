@@ -2,7 +2,8 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { NIGHT_BUILDS } from './figures/nightThings.js';
-import { blank, chance, dot, DOTS, line, once, oval, speckled, TILE, type Ctx } from './pens.js';
+import { blank, chance, dot, DOTS, line, once, oval, TILE, type Ctx } from './pens.js';
+import { disc, earth, line as brush, scatter } from './softPens.js';
 
 const S = DOTS;
 const solid = solidPictures(NIGHT_BUILDS, []);
@@ -52,10 +53,14 @@ export const NIGHT_ABOVES: Partial<Record<Thing, Above>> = {
 
 export const NIGHT_GROUNDS = {
   /** Still, and deeper than a cellar should be. */
-  blackWater(ctx: Ctx) {
-    speckled(ctx, '#141c26', [['#101620', 240, 9, 3], ['#1b2632', 220, 8, 2]]);
-    for (let i = 0; i < 30; i++) { const [x, y, w] = [chance(i, 123) * TILE, chance(i, 124) * TILE, 5 + chance(i, 125) * 10]; for (const over of [0, -TILE]) { dot(ctx, '#33475a', x + over, y, w, 1); if (i % 3 === 0) dot(ctx, '#7f9cae', x + over + 2, y, w * 0.3, 1); } }
-    for (const [x, y] of [[34, 40], [96, 92]] as const) for (const [r, tone] of [[13, '#2a3b4c'], [12, '#141c26'], [7, '#2a3b4c'], [6, '#141c26']] as const) oval(ctx, tone, x, y, r, r * 0.72);
+  blackWater(ctx: Ctx, n: number) {
+    earth(ctx, n, '#141c26', ['#101620', '#1b2632', '#0e131c'], 51, 0.6, 3, 40, 120);
+    scatter(n, 0.45, 123, 30, (x, y, i) => {
+      const long = 10 + chance(i, 125) * 20;
+      brush(ctx, i % 3 ? '#33475a' : '#7f9cae', 1.8, x - long / 2, y, x + long / 2, y - long * 0.08, 0.75);
+    });
+    // Something that stirred, far down.
+    scatter(n, 0.04, 124, 30, (x, y) => { for (const [r, color] of [[26, '#2a3b4c'], [23, '#141c26'], [14, '#2a3b4c'], [11.5, '#141c26']] as const) disc(ctx, color, x, y, r, r * 0.72); });
   },
   checkers(ctx: Ctx) {
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const light = (x + y) % 2; const [a, b] = [x * 16, y * 16]; dot(ctx, light ? '#d8d2c4' : '#2c2a2e', a, b, 16, 16); dot(ctx, light ? '#ece7da' : '#403d42', a, b, 16, 1); dot(ctx, light ? '#b4ad9e' : '#1c1a1e', a, b + 15, 16, 1); if (chance(x, y, 126) > 0.6) line(ctx, light ? '#b4ad9e' : '#4a474c', a + 3, b + 4, a + 11, b + 11, 1); }

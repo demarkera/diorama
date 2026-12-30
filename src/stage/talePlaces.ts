@@ -3,6 +3,7 @@ import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { TALE_BUILDS } from './figures/taleThings.js';
 import { blank, chance, dot, DOTS, line, once, oval, speckled, TILE, type Ctx } from './pens.js';
+import { earth, line as brush, scatter } from './softPens.js';
 
 const S = DOTS;
 /** They grow in three shapes. */
@@ -53,9 +54,12 @@ export const TALE_ABOVES: Partial<Record<Thing, Above>> = {
 
 export const TALE_GROUNDS = {
   /** The red earth of a ranch. */
-  redEarth(ctx: Ctx) {
-    speckled(ctx, '#a8623c', [['#b46e46', 420, 4, 2], ['#985634', 380, 4, 2], ['#c07c52', 160, 3, 1], ['#84482a', 120, 2, 1]]);
-    for (let k = 0; k < 12; k++) { const [x, y] = [6 + chance(k, 103) * (TILE - 18), 6 + chance(k, 104) * (TILE - 14)]; if (k % 2) { line(ctx, '#7c4326', x, y, x + 6, y + 3, 1); line(ctx, '#7c4326', x + 6, y + 3, x + 10, y + 1, 1); } else for (const d of [-1.5, 0, 1.5]) line(ctx, '#9a9a48', x, y, x + d * 1.6, y - 4, 1); }
+  redEarth(ctx: Ctx, n: number) {
+    earth(ctx, n, '#a8623c', ['#b46e46', '#985634', '#c07c52', '#84482a'], 47, 0.34);
+    scatter(n, 0.8, 103, 14, (x, y, i) => {
+      if (i % 2) { brush(ctx, '#7c4326', 2, x, y, x + 12, y + 6, 0.7); brush(ctx, '#7c4326', 2, x + 12, y + 6, x + 20, y + 2, 0.7); }
+      else for (const d of [-1.5, 0, 1.5]) brush(ctx, '#9a9a48', 2.2, x, y, x + d * 3.5, y - 9);
+    });
   },
   /** Black and white stones in waves, as on the walks of a town at the sea. */
   wavePaving(ctx: Ctx) {
@@ -64,9 +68,13 @@ export const TALE_GROUNDS = {
     for (let k = 0; k < TILE; k += 4) { dot(ctx, 'rgba(120,112,98,.24)', k, 0, 1, TILE); dot(ctx, 'rgba(120,112,98,.24)', 0, k, TILE, 1); }
   },
   /** A river full of earth. */
-  brownWater(ctx: Ctx) {
-    speckled(ctx, '#7a5f45', [['#6f553d', 260, 9, 3], ['#866b50', 220, 8, 2]]);
+  brownWater(ctx: Ctx, n: number) {
+    earth(ctx, n, '#7a5f45', ['#6f553d', '#866b50', '#66503a'], 49, 0.55, 3, 40, 120);
     // The light of the sky on its waves says that it is water, and no earth.
-    for (let i = 0; i < 46; i++) { const [x, y, w] = [chance(i, 106) * TILE, chance(i, 107) * TILE, 5 + chance(i, 108) * 9]; for (const over of [0, -TILE]) { dot(ctx, '#a99a86', x + over, y, w, 1); dot(ctx, '#cfdade', x + over + 2, y, w * 0.4, 1); } }
+    scatter(n, 0.8, 106, 30, (x, y, i) => {
+      const long = 12 + chance(i, 108) * 18;
+      brush(ctx, '#cfdade', 4, x - long / 2, y, x + long / 2, y - long * 0.08, 0.12);
+      brush(ctx, '#cfdade', 1.6, x - long / 2, y, x + long / 2, y - long * 0.08, 0.45);
+    });
   },
 };

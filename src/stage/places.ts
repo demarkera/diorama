@@ -1,7 +1,8 @@
 /** The pictures of what the wizard's lab, the library, the throne room, the guard house, the arena, the river and the market need, as pieces.ts has those of dungeons, taverns and castles. */
 import type { Ground, Thing } from '../core/scenery.js';
 import { GOLD, IRON, RED, tiles, top, tube } from './pieces.js';
-import { blank, BUSH, chance, dot, DOTS, GREYS, line, once, oval, speckled, stone, WOOD, type Ctx } from './pens.js';
+import { blank, BUSH, chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
+import { disc, earth, line as brush, scatter, type Painter } from './softPens.js';
 
 const S = DOTS;
 const m = S / 2;
@@ -354,15 +355,25 @@ export const PLACE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins
 
 // ---------- the floors ----------
 
-export const PLACE_GROUNDS: Partial<Record<Ground, (ctx: Ctx) => void>> = {
+export const PLACE_GROUNDS: Partial<Record<Ground, Painter>> = {
   tiles(ctx) {
     tiles(ctx, 16, (x, y) => { const v = Math.floor(chance(x, y, 2) * 14); return (x + y) % 2 ? [206 + v, 196 + v, 172 + v] : [66 + v, 108 + v, 124 + v]; });
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { oval(ctx, '#b4553a', x * 32 + 8, y * 32 + 8, 2.4); oval(ctx, '#e8cd7c', x * 32 + 8, y * 32 + 8, 1); }
   },
-  straw(ctx) {
-    speckled(ctx, '#a78a44', [['#8a6f33', 300, 5, 1], ['#c6a85a', 420, 6, 1], ['#dcc27a', 260, 1, 5], ['#6f5727', 120, 3, 2]]);
+  straw(ctx: Ctx, n: number) {
+    earth(ctx, n, '#a78a44', ['#8a6f33', '#c6a85a', '#94782f'], 29, 0.36);
+    // Stalks, every way.
+    scatter(n, 16, 62, 30, (x, y, i) => {
+      const [turn, long] = [chance(i, 63) * Math.PI, 9 + chance(i, 64) * 13];
+      brush(ctx, ['#c6a85a', '#dcc27a', '#6f5727', '#8a6f33'][i % 4]!, 2, x - (Math.cos(turn) * long) / 2, y - (Math.sin(turn) * long) / 2, x + (Math.cos(turn) * long) / 2, y + (Math.sin(turn) * long) / 2, 0.75);
+    });
   },
-  gravel(ctx) {
-    speckled(ctx, '#8b867c', [['#6f6a61', 520, 3, 2], ['#a8a398', 460, 2, 2], ['#c3beb2', 160, 2, 1], ['#57534c', 160, 2, 1]]);
+  gravel(ctx: Ctx, n: number) {
+    earth(ctx, n, '#8b867c', ['#7d786e', '#999489'], 31, 0.5);
+    scatter(n, 22, 65, 10, (x, y, i) => {
+      const r = 3 + chance(i, 66) * 3.5;
+      disc(ctx, '#57534c', x + 1, y + 1.5, r, r * 0.75, 0.6);
+      disc(ctx, ['#6f6a61', '#a8a398', '#c3beb2', '#918c82'][i % 4]!, x, y, r, r * 0.75);
+    });
   },
 };

@@ -1,7 +1,7 @@
 /** The pictures of what stands in dungeons, taverns and castles, and of their floors: the second set of the scenery (sceneryArt.ts has the first, and puts both on the map). */
 import type { Ground, Thing } from '../core/scenery.js';
 import { blank, chance, dot, DOTS, GREYS, line, once, oval, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
-import { block, canvas, fill, footShade, RES, shape, soft, stroke, wrapped } from './softPens.js';
+import { RES, block, canvas, disc, earth, fill, footShade, pebble, scatter, shape, soft, stroke, type Painter, wrapped } from './softPens.js';
 
 export const IRON = ['#1f2226', '#34383e', '#4c5159', '#6f757f', '#9ba1ab', '#c9ced6'];
 export const GOLD = ['#5e4615', '#8c6a20', '#c9a13b', '#ecd07a'];
@@ -445,7 +445,7 @@ export const tiles = (ctx: Ctx, long: number, light: (x: number, y: number) => r
     dot(ctx, 'rgba(255,255,255,.16)', x * long, y * long, long - 1, 1);
   }
 };
-export const PIECE_GROUNDS: Partial<Record<Ground, (ctx: Ctx) => void>> = {
+export const PIECE_GROUNDS: Partial<Record<Ground, Painter>> = {
   cobbles(ctx) {
     dot(ctx, '#4a463f', 0, 0, TILE, TILE);
     for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
@@ -453,12 +453,19 @@ export const PIECE_GROUNDS: Partial<Record<Ground, (ctx: Ctx) => void>> = {
       for (const over of [0, -TILE]) stone(ctx, cx + over, cy, 4.6, 4.2, ['#5d5952', '#726d64', '#868076', '#9a9488'], x * 7 + y * 3);
     }
   },
-  cave(ctx) {
-    speckled(ctx, '#57524a', [['#4b4740', 430, 5, 3], ['#645e55', 360, 4, 2], ['#79736a', 80, 2, 1], ['#3a3731', 90, 3, 1]]);
-    for (let i = 0; i < 16; i++) stone(ctx, 8 + chance(i, 1) * (TILE - 16), 8 + chance(i, 2) * (TILE - 16), 2 + chance(i, 3) * 3, 2 + chance(i, 4) * 2, GREYS.slice(0, 4), i);
+  cave(ctx: Ctx, n: number) {
+    earth(ctx, n, '#57524a', ['#4b4740', '#645e55', '#79736a', '#3a3731'], 19, 0.36, 4.5, 20, 90);
+    scatter(n, 1.1, 58, 20, (x, y, i) => pebble(ctx, GREYS[1 + (i % 3)]!, x, y, 3 + chance(i, 59) * 6));
   },
-  moss(ctx) {
-    speckled(ctx, '#4c5a35', [['#5a6a3b', 380, 5, 3], ['#3f4b2d', 300, 4, 3], ['#71834a', 220, 2, 2], ['#6b665b', 60, 4, 2]]);
+  moss(ctx: Ctx, n: number) {
+    earth(ctx, n, '#4c5a35', ['#5a6a3b', '#3f4b2d', '#71834a'], 23, 0.55, 5, 18, 70);
+    // Cushions of it, and a stone that looks through.
+    scatter(n, 7, 60, 16, (x, y, i) => {
+      if (i % 19 === 0) return pebble(ctx, '#6b665b', x, y, 8, 5);
+      const r = 3 + chance(i, 61) * 5;
+      disc(ctx, '#3f4b2d', x + 1, y + 2, r, r * 0.8, 0.7);
+      disc(ctx, i % 2 ? '#5a6a3b' : '#71834a', x, y, r, r * 0.8, 0.8);
+    });
   },
   flagstones(ctx) {
     dot(ctx, '#3f3c37', 0, 0, TILE, TILE);

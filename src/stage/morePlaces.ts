@@ -1,7 +1,8 @@
 /** The pictures of a temple, a harbor, a graveyard, a camp, a mine and a sewer, as places.ts has those of the twelve before. */
 import type { Ground, Thing } from '../core/scenery.js';
 import { GOLD, IRON, RED, tube } from './pieces.js';
-import { blank, BUSH, chance, dot, DOTS, GREYS, line, once, oval, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
+import { blank, BUSH, chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
+import { disc, earth, scatter, type Painter } from './softPens.js';
 
 const S = DOTS;
 const m = S / 2;
@@ -203,9 +204,15 @@ export const MORE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins:
 
 // ---------- the floors ----------
 
-export const MORE_GROUNDS: Partial<Record<Ground, (ctx: Ctx) => void>> = {
-  sewage(ctx) {
-    speckled(ctx, '#4d5a2a', [['#434f24', 260, 9, 2], ['#5b6a32', 240, 8, 1], ['#6f8040', 90, 6, 1], ['#39431e', 90, 6, 2]]);
-    for (let i = 0; i < 26; i++) { const [x, y] = [6 + chance(i, 31) * (TILE - 12), 6 + chance(i, 32) * (TILE - 12)]; loop(ctx, '#7f9148', x, y, 1.6 + chance(i, 33) * 1.6, 1.4 + chance(i, 33) * 1.4, 1); }
+export const MORE_GROUNDS: Partial<Record<Ground, Painter>> = {
+  sewage(ctx: Ctx, n: number) {
+    earth(ctx, n, '#4d5a2a', ['#434f24', '#5b6a32', '#39431e', '#6f8040'], 37, 0.55, 5, 16, 70);
+    // What rises in it.
+    scatter(n, 1.4, 31, 12, (x, y, i) => {
+      const r = 2.5 + chance(i, 33) * 4;
+      disc(ctx, '#8d9e55', x, y, r, r * 0.8, 0.75);
+      disc(ctx, '#4d5a2a', x + 0.5, y + 0.8, r * 0.7, r * 0.55);
+      disc(ctx, '#c8d490', x - r * 0.4, y - r * 0.4, 1.2);
+    });
   },
 };
