@@ -5,7 +5,7 @@ import { BONE, DARK, GOLD, isBow, isCrossbow, isGlove, isShot, shade, STEEL, typ
 import { BELOW, heldInPhoto, holdWeapon, offTheGround, quiver } from './arms.js';
 import { BOTH, buildHead, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
-import { grained, lock, loft } from './beast.js';
+import { grained, loft } from './beast.js';
 import { drawHand } from './hands.js';
 import { mix, mixHold, mixV, stepOf } from './motions.js';
 import type { Stuff } from './photo.js';
@@ -600,15 +600,17 @@ export const MONSTERS = {
       fangs(kit, 11, -5.8, true, [-2.4, 1.6], 3);
       eyesOf(kit, hurt, 8.8, 2, 4, [240, 236, 120], [40, 30, 34], shade(HAG, 0.5));
       kit.next().ball(hair, [-3, 4, 0], [10.4, 10.4, 11]);
-      // Thin strands, each of its own length, that part at the face and fall in waves.
-      for (const [n, [x, z, long]] of ([[3, 10, 24], [-1, 11, 27], [-4, 11, 30], [-7, 9.4, 33], [-10, 7, 34], [-12, 3.6, 31], [-12, 0, 36], [-12, -3.6, 30], [-10, -7, 32], [-7, -9.4, 34], [-4, -11, 30], [-1, -11, 25], [3, -10, 22]] as const).entries()) {
-        if (n % 2 === 0) kit.next();
-        for (const [k, out] of [[0, 1], [1, -1]] as const) {
-          const far = long - k * 7 - (n % 3) * 2;
-          const root: V = [x * 0.7 + k * 1.2, 9 - k, z * 0.82 + out * 0.8];
-          lock(kit, shade(hair, [1, 0.84, 1.12, 0.92][(n + k * 2) % 4]!), root, [x - 1.6 - k, 6 - far * 0.5, z * 1.22 + out * 2.4], [x + 0.6 - k * 2, 6 - far, z * 1.06 + out * 1.2], 1.7 - k * 0.3, 0.7);
+      // Many thin strands in one mass, each of its own length and wave, that part at the face.
+      kit.next().as('hair', () => kit.small(() => {
+        for (let n = 0; n < 34; n++) {
+          // Round the back of the head, from one side of the face to the other.
+          const t = 0.95 + (n / 33) * (Math.PI * 2 - 1.9);
+          const [cos, sin, far] = [Math.cos(t), Math.sin(t), 20 + ((n * 7) % 11) * 1.5 + (Math.cos(t) < 0 ? 6 : 0)];
+          const at = (q: number, out: number): V => [cos * out - 2, 9 - far * q, sin * out];
+          const wave = (n % 2 ? 1 : -1) * 1.4;
+          loft(kit, shade(hair, [1, 0.78, 1.14, 0.9, 0.68][n % 5]!), [[[cos * 4 - 3, 14.4, sin * 4], 0.8, 0.9], [at(0.25, 11.8), 0.8, 1], [at(0.62, 12.4 + wave), 0.6, 0.8], [at(1, 12 - wave), 0.1, 0.1]], 4);
         }
-      }
+      }));
       kit.next().ball([96, 136, 66], [-2, 13, -3], [5, 2.6, 4.4]);
       kit.ball([200, 120, 160], [3, 13, 3], 2.6);
     },
