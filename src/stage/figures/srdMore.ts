@@ -1376,10 +1376,10 @@ const fitted = (k: number, build: SrdBuild): SrdBuild => (kit, stance, accent, w
 export const SRD_MORE = {
   'hill-giant': fitted(0.975, hillGiant), 'stone-giant': fitted(0.985, stoneGiant), 'frost-giant': fitted(0.965, frostGiant), 'fire-giant': fitted(0.945, fireGiant), 'cloud-giant': cloudGiant, 'storm-giant': fitted(0.945, stormGiant), ettin: fitted(0.975, ettin),
   'clay-golem': clayGolem, 'stone-golem': stoneGolem, 'iron-golem': fitted(0.905, ironGolem),
-  balor: fitted(0.945, balor), 'pit-fiend': fitted(0.955, pitFiend), 'horned-devil': fitted(0.965, hornedDevil), 'ice-devil': iceDevil, 'barbed-devil': barbedDevil, 'bearded-devil': fitted(0.945, beardedDevil), 'bone-devil': boneDevil, 'chain-devil': chainDevil,
+  balor: fitted(0.945, balor), 'pit-fiend': fitted(0.955, pitFiend), 'horned-devil': fitted(0.965, hornedDevil), 'ice-devil': iceDevil, 'barbed-devil': barbedDevil, 'bearded-devil': fitted(0.945, beardedDevil), 'bone-devil': fitted(0.98, boneDevil), 'chain-devil': chainDevil,
   erinyes: fitted(0.985, erinyes), succubus, 'night-hag': nightHag, vrock: fitted(0.945, vrock), glabrezu, hezrou, nalfeshnee, dretch, lemure, rakshasa, marilith: fitted(0.925, marilith), 'hell-hound': hellHound,
   'green-hag': greenHag, 'sea-hag': seaHag, lich, 'vampire-spawn': vampireSpawn, vampire, 'vampire-mist': mist, medusa,
-  treant, 'awakened-tree': awakenedTree, 'awakened-shrub': awakenedShrub, 'shambling-mound': shamblingMound,
+  treant, 'awakened-tree': awakenedTree, 'awakened-shrub': awakenedShrub, 'shambling-mound': fitted(0.98, shamblingMound),
   raven, vulture, eagle, 'giant-eagle': giantEagle, hawk, 'blood-hawk': bloodHawk, roc, 'raven-swarm': ravens,
   'reef-shark': reefShark, 'hunter-shark': hunterShark, 'giant-shark': giantShark, 'killer-whale': orca,
   aboleth, chuul, cloaker, 'gibbering-mouther': gibberingMouther, otyugh, griffon: fitted(0.97, griffon), 'guardian-naga': fitted(0.945, naga),
