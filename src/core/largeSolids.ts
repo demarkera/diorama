@@ -111,7 +111,7 @@ export const SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   bench(s) {
     // The box under it is solid: dark, so that it is read as the shade between the legs.
     s.block(`plankUp ${WOOD[0]}`, 0.1, 0.3, 1.8, 0.4, 0, 0.2, 0.008);
-    for (const x of [0.2, 1.8]) for (const y of [0.31, 0.69]) s.tube('iron #34383e', [x, y, 0], [x, y, 0.24], 0.06, 0.05, 6);
+    for (const x of [0.2, 1.8]) for (const y of [0.31, 0.69]) s.tube(`grain ${WOOD[4]}`, [x, y, 0], [x, y, 0.24], 0.075, 0.06, 6);
     for (const y of [0.29, 0.43, 0.57]) s.block(`grain ${WOOD[3]}`, 0.1, y, 1.8, 0.13, 0.225, 0.3, 0.016);
   },
   pew(s) {
@@ -132,8 +132,8 @@ export const SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     s.block(`plankUp ${WOOD[1]}`, 0, 0, 3, 2, 0, 0.33, 0.008);
     for (let x = 0.05; x < 3; x += 0.58) for (const y of [0.04, 1.96]) s.turned(BEAM, x, y, [[0, 0.05], [0.33, 0.05]], 6, null);
     for (let y = 0.52; y < 1.8; y += 0.48) for (const x of [0.04, 2.96]) s.turned(BEAM, x, y, [[0, 0.05], [0.33, 0.05]], 6, null);
-    // The iron band round the edge of the floor.
-    for (const [a, b] of [[[0, 0], [3, 0]], [[3, 0], [3, 2]], [[3, 2], [0, 2]], [[0, 2], [0, 0]]] as const) for (let k = 0; k < 3; k++) s.tube('iron #34383e', [a[0] + (b[0] - a[0]) * k / 3, a[1] + (b[1] - a[1]) * k / 3, 0.39], [a[0] + (b[0] - a[0]) * (k + 1) / 3, a[1] + (b[1] - a[1]) * (k + 1) / 3, 0.39], 0.03, 0.03, 5, null);
+    // Its frame of pale wood round the edge of the floor.
+    for (const [a, b] of [[[0, 0], [3, 0]], [[3, 0], [3, 2]], [[3, 2], [0, 2]], [[0, 2], [0, 0]]] as const) for (let k = 0; k < 3; k++) s.tube(`grain ${WOOD[4]}`, [a[0] + (b[0] - a[0]) * k / 3, a[1] + (b[1] - a[1]) * k / 3, 0.39], [a[0] + (b[0] - a[0]) * (k + 1) / 3, a[1] + (b[1] - a[1]) * (k + 1) / 3, 0.39], 0.045, 0.045, 5, null);
   },
   bunkBed(s) {
     s.block(`plankUp ${WOOD[0]}`, 0.13, 0.12, 0.74, 1.76, 0, 0.9, 0.006, `plank ${WOOD[1]}`);

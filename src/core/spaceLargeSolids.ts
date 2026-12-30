@@ -122,6 +122,8 @@ export const SPACE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   landingPad(s) {
     const rim = `metal #454a54`;
     for (let k = 0; k < 3; k++) for (const [x, y, w, h] of [[k, 0, 1, 0.12], [k, 2.88, 1, 0.12], [0, k, 0.12, 1], [2.88, k, 0.12, 1]] as const) s.block(rim, x, y, w, h, 0, 0.13, 0.03);
+    // A painted line along the rim, of the color of the lines on the floor.
+    for (let k = 0; k < 3; k++) for (const [x, y, w, h] of [[k, 0.02, 1, 0.08], [k, 2.9, 1, 0.08], [0.02, k, 0.08, 1], [2.9, k, 0.08, 1]] as const) s.top('paint #e0b43c', x, y, w, h, 0.142);
     for (const x of [0.22, 2.78]) for (const y of [0.22, 2.78]) { s.turned(DARK, x, y, [[0.12, 0.13], [0.18, 0.1]], 10); s.lump('flat #ff6a50', x, y, 0.17, 0.08, 0.08, 0.08, 8, 3, 0); }
     for (let k = 0.6; k < 2.5; k += 0.45) for (const [x, y] of [[k, 0.06], [k, 2.94], [0.06, k], [2.94, k]] as const) s.lump(LIT, x, y, 0.13, 0.045, 0.045, 0.045, 6, 2, 0);
   },
