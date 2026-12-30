@@ -40,8 +40,9 @@ export const meshPicture = () => once('chain-link', () => {
 });
 export const railingPicture = () => once('metal railing', () => {
   const [c, ctx] = doubled(20, 30);
-  for (const y of [1, 14]) block(ctx, IRON[2]!, 0, y, 20, 4, 1.5, 0.4, 0.2);
+  for (const y of [1, 14]) { block(ctx, IRON[2]!, 0, y, 20, 4, 1.5, 0.4, 0.2); fill(ctx, '#c3c9d3', 4, y + 0.5, 15, 1); }
   block(ctx, IRON[2]!, 0, 0, 4, 30, 1.5, 0.3, 0.2);
+  fill(ctx, '#9aa1ad', 0.5, 1, 1, 28);
   block(ctx, IRON[1]!, 0, 28, 6, 2, 1, 0, 0);
   return c;
 });
