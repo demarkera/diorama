@@ -127,10 +127,10 @@ function memory() {
     const limit = kept.bytes;
     const chair = takePhotos('chair', 0)!;
     const release = holdPhotos(chair);
-    takePhotos('table', 0);
+    takePhotos('cage', 0);
     kept.bytes = photoBytes();
     for (const thing of ['chest', 'barrel', 'statue', 'throne'] as const) takePhotos(thing, 0);
-    const made = { chair: photosTaken('chair', 0) === chair, table: !!photosTaken('table', 0) };
+    const made = { chair: photosTaken('chair', 0) === chair, cage: !!photosTaken('cage', 0) };
     release();
     kept.bytes = limit;
     return made;

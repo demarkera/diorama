@@ -50,7 +50,7 @@ test('a white thing is white, not beige, and a light grey one light grey', async
 
 test('with room for little, the photos on a map stay and old ones go', async ({ page }) => {
   await open(page);
-  expect(await page.evaluate(() => engine.memory())).toEqual({ chair: true, table: false });
+  expect(await page.evaluate(() => engine.memory())).toEqual({ chair: true, cage: false });
 });
 
 test('after the browser takes its drawing context away, the photos are taken anew', async ({ page }) => {
