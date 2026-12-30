@@ -10,7 +10,7 @@ import { isOwn } from '../core/large.js';
 import { isDeck, largeAbove } from './largeArt.js';
 import { dyeOf, type Dye } from './dye.js';
 import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
-import { RES, SPAN, block, canvas, disc, earth, fill, footShade, line as brush, pebble, scatter, shape, soft, stroke, type Painter } from './softPens.js';
+import { RES, SPAN, block, canvas, disc, doubled, earth, fill, footShade, line as brush, pebble, scatter, shape, soft, stroke, type Painter } from './softPens.js';
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
@@ -331,28 +331,35 @@ function ribbedPicture(): HTMLCanvasElement { return once('side ribbed', () => {
   fill(ctx, IRON[0]!, 0, c.height - 5, RES, 5);
   return c;
 }); }
-/** A leaf of a door: one square wide, two high. */
 export const doorPicture = (dye: Dye | null = null) => dyed(dye, () => once('door', () => {
-  const [c, ctx] = blank(36, 84);
-  for (let k = 0; k < 6; k++) { dot(ctx, WOOD[k % 2 ? 2 : 3]!, k * 6, 0, 6, 84); dot(ctx, WOOD[0]!, k * 6 + 5, 0, 1, 84); }
-  for (const y of [10, 66]) { dot(ctx, '#3f4247', 0, y, 36, 6); dot(ctx, '#777c85', 0, y, 36, 1); }
-  oval(ctx, '#c9a13b', 29, 44, 3);
+  const [c, ctx] = doubled(36, 84);
+  fill(ctx, WOOD[0]!, 0, 0, 36, 84);
+  for (let k = 0; k < 6; k++) {
+    block(ctx, WOOD[k % 2 ? 2 : 3]!, k * 6 + 0.3, 0.5, 5.2, 83, 1, 0.14, 0.2);
+    for (let g = 0; g < 2; g++) brush(ctx, WOOD[1]!, 0.6, k * 6 + 2 + g * 2, 8 + chance(k, g) * 30, k * 6 + 2.4 + g * 2, 44 + chance(g, k) * 34, 0.6);
+  }
+  for (const y of [10, 66]) {
+    block(ctx, '#3f4247', 0, y, 36, 6, 1, 0.3, 0.2);
+    for (const x of [3, 15, 27, 33]) disc(ctx, '#777c85', x, y + 3, 1.2);
+  }
+  disc(ctx, '#3f4247', 29, 44, 4);
+  disc(ctx, '#c9a13b', 29, 44, 3);
+  disc(ctx, '#ecd07a', 28.2, 43.2, 1);
   return c;
 }));
 /** Half a square of what joins from square to square without being a wall. */
 export const railingOf = (thing: Thing, colors: Colors | null = null) => dyed(dyeOf(thing, colors), () => RAILINGS[thing]?.() ?? null);
 const RAILINGS: Partial<Record<Thing, () => HTMLCanvasElement>> = { fence: () => fencePicture(), bars: barsPicture, shipRail: shipRailPicture, ironFence: ironFencePicture, chainFence: meshPicture, railing: railingPicture, hitchingRail: hitchingPicture };
-/** Half a square of fence: its post at the left. */
 const fencePicture = () => once('fence', () => {
-  const [c, ctx] = blank(20, 30);
-  for (const y of [8, 19]) { dot(ctx, WOOD[3]!, 0, y, 20, 4); dot(ctx, WOOD[1]!, 0, y + 3, 20, 1); }
-  dot(ctx, WOOD[2]!, 0, 1, 3, 29);
-  dot(ctx, WOOD[4]!, 0, 1, 1, 29);
+  const [c, ctx] = doubled(20, 30);
+  for (const y of [8, 19]) block(ctx, WOOD[3]!, 0, y, 20, 4, 1.2, 0.2, 0.3);
+  block(ctx, WOOD[2]!, 0, 1, 3.4, 29, 1.4, 0.3, 0.3);
   return c;
 });
 export const postPicture = (dye: Dye | null = null) => dyed(dye, () => once('post', () => {
-  const [c, ctx] = blank(6, 30);
-  dot(ctx, WOOD[2]!, 0, 0, 6, 30); dot(ctx, WOOD[4]!, 0, 0, 2, 30); dot(ctx, WOOD[4]!, 0, 0, 6, 2);
+  const [c, ctx] = doubled(6, 30);
+  block(ctx, WOOD[2]!, 0, 0, 6, 30, 1.6, 0.34, 0.34);
+  disc(ctx, WOOD[4]!, 3, 1.4, 2.6, 1.3);
   return c;
 }));
 
@@ -614,7 +621,8 @@ function turnedDots(c: HTMLCanvasElement, eighths: number): HTMLCanvasElement {
   return to;
 }
 
-const SMOOTH_ABOVES: readonly Thing[] = ['wall', 'caveWall', 'timberWall'];
+/** What has no body: from above it is painted smooth. */
+const SMOOTH_ABOVES: readonly Thing[] = ['wall', 'doorway', 'pillar', 'fence', 'table', 'crate', 'shelf', 'caveWall', 'timberWall', 'castleWall', 'battlement', 'door', 'portcullis', 'stairs', 'trapdoor', 'bones', 'sarcophagus', 'altar', 'counter', 'alchemy', 'desk', 'fruit', 'magicCircle', 'bars', 'blood', 'lilies', 'shipRail', 'openGrave', 'ironFence', 'rails', 'grate', 'slime', 'chainFence', 'railing', 'barCounter', 'labBench', 'cables', 'concreteWall', 'steelWall', 'plankWall', 'swingDoors', 'hitchingRail', 'hullWall', 'bambooWall', 'shipWall', 'paintedWall', 'mudWall', 'sootWall', 'paperWall', 'openDoor', 'lockedDoor', 'openPortcullis'];
 /** Drawn round the middle of a square, on three by three. `wall`: what a way goes through, and its colors; `turn`: so many eighths round. */
 function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall = 'wall', wallDye = null, turn = 0, dye = null }: { wall?: Wall; wallDye?: Dye | null; turn?: number; dye?: Dye | null } = {}): HTMLCanvasElement {
   const [left, right, up, down] = joins as [boolean, boolean, boolean, boolean];
@@ -628,8 +636,8 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
     const m = S / 2;
     const box = (color: string, inset: number, lit?: string) => {
       const [x0, y0, x1, y1] = [left ? 0 : inset, up ? 0 : inset, right ? S : S - inset, down ? S : S - inset];
-      dot(ctx, color, x0, y0, x1 - x0, y1 - y0);
-      if (lit) { if (!up) dot(ctx, lit, x0, y0, x1 - x0, 1); if (!left) dot(ctx, lit, x0, y0, 1, y1 - y0); }
+      fill(ctx, color, x0, y0, x1 - x0, y1 - y0);
+      if (lit) { if (!up) fill(ctx, lit, x0, y0, x1 - x0, 1); if (!left) fill(ctx, lit, x0, y0, 1, y1 - y0); }
     };
     PIECE_ABOVES[thing]?.(ctx, shape, [left, right, up, down]);
     MOVING_ABOVES[thing]?.(ctx, shape);
@@ -701,50 +709,61 @@ function aboveOf(thing: Thing, shape: number, joins: readonly boolean[], { wall 
       case 'lockedDoor':
       case 'openPortcullis':
         // A worn sill between two jambs, and the leaf: standing open, or shut.
-        dot(ctx, '#5f5a51', 0, 0, S, S);
-        for (let i = 0; i < 30; i++) dot(ctx, i % 2 ? '#6d675d' : '#524d45', chance(i, 1) * 28, chance(i, 2) * 30, 4, 2);
+        fill(ctx, '#5f5a51', 0, 0, S, S);
+        for (let i = 0; i < 12; i++) soft(ctx, i % 2 ? '#6d675d' : '#524d45', 2 + chance(i, 1) * 28, 2 + chance(i, 2) * 28, 6, 4, 0.9);
         dyed(wallDye, () => {
           for (const at of [0, S - 4]) {
             const [dark, light] = JAMBS[wall];
-            if (goesAcross(joins)) { dot(ctx, dark, at, 0, 4, S); dot(ctx, light, at + 1, 0, 2, S); } else { dot(ctx, dark, 0, at, S, 4); dot(ctx, light, 0, at + 1, S, 2); }
+            if (goesAcross(joins)) { fill(ctx, dark, at, 0, 4, S); fill(ctx, light, at + 1, 0, 2, S); } else { fill(ctx, dark, 0, at, S, 4); fill(ctx, light, 0, at + 1, S, 2); }
           }
         });
         if (leafOf(thing) === 'shut' || leafOf(thing) === 'bars') {
           shutFromAbove(ctx, thing === 'portcullis', goesAcross(joins));
           // Its keyhole: only the game master's map has one.
-          if (thing === 'lockedDoor') { dot(ctx, '#15110e', 11, 11, 10, 10); dot(ctx, '#e6c35a', 12, 12, 8, 8); dot(ctx, '#15110e', 15, 14, 2, 4); }
+          if (thing === 'lockedDoor') { disc(ctx, '#15110e', m, m, 5.6); disc(ctx, '#e6c35a', m, m, 4.4); disc(ctx, '#15110e', m, m - 0.8, 1.4); fill(ctx, '#15110e', m - 0.7, m - 0.5, 1.4, 3); }
         } else if (leafOf(thing) === 'swing') swingFromAbove(ctx, goesAcross(joins));
         else if (leafOf(thing) !== 'open') break;
-        else if (goesAcross(joins)) { dot(ctx, WOOD[0]!, 4, 2, 7, 28); dot(ctx, WOOD[3]!, 5, 3, 5, 26); dot(ctx, '#e6c35a', 7, 24, 2, 2); }
-        else { dot(ctx, WOOD[0]!, 2, 4, 28, 7); dot(ctx, WOOD[3]!, 3, 5, 26, 5); dot(ctx, '#e6c35a', 24, 7, 2, 2); }
+        else if (goesAcross(joins)) { block(ctx, WOOD[0]!, 4, 2, 7, 28, 1.5, 0, 0); block(ctx, WOOD[3]!, 5, 3, 5, 26, 1); disc(ctx, '#e6c35a', 8, 25, 1.2); }
+        else { block(ctx, WOOD[0]!, 2, 4, 28, 7, 1.5, 0, 0); block(ctx, WOOD[3]!, 3, 5, 26, 5, 1); disc(ctx, '#e6c35a', 25, 8, 1.2); }
         break;
-      case 'pillar': oval(ctx, '#37322c', m, m, 11.5); oval(ctx, '#8b8478', m, m, 9.5); oval(ctx, '#a8a195', m - 1, m - 1, 7); oval(ctx, '#8b8478', m, m, 4); break;
+      case 'pillar': disc(ctx, '#37322c', m, m, 11.5); disc(ctx, '#8b8478', m, m, 9.6); disc(ctx, '#a8a195', m - 1, m - 1, 7); disc(ctx, '#8b8478', m, m, 4); soft(ctx, '#ffffff', m - 3, m - 3.5, 5, 5, 0.3); break;
       case 'fence': {
         const go = joins.some(Boolean) ? joins : [true, true, false, false];
         SIDES4.forEach(([dx, dy], k) => {
           if (!go[k]) return;
-          for (const off of [-2, 2]) line(ctx, WOOD[off < 0 ? 4 : 2]!, m + (dy ? off : 0), m + (dx ? off : 0), m + dx * m + (dy ? off : 0), m + dy * m + (dx ? off : 0), 2);
+          for (const off of [-2, 2]) brush(ctx, WOOD[off < 0 ? 4 : 2]!, 2, m + (dy ? off : 0), m + (dx ? off : 0), m + dx * m + (dy ? off : 0), m + dy * m + (dx ? off : 0));
         });
-        dot(ctx, WOOD[0]!, m - 4, m - 4, 8, 8); dot(ctx, WOOD[4]!, m - 3, m - 3, 6, 6);
+        block(ctx, WOOD[0]!, m - 4, m - 4, 8, 8, 2, 0, 0);
+        block(ctx, WOOD[4]!, m - 3, m - 3, 6, 6, 1.6, 0.2, 0.2);
         break;
       }
-      case 'table':
+      case 'table': {
         box('#2e1d10', 2);
-        for (let k = 0; k < 4; k++) dot(ctx, k % 2 ? '#ae814d' : '#bd915c', left ? 0 : 4, Math.max(k * 8, up ? 0 : 4), S - (left ? 0 : 4) - (right ? 0 : 4), Math.min(k * 8 + 7, down ? S : S - 4) - Math.max(k * 8, up ? 0 : 4));
+        const [x0, x1] = [left ? 0 : 3.6, right ? S : S - 3.6];
+        for (let k = 0; k < 4; k++) {
+          const [y0, y1] = [Math.max(k * 8, up ? 0 : 3.6), Math.min(k * 8 + 7.4, down ? S : S - 3.6)];
+          fill(ctx, k % 2 ? '#ae814d' : '#bd915c', x0, y0, x1 - x0, y1 - y0);
+          fill(ctx, '#d2a56c', x0, y0, x1 - x0, 0.8, 0.7);
+        }
         break;
+      }
       case 'chair': dot(ctx, WOOD[1]!, 8, 7, 16, 18); dot(ctx, WOOD[4]!, 9, 12, 14, 12); dot(ctx, WOOD[3]!, 9, 17, 14, 1); dot(ctx, WOOD[2]!, 8, 7, 16, 4); break;
       case 'barrel': oval(ctx, '#3f4247', m, m, 11.5); oval(ctx, WOOD[3]!, m, m, 9.5); for (const x of [-5, 0, 5]) dot(ctx, WOOD[1]!, m + x, m - 8, 1, 16); oval(ctx, WOOD[0]!, m + 3, m + 3, 1.5); break;
       case 'crate':
-        dot(ctx, WOOD[0]!, 3, 3, 26, 26);
-        for (let k = 0; k < 4; k++) dot(ctx, WOOD[k % 2 ? 3 : 2]!, 4, 4 + k * 6, 24, 5);
-        line(ctx, WOOD[4]!, 6, 25, 25, 6, 3);
-        for (const [x, y, w, h] of [[4, 4, 24, 3], [4, 25, 24, 3], [4, 4, 3, 24], [25, 4, 3, 24]] as const) dot(ctx, WOOD[4]!, x, y, w, h);
+        block(ctx, WOOD[0]!, 3, 3, 26, 26, 2.5, 0, 0);
+        for (let k = 0; k < 4; k++) block(ctx, WOOD[k % 2 ? 3 : 2]!, 4, 4 + k * 6, 24, 5.4, 1);
+        brush(ctx, WOOD[4]!, 3, 7, 25, 25, 7);
+        for (const [x, y, w, h] of [[4, 4, 24, 3], [4, 25, 24, 3], [4, 4, 3, 24], [25, 4, 3, 24]] as const) block(ctx, WOOD[4]!, x, y, w, h, 1, 0.16, 0.2);
+        for (const x of [5.5, 26.5]) for (const y of [5.5, 26.5]) disc(ctx, WOOD[1]!, x, y, 0.8);
         break;
       case 'chest': dot(ctx, WOOD[0]!, 3, 7, 26, 18); dot(ctx, WOOD[3]!, 4, 8, 24, 15); dot(ctx, WOOD[4]!, 4, 9, 24, 4); for (const x of [5, 14, 24]) dot(ctx, '#c9a13b', x, 8, 3, 16); dot(ctx, '#e6c35a', 13, 21, 5, 4); break;
       case 'shelf':
         box(WOOD[1]!, 0, WOOD[4]);
-        if (goesAcross(joins)) for (let x = 2, i = 0; x < S - 3; i++, x += 4) dot(ctx, ['#8c2f2a', '#2f5d7c', '#3f6b3a', '#b08a3a', '#5b3a6e'][Math.floor(chance(i, 4) * 5)]!, x, 6, 3, 20);
-        else for (let y = 2, i = 0; y < S - 3; i++, y += 4) dot(ctx, ['#8c2f2a', '#2f5d7c', '#3f6b3a', '#b08a3a', '#5b3a6e'][Math.floor(chance(i, 4) * 5)]!, 6, y, 20, 3);
+        for (let at = 2, i = 0; at < S - 3; i++, at += 4) {
+          const color = ['#8c2f2a', '#2f5d7c', '#3f6b3a', '#b08a3a', '#5b3a6e'][Math.floor(chance(i, 4) * 5)]!;
+          if (goesAcross(joins)) block(ctx, color, at, 6, 3.4, 20, 1, 0.3, 0.2);
+          else block(ctx, color, 6, at, 20, 3.4, 1, 0.3, 0.2);
+        }
         break;
       case 'statue': dot(ctx, GREYS[1]!, 3, 3, 26, 26); dot(ctx, GREYS[3]!, 5, 5, 22, 22); oval(ctx, GREYS[2]!, m, m, 10, 5.5); oval(ctx, GREYS[4]!, m, m, 4.5); oval(ctx, GREYS[5]!, m - 1, m - 1, 2.5); break;
       case 'brazier': oval(ctx, '#2c2f34', m, m, 10); oval(ctx, '#6d727b', m, m, 8.5); oval(ctx, '#c4431a', m, m, 6.5); for (let i = 0; i < 9; i++) oval(ctx, i % 2 ? '#ffc14a' : '#ff7a22', m + Math.cos(i * 2.4) * 4, m + Math.sin(i * 2.4) * 4, 1.8); break;
@@ -966,7 +985,7 @@ export function signOf(what: Thing | Ground | Rough | Large | number, kind: 'thi
   if (!url) {
     const picture = kind === 'ground' ? groundPicture(what as Ground, 1) : kind === 'rough' ? roughTile(what as Rough) : kind === 'height' ? heightPicture(what as number) : kind === 'large' ? largeAbove(what as Large, 0, false, dye) : pictureFor(what as Thing, colors);
     const [c, ctx] = blank(64, 64);
-    ctx.imageSmoothingEnabled = kind === 'ground' || picture.width > 128;
+    ctx.imageSmoothingEnabled = kind === 'ground' || picture.width > 128 || SMOOTH_ABOVES.includes(what as Thing);
     if (kind === 'ground') ctx.drawImage(picture, 0, 0, RES, RES, 0, 0, 64, 64);
     else if (kind === 'rough') ctx.drawImage(picture, 0, 0, 64, 64, 0, 0, 64, 64);
     else {
@@ -998,15 +1017,15 @@ function pictureFor(thing: Thing, colors: Colors | null = null): HTMLCanvasEleme
   }
   if (isWay(thing)) return wayPicture(thing, dye);
   if (thing === 'fence') {
-    const [c, ctx] = blank(43, 30);
-    for (const x of [0, 20]) ctx.drawImage(railingOf(thing, colors)!, x, 0);
-    ctx.drawImage(postPicture(dye), 0, 0, 3, 30, 40, 0, 3, 30);
+    const [c, ctx] = canvas(86, 60);
+    for (const x of [0, 40]) ctx.drawImage(railingOf(thing, colors)!, x, 0);
+    ctx.drawImage(postPicture(dye), 0, 0, 6, 60, 80, 0, 6, 60);
     return c;
   }
   const railing = railingOf(thing, colors);
   if (railing) {
-    const [c, ctx] = blank(41, railing.height);
-    for (const x of [0, 20]) ctx.drawImage(railing, x, 0);
+    const [c, ctx] = canvas(82, railing.height);
+    for (const x of [0, 40]) ctx.drawImage(railing, x, 0);
     return c;
   }
   const above = aboveOf(thing, 0, ALONE, { dye });
@@ -1024,7 +1043,7 @@ function wayPicture(way: Way, dye: Dye | null): HTMLCanvasElement {
   ctx.drawImage(brickPicture(), 0, 0, 64, 64);
   dot(ctx, '#15110e', 14, 10, 36, 54);
   const leaf = leafOf(way);
-  if (leaf === 'shut' || leaf === 'bars') ctx.drawImage(leaf === 'shut' ? doorPicture(dye) : dyed(dye, portcullisPicture), 0, 0, 36, 54, 14, 10, 36, 54);
-  if (leaf === 'swing') ctx.drawImage(dyed(dye, swingPicture), 0, 0, 36, 84, 14, 10, 36, 54);
+  if (leaf === 'shut' || leaf === 'bars') ctx.drawImage(leaf === 'shut' ? doorPicture(dye) : dyed(dye, portcullisPicture), 0, 0, 72, 108, 14, 10, 36, 54);
+  if (leaf === 'swing') ctx.drawImage(dyed(dye, swingPicture), 0, 0, 72, 168, 14, 10, 36, 54);
   return c;
 }

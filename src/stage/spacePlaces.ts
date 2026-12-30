@@ -2,7 +2,7 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { SPACE_BUILDS } from './figures/spaceThings.js';
-import { chance, dot, DOTS, once, type Ctx } from './pens.js';
+import { chance, DOTS, once, type Ctx } from './pens.js';
 import { RES, block, canvas, disc, earth, fill, footShade, line as brush, scatter, soft, stroke } from './softPens.js';
 
 const S = DOTS;
@@ -39,10 +39,10 @@ export const panelsPicture = () => once('side panels', () => {
 export const SPACE_ABOVES: Partial<Record<Thing, Above>> = {
   ...solid.aboves,
   shipWall(ctx, _, joins) {
-    dot(ctx, PANEL, 0, 0, S, S);
+    fill(ctx, PANEL, 0, 0, S, S);
     const flat = goesAcross(joins);
-    for (const [at, wide, tone] of [[0, 3, SHADE], [3, 1, SEAM], [4, 1, LIGHT], [13, 1, SEAM], [14, 4, LINE[1]], [18, 1, SEAM], [27, 1, SEAM], [28, 4, SHADE]] as const) dot(ctx, tone, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
-    for (const a of [8, 22]) for (const b of [6, 24]) dot(ctx, SEAM, flat ? b : a, flat ? a : b, 2, 2);
+    for (const [at, wide, color] of [[0, 3, SHADE], [3, 1, SEAM], [4, 1, LIGHT], [13, 1, SEAM], [14, 4, LINE[1]], [18, 1, SEAM], [27, 1, SEAM], [28, 4, SHADE]] as const) fill(ctx, color, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
+    for (const a of [9, 23]) for (const b of [7, 25]) disc(ctx, SEAM, flat ? b : a, flat ? a : b, 1.3);
     edge(ctx, SEAM, joins, 2);
   },
 };

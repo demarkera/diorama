@@ -2,7 +2,7 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { SEA_BUILDS } from './figures/seaThings.js';
-import { chance, dot, DOTS, once, oval, WOOD, type Ctx } from './pens.js';
+import { chance, DOTS, once, WOOD, type Ctx } from './pens.js';
 import { RES, block, canvas, disc, earth, fill, footShade, line as brush, scatter, shape, soft } from './softPens.js';
 
 const S = DOTS;
@@ -63,17 +63,23 @@ export const bambooPicture = () => once('side bamboo', () => {
 export const SEA_ABOVES: Partial<Record<Thing, Above>> = {
   ...solid.aboves,
   hullWall(ctx, _, joins) {
-    dot(ctx, HULL[0]!, 0, 0, S, S);
+    fill(ctx, HULL[0]!, 0, 0, S, S);
     const flat = goesAcross(joins);
-    for (const [at, wide, tone] of [[0, 5, HULL[2]!], [5, 1, TAR], [6, 20, WOOD[3]!], [6, 1, WOOD[4]!], [26, 1, TAR], [27, 5, HULL[2]!]] as const) dot(ctx, tone, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
-    for (const a of [7, 23]) dot(ctx, '#c9a13b', flat ? 0 : a + 1, flat ? a + 1 : 0, flat ? S : 1, flat ? 1 : S);
-    for (const b of [6, 22]) dot(ctx, WOOD[1]!, flat ? b : 14, flat ? 14 : b, 2, 2);
+    for (const [at, wide, color] of [[0, 5, HULL[2]!], [5, 1, TAR], [6, 20, WOOD[3]!], [6, 1.2, WOOD[4]!], [26, 1, TAR], [27, 5, HULL[2]!]] as const) fill(ctx, color, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
+    for (const a of [7, 23]) fill(ctx, '#c9a13b', flat ? 0 : a + 1, flat ? a + 1 : 0, flat ? S : 1.2, flat ? 1.2 : S);
+    for (const b of [7, 23]) disc(ctx, WOOD[1]!, flat ? b : 15, flat ? 15 : b, 1.3);
     edge(ctx, TAR, joins, 2);
   },
   bambooWall(ctx, _, joins) {
-    dot(ctx, BAMBOO[0], 0, 0, S, S);
+    fill(ctx, BAMBOO[0], 0, 0, S, S);
     const flat = goesAcross(joins);
-    for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) { const [a, b] = [k * 8 + 4, j * 10 + 6]; const [x, y] = flat ? [a, b] : [b, a]; oval(ctx, BAMBOO[1], x, y, 4); oval(ctx, BAMBOO[3], x - 0.4, y - 0.4, 3); oval(ctx, '#7d6428', x, y, 1.4); }
+    for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) {
+      const [a, b] = [k * 8 + 4, j * 10 + 6];
+      const [x, y] = flat ? [a, b] : [b, a];
+      disc(ctx, BAMBOO[1], x, y, 4);
+      disc(ctx, BAMBOO[3], x - 0.4, y - 0.4, 3);
+      disc(ctx, '#7d6428', x, y, 1.4);
+    }
     edge(ctx, BAMBOO[0], joins, 2);
   },
 };

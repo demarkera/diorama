@@ -2,7 +2,7 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { TALE_BUILDS } from './figures/taleThings.js';
-import { chance, dot, DOTS, once, oval, type Ctx } from './pens.js';
+import { chance, DOTS, once, type Ctx } from './pens.js';
 import { RES, block, canvas, disc, earth, fill, footShade, line as brush, scatter, shape, soft, stroke } from './softPens.js';
 
 const S = DOTS;
@@ -61,13 +61,19 @@ export const mudPicture = () => once('side mud', () => {
 export const TALE_ABOVES: Partial<Record<Thing, Above>> = {
   ...solid.aboves,
   paintedWall(ctx, _, joins) {
-    dot(ctx, LIME, 0, 0, S, S); const flat = goesAcross(joins);
-    for (const [at, wide, tone] of [[0, 4, BAND[1]], [4, 1, BAND[0]], [5, 1, LIGHT], [15, 2, SHADE], [26, 1, SHADE], [27, 1, BAND[0]], [28, 4, BAND[1]]] as const) dot(ctx, tone, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
+    fill(ctx, LIME, 0, 0, S, S);
+    const flat = goesAcross(joins);
+    for (const [at, wide, color] of [[0, 4, BAND[1]], [4, 1, BAND[0]], [5, 1, LIGHT], [15, 2, SHADE], [26, 1, SHADE], [27, 1, BAND[0]], [28, 4, BAND[1]]] as const) fill(ctx, color, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
     edge(ctx, BAND[0], joins, 2);
   },
   mudWall(ctx, _, joins) {
-    dot(ctx, MUD[1], 0, 0, S, S); for (let k = 0; k < 34; k++) dot(ctx, MUD[k % 4]!, chance(k, 99) * (S - 4), chance(k, 100) * (S - 3), 2 + chance(k, 101) * 3, 1 + chance(k, 102) * 2);
-    const flat = goesAcross(joins); for (const a of [7, 22]) for (const b of [5, 20]) { oval(ctx, '#54381f', flat ? b + 3 : a + 1, flat ? a + 1 : b + 3, 2.4); oval(ctx, '#a27646', flat ? b + 2.6 : a + 0.6, flat ? a + 0.6 : b + 2.6, 1.4); }
+    fill(ctx, MUD[1], 0, 0, S, S);
+    for (let k = 0; k < 16; k++) soft(ctx, MUD[k % 4]!, 2 + chance(k, 99) * 28, 2 + chance(k, 100) * 28, 4, 3, 0.85);
+    const flat = goesAcross(joins);
+    for (const a of [7, 22]) for (const b of [5, 20]) {
+      disc(ctx, '#54381f', flat ? b + 3 : a + 1, flat ? a + 1 : b + 3, 2.4);
+      disc(ctx, '#a27646', flat ? b + 2.6 : a + 0.6, flat ? a + 0.6 : b + 2.6, 1.4);
+    }
     edge(ctx, MUD[0], joins, 2);
   },
 };

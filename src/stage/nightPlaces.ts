@@ -2,7 +2,7 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { NIGHT_BUILDS } from './figures/nightThings.js';
-import { chance, dot, DOTS, once, type Ctx } from './pens.js';
+import { chance, DOTS, once, type Ctx } from './pens.js';
 import { RES, block, canvas, disc, earth, fill, footShade, line as brush, scatter, soft, stroke, wrapped } from './softPens.js';
 
 const S = DOTS;
@@ -69,13 +69,18 @@ export const wallpaperPicture = () => once('side wallpaper', () => {
 export const NIGHT_ABOVES: Partial<Record<Thing, Above>> = {
   ...solid.aboves,
   sootWall(ctx, _, joins) {
-    dot(ctx, SOOT[1], 0, 0, S, S); const flat = goesAcross(joins);
-    for (let a = 0; a < 4; a++) for (let b = -1; b < 4; b++) { const [x, y] = [b * 11 + (a % 2) * 5, a * 8]; dot(ctx, SOOT[2 + Math.floor(chance(a, b + 2, 122) * 2)]!, flat ? x : y, flat ? y : x, flat ? 10 : 7, flat ? 7 : 10); }
+    fill(ctx, SOOT[1], 0, 0, S, S);
+    const flat = goesAcross(joins);
+    for (let a = 0; a < 4; a++) for (let b = -1; b < 4; b++) {
+      const [x, y] = [b * 11 + (a % 2) * 5, a * 8];
+      block(ctx, SOOT[2 + Math.floor(chance(a, b + 2, 122) * 2)]!, (flat ? x : y) + 0.4, (flat ? y : x) + 0.4, flat ? 10 : 7, flat ? 7 : 10, 1.5, 0.12, 0.14);
+    }
     edge(ctx, SOOT[0], joins, 2);
   },
   paperWall(ctx, _, joins) {
-    dot(ctx, '#5c3824', 0, 0, S, S); const flat = goesAcross(joins);
-    for (const [at, wide, tone] of [[0, 3, PAPER[1]], [3, 1, PAPER[3]], [4, 1, '#3a2216'], [15, 2, '#6e462c'], [27, 1, '#3a2216'], [28, 1, PAPER[3]], [29, 3, PAPER[1]]] as const) dot(ctx, tone, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
+    fill(ctx, '#5c3824', 0, 0, S, S);
+    const flat = goesAcross(joins);
+    for (const [at, wide, color] of [[0, 3, PAPER[1]], [3, 1, PAPER[3]], [4, 1, '#3a2216'], [15, 2, '#6e462c'], [27, 1, '#3a2216'], [28, 1, PAPER[3]], [29, 3, PAPER[1]]] as const) fill(ctx, color, flat ? 0 : at, flat ? at : 0, flat ? S : wide, flat ? wide : S);
     edge(ctx, PAPER[0], joins, 2);
   },
 };

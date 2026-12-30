@@ -1,7 +1,7 @@
 /** The pictures of what stands in dungeons, taverns and castles, and of their floors: the second set of the scenery (sceneryArt.ts has the first, and puts both on the map). */
 import type { Ground, Thing } from '../core/scenery.js';
-import { blank, chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
-import { RES, block, canvas, disc, earth, fill, footShade, pebble, scatter, shape, soft, stroke, type Painter, wrapped } from './softPens.js';
+import { chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
+import { RES, block, canvas, disc, doubled, earth, fill, footShade, line as brush, pebble, scatter, shape, soft, stroke, type Painter, wrapped } from './softPens.js';
 
 export const IRON = ['#1f2226', '#34383e', '#4c5159', '#6f757f', '#9ba1ab', '#c9ced6'];
 export const GOLD = ['#5e4615', '#8c6a20', '#c9a13b', '#ecd07a'];
@@ -280,11 +280,14 @@ export const ashlarPicture = () => once('side ashlar', () => {
   }
   return c;
 });
-/** Bars from side to side of a way, two squares high. */
 export const portcullisPicture = () => once('portcullis', () => {
-  const [c, ctx] = blank(36, 84);
-  for (let y = 8; y < 84; y += 13) { dot(ctx, IRON[1]!, 0, y, 36, 3); dot(ctx, IRON[3]!, 0, y, 36, 1); }
-  for (let x = 1; x < 36; x += 7) { dot(ctx, IRON[2]!, x, 0, 3, 81); dot(ctx, IRON[4]!, x, 0, 1, 81); dot(ctx, IRON[4]!, x + 1, 81, 1, 3); for (let y = 8; y < 84; y += 13) dot(ctx, IRON[5]!, x + 1, y + 1, 1, 1); }
+  const [c, ctx] = doubled(36, 84);
+  for (let y = 8; y < 84; y += 13) block(ctx, IRON[1]!, 0, y, 36, 3, 1, 0.34, 0.2);
+  for (let x = 1; x < 36; x += 7) {
+    block(ctx, IRON[2]!, x, -2, 3, 83, 1.5, 0.34, 0.2);
+    shape(ctx, IRON[4]!, [[x, 80], [x + 3, 80], [x + 1.5, 84]]);
+    for (let y = 8; y < 84; y += 13) disc(ctx, IRON[5]!, x + 1.5, y + 1.5, 0.9);
+  }
   return c;
 });
 
@@ -298,11 +301,12 @@ const rim = (ctx: Ctx, color: string, [left, right, up, down]: Joins, thick = 3)
 /** A stone or wooden top, a little in from the edge of its square. */
 export const top = (ctx: Ctx, dark: string, light: string, lit: string, [left, right, up, down]: Joins, inset = 3) => {
   const [x0, y0, x1, y1] = [left ? 0 : inset, up ? 0 : inset, right ? S : S - inset, down ? S : S - inset];
-  dot(ctx, dark, x0, y0, x1 - x0, y1 - y0);
-  const [a, b, c, d] = [left ? 0 : inset + 2, up ? 0 : inset + 2, right ? S : S - inset - 2, down ? S : S - inset - 2];
-  dot(ctx, light, a, b, c - a, d - b);
-  if (!up) dot(ctx, lit, a, b, c - a, 1);
-  if (!left) dot(ctx, lit, a, b, 1, d - b);
+  fill(ctx, dark, x0, y0, x1 - x0, y1 - y0);
+  const [a, b, c, d] = [left ? 0 : inset + 1.5, up ? 0 : inset + 1.5, right ? S : S - inset - 1.5, down ? S : S - inset - 1.5];
+  // Its light is the same over all that joins, or each square would show.
+  fill(ctx, light, a, b, c - a, d - b);
+  if (!up) fill(ctx, lit, a, b, c - a, 1.2);
+  if (!left) fill(ctx, lit, a, b, 1.2, d - b);
 };
 
 export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins: Joins) => void>> = {
@@ -327,33 +331,50 @@ export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins
     rim(ctx, '#2a1b10', joins);
   },
   castleWall(ctx, _, joins) {
-    dot(ctx, '#87827a', 0, 0, S, S);
-    for (let k = 0; k < 2; k++) for (let i = -1; i < 2; i++) { const v = 170 + Math.floor(chance(k, i + 1, 9) * 24); const x = i * 24 + k * 12; if (x < S) dot(ctx, `rgb(${v},${v - 4},${v - 13})`, Math.max(0, x + 1), k * 16 + 1, Math.min(S, x + 24) - Math.max(0, x + 1), 15); }
+    fill(ctx, '#87827a', 0, 0, S, S);
+    for (let k = 0; k < 2; k++) for (let i = -1; i < 2; i++) {
+      const v = 170 + Math.floor(chance(k, i + 1, 9) * 24);
+      const x = i * 24 + k * 12;
+      if (x < S && x + 24 > 0) block(ctx, `rgb(${v},${v - 4},${v - 13})`, Math.max(0, x) + 0.4, k * 16 + 0.4, Math.min(S, x + 24) - Math.max(0, x) - 0.8, 15.2, 2, 0.18, 0.14);
+    }
     rim(ctx, '#3a3732', joins);
   },
   battlement(ctx, _, joins) {
     top(ctx, '#3a3732', '#a9a498', '#cfc9bc', joins, 1);
     // Every other half of it is a gap to shoot through.
-    if (joins[2] || joins[3]) for (const y of [4, 20]) dot(ctx, '#6d685f', 3, y, S - 6, 7);
-    else for (const x of [4, 20]) dot(ctx, '#6d685f', x, 3, 7, S - 6);
+    if (joins[2] || joins[3]) for (const y of [4, 20]) block(ctx, '#6d685f', 3, y, S - 6, 7, 1.5, 0, 0.3);
+    else for (const x of [4, 20]) block(ctx, '#6d685f', x, 3, 7, S - 6, 1.5, 0, 0.3);
   },
   stairs(ctx) {
-    dot(ctx, '#2a2723', 1, 1, S - 2, S - 2);
-    for (let k = 0; k < 6; k++) { const v = 176 - k * 25; dot(ctx, `rgb(${v},${v - 5},${v - 14})`, 3, 3 + k * 4.4, S - 6, 4); dot(ctx, 'rgba(255,255,255,.28)', 3, 3 + k * 4.4, S - 6, 1); }
-    dot(ctx, '#8b8478', 1, 1, 2, S - 2); dot(ctx, '#5d5a55', S - 3, 1, 2, S - 2);
+    fill(ctx, '#2a2723', 1, 1, S - 2, S - 2);
+    for (let k = 0; k < 6; k++) {
+      const v = 176 - k * 25;
+      block(ctx, `rgb(${v},${v - 5},${v - 14})`, 3, 3 + k * 4.4, S - 6, 4.2, 1, 0.3, 0.16);
+    }
+    block(ctx, '#8b8478', 1, 1, 2.4, S - 2, 1);
+    block(ctx, '#5d5a55', S - 3.4, 1, 2.4, S - 2, 1);
   },
   trapdoor(ctx) {
-    dot(ctx, '#1f160d', 3, 3, 26, 26);
-    for (let k = 0; k < 5; k++) { dot(ctx, WOOD[k % 2 ? 2 : 3]!, 4 + k * 5, 4, 4, 24); }
-    for (const y of [7, 21]) { dot(ctx, IRON[2]!, 4, y, 24, 3); dot(ctx, IRON[4]!, 4, y, 24, 1); }
-    oval(ctx, IRON[4]!, m, m + 2, 4, 3); oval(ctx, WOOD[1]!, m, m + 2, 2.4, 1.5);
+    block(ctx, '#1f160d', 3, 3, 26, 26, 2, 0, 0);
+    for (let k = 0; k < 5; k++) block(ctx, WOOD[k % 2 ? 2 : 3]!, 4 + k * 4.8, 4, 4.4, 24, 1);
+    for (const y of [7, 21]) block(ctx, IRON[2]!, 4, y, 24, 3.2, 1.2, 0.3, 0.2);
+    disc(ctx, IRON[4]!, m, m + 2, 4, 3);
+    disc(ctx, WOOD[1]!, m, m + 2, 2.4, 1.5);
   },
-  bones(ctx, shape) {
-    const bone = (x: number, y: number, turn: number, long: number) => { const [ex, ey] = [x + Math.cos(turn) * long, y + Math.sin(turn) * long]; line(ctx, '#7d7660', x + 1, y + 1, ex + 1, ey + 1, 2); line(ctx, '#e4dcc4', x, y, ex, ey, 2); for (const [a, b] of [[x, y], [ex, ey]] as const) oval(ctx, '#f3edd9', a, b, 2); };
-    for (let i = 0; i < 6; i++) bone(6 + chance(i, shape, 1) * 16, 7 + chance(i, shape, 2) * 17, chance(i, shape, 3) * 6.3, 7 + chance(i, 4) * 4);
-    const [x, y] = [10 + shape * 5, 11 + shape * 3];
-    oval(ctx, '#8b846c', x + 1, y + 1, 5.5, 5); oval(ctx, '#ece5cf', x, y, 5, 4.6); dot(ctx, '#ece5cf', x - 2, y + 4, 5, 3);
-    for (const dx of [-3, 1]) dot(ctx, '#2b2620', x + dx, y, 2, 2); dot(ctx, '#5b5442', x, y + 3, 1, 1);
+  bones(ctx, which) {
+    const bone = (x: number, y: number, turn: number, long: number) => {
+      const [ex, ey] = [x + Math.cos(turn) * long, y + Math.sin(turn) * long];
+      brush(ctx, '#7d7660', 2.2, x + 0.8, y + 1, ex + 0.8, ey + 1);
+      brush(ctx, '#e4dcc4', 2, x, y, ex, ey);
+      for (const [a, b] of [[x, y], [ex, ey]] as const) disc(ctx, '#f3edd9', a, b, 1.8);
+    };
+    for (let i = 0; i < 6; i++) bone(6 + chance(i, which, 1) * 16, 7 + chance(i, which, 2) * 17, chance(i, which, 3) * 6.3, 7 + chance(i, 4) * 4);
+    const [x, y] = [10 + which * 5, 11 + which * 3];
+    disc(ctx, '#8b846c', x + 1, y + 1, 5.5, 5);
+    disc(ctx, '#ece5cf', x, y, 5, 4.6);
+    block(ctx, '#ece5cf', x - 2.5, y + 3, 5, 3.6, 1.4, 0, 0.1);
+    for (const dx of [-2, 2]) disc(ctx, '#2b2620', x + dx, y + 0.8, 1.3);
+    disc(ctx, '#5b5442', x, y + 3, 0.7);
   },
   stalagmites(ctx, shape) {
     for (const [i, [x, y, r]] of ([[11, 12, 8], [22, 20, 6.5], [8, 24, 4], [23, 7, 4]] as const).entries()) { stone(ctx, x, y, r, r * 0.92, GREYS.slice(0, 5), i + shape * 4); oval(ctx, GREYS[5]!, x - 1, y - 1, r * 0.24); }
@@ -367,20 +388,29 @@ export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins
   sarcophagus(ctx) {
     top(ctx, '#4b4843', '#a49e92', '#c6c0b4', [false, false, false, false], 2);
     // Who lies in it, carved on the lid.
-    oval(ctx, '#7d786e', m, 9, 4, 3.6); dot(ctx, '#7d786e', m - 5, 13, 10, 13); oval(ctx, '#bdb7aa', m - 0.5, 8.5, 3, 2.8); dot(ctx, '#b3ada0', m - 4, 13, 8, 12); dot(ctx, '#7d786e', m - 1, 12, 2, 12); dot(ctx, '#7d786e', m - 3, 14, 6, 1);
+    disc(ctx, '#7d786e', m, 9, 4, 3.6);
+    block(ctx, '#7d786e', m - 5, 13, 10, 13, 3, 0, 0.1);
+    disc(ctx, '#bdb7aa', m - 0.5, 8.5, 3, 2.8);
+    block(ctx, '#b3ada0', m - 4, 13, 8, 12, 2.5, 0.2, 0.1);
+    brush(ctx, '#7d786e', 1.4, m, 13, m, 23);
+    brush(ctx, '#7d786e', 1.2, m - 2.5, 14.5, m + 2.5, 14.5);
   },
   altar(ctx, _, joins) {
     top(ctx, '#4b4843', '#b4aea2', '#d6d0c4', joins, 3);
-    dot(ctx, RED[1]!, 10, joins[2] ? 0 : 4, 12, S - (joins[2] ? 0 : 4) - (joins[3] ? 0 : 4)); dot(ctx, RED[2]!, 11, joins[2] ? 0 : 5, 10, S - (joins[2] ? 0 : 5) - (joins[3] ? 0 : 5));
-    oval(ctx, GOLD[1]!, m, m, 4); oval(ctx, GOLD[3]!, m, m, 2.8); oval(ctx, GOLD[0]!, m, m, 1.6);
+    const [from, to] = [joins[2] ? 0 : 4, joins[3] ? S : S - 4];
+    fill(ctx, RED[1]!, 10, from, 12, to - from);
+    fill(ctx, RED[2]!, 11.2, from, 9.6, to - from);
+    disc(ctx, GOLD[1]!, m, m, 4);
+    disc(ctx, GOLD[3]!, m - 0.3, m - 0.3, 2.8);
+    disc(ctx, GOLD[0]!, m, m, 1.5);
   },
-  counter(ctx, shape, joins) {
+  counter(ctx, which, joins) {
     top(ctx, WOOD[0]!, '#b48651', '#d2a56c', joins, 2);
     const across = joins[0] || joins[1] || !(joins[2] || joins[3]);
-    for (const k of [11, 21]) dot(ctx, '#956b3d', across ? (joins[0] ? 0 : 4) : k, across ? k : (joins[2] ? 0 : 4), across ? S - (joins[0] ? 0 : 4) - (joins[1] ? 0 : 4) : 1, across ? 1 : S - (joins[2] ? 0 : 4) - (joins[3] ? 0 : 4));
+    for (const k of [11, 21]) fill(ctx, '#956b3d', across ? (joins[0] ? 0 : 4) : k, across ? k : (joins[2] ? 0 : 4), across ? S - (joins[0] ? 0 : 4) - (joins[1] ? 0 : 4) : 1, across ? 1 : S - (joins[2] ? 0 : 4) - (joins[3] ? 0 : 4));
     // A mug here, a bottle there.
-    if (shape === 0) { oval(ctx, WOOD[1]!, 12, 13, 3.6); oval(ctx, '#f3ead2', 12, 13, 2.5); dot(ctx, WOOD[1]!, 16, 12, 2, 3); }
-    if (shape === 1) { oval(ctx, '#23401d', 20, 17, 3.2); oval(ctx, '#62943f', 19.5, 16.5, 1.8); }
+    if (which === 0) { brush(ctx, WOOD[1]!, 2, 15, 13, 17.5, 13); disc(ctx, WOOD[1]!, 12, 13, 3.6); disc(ctx, '#f3ead2', 12, 13, 2.5); }
+    if (which === 1) { disc(ctx, '#23401d', 20, 17, 3.2); disc(ctx, '#62943f', 19.5, 16.5, 1.8); }
   },
   roundTable(ctx) {
     oval(ctx, '#2e1d10', m, m, 14.5); oval(ctx, '#ae814d', m, m, 13);
@@ -427,13 +457,15 @@ export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins
 
 /** The way through a wall, over its sill and between its jambs: a leaf that is shut, or bars. */
 export const shutFromAbove = (ctx: Ctx, bars: boolean, across: boolean) => {
-  const box = (color: string, along: number, deep: number, long: number, wide: number) => (across ? dot(ctx, color, along, deep, long, wide) : dot(ctx, color, deep, along, wide, long));
+  const box = (color: string, along: number, deep: number, long: number, wide: number) => block(ctx, color, across ? along : deep, across ? deep : along, across ? long : wide, across ? wide : long, 1, 0.16, 0.18);
   if (bars) {
     box(IRON[0]!, 4, 13, 24, 6);
-    for (let i = 0; i < 5; i++) { box(IRON[4]!, 6 + i * 5, 14, 2, 4); }
+    for (let i = 0; i < 5; i++) box(IRON[4]!, 6 + i * 5, 14, 2, 4);
     return;
   }
-  box(WOOD[0]!, 4, 12, 24, 8); box(WOOD[3]!, 4, 13, 24, 6); box(WOOD[4]!, 4, 13, 24, 1);
+  box(WOOD[0]!, 4, 12, 24, 8);
+  box(WOOD[3]!, 4, 13, 24, 6);
+  box(WOOD[4]!, 4, 13, 24, 1.2);
   for (const a of [8, 22]) box(IRON[2]!, a, 12, 3, 8);
   box(GOLD[3]!, 18, 15, 2, 2);
 };

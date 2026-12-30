@@ -1,8 +1,8 @@
 /** The pictures of what the wizard's lab, the library, the throne room, the guard house, the arena, the river and the market need, as pieces.ts has those of dungeons, taverns and castles. */
 import type { Ground, Thing } from '../core/scenery.js';
 import { GOLD, IRON, RED, top, tube } from './pieces.js';
-import { blank, BUSH, chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
-import { RES, block, disc, earth, line as brush, scatter, type Painter } from './softPens.js';
+import { BUSH, chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
+import { RES, block, disc, doubled, earth, fill, line as brush, scatter, soft, stroke, type Painter } from './softPens.js';
 
 const S = DOTS;
 const m = S / 2;
@@ -17,7 +17,6 @@ const SKINS = ['#e5b48c', '#c98f62', '#8c5b3a', '#f0c9a4'];
 /** A ball, lit from the top left. */
 const ball = (ctx: Ctx, tones: readonly string[], x: number, y: number, r: number) => tones.forEach((c, i) => oval(ctx, c, x - (i * r) / (tones.length * 2.2), y - (i * r) / (tones.length * 2), r * (1 - i / tones.length)));
 /** A flask with something in it. */
-const flask = (ctx: Ctx, color: string, x: number, y: number) => { oval(ctx, '#26323a', x, y, 3.6); oval(ctx, color, x, y, 2.6); dot(ctx, '#f2fbff', x - 1, y - 2, 1, 1); };
 /** A book from above, open or shut. */
 const open = (ctx: Ctx, x: number, y: number) => { dot(ctx, WOOD[0]!, x - 6, y - 4, 13, 9); dot(ctx, PAPER[2]!, x - 5, y - 3, 5, 7); dot(ctx, PAPER[1]!, x + 1, y - 3, 5, 7); for (let i = 0; i < 3; i++) { dot(ctx, '#8f8468', x - 4, y - 2 + i * 2, 3, 1); dot(ctx, '#8f8468', x + 2, y - 2 + i * 2, 3, 1); } };
 const shut = (ctx: Ctx, color: string, x: number, y: number, w = 8, h = 6) => { dot(ctx, PAPER[0]!, x + 1, y + 1, w, h); dot(ctx, color, x, y, w, h); dot(ctx, 'rgba(255,255,255,.3)', x, y, w, 1); dot(ctx, GOLD[2]!, x + 2, y + 2, w - 4, 1); };
@@ -282,40 +281,59 @@ export const PLACE_FRONTS: Partial<Record<Thing, { wide: number; draw(ctx: Ctx, 
   },
 };
 
-/** Bars of a cell: half a square of them, as the fence is. */
 export const barsPicture = () => once('bars', () => {
-  const [c, ctx] = blank(20, 84);
-  for (let x = 1; x < 20; x += 5) { dot(ctx, IRON[2]!, x, 0, 2, 84); dot(ctx, IRON[4]!, x, 0, 1, 84); }
-  for (const y of [2, 40, 78]) { dot(ctx, IRON[1]!, 0, y, 20, 4); dot(ctx, IRON[4]!, 0, y, 20, 1); }
+  const [c, ctx] = doubled(20, 84);
+  for (let x = 1; x < 20; x += 5) block(ctx, IRON[2]!, x, 0, 2.2, 84, 1, 0.34, 0.2);
+  for (const y of [2, 40, 78]) block(ctx, IRON[1]!, 0, y, 20, 4, 1, 0.34, 0.2);
   return c;
 });
 
 // ---------- from above, one square of 32 dots ----------
 
 export const PLACE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins: readonly [boolean, boolean, boolean, boolean]) => void>> = {
-  alchemy(ctx, shape, joins) {
+  alchemy(ctx, which, joins) {
     top(ctx, WOOD[0]!, '#7d5733', '#a2774a', joins, 2);
-    for (const [x, y, w, h] of [[8, 20, 9, 5], [19, 6, 6, 4]] as const) dot(ctx, 'rgba(20,10,5,.35)', x, y, w, h);
-    if (shape === 0) { flask(ctx, '#58c24a', 9, 10); flask(ctx, '#c9493f', 22, 21); flask(ctx, '#3f86d5', 23, 9); open(ctx, 12, 21); }
-    if (shape === 1) { oval(ctx, GOLD[0]!, 11, 11, 5); oval(ctx, GOLD[2]!, 11, 11, 4); oval(ctx, '#57227a', 11, 11, 2.8); flask(ctx, '#e6b52f', 23, 12); dot(ctx, PAPER[2]!, 14, 19, 11, 7); for (const y of [20, 22, 24]) dot(ctx, '#8f8468', 15, y, 8, 1); line(ctx, '#e9e2d0', 8, 24, 12, 19, 1); }
-    if (shape === 2) { for (const [i, c] of ['#c9493f', '#58c24a', '#3f86d5'].entries()) flask(ctx, c, 8 + i * 8, 8); oval(ctx, IRON[1]!, 11, 21, 5); oval(ctx, IRON[3]!, 11, 21, 4); oval(ctx, '#6fd14b', 11, 21, 2.6); oval(ctx, '#ece5cf', 23, 22, 4, 3.6); dot(ctx, '#2b2620', 21, 21, 2, 2); dot(ctx, '#2b2620', 24, 21, 2, 2); }
+    for (const [x, y] of [[12, 22], [22, 9]] as const) soft(ctx, '#140a05', x, y, 6, 4, 0.45);
+    const bottle = (color: string, x: number, y: number) => { disc(ctx, '#26323a', x, y, 3.6); disc(ctx, color, x, y, 2.6); disc(ctx, '#f2fbff', x - 0.9, y - 1.1, 0.8); };
+    if (which === 0) { bottle('#58c24a', 9, 10); bottle('#c9493f', 22, 21); bottle('#3f86d5', 23, 9); open(ctx, 12, 21); }
+    if (which === 1) {
+      disc(ctx, GOLD[0]!, 11, 11, 5); disc(ctx, GOLD[2]!, 11, 11, 4); disc(ctx, '#57227a', 11, 11, 2.8); bottle('#e6b52f', 23, 12);
+      block(ctx, PAPER[2]!, 14, 19, 11, 7, 1, 0, 0.1);
+      for (const y of [20.5, 22.5, 24.5]) brush(ctx, '#8f8468', 0.7, 15.5, y, 23, y);
+      brush(ctx, '#e9e2d0', 1, 8, 24, 12, 19);
+    }
+    if (which === 2) {
+      for (const [i, c] of ['#c9493f', '#58c24a', '#3f86d5'].entries()) bottle(c, 8 + i * 8, 8);
+      disc(ctx, IRON[1]!, 11, 21, 5); disc(ctx, IRON[3]!, 11, 21, 4); disc(ctx, '#6fd14b', 11, 21, 2.6);
+      disc(ctx, '#ece5cf', 23, 22, 4, 3.6); for (const x of [21.6, 24.4]) disc(ctx, '#2b2620', x, 22, 1.1);
+    }
   },
-  desk(ctx, shape, joins) {
+  desk(ctx, which, joins) {
     top(ctx, WOOD[0]!, '#94683c', '#bd9056', joins, 2);
-    dot(ctx, '#2f4f3f', 6, 7, 20, 18); dot(ctx, '#3e6653', 7, 8, 18, 16);
-    open(ctx, 15, 17); shut(ctx, COVERS[shape % 5]!, 8 + shape * 2, 7); oval(ctx, GOLD[1]!, 24, 9, 3.4); oval(ctx, '#ffe79a', 24, 9, 2.2); dot(ctx, '#16181c', 24, 22, 3, 3); line(ctx, '#f2efe6', 25, 22, 28, 16, 1);
+    block(ctx, '#2f4f3f', 6, 7, 20, 18, 1.5, 0, 0);
+    block(ctx, '#3e6653', 7, 8, 18, 16, 1, 0.12, 0.16);
+    open(ctx, 15, 17);
+    shut(ctx, COVERS[which % 5]!, 8 + which * 2, 7);
+    disc(ctx, GOLD[1]!, 24, 9, 3.4); disc(ctx, '#ffe79a', 24, 9, 2.2);
+    disc(ctx, '#16181c', 24.5, 23, 1.8);
+    brush(ctx, '#f2efe6', 1.2, 25, 22, 28.5, 16);
   },
-  fruit(ctx, shape) {
-    dot(ctx, WOOD[1]!, 3, 3, 26, 26); dot(ctx, WOOD[4]!, 3, 3, 26, 2); dot(ctx, WOOD[3]!, 3, 3, 2, 26); dot(ctx, '#2a1b10', 6, 6, 20, 20);
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) fruit(ctx, shape, 8.5 + i * 5 + (j % 2), 8.5 + j * 5, 3);
+  fruit(ctx, which) {
+    block(ctx, WOOD[1]!, 3, 3, 26, 26, 2, 0, 0);
+    fill(ctx, WOOD[4]!, 3, 3, 26, 2);
+    fill(ctx, WOOD[3]!, 3, 3, 2, 26);
+    block(ctx, '#2a1b10', 6, 6, 20, 20, 1, 0, 0);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) fruit(ctx, which, 8.5 + i * 5 + (j % 2), 8.5 + j * 5, 3);
   },
   cauldron(ctx) { oval(ctx, '#ff7a22', m, m + 1, 13, 12); oval(ctx, IRON[0]!, m, m, 12); oval(ctx, IRON[3]!, m, m, 11); oval(ctx, '#2c6b2a', m, m, 9); oval(ctx, '#58b53e', m - 1, m - 1, 7); for (const [x, y, r] of [[13, 13, 2], [19, 17, 2.4], [15, 20, 1.6]] as const) { oval(ctx, '#a4ec82', x, y, r); dot(ctx, '#ecffe0', x - 1, y - 1, 1, 1); } },
   magicCircle(ctx) {
-    const ring = (r: number, color: string, thick: number) => { for (let i = 0; i < 160; i++) { const t = (i / 160) * Math.PI * 2; dot(ctx, color, m - 0.5 + Math.cos(t) * r, m - 0.5 + Math.sin(t) * r, thick, thick); } };
-    oval(ctx, 'rgba(120,70,220,.28)', m, m, 15); ring(14, VIOLET[2]!, 2); ring(10.5, VIOLET[3]!, 1);
+    soft(ctx, '#7846dc', m, m, 16, 16, 0.55);
+    const ring = (r: number, color: string, thick: number) => stroke(ctx, color, thick, Array.from({ length: 41 }, (_, i) => [m + Math.cos((i / 40) * Math.PI * 2) * r, m + Math.sin((i / 40) * Math.PI * 2) * r] as const));
+    ring(14, VIOLET[2]!, 1.8);
+    ring(10.5, VIOLET[3]!, 0.9);
     const at = (i: number) => [m + Math.cos(-Math.PI / 2 + (i * Math.PI * 2) / 5) * 10, m + Math.sin(-Math.PI / 2 + (i * Math.PI * 2) / 5) * 10] as const;
-    for (let i = 0; i < 5; i++) { const [a, b] = [at(i), at(i + 2)]; line(ctx, VIOLET[4]!, a[0], a[1], b[0], b[1], 1); }
-    for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2 + 0.4; dot(ctx, VIOLET[4]!, m - 1 + Math.cos(t) * 12.4, m - 1 + Math.sin(t) * 12.4, 2, 2); }
+    stroke(ctx, VIOLET[4]!, 0.8, [0, 2, 4, 1, 3, 0].map(at));
+    for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2 + 0.4; disc(ctx, VIOLET[4]!, m + Math.cos(t) * 12.4, m + Math.sin(t) * 12.4, 0.9); }
   },
   crystalBall(ctx) { for (let i = 0; i < 24; i++) { const t = (i / 24) * Math.PI * 2; oval(ctx, VIOLET[i % 2]!, m + Math.cos(t) * 8, m + Math.sin(t) * 8, 3); } oval(ctx, VIOLET[1]!, m, m, 9); oval(ctx, GOLD[1]!, m, m, 7); ball(ctx, ['#23527a', '#3f86b5', '#7cc4e4', '#d6f3ff'], m, m, 6); },
   telescope(ctx) { for (const [x, y] of [[8, 24], [24, 26], [20, 7]] as const) line(ctx, WOOD[1]!, m, m, x, y, 2); line(ctx, GOLD[0]!, 6, 23, 25, 8, 7, 10); line(ctx, GOLD[2]!, 6, 22, 25, 7, 5, 7); line(ctx, GOLD[3]!, 6, 20, 24, 6, 1, 2); oval(ctx, '#7cc4e4', 26, 7, 3.4); },
@@ -333,9 +351,19 @@ export const PLACE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins
   bars(ctx, _, [left, right, up, down]) {
     const go = [left, right, up, down].some(Boolean) ? [left, right, up, down] : [true, true, false, false];
     const from = [[0, m], [m, m], [m, 0], [m, m]] as const;
-    go.forEach((on, k) => { if (!on) return; const [x, y] = from[k]!; const flat = k < 2; dot(ctx, IRON[1]!, flat ? x : x - 2, flat ? y - 2 : y, flat ? m : 4, flat ? 4 : m); for (let i = 1; i < m; i += 5) dot(ctx, IRON[5]!, flat ? x + i : x - 1, flat ? y - 1 : y + i, 2, 2); });
+    go.forEach((on, k) => {
+      if (!on) return;
+      const [x, y] = from[k]!;
+      const flat = k < 2;
+      fill(ctx, IRON[1]!, flat ? x : x - 2, flat ? y - 2 : y, flat ? m : 4, flat ? 4 : m);
+      for (let i = 2; i < m; i += 5) disc(ctx, IRON[5]!, flat ? x + i : x, flat ? y : y + i, 1.3);
+    });
   },
-  blood(ctx, shape) { for (let i = 0; i < 9; i++) oval(ctx, i < 5 ? '#6e1216' : '#8c1a1e', m + (chance(i, shape, 1) - 0.5) * 13, m + (chance(i, shape, 2) - 0.5) * 11, 3 + chance(i, shape, 3) * 4, 2.5 + chance(i, 4) * 3); for (let i = 0; i < 12; i++) oval(ctx, '#6e1216', 3 + chance(i, shape, 5) * 26, 3 + chance(i, shape, 6) * 26, 0.8 + chance(i, 7)); },
+  blood(ctx, which) {
+    for (let i = 0; i < 9; i++) disc(ctx, i < 5 ? '#6e1216' : '#8c1a1e', m + (chance(i, which, 1) - 0.5) * 13, m + (chance(i, which, 2) - 0.5) * 11, 3 + chance(i, which, 3) * 4, 2.5 + chance(i, 4) * 3);
+    for (let i = 0; i < 12; i++) disc(ctx, '#6e1216', 3 + chance(i, which, 5) * 26, 3 + chance(i, which, 6) * 26, 0.6 + chance(i, 7));
+    soft(ctx, '#ffffff', m - 3, m - 3, 4, 2.5, 0.22);
+  },
   spikes(ctx) { dot(ctx, WOOD[1]!, 2, 13, 28, 5); dot(ctx, WOOD[4]!, 2, 13, 28, 1); for (let i = 0; i < 5; i++) { const [x, s] = [5 + i * 5.5, i % 2 ? 1 : -1]; line(ctx, WOOD[1]!, x, m - s * 8, x, m + s * 6, 4); line(ctx, WOOD[3]!, x - 1, m - s * 8, x - 1, m + s * 6, 1); line(ctx, '#e6d3ac', x, m + s * 6, x, m + s * 12, 3, 1); } },
   spectators(ctx, shape) {
     for (const [y, v] of [[1, 2], [16, 3]] as const) { dot(ctx, GREYS[v]!, 0, y, S, 15); dot(ctx, GREYS[v + 2]!, 0, y, S, 1); dot(ctx, GREYS[0]!, 0, y + 14, S, 1); }
@@ -343,7 +371,18 @@ export const PLACE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins
   },
   reeds(ctx, shape) { for (let i = 0; i < 26; i++) { const [x, y] = [5 + chance(i, shape, 1) * 22, 5 + chance(i, shape, 2) * 22]; line(ctx, ['#3c5a28', '#557a34', '#7a9a45', '#9cb45c'][i % 4]!, x, y, x + (chance(i, 3) - 0.5) * 9, y - 6, 2, 1); } for (let i = 0; i < 7; i++) dot(ctx, '#6d4520', 6 + chance(i, shape, 4) * 20, 5 + chance(i, shape, 5) * 20, 2, 4); },
   log(ctx) { dot(ctx, WOOD[0]!, 1, 10, 29, 13); for (let k = 0; k < 4; k++) dot(ctx, WOOD[[2, 4, 3, 1][k]!]!, 2, 11 + k * 3, 26, 3); for (let i = 0; i < 9; i++) dot(ctx, i % 2 ? '#5b7a3a' : '#7d9c4b', 4 + chance(i, 1) * 18, 11 + chance(i, 2) * 5, 4, 2); dot(ctx, '#c79a62', 27, 11, 3, 11); line(ctx, WOOD[1]!, 11, 11, 7, 5, 3, 2); },
-  lilies(ctx, shape) { for (let i = 0; i < 5; i++) { const [x, y] = [6 + chance(i, shape, 1) * 20, 6 + chance(i, shape, 2) * 20]; oval(ctx, '#2c5a35', x + 0.5, y + 1, 4.8, 4); oval(ctx, '#4f8a4c', x, y, 4.4, 3.6); line(ctx, '#2c5a35', x, y, x + 4, y - 2, 1); if (i === 1 || i === 3) { oval(ctx, '#f0b8cf', x - 1, y - 1, 2.6); oval(ctx, '#fff', x - 1, y - 1, 1.4); dot(ctx, '#f7dd6b', x - 1, y - 1, 1, 1); } } },
+  lilies(ctx, which) {
+    for (let i = 0; i < 5; i++) {
+      const [x, y] = [6 + chance(i, which, 1) * 20, 6 + chance(i, which, 2) * 20];
+      disc(ctx, '#2c5a35', x + 0.5, y + 1, 4.8, 4);
+      disc(ctx, '#4f8a4c', x, y, 4.4, 3.6);
+      brush(ctx, '#2c5a35', 0.8, x, y, x + 4, y - 2);
+      if (i !== 1 && i !== 3) continue;
+      for (let k = 0; k < 5; k++) disc(ctx, '#f0b8cf', x - 1 + Math.cos(k * 1.26) * 1.6, y - 1 + Math.sin(k * 1.26) * 1.6, 1.5);
+      disc(ctx, '#ffffff', x - 1, y - 1, 1.3);
+      disc(ctx, '#f7dd6b', x - 1, y - 1, 0.6);
+    }
+  },
   signpost(ctx) { dot(ctx, WOOD[3]!, 7, 9, 20, 5); dot(ctx, WOOD[4]!, 7, 9, 20, 1); for (let i = 0; i < 3; i++) dot(ctx, WOOD[3]!, 27 + i, 10 + i, 1, 4 - i * 2 || 1); dot(ctx, WOOD[2]!, 5, 18, 19, 5); dot(ctx, WOOD[4]!, 5, 18, 19, 1); for (let i = 0; i < 3; i++) dot(ctx, WOOD[2]!, 4 - i, 19 + i, 1, 4 - i * 2 || 1); for (let i = 0; i < 4; i++) { dot(ctx, WOOD[0]!, 10 + i * 4, 11, 2, 1); dot(ctx, WOOD[0]!, 8 + i * 4, 20, 2, 1); } oval(ctx, WOOD[0]!, m, m, 3); oval(ctx, WOOD[4]!, m, m, 2); },
   sacks(ctx) { for (const [x, y, r] of [[22, 11, 7], [11, 14, 8], [20, 23, 6.5]] as const) { oval(ctx, WOOD[0]!, x + 0.5, y + 1, r); ball(ctx, SACK, x, y, r); oval(ctx, SACK[0]!, x, y, 2.2); oval(ctx, SACK[3]!, x, y, 1.2); } },
   well(ctx) { oval(ctx, '#37342f', m, m, 14.5); for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2; oval(ctx, GREYS[2 + (i % 3)]!, m + Math.cos(t) * 11, m + Math.sin(t) * 11, 3.4, 3); } oval(ctx, '#14171a', m, m, 8); oval(ctx, '#234b63', m, m + 1, 6); dot(ctx, '#7cb4cf', m - 3, m - 1, 4, 1); dot(ctx, WOOD[1]!, 1, 14, 30, 4); dot(ctx, WOOD[4]!, 1, 14, 30, 1); dot(ctx, STRAW[2]!, 14, 13, 4, 6); },

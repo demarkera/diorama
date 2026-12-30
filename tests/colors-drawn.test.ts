@@ -30,6 +30,7 @@ const canvas = (): Canvas => {
     lineTo: to,
     rect: box,
     roundRect: box,
+    ellipse: (x: number, y: number, rx: number, ry: number) => box(x - rx, y - ry, rx * 2, ry * 2),
     fill: () => painted(fill),
     stroke: () => painted(line),
   };

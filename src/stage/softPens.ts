@@ -16,6 +16,12 @@ export const canvas = (width: number, height: number): [HTMLCanvasElement, Ctx] 
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(width), height: Math.round(height) });
   return [c, c.getContext('2d', { willReadFrequently: true })!];
 };
+/** A canvas of twice the dots, on which one draws in the dots of pens.ts. */
+export function doubled(width: number, height: number): [HTMLCanvasElement, Ctx] {
+  const [c, ctx] = canvas(width * 2, height * 2);
+  ctx.scale(2, 2);
+  return [c, ctx];
+}
 /** A color as it is painted now. */
 export const tone = (color: string) => paintedBy()?.css(color) ?? color;
 
