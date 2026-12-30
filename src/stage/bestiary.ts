@@ -319,8 +319,8 @@ const ALOFT: Partial<Record<CreatureName, number>> = {
 };
 /** A trade, if the name ends with it: "Hydra cultist", "Priest of the Kraken" and "Kraken priest 2", but not "Guard scorpion" or "Homunculus of the mage". */
 const TRADE = /(?<!\p{L})(cultist|cult fanatic|priest(ess)?|knight|rider|hunter|slayer|mage|guard|cultista|sacerdot(e|isa)|cavaleir[oa]|ca[cç]ador(a)?|mag[oa]|guarda)s?[\s\d#]*$/iu;
-/** Words of who serves, rides or hunts one, whole: a "Guardian Naga" guards, and is a snake. */
-const SERVES = words('cultist|priest(?:ess)?|knight|rider|hunter|slayer|mage|guard(?:s?man)?|dragonborn');
+/** Words of who serves, rides or hunts one, at the end of a word too ("Archmage", "Bodyguard"): a "Guardian Naga" guards, and is a snake, and an "Image" is no mage. */
+const SERVES = words('\\p{L}*(?:cultist|priest(?:ess)?|knight|(?<!st)rider|hunter|slayer|(?<!i|da|ho|rum)mage|guard(?:s?man)?|dragonborn)');
 const hasTrade = (name: string) => TRADE.test(name.replace(/(?<!\p{L})(of|from|do|da|de|dos|das)(?!\p{L}).*$|\(.*$/iu, ''));
 const kindOf = (slug: string, name: string): [CreatureName, number] | null => {
   const [own, high = 1] = SHARED[slug] ?? [];

@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three';
 import type { Rgb } from '../looks.js';
 import { H, W } from '../people.js';
 import { stanceOfAct, type Act } from './motions.js';
-import { figureFrame, HIGH, Kit, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from './kit.js';
+import { figureFrame, HIGH, Kit, onPhotosLost, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from './kit.js';
 import { rgbOf, type Weapon } from '../people.js';
 import { BEAST_SHAPES, buildBeast, type BeastName } from './beast.js';
 import { buildMonster, MONSTERS, type MonsterName } from './monster.js';
@@ -148,6 +148,7 @@ export function cutOf(photo: HTMLCanvasElement, wide: number, high: number, top:
 /** So many photos stay, of all figures together, about half a megabyte each. The first is the one nobody has looked at for the longest. */
 export const KEPT = 240;
 const taken = new Map<string, HTMLCanvasElement>();
+onPhotosLost(() => taken.clear());
 let figures = 0;
 /** Two who look the same share their photos, for as long as one of them is there. */
 const known = new Map<string, WeakRef<Figure>>();

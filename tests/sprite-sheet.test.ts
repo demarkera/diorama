@@ -171,6 +171,17 @@ describe('a picture becomes a sprite', () => {
     expect(sprite(twelve(MAGIC, []))).toEqual(sprite(picture(800, 600, GREEN, [...guides, ...[90, 310, 505, 700, 100, 290, 520].flatMap((x, n) => person(x, n < 4 ? 170 + n * 4 : 385 - n * 2)), ...lying(690, 385), ...MAGIC], 3)));
   });
 
+  it('two pixels that a JPEG left of the background are nobody', () => {
+    const speck: Rgb = [28, 154, 0];
+    expect(cutSprite(picture(1536, 1152, [0, 255, 0], [[25, 795, 1, 2, speck]], 0))).toBe('empty');
+  });
+
+  it('a small figure in a large picture keeps its sparks', () => {
+    const spark: Rgb = [250, 220, 60];
+    const cut = sprite(picture(1200, 1200, GREEN, [...person(600, 700), [650, 610, 8, 8, spark]]), { kind: 'one' });
+    expect([...cell(cut.sprite, 0).colors]).toContain(spark.join());
+  });
+
   it('a picture already cut out is taken as it is, and a dark green cloak is not taken for background', () => {
     const cloak: Rgb = [50, 105, 55];
     const cut = sprite(picture(300, 300, null, [...person(150, 250), [130, 160, 40, 50, cloak]]));
