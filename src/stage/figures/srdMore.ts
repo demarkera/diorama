@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { DARK, shade, type Weapon } from '../people.js';
-import { beastEyes, buildBeast, cord, dog, loft, type BeastShape } from './beast.js';
+import { beastEyes, buildBeast, cord, dog, type BeastShape } from './beast.js';
 import { BOTH, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
 import { buildMonster, fangs, gown, loincloth, type Monster } from './monster.js';
@@ -770,39 +770,50 @@ const mist: SrdBuild = (kit, stance) => {
   const lean = at({ strike: 12, windup: -6, hurt: -9, dodge: -12 }, stance);
   const high = down ? 0.4 : at({ kneel: 0.8, cast: 1.3, windup: 1.15, hurt: 0.85 }, stance, 1);
   const flat = down ? 0.55 : 1;
-  /** A long soft form that goes round, thin at both ends: `r` from the middle, `y` over the floor, `h` high and `w` wide. */
-  const bank = (c: Rgb, from: number, span: number, r: number, y: number, h: number, w: number) => {
-    const way = Array.from({ length: 11 }, (_, i): V => { const q = i / 10; const t = from + q * span + stir * 0.2; const out = r * (1 + 0.16 * q); return [Math.cos(t) * out + lean * 0.4, y + Math.sin(q * Math.PI) * h * 0.5 + Math.sin(q * 5 + from + stir), Math.sin(t) * out]; });
-    loft(kit, c, way.map((p, i) => { const s = 0.06 + Math.sin((i / 10) * Math.PI) ** 0.8; return [p, h * s * flat, w * s]; }), 12);
-  };
-  // All one thing: no line goes round any part of it.
-  kit.next().as('skin', () => {
-    // Few and very wide, darker against the floor, and no round rim: tongues of it creep out on each side.
-    kit.ball([112, 118, 150], [lean * 0.4, 2, 0], [24, 2.6, 24]);
-    for (let k = 0; k < 7; k++) bank(shade(MIST, 0.86 + (k % 2) * 0.05), k * 0.898 + 0.3, 1.3 + (k % 3) * 0.35, 20 + ((k * 4) % 7) * 2.1, 2.2 + (k % 3) * 0.7, 3 + (k % 2), 7 + (k % 3) * 1.5);
-    for (let k = 0; k < 3; k++) bank(shade(MIST, 0.95), k * 2.094 + 1.2, 2.7, 13 + k * 2, 4.6 * flat, 4.2 * high, 9);
-    // Wisps of it that rise, sway and turn over, thinner all the way.
-    for (const [from, r, tall, turns] of [[2.6, 23, 24, 1], [4, 15, 34, -1], [1.3, 29, 14, -1], [5.2, 26, 19, 1]] as const) {
-      const t = from + stir * 0.12;
-      const at_ = (q: number): V => {
-        const curl = Math.max(0, q - 0.65) / 0.35; const a = curl * 3;
-        const side = (Math.sin(q * 7 + stir + from) * 5 * q + (1 - Math.cos(a)) * 4) * turns;
-        const up = 3 + (Math.min(q, 0.65) / 0.65) * tall * high + Math.sin(a) * 4 * high;
-        const out = r - side * 0.5 - q * 5;
-        return [Math.cos(t) * out - Math.sin(t) * side + lean * 0.4, up, Math.sin(t) * out + Math.cos(t) * side];
+  const drift = stir * 0.3;
+  const top = down ? 0.55 : high;
+  // All one thing and all of its own light: no line goes round a layer. The tones alone tell them apart.
+  kit.next().as('glow', () => {
+    // [how wide, where it begins, how high it swells, how far it leans, how ragged]
+    const layers = [[34, 0.6, 4.6, 0.2, 1], [26, 3.8, 5, 0.45, 0.9], [19, 7.6, 5.4, 0.7, 0.75], [15, 11.4, 8, 1, 0.7]] as const;
+    layers.forEach(([wide, from, swell, leans, ragged], k) => {
+      const last = k === layers.length - 1;
+      /** A point of this layer: `p` from its rim (0) to its middle (1), `t` round it; the front of the top one has a dent. */
+      const on = (p: number, t: number): V => {
+        const torn = 1 + (0.17 * Math.sin(t * 3 + k * 2 + drift) + 0.11 * Math.sin(t * 7 - k + drift) + 0.07 * Math.sin(t * 13 + k)) * ragged * (1 - p);
+        const dent = last ? 3.6 * Math.exp(-((Math.atan2(Math.sin(t), Math.cos(t)) / 0.55) ** 2) - ((p - 0.45) / 0.2) ** 2) : 0;
+        const r = wide * Math.cos((p * Math.PI) / 2) ** 0.75 * torn - dent;
+        return [Math.cos(t) * r + lean * leans, (from + swell * Math.sin((p * Math.PI) / 2) ** (last ? 1 : 0.7)) * top, Math.sin(t) * r];
       };
-      loft(kit, MIST, Array.from({ length: 15 }, (_, i) => { const s = 0.1 + 3.6 * (1 - i / 14) ** 1.6; return [at_(i / 14), s * 0.5, s * 1.3] as const; }), 10);
+      const around = (p: number) => Array.from({ length: 41 }, (_, n) => on(p, ((n % 40) / 40) * Math.PI * 2));
+      const bands = last ? 10 : 6;
+      for (let b = 0; b < bands; b++) {
+        const p = (b + 0.5) / bands;
+        kit.sheet(shade(MIST, last ? 0.82 + 0.2 * p : 1 - 0.22 * p + k * 0.012), [around(b / bands), around((b + 1) / bands)]);
+      }
+      if (last) {
+        // The face: a shadow in the dent, and two small lights deep in it.
+        const spot = (p: number, t: number, off: number): V => { const [x, y, z] = on(p, t); return [x + off, y, z]; };
+        const hollow = (c: Rgb, t: number, p: number, wideBy: number, highBy: number, off: number) => kit.sheet(c, [-1, -0.7, 0, 0.7, 1].map((v) => [-1, -0.5, 0, 0.5, 1].map((u) => spot(p + v * highBy, t + u * wideBy * Math.sqrt(Math.max(0.04, 1 - v * v)), off))));
+        for (const s of BOTH) hollow(shade(MIST, 0.66), s * 0.34, 0.47, 0.22, 0.13, 0.35);
+        if (roars(stance)) hollow(shade(MIST, 0.56), 0, 0.22, 0.17, 0.1, 0.4);
+        kit.kept(() => { for (const s of BOTH) hollow(shut(stance) ? [110, 40, 50] : [255, 56, 46], s * 0.34, 0.47, 0.13, shut(stance) ? 0.025 : 0.065, 0.75); });
+      }
+    });
+    // Its torn ends, that lie down and run out along the floor.
+    for (let k = 0; k < 11; k++) {
+      const t = k * 0.571 + Math.sin(k * 4.1) * 0.2 + drift * 0.3;
+      const [near, long, wide] = [k % 3 === 2 ? 19 : 27, 13 + ((k * 7) % 5) * 2.2, 3.4 + (k % 3)];
+      const line = (side: number) => Array.from({ length: 8 }, (_, i): V => {
+        const q = i / 7; const out = Math.min(46, near + long * q); const a = t + Math.sin(q * 3.4 + k + stir) * 0.16 * (k % 2 ? 1 : -1) + q * q * 0.22 * (k % 2 ? 1 : -1);
+        const half = side * wide * (1 - q) ** 1.2;
+        return [Math.cos(a) * out - Math.sin(a) * half + lean * 0.2, (3.4 - q * 2.8 - Math.abs(side) * 0.5) * flat + 0.3, Math.sin(a) * out + Math.cos(a) * half];
+      });
+      kit.sheet(shade(MIST, 0.92 + (k % 3) * 0.04), [line(1), line(0), line(-1)]);
     }
+    // Dark only underneath, against the floor.
+    kit.sheet([112, 118, 150], [0.05, 30].map((r) => Array.from({ length: 25 }, (_, n): V => { const t = ((n % 24) / 24) * Math.PI * 2; const w = r * (1 + 0.14 * Math.sin(t * 5 + drift)); return [Math.cos(t) * w, 0.3, Math.sin(t) * w]; })));
   });
-  // A face that is hardly there: a swelling over the middle, with hollows.
-  const y = down ? 11 : 18 * high;
-  const x = lean + 5;
-  kit.next().as('skin', () => {
-    loft(kit, MIST, [[[x - 4, 5, 0], 8, 19], [[x - 1, y * 0.6, 0], 9, 13], [[x, y, 0], 9, 11], [[x - 2, y + 5.5 * flat, 0], 6.4, 8], [[x - 6, y + 8 * flat, 0], 1.6, 2.4]], 16);
-    for (const s of BOTH) kit.ball(shade(MIST, 0.7), [x + 7.8, y + 1, s * 4.2], [1.6, 2, 2.9]);
-    if (roars(stance)) kit.ball(shade(MIST, 0.56), [x + 7.6, y - 6, 0], [2, 3.4, 2.8]);
-  });
-  for (const s of BOTH) kit.kept(() => kit.as('glow', () => kit.next().ball(shut(stance) ? [110, 40, 50] : [255, 56, 46], [x + 9.2, y + 1, s * 4.2], [1.1, shut(stance) ? 0.6 : 1.3, 1.8])));
 };
 const SNAKE: Rgb = [112, 140, 62];
 const STONY: Rgb = [156, 182, 128];

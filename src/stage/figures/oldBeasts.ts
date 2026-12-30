@@ -472,9 +472,13 @@ const fireElemental: Build = (kit, stance) => {
       const way = Array.from({ length: 7 }, (_, i): V => { const q = i / 6; const v = 8 + (top - 8) * q; const t = start + Math.sin(q * 4 + t0 + k) * 0.22; const r = skin(v) - 0.4 + q * q * 1.6; return [Math.cos(t) * r + Math.min(2, v / 27), y(v), Math.sin(t) * r * 1.15]; });
       loft(kit.next(), k % 2 ? heart : core, way.map((p, i) => { const r = [2.6, 3.4, 3.1, 2.4, 1.7, 1, 0.1][i]!; return [p, r, r]; }), 8);
     })));
-    // The fire of its foot, and what rises from shoulders, back and head: thin, and all of it draws to the top.
-    round(9, (a, b, k) => tongue(kit, k % 3 === 1 ? deep : flame, [a * 12, 3, b * 12], [a * 13 - 7, y(32 + (k % 3) * 11), b * 13], 4.2, Math.sin(t0 + k * 2) * 5), t0 * 0.3);
-    round(6, (a, b, k) => tongue(kit, heart, [a * 11, 4, b * 11], [a * 11 - 5, y(24 + (k % 2) * 10), b * 10], 3.4, Math.sin(t0 + k) * 4), t0);
+    // The fire of its foot: many thin licks of unlike height, yellow within and red outside, pointed at both ends.
+    const lick = (c: Rgb, turn: number, from: number, top: number, r: number, k: number) => loft(kit.next(), c, Array.from({ length: 6 }, (_, i): [V, number, number] => {
+      const q = i / 5; const t = turn + Math.sin(q * 3.6 + t0 + k * 1.7) * 0.2; const out = from * (1 - q * 0.3) + q * q * 3; const thin = [0.35, 1, 0.9, 0.62, 0.34, 0.05][i]! * r;
+      return [[Math.cos(t) * out - q * q * 4, 2 + (y(top) - 2) * q, Math.sin(t) * out], thin, thin];
+    }), 8);
+    for (let k = 0; k < 18; k++) lick(k % 3 ? deep : flame, (k / 18) * Math.PI * 2 + t0 * 0.3, 18, 17 + ((k * 7) % 11) * 1.9, 2.7, k);
+    kit.kept(() => kit.as('glow', () => { for (let k = 0; k < 14; k++) lick(k % 2 ? heart : core, ((k + 0.5) / 14) * Math.PI * 2 + t0 * 0.3, 15.5, 26 + ((k * 5) % 9) * 2.3, 2.3, k + 3); }));
     for (const s of BOTH) { tongue(kit, deep, [-4, y(54), s * 12], [-10, y(94), s * 17], 5, s * 3 + Math.sin(t0) * 3); tongue(kit, flame, [-8, y(36), s * 9], [-16, y(72), s * 13], 4.4, Math.cos(t0) * 4); tongue(kit, heart, [-2, y(62), s * 9], [-8, y(95), s * 10], 3.2, s * 3); }
     tongue(kit, deep, [-8, y(54), 0], [-17, y(92), 0], 5.6, Math.sin(t0) * 5);
     // The head, and its hair of fire.
