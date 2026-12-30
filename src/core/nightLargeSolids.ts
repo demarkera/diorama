@@ -47,8 +47,9 @@ export const NIGHT_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     // A round floor with its rim, the mast, the horses' brass poles, and a tent that comes to a point.
     s.turned(RED, 1.5, 1.5, [[0.02, 1.4], [0.24, 1.42], [0.27, 1.36]], 16, null);
     s.turned(GOLD, 1.5, 1.5, [[0.22, 1.43], [0.26, 1.43]], 16, null);
-    s.turned(RED, 1.5, 1.5, [[0.25, 0.4], [0.4, 0.26], [2.25, 0.22]], 12, null);
-    for (const z of [0.42, 1.3, 2.1]) s.turned(GOLD, 1.5, 1.5, [[z, 0.29], [z + 0.08, 0.29]], 12);
+    // The mast is slim: who stands on the middle square is seen on both sides of it.
+    s.turned(RED, 1.5, 1.5, [[0.25, 0.2], [0.34, 0.06], [2.25, 0.055]], 8, null);
+    for (const z of [0.36, 1.6, 2.14]) s.turned(GOLD, 1.5, 1.5, [[z, 0.085], [z + 0.07, 0.085]], 8);
     for (let k = 0; k < 8; k++) {
       const t = (k / 8) * Math.PI * 2 + Math.PI / 8;
       s.tube(GOLD, [1.5 + Math.cos(t) * 1.3, 1.5 + Math.sin(t) * 1.3, 0.27], [1.5 + Math.cos(t) * 1.3, 1.5 + Math.sin(t) * 1.3, 2.25], 0.032, 0.032, 6, null);

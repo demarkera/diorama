@@ -82,12 +82,20 @@ export const TALE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   },
   giantTree(s) {
     const [cx, cy] = [1.5, 1.5];
-    s.turned(BARK, cx, cy, [[0, 0.74], [0.3, 0.54], [0.8, 0.42], [1.8, 0.36], [2.7, 0.31], [3.3, 0.24]], 12, null);
+    // A strangler fig: its stems stand apart below, round the hollow where one may stand, and become one trunk over them.
+    for (let k = 0; k < 4; k++) {
+      const t = (k / 4) * Math.PI * 2 + 0.5;
+      const at = (r: number, z: number, turn: number): Point => [cx + Math.cos(t + turn) * r, cy + Math.sin(t + turn) * r, z];
+      s.tube(BARK, at(0.66, 0, -0.08), at(0.47, 0.5, 0), 0.19, 0.11, 7, null);
+      s.tube(BARK, at(0.47, 0.5, 0), at(0.45, 1.35, 0.2), 0.11, 0.095, 7, null);
+      s.tube(BARK, at(0.45, 1.35, 0.2), at(0.13, 2.15, 0.45), 0.095, 0.17, 7, null);
+    }
+    s.turned(BARK, cx, cy, [[1.9, 0.34], [2.7, 0.3], [3.3, 0.24]], 12, null);
     // Roots that crawl out, and branches that hold the crown.
     for (let k = 0; k < 7; k++) {
       const t = (k / 7) * Math.PI * 2 + 0.3;
       const at = (r: number, z: number, turn = 0): Point => [cx + Math.cos(t + turn) * r, cy + Math.sin(t + turn) * r, z];
-      s.tube(BARK, at(0.42, 0.55), at(0.9, 0.16, 0.1), 0.17, 0.12, 6, null);
+      s.tube(BARK, at(0.6, 0.34), at(0.9, 0.16, 0.1), 0.14, 0.12, 6, null);
       s.tube(BARK, at(0.9, 0.16, 0.1), at(1.36, 0.02, -0.05), 0.12, 0.035, 6);
       const high = 3.3 + (k % 3) * 0.2;
       s.tube(BARK, at(0.2, 2.5 + (k % 3) * 0.25), at(0.95, high), 0.14, 0.06, 6);

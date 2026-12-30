@@ -97,12 +97,12 @@ export const SEA_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     cloth(s, 'band #e6dcc2 #8f2b27', (u, v) => [0.38 + u * 1.24 + (u - 0.5) * (1 - v) * 0.08, 1.02 + Math.sin(u * Math.PI) * Math.sin(v * 2.4 + 0.4) * 0.22, 0.66 + v * 1.3 + (1 - v) * Math.abs(Math.sin(u * 9)) * 0.07], 6, 4);
   },
   palmHut(s) {
-    for (const x of [0.31, 2.71]) for (const y of [0.31, 2.71]) { s.turned(BEAM, x, y, [[0, 0.11], [1.7, 0.085]], 8); for (const z of [0.45, 1.05]) s.turned(ROPE, x, y, [[z, 0.11], [z + 0.07, 0.11]], 8, null); }
-    for (const y of [0.31, 2.71]) s.tube(BEAM, [0.2, y, 1.6], [2.82, y, 1.6], 0.07, 0.07, 8, END);
-    for (const x of [0.31, 2.71]) s.tube(BEAM, [x, 0.2, 1.62], [x, 2.82, 1.62], 0.06, 0.06, 8, END);
+    for (const x of [0.31, 2.71]) for (const y of [0.31, 2.71]) { s.turned(BEAM, x, y, [[0, 0.07], [1.7, 0.055]], 8); for (const z of [0.45, 1.05]) s.turned(ROPE, x, y, [[z, 0.072], [z + 0.07, 0.072]], 8, null); }
+    for (const y of [0.31, 2.71]) s.tube(BEAM, [0.2, y, 1.6], [2.82, y, 1.6], 0.045, 0.045, 8, END);
+    for (const x of [0.31, 2.71]) s.tube(BEAM, [x, 0.2, 1.62], [x, 2.82, 1.62], 0.03, 0.03, 8, END);
     // The ridge, thick with leaves, and the fringe under its eaves.
-    s.tube(PALM, [0, 1.5, 2.6], [3, 1.5, 2.6], 0.13, 0.13, 8);
-    for (const x of [0.45, 1.5, 2.55]) s.tube(ROPE, [x - 0.04, 1.5, 2.6], [x + 0.04, 1.5, 2.6], 0.14, 0.14, 8, null);
+    s.tube(PALM, [0, 1.5, 2.6], [3, 1.5, 2.6], 0.095, 0.095, 8);
+    for (const x of [0.45, 1.5, 2.55]) s.tube(ROPE, [x - 0.04, 1.5, 2.6], [x + 0.04, 1.5, 2.6], 0.105, 0.105, 8, null);
     for (const [y, out] of [[0, -1], [3, 1]] as const) for (let k = 0; k < 24; k++) {
       const [x, long] = [k / 8, 0.14 + ((k * 7) % 5) * 0.035];
       s.quad(PALM, [x + 0.04, y + out * 0.02, 1.55 - long], [x + 0.075, y + out * 0.02, 1.55 - long], [x + 0.125, y, 1.56], [x, y, 1.56]);
