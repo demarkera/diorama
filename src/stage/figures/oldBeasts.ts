@@ -47,7 +47,7 @@ const midLegs = (kit: Kit, f: Rgb, top: (q: number) => V, thick: (q: number) => 
   }
 };
 /** Wings of feathers at `from`, on both sides. */
-export const featherWings = (kit: Kit, stance: Stance, c: Rgb, from: V, span: number, tip: Rgb = shade(c, 0.7)) => {
+export const featherWings = (kit: Kit, stance: Stance, c: Rgb, from: V, span: number, tip: Rgb = shade(c, 0.7), bone: Rgb = shade(c, 1.1)) => {
   const folded = stance === 'down';
   const up = folded ? 0.1 : at(BEAT, stance);
   for (const s of BOTH) {
@@ -58,7 +58,7 @@ export const featherWings = (kit: Kit, stance: Stance, c: Rgb, from: V, span: nu
     for (let n = 0; n < 11; n++) { const q = n / 10; const long = span * (0.36 + Math.sin(q * 2.5) * 0.16) * (folded ? 0.7 : 1); plume(kit.next(), n % 2 ? c : tip, along(q), add(along(q), [-long * 0.75, -long * (0.62 - q * 0.3), s * (2 + q * 12)]), span * 0.066); }
     for (let n = 0; n < 8; n++) { const q = n / 8; plume(kit.next(), shade(c, n % 2 ? 1.06 : 0.94), add(along(q), [1.6, 0, 0]), add(along(q), [-span * 0.17, -span * 0.14, s * (2 + q * 7)]), span * 0.072, 0.3); }
     for (let n = 0; n < 6; n++) plume(kit.next(), shade(c, n % 2 ? 1.22 : 1.14), add(along(n / 6.4), [3.4, 0.8, 0]), add(along(n / 6.4), [-span * 0.07, -span * 0.07, s * (3 + n)]), span * 0.06, 0.4);
-    kit.next().as('feather', () => loft(kit, shade(c, 1.1), [[root, 4.6, 5], [elbow, 3.6, 3.6], [between(elbow, end, 0.6), 2.6, 2.6], [end, 1, 1]], 8));
+    kit.next().as('feather', () => loft(kit, bone, [[root, 4.6, 5], [elbow, 3.6, 3.6], [between(elbow, end, 0.6), 2.6, 2.6], [end, 1, 1]], 8));
   }
 };
 /** A beast that has more over it, which moves with the pose: wings, other heads. */
@@ -139,7 +139,7 @@ const LION = coated(BEAST_SHAPES.lion);
 const personFace = (skin: string, hair: string, beard: 'long' | 'none', over?: (kit: Kit) => void): BeastShape['head'] => (kit, f, { shut: closed }) => {
   kit.ball(f, [-5, -5, 0], [10, 10, 11]);
   // The face is a person's, whatever the body is made of.
-  kit.as('skin', () => kit.within(new THREE.Matrix4().makeTranslation(2, 2, 0).multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)), () => { buildHead(kit, calm(skin, { hair: 'long', hairColor: hair, beard }), closed); over?.(kit); }));
+  kit.as('skin', () => kit.within(new THREE.Matrix4().makeTranslation(2, 2, 0).multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)), () => { buildHead(kit, calm(skin, { hair: beard === 'long' ? 'long' : 'short', hairColor: hair, beard }), closed); over?.(kit); }));
 };
 /** The cloth of the old kings of the desert. */
 const headcloth = (c: Rgb) => (kit: Kit) => {
@@ -149,7 +149,7 @@ const headcloth = (c: Rgb) => (kit: Kit) => {
 const sphinx = (he: boolean) => more((stance, accent) => ({
   ...LION, fur: he ? [198, 150, 86] : [222, 186, 126], neck: [22, 20], thick: 11,
   head: personFace(he ? '#b98452' : '#d9a878', he ? '#5a3418' : '#2a1c18', he ? 'long' : 'none', he ? (kit) => round(11, (a, b, k) => kit.next().spike(k % 2 ? [122, 72, 34] : [92, 52, 26], [-4, a * 7, b * 7], [-9, a * 19, b * 19], 5)) : headcloth(accent)),
-  coat(kit, _f, top) { featherWings(kit, stance, he ? [214, 178, 118] : [236, 224, 200], add(top(0.8), [0, -7, 9]), he ? 60 : 54); },
+  coat(kit, _f, top) { featherWings(kit, stance, he ? [214, 178, 118] : [236, 224, 200], add(top(0.8), [0, -7, 9]), he ? 60 : 54, undefined, he ? undefined : shade([236, 224, 200], 0.7)); },
 }));
 const manticore = more((stance) => ({
   ...LION, fur: [168, 74, 52], neck: [23, 14], thick: 12,
@@ -465,17 +465,23 @@ const fireElemental: Build = (kit, stance) => {
     const t0 = at({ step1: 0.5, step2: 1, windup: 1.5, strike: 2, cast: 2.5, hurt: 3, dodge: 3.4, kneel: 4 }, stance); const high = at({ windup: 1.12, kneel: 0.76, hurt: 0.86 }, stance, 1);
     const y = (v: number) => v * high;
     kit.next(); loft(kit, flame, [[[0, 9, 0], 12, 13], [[0, 13, 0], 15, 16], [[0, y(20), 0], 10, 11], [[1, y(38), 0], 10.4, 13], [[2, y(54), 0], 13, 18], [[2, y(66), 0], 11, 12], [[2, y(75), 0], 7, 8]], 16);
-    kit.kept(() => kit.as('glow', () => { tongue(kit, core, [11, y(30), 0], [11.6, y(63), 0], 5.4, 2.4); for (const s of BOTH) tongue(kit, core, [10.6, y(34), s * 3], [10, y(52), s * 10], 3, 1); }));
-    // The fire of its foot, and what rises from shoulders, back and head.
-    round(9, (a, b, k) => { const out = 18 + (k % 3) * 2; tongue(kit, k % 2 ? deep : flame, [a * 12, 4, b * 12], [a * out - 5, y(26 + (k % 3) * 8), b * out], 6.4, Math.sin(t0 + k * 2) * 6); }, t0 * 0.3);
-    round(6, (a, b, k) => tongue(kit, heart, [a * 9, 5, b * 9], [a * 9 - 3, y(22 + (k % 2) * 8), b * 11], 4.6, Math.sin(t0 + k) * 5), t0);
-    for (const s of BOTH) { tongue(kit, deep, [-4, y(52), s * 12], [-15, y(80), s * 22], 7, s * 3 + Math.sin(t0) * 3); tongue(kit, flame, [-8, y(36), s * 8], [-21, y(58), s * 14], 6, Math.cos(t0) * 5); tongue(kit, heart, [-2, y(62), s * 9], [-12, y(90), s * 14], 4.6, s * 2); }
-    tongue(kit, deep, [-8, y(56), 0], [-20, y(82), 0], 8, Math.sin(t0) * 5);
+    // Yellow licks that rise from the foot, close on the body.
+    const skin = (q: number) => (q < 38 ? 12.5 - Math.min(1, (q - 8) / 14) * 2 : 10.5 + Math.min(1, (q - 38) / 16) * 4);
+    kit.kept(() => kit.as('glow', () => round(9, (_a, _b, k) => {
+      const top = 34 + ((k * 5) % 9) * 3.4; const start = (k / 9) * Math.PI * 2;
+      const way = Array.from({ length: 7 }, (_, i): V => { const q = i / 6; const v = 8 + (top - 8) * q; const t = start + Math.sin(q * 4 + t0 + k) * 0.22; const r = skin(v) - 0.4 + q * q * 1.6; return [Math.cos(t) * r + Math.min(2, v / 27), y(v), Math.sin(t) * r * 1.15]; });
+      loft(kit.next(), k % 2 ? heart : core, way.map((p, i) => { const r = [2.6, 3.4, 3.1, 2.4, 1.7, 1, 0.1][i]!; return [p, r, r]; }), 8);
+    })));
+    // The fire of its foot, and what rises from shoulders, back and head: thin, and all of it draws to the top.
+    round(9, (a, b, k) => tongue(kit, k % 3 === 1 ? deep : flame, [a * 12, 3, b * 12], [a * 13 - 7, y(32 + (k % 3) * 11), b * 13], 4.2, Math.sin(t0 + k * 2) * 5), t0 * 0.3);
+    round(6, (a, b, k) => tongue(kit, heart, [a * 11, 4, b * 11], [a * 11 - 5, y(24 + (k % 2) * 10), b * 10], 3.4, Math.sin(t0 + k) * 4), t0);
+    for (const s of BOTH) { tongue(kit, deep, [-4, y(54), s * 12], [-10, y(94), s * 17], 5, s * 3 + Math.sin(t0) * 3); tongue(kit, flame, [-8, y(36), s * 9], [-16, y(72), s * 13], 4.4, Math.cos(t0) * 4); tongue(kit, heart, [-2, y(62), s * 9], [-8, y(95), s * 10], 3.2, s * 3); }
+    tongue(kit, deep, [-8, y(54), 0], [-17, y(92), 0], 5.6, Math.sin(t0) * 5);
     // The head, and its hair of fire.
     kit.next().ball(flame, [4, y(72), 0], [10.6, 10, 10]);
-    tongue(kit, heart, [2, y(77), 0], [-7 + Math.sin(t0) * 4, y(100), 0], 7, 4);
-    for (const s of BOTH) tongue(kit, deep, [1, y(76), s * 6], [-13, y(93), s * 11], 4.6, -3);
-    tongue(kit, flame, [-4, y(74), 0], [-22, y(90), 0], 5.4, 3);
+    tongue(kit, heart, [2, y(77), 0], [-5 + Math.sin(t0) * 4, y(100), 0], 5.6, 4);
+    for (const s of BOTH) tongue(kit, deep, [1, y(76), s * 6], [-9, y(97), s * 7], 3.4, -3);
+    tongue(kit, flame, [-4, y(74), 0], [-16, y(96), 0], 4, 3);
     const arm = at<V>({ strike: [42, 48, 8], windup: [0, 96, 27], cast: [30, 82, 25], hurt: [2, 42, 34] }, stance, [21, 46, 33]);
     for (const s of BOTH) {
       const way = bend(7, [0, y(58), s * 13], [8, 66, s * 29], [arm[0] - 9, arm[1] + 5, s * arm[2]], [arm[0], arm[1], s * arm[2]]);
@@ -496,20 +502,29 @@ const waterElemental: Build = (kit, stance) => {
   const turn = at({ step1: 0.5, step2: 1, windup: 1.5, strike: 2, cast: 2.5, hurt: 3, dodge: 3.4, kneel: 4 }, stance); const down = stance === 'down';
   const high = at({ windup: 92, kneel: 54, strike: 74, hurt: 68 }, stance, 82); const lean = at({ strike: 26, windup: -12, hurt: -14, dodge: -16, step1: 5 }, stance, 0);
   kit.as('slime', () => {
-    // The water round its foot.
-    const far = down ? 46 : 33;
-    const rim = (q: number, y: number) => Array.from({ length: 25 }, (_, n): V => { const t = (n / 24) * Math.PI * 2; const r = far * q * (1 + 0.11 * Math.sin(t * 5 + turn) + 0.06 * Math.sin(t * 9 - turn)); return [Math.cos(t) * r, y, Math.sin(t) * r]; });
-    kit.next().sheet(c, [rim(0.04, down ? 8 : 9), rim(0.6, down ? 5 : 6), rim(0.9, 3), rim(1, 0.8)]);
-    round(9, (a, b, k) => kit.next().ball(foam, [a * far * (0.82 + (k % 3) * 0.1), 2.4, b * far * (0.82 + (k % 3) * 0.1)], [3.4 - (k % 3) * 0.6, 2, 3.4 - (k % 3) * 0.6]), turn * 0.4);
+    // The water round its foot: a flat pool.
+    const far = down ? 46 : 36;
+    const rim = (q: number, y: number) => Array.from({ length: 25 }, (_, n): V => { const t = (n / 24) * Math.PI * 2; const r = far * q * (1 + 0.09 * Math.sin(t * 5 + turn) + 0.05 * Math.sin(t * 9 - turn)); return [Math.cos(t) * r, y, Math.sin(t) * r]; });
+    kit.next().sheet(c, [rim(0.04, down ? 8 : 5), rim(0.6, down ? 5 : 3.6), rim(0.9, 2.2), rim(1, 0.6)]);
     if (down) { for (const [x, z, r] of [[-12, 8, 15], [10, -10, 12], [14, 14, 9]] as const) kit.next().ball(shade(c, 1.14), [x, 4, z], [r, 5, r * 0.8]); return; }
-    // Waves that break round it.
-    round(5, (a, b, k) => {
-      const tall = 17 + (k % 2) * 9; const p = (out: number, y: number): V => [a * out - b * 5, y, b * out + a * 5];
-      kit.next(); loft(kit, shade(c, k % 2 ? 1.16 : 1.04), [[p(13, 3), 7, 11], [p(23, tall * 0.8), 4.6, 9], [p(30, tall), 3, 6], [p(33, tall * 0.62), 0.6, 1.6]], 10);
-      kit.next().ball(foam, p(31, tall + 1), 3); kit.ball(foam, p(34, tall * 0.6), 2);
-    }, turn * 0.5 + 0.6);
+    // Wave tops that run round the foot: each is a broad sheet that rises along its way and rolls over at its front.
+    for (const [k, tall] of [30, 23, 17].entries()) {
+      const from = turn * 0.4 + 0.5 + k * 2.1; const roll = tall * 0.34;
+      // The crest seen from the side, as (how far round, how high): a hollow back, then the curl.
+      const crest: [number, number][] = [[0, 0.5], [0.3, tall * 0.14], [0.6, tall * 0.34], [0.9, tall * 0.66], [1.15, tall * 0.92]];
+      for (let i = 0; i <= 7; i++) { const a = (i / 7) * 4.2; const size = roll * (1 - i / 15); crest.push([1.34 + (Math.sin(a) * size) / 24, tall - roll + Math.cos(a) * size]); }
+      const line = (r: (i: number) => number, up = (h: number) => h) => crest.map(([a, h], i): V => [Math.cos(from + a) * r(i), 1 + up(h), Math.sin(from + a) * r(i)]);
+      const thin = (i: number) => Math.sin(Math.PI * (0.12 + (i / (crest.length - 1)) * 0.86));
+      const edge = line((i) => 24 + thin(i) * 8);
+      const water = shade(c, [1.16, 1.04, 1.24][k]!);
+      // Its face down to the pool, and its back up to the column.
+      kit.next().sheet(water, [crest.map(([a], i): V => [Math.cos(from + Math.min(a, 1.25)) * (28 + thin(i) * 6), 1, Math.sin(from + Math.min(a, 1.25)) * (28 + thin(i) * 6)]), edge]);
+      kit.sheet(water, [edge, line((i) => 25 - thin(i) * 2, (h) => h + 1.4), line((i) => 23 - thin(i) * 7, (h) => h * 0.86)]);
+      loft(kit.next(), foam, edge.slice(4).map((p, i) => { const r = 0.25 + Math.sin((i / (edge.length - 5)) * Math.PI) * 1.3; return [p, r, r]; }), 8);
+    }
     const y = (q: number) => q * high;
-    kit.next(); loft(kit, c, [[[0, 4, 0], 17, 19], [[lean * 0.1, y(0.24), 0], 10, 11.4], [[lean * 0.3, y(0.45), 0], 9, 11], [[lean * 0.62, y(0.66), 0], 13, 18], [[lean * 0.84, y(0.82), 0], 12.4, 21], [[lean, y(0.92), 0], 6, 9]], 16);
+    const column: [V, number, number][] = [[[0, 2, 0], 24, 25], [[0, 7, 0], 17.5, 19], [[0, 13, 0], 14, 15.4], [[lean * 0.1, y(0.24), 0], 11, 12.4], [[lean * 0.3, y(0.45), 0], 9, 11], [[lean * 0.62, y(0.66), 0], 13, 18], [[lean * 0.84, y(0.82), 0], 12.4, 21], [[lean, y(0.92), 0], 6, 9], [[lean, y(0.95), 0], 0.4, 0.6]];
+    kit.next().sheet(c, column.map(([p, deep, wide]) => Array.from({ length: 17 }, (_, n): V => { const t = ((n % 16) / 16) * Math.PI * 2; return add(p, [Math.cos(t) * deep, 0, Math.sin(t) * wide]); })));
     // Its head, and the crest of the wave that rolls back from it.
     kit.next().ball(shade(c, 1.12), [lean + 5, high + 3, 0], [10, 10.4, 9.6]);
     kit.next(); loft(kit, shade(c, 1.2), [[[lean + 8, high + 8, 0], 3.6, 8], [[lean - 2, high + 13, 0], 5.6, 11], [[lean - 12, high + 10, 0], 3.6, 7], [[lean - 18, high + 6, 0], 0.6, 2]], 14);
@@ -522,7 +537,6 @@ const waterElemental: Build = (kit, stance) => {
       const way = bend(8, [lean * 0.8, y(0.8), s * 15], [6 + lean, y(0.9), s * 33], [arm[0] - 8, arm[1] + 10, s * arm[2]], hand);
       kit.next(); loft(kit, c, way.map((p, i) => { const r = [7.4, 6.4, 5.6, 5, 5, 5.8, 7.4, 8.6, 6.6][i]!; return [p, r, r]; }), 12);
       for (const k of [-1, 0, 1]) { kit.next(); loft(kit, shade(c, 1.2), [[add(hand, [2, -2, k * 4]), 3.2, 3.2], [add(hand, [10, -5 - k, k * 7]), 2.2, 2.2], [add(hand, [13, -11 - k * 2, k * 8]), 0.6, 0.6]], 8); }
-      kit.next().ball(foam, add(hand, [2, 6, 0]), 3); kit.ball(foam, add(way[4]!, [0, 6, s * 2]), 2);
       // What drips from it.
       kit.next().ball(c, add(hand, [6, -19, s * 2]), [1.8, 3, 1.8]); kit.next().ball(c, add(way[5]!, [0, -13, 0]), [1.5, 2.6, 1.5]);
     }
