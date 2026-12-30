@@ -65,7 +65,7 @@ const longhorn: BeastShape = {
 const GRIZZLY: Rgb = [138, 100, 66];
 const humpedBear: BeastShape = {
   ...BEAST_SHAPES.bear, fur: GRIZZLY, back: 73, long: 45, legs: 8.4, chest: 26,
-  coat(kit, f, top) { kit.next().ball(shade(f, 1.16), add(top(0.84), [0, -5, 0]), [15, 12, 15]); for (let k = 0; k < 9; k++) { const t = (k / 8 - 0.5) * 2.8; tuft(kit.next(), shade(f, k % 2 ? 0.82 : 1.2), add(top(1), [8, -15 - Math.cos(t) * 8, Math.sin(t) * 13]), add(top(1), [13, -31 - Math.cos(t) * 5, Math.sin(t) * 17]), 5); } },
+  coat(kit, f, top) { kit.next().ball(shade(f, 1.16), add(top(0.84), [0, -5, 0]), [15, 12, 15]); },
 };
 /** With the horns of a small deer. `old`: with a beard, and glasses to read with. */
 const hornedHare = (fur: Rgb, old: boolean): BeastShape => ({
