@@ -30,9 +30,9 @@ const cat = beast(0.72, [[196, 124, 52], [66, 64, 74], [160, 160, 166]], (fur) =
   },
   tail(kit, f, [x, y, z]) { kit.next().pipe(other(kit, shade(f, 0.9)), bend(7, [x + 4, y, z], [x - 16, y - 4, z], [x - 18, y + 14, z + 4], [x - 10, y + 27, z + 6]), 2.8, 2.2); },
 }));
-const dog = beast(0.88, [[146, 100, 52], [82, 74, 68], [206, 176, 134]], (fur, _kind, kit) => ({ fur, long: 38, back: 52, rump: 11.5, chest: 14, legs: 4, paw: null, neck: [18, 14], thick: 8.4, made: 'skin', crest: 2, form: [[0.98, 0.9, 0.92], [0.86, 0.7, 0.76], [0.9, 0.9, 0.88], [1.08, 1.14, 1], [0.98, 1.08, 0.94]], tail: brush(4, 22), head: dogHead(17, 9, other(kit, shade(fur, 0.6)), [120, 74, 40]) }));
+const dog = beast(0.88, [[146, 100, 52], [82, 74, 68], [206, 176, 134]], (fur, _kind, kit) => ({ fur, long: 38, back: 52, rump: 11.5, chest: 14, legs: 4, paw: null, neck: [18, 14], thick: 8.4, made: 'hide', grain: 3.4, crest: 2, form: [[0.98, 0.9, 0.92], [0.86, 0.7, 0.76], [0.9, 0.9, 0.88], [1.08, 1.14, 1], [0.98, 1.08, 0.94]], tail: brush(4, 22), head: dogHead(17, 9, other(kit, shade(fur, 0.6)), [120, 74, 40]) }));
 const pig = beast(0.96, [[222, 154, 158]], (fur) => ({
-  fur, long: 38, back: 52, rump: 20, chest: 20, legs: 4.6, paw: 'hooves', neck: [23, 0], thick: 13, hangs: 27, made: 'skin', belly: 1, form: [[0.96, 0.94, 0.98], [1.06, 1.04, 1.06], [1.06, 1.1, 1.08], [1.02, 1, 1.02], [0.94, 0.94, 0.96]],
+  fur, long: 38, back: 52, rump: 20, chest: 20, legs: 4.6, paw: 'hooves', neck: [23, 0], thick: 13, hangs: 27, made: 'hide', grain: 3.4, belly: 1, form: [[0.96, 0.94, 0.98], [1.06, 1.04, 1.06], [1.06, 1.1, 1.08], [1.02, 1, 1.02], [0.94, 0.94, 0.96]],
   head(kit, f) {
     kit.ball(f, [0, 0, 0], [13, 12.4, 12]);
     kit.limb(f, [4, -2, 0], [17, -4, 0], 8.6, 6.4);
@@ -57,17 +57,21 @@ const sheep = beast(0.98, [WOOL], (_fur, _kind, kit) => ({
   coat(kit, _f, top, thick) {
     const wool = coatOf(kit, WOOL);
     kit.next().ball(wool, add(top(0.5), [0, -17, 0]), [32, 20, 19]);
-    for (let i = 0; i < 46; i++) {
-      const [q, t] = [(i % 8) / 7, (Math.floor(i / 8) / 5) * 4.4 - 2.2 + (i % 2) * 0.35];
-      const r = thick(q) * 1.36;
-      if (i % 3 === 0) kit.next();
-      kit.ball(shade(wool, 0.93 + (i % 4) * 0.03), add(top(q), [(q - 0.5) * 16, -16 + Math.cos(t) * r, Math.sin(t) * r * 0.92]), 7.4);
-    }
+    // Small curls, none as large or as deep as the next one.
+    const uneven = (n: number) => { const v = Math.sin(n * 91.7) * 4375.5; return v - Math.floor(v); };
+    kit.small(() => {
+      for (let i = 0; i < 150; i++) {
+        const [q, t] = [((i % 15) + uneven(i) * 0.8) / 15, ((Math.floor(i / 15) + uneven(i + 7) * 0.9) / 10) * 5 - 2.5];
+        const r = thick(q) * (1.3 + uneven(i + 3) * 0.14);
+        if (i % 2 === 0) kit.next();
+        kit.ball(shade(wool, 0.9 + uneven(i + 11) * 0.12), add(top(q), [(q - 0.5) * 16 + (uneven(i + 5) - 0.5) * 3, -16 + Math.cos(t) * r, Math.sin(t) * r * 0.92]), 3 + uneven(i + 1) * 2.4);
+      }
+    });
   },
   tail(kit, _f, p) { kit.next().ball(coatOf(kit, [230, 224, 208]), add(p, [-6, 2, 0]), [5, 6, 5]); },
 }));
 const cow = beast(1.14, [[232, 226, 216], [140, 88, 48], [232, 226, 216]], (fur, kind, kit) => ({
-  fur, long: 50, back: 72, rump: 20, chest: 20, legs: 5, paw: 'hooves', neck: [25, 10], thick: 11, made: 'skin', belly: 1, throat: 1.3, form: [[1.1, 0.92, 1], [1, 0.98, 1], [0.92, 1.12, 1.06], [1.08, 1.12, 1], [0.98, 1.14, 0.94]],
+  fur, long: 50, back: 72, rump: 20, chest: 20, legs: 5, paw: 'hooves', neck: [25, 10], thick: 11, made: 'hide', grain: 3.4, belly: 1, throat: 1.3, form: [[1.1, 0.92, 1], [1, 0.98, 1], [0.92, 1.12, 1.06], [1.08, 1.12, 1], [0.98, 1.14, 0.94]],
   tail: cord(1.8, 34, undefined, other(kit, kind === 1 ? [84, 50, 30] : [60, 52, 48])),
   head: grazer({ muzzle: [226, 168, 160] }, (kit) => { for (const s of BOTH) kit.next().pipe([240, 230, 206], bend(4, [-2, 7, s * 5], [-2, 11, s * 12], [0, 14, s * 15], [3, 20, s * 14]), 2.3, 0.9); }),
   coat(kit, _f, top, thick) {

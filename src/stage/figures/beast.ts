@@ -29,6 +29,8 @@ export interface BeastShape {
   form?: Form;
   /** How its legs end and bend. Without: hooves as hooves, all else as paws. */
   gait?: Gait;
+  /** How much finer than the material's own its coat is; a fur without it: 2.4. */
+  grain?: number;
   /** Its belly: so much lighter than its coat, 1 as the coat, or a color of its own. */
   belly?: number | Rgb;
   /** So high its neck arches, and so much deeper it is where it leaves the body. */
@@ -41,9 +43,18 @@ export type Gait = 'paw' | 'hoof' | 'sole' | 'column';
 const PLAIN: Form = [[1, 1, 1], [0.97, 0.94, 0.96], [0.98, 0.99, 0.98], [1, 1, 1], [1, 1, 1]];
 const STATIONS = [0, 0.25, 0.55, 0.82, 1];
 
+/** How fine and long the strands of a coat are: the noise of a material lies in the own places of a shape (photo.ts). */
+let grain = 1;
+export function grained(fine: number, build: () => void) {
+  const was = grain;
+  grain = fine;
+  try { build(); } finally { grain = was; }
+}
+
 /**
  * One smooth shape along a line, round at both ends: at each point so deep (in the plane of the line) and so wide
- * (across). No seams and no joints, as two tubes and their balls have. It is one part.
+ * (across). No seams and no joints, as two tubes and their balls have. It is one part. Its points are made here and
+ * not by `kit.sheet`, which makes four of each in both ways: a coat of locks took three times as long to build.
  */
 export function loft(kit: Kit, c: Rgb, line: readonly (readonly [p: V, deep: number, wide: number])[], sides = 8) {
   const way = line.map((_, i) => unit(add(line[Math.min(line.length - 1, i + 1)]![0], line[Math.max(0, i - 1)]![0], -1)));
@@ -51,22 +62,54 @@ export function loft(kit: Kit, c: Rgb, line: readonly (readonly [p: V, deep: num
   const rings = line.map(([p, deep, wide], i) => {
     const t = way[i]!;
     across = unit(add(across, t, -(across[0] * t[0] + across[1] * t[1] + across[2] * t[2])));
-    const out = cross(t, across);
-    return { p, deep, wide, out, side: across };
+    return { p, deep, wide, out: cross(t, across), side: across };
   });
-  const cap = (r: (typeof rings)[number], t: V, far: number, size: number) => ({ ...r, p: add(r.p, t, far * Math.min(r.deep, r.wide)), deep: r.deep * size, wide: r.wide * size });
+  type Ring = (typeof rings)[number];
+  const cap = (r: Ring, t: V, far: number, size: number): Ring => ({ ...r, p: add(r.p, t, far * Math.min(r.deep, r.wide)), deep: r.deep * size, wide: r.wide * size });
+  // One ring more between each two, on a soft curve; a thin lock needs none.
+  const soft = kit.smooth && sides > 4;
+  const at = (i: number) => rings[Math.max(0, Math.min(rings.length - 1, i))]!;
+  const half = (i: number): Ring => {
+    const mid = (of: (r: Ring) => number) => (9 * (of(at(i)) + of(at(i + 1))) - of(at(i - 1)) - of(at(i + 2))) / 16;
+    const v = (of: (r: Ring) => V): V => [mid((r) => of(r)[0]), mid((r) => of(r)[1]), mid((r) => of(r)[2])];
+    return { p: v((r) => r.p), deep: Math.max(0.02, mid((r) => r.deep)), wide: Math.max(0.02, mid((r) => r.wide)), out: unit(v((r) => r.out)), side: unit(v((r) => r.side)) };
+  };
   const [a, b] = [rings[0]!, rings.at(-1)!];
-  const all = [cap(a, way[0]!, -0.72, 0.04), cap(a, way[0]!, -0.5, 0.74), ...rings, cap(b, way.at(-1)!, 0.5, 0.74), cap(b, way.at(-1)!, 0.72, 0.04)];
+  const inner = soft ? rings.flatMap((r, i) => (i < rings.length - 1 ? [r, half(i)] : [r])) : rings;
+  const all = [cap(a, way[0]!, -0.72, 0.04), cap(a, way[0]!, -0.5, 0.74), ...inner, cap(b, way.at(-1)!, 0.5, 0.74), cap(b, way.at(-1)!, 0.72, 0.04)];
+  const round = kit.smooth ? Math.max(8, Math.round(sides * 2.2)) : sides;
   // Built along its own length: paint counts a part by the box round it, which else is huge for one that lies across.
   const axis = new THREE.Vector3(...add(b.p, a.p, -1));
-  const own = new THREE.Matrix4().compose(new THREE.Vector3(...a.p), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.lengthSq() > 1 ? axis.normalize() : new THREE.Vector3(0, 1, 0)), new THREE.Vector3(1, 1, 1));
+  const turn = new THREE.Quaternion().setFromUnitVectors(UP, axis.lengthSq() > 1 ? axis.normalize() : UP);
+  // Where the coat is fine, its places are so much larger and it is made so much smaller again; strands run long.
+  const fine = kit.smooth ? grain : 1;
+  const own = new THREE.Matrix4().compose(new THREE.Vector3(...a.p), turn, new THREE.Vector3(1 / fine, 1 / Math.max(1, fine * 0.6), 1 / fine));
   const back = own.clone().invert();
   const local = new THREE.Vector3();
-  kit.within(own, () => kit.sheet(c, all.map((r) => Array.from({ length: sides + 1 }, (_, k): V => {
-    const u = ((k % sides) / sides) * Math.PI * 2;
-    return local.set(...add(add(r.p, r.out, Math.cos(u) * r.deep), r.side, Math.sin(u) * r.wide)).applyMatrix4(back).toArray() as V;
-  }))));
+  const points = new Float32Array(all.length * (round + 1) * 3);
+  let n = 0;
+  for (const r of all) for (let k = 0; k <= round; k++) {
+    const u = ((k % round) / round) * Math.PI * 2;
+    const [deep, wide] = [Math.cos(u) * r.deep, Math.sin(u) * r.wide];
+    local.set(r.p[0] + r.out[0] * deep + r.side[0] * wide, r.p[1] + r.out[1] * deep + r.side[1] * wide, r.p[2] + r.out[2] * deep + r.side[2] * wide).applyMatrix4(back).toArray(points, n);
+    n += 3;
+  }
+  const corners: number[] = [];
+  for (let r = 0; r < all.length - 1; r++) for (let k = 0; k < round; k++) {
+    const i = r * (round + 1) + k;
+    corners.push(i, i + 1, i + round + 1, i + 1, i + round + 2, i + round + 1);
+  }
+  const shape = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(points, 3)).setIndex(corners);
+  shape.computeVertexNormals();
+  // The first and the last point of a ring are one place: one light for both.
+  const lean = shape.getAttribute('normal').array as Float32Array;
+  for (let r = 0; r < all.length; r++) {
+    const [i, j] = [r * (round + 1) * 3, (r * (round + 1) + round) * 3];
+    for (let q = 0; q < 3; q++) lean[i + q] = lean[j + q] = lean[i + q]! + lean[j + q]!;
+  }
+  kit.within(own, () => kit.put(shape, c, [0, 0, 0], [1, 1, 1]));
 }
+const UP = new THREE.Vector3(0, 1, 0);
 
 export function buildBeast(kit: Kit, b: BeastShape, stance: Stance) {
   const { fur, rump, chest, legs } = b;
@@ -102,7 +145,8 @@ export function buildBeast(kit: Kit, b: BeastShape, stance: Stance) {
     const r = thickAt(q);
     return [[x, middle(q) + ((u - d) / 2) * r + lift * r, 0], ((u + d) / 2) * r * grow, w * r * 0.78 * grow];
   };
-  const made = (build: () => void) => (b.made ? kit.as(b.made, build) : build());
+  const fine = b.grain ?? (b.made === 'fur' ? 2.4 : 1);
+  const made = (build: () => void) => grained(fine, () => (b.made ? kit.as(b.made, build) : build()));
 
   kit.within(whole, () => made(() => {
     const step = at({ step1: 9, step2: -9 }, stance);
@@ -121,7 +165,7 @@ export function buildBeast(kit: Kit, b: BeastShape, stance: Stance) {
         kit.kept(() => kit.as('hide', () => { for (const z of [-0.75, -0.25, 0.25, 0.75]) kit.ball([214, 204, 186], add(end, [legs * (1.55 - z * z * 0.5), -legs * 0.34, z * legs * 1.1]), [legs * 0.22, legs * 0.3, legs * 0.24]); }));
         return;
       }
-      for (const z of [-0.66, 0, 0.66]) kit.next().ball(c, add(end, [legs * (1.32 - Math.abs(z) * 0.3), -legs * 0.24, z * legs]), [legs * 0.62, legs * 0.5, legs * 0.42]);
+      kit.small(() => { for (const z of [-0.66, 0, 0.66]) kit.next().ball(c, add(end, [legs * (1.32 - Math.abs(z) * 0.3), -legs * 0.24, z * legs]), [legs * 0.62, legs * 0.5, legs * 0.42]); });
       if (b.paw) kit.as('hide', () => { for (const z of [-0.66, 0, 0.66]) kit.spike(b.paw as Rgb, add(end, [legs * (1.7 - Math.abs(z) * 0.3), -legs * 0.2, z * legs]), add(end, [legs * (1.9 - Math.abs(z) * 0.3) + 2.2, -legs * 0.66, z * legs * 1.06]), 1.15); });
     };
     const pillar = gait === 'column';
@@ -172,7 +216,7 @@ export function buildBeast(kit: Kit, b: BeastShape, stance: Stance) {
     // One piece from the rump to the breast, and a paler one under it.
     kit.next();
     // The round of the hips, inside it: paint counts it, as it counted the joints of before (body.ts).
-    kit.ball(fur, [x0, y0, 0], [rump * 0.8, rump * 0.8, rump * 0.62]);
+    kit.small(() => kit.ball(fur, [x0, y0, 0], [rump * 0.8, rump * 0.8, rump * 0.62]));
     const along = (q: number, grow = 1, lift = 0) => ring(x0 + b.long * q, q, grow, lift);
     loft(kit, fur, [ring(x0 - rump * 0.72, 0, 0.68), ring(x0 - rump * 0.34, 0, 0.94), along(0), along(0.25), along(0.55), along(0.82), along(1), ring(x1 + chest * 0.45, 1, 0.9), ring(x1 + chest * 0.76, 1, 0.62)], 9);
     const under = (q: number, size: number): [V, number, number] => {
@@ -435,8 +479,8 @@ const ANTLER: Rgb = [214, 196, 160];
 export const BEAST_SHAPES = {
   rat: ratOf(), wolf, boar, bear,
   hyena: { ...wolf, fur: [168, 138, 92], back: 61, chest: 19, rump: 11.4, neck: [21, 12], thick: 10.6, crest: 7, throat: 1.24, form: [[0.8, 0.84, 0.9], [0.86, 0.7, 0.8], [1, 0.92, 0.9], [1.3, 1.12, 1], [1.08, 1.08, 0.96]], tail: brush(3.6, 18, [60, 46, 38]), head: dog(16, 8, [110, 86, 60], [230, 190, 90]), coat(kit, f, top, thick) { mane([92, 70, 50], 11, 10, 0.3, 1.2)(kit, f, top, thick); for (const [q, y, s] of [[0.1, 10, 1], [0.3, 14, 1], [0.5, 9, 1], [0.7, 15, 1], [0.15, 13, -1], [0.4, 8, -1], [0.6, 14, -1]] as const) { const r = thick(q); const z = Math.sqrt(Math.max(0, 1 - (1 - y / r) ** 2)) * r * 0.79; kit.ball([96, 72, 50], add(top(q), [0, -y, s * z]), [2.8 + (y % 3) * 0.5, 2.4, 1.1]); } } },
-  lion: { fur: [206, 160, 92], long: 49, back: 62, rump: 14.6, chest: 18.4, legs: 5.4, paw: CLAW, neck: [23, 12], thick: 11, made: 'skin', crest: 3, throat: 1.2, form: [[1, 0.86, 0.94], [0.88, 0.72, 0.82], [0.9, 0.9, 0.92], [1.12, 1.12, 1.04], [1.02, 1.1, 1]], tail: cord(2, 36, undefined, [112, 66, 36]), head: cat((kit) => lionMane(kit, [134, 78, 40])) },
-  tiger: { fur: [222, 136, 58], long: 52, back: 57, rump: 14.6, chest: 17.6, legs: 5.6, paw: CLAW, neck: [23, 7], thick: 11, made: 'skin', throat: 1.1, form: [[1.04, 0.9, 1], [0.92, 0.8, 0.9], [0.94, 0.96, 0.96], [1.1, 1.08, 1.06], [0.98, 1.02, 1]], tail: cord(2.6, 36), head: cat((kit, f) => {
+  lion: { fur: [206, 160, 92], long: 49, back: 62, rump: 14.6, chest: 18.4, legs: 5.4, paw: CLAW, neck: [23, 12], thick: 11, made: 'hide', grain: 3.4, crest: 3, throat: 1.2, form: [[1, 0.86, 0.94], [0.88, 0.72, 0.82], [0.9, 0.9, 0.92], [1.12, 1.12, 1.04], [1.02, 1.1, 1]], tail: cord(2, 36, undefined, [112, 66, 36]), head: cat((kit) => lionMane(kit, [134, 78, 40])) },
+  tiger: { fur: [222, 136, 58], long: 52, back: 57, rump: 14.6, chest: 17.6, legs: 5.6, paw: CLAW, neck: [23, 7], thick: 11, made: 'hide', grain: 3.4, throat: 1.1, form: [[1.04, 0.9, 1], [0.92, 0.8, 0.9], [0.94, 0.96, 0.96], [1.1, 1.08, 1.06], [0.98, 1.02, 1]], tail: cord(2.6, 36), head: cat((kit, f) => {
     kit.next();
     for (const x of [2, -3, -8]) kit.limb([44, 32, 30], [x, 10.6 - Math.abs(x) * 0.1, -4], [x, 10.6 - Math.abs(x) * 0.1, 4], 1.2, 1.2);
     for (const s of BOTH) {
@@ -447,15 +491,15 @@ export const BEAST_SHAPES = {
     }
   }), coat: stripes([44, 32, 30], 6) },
   sabre: { fur: [178, 132, 84], long: 45, back: 66, rump: 14, chest: 23, legs: 6.8, paw: CLAW, neck: [25, 8], thick: 13.6, made: 'fur', crest: 4, throat: 1.2, form: [[0.9, 0.86, 0.9], [0.84, 0.72, 0.8], [0.96, 0.96, 0.94], [1.22, 1.14, 1.08], [1.04, 1.12, 1.02]], tail: cord(2.6, 14), head: cat(undefined, 15), coat: mane([134, 92, 58], 7, 6, 0.5, 1.15) },
-  horse: { fur: [142, 92, 58], long: 50, back: 78, rump: 17, chest: 18, legs: 4.6, paw: 'hooves', neck: [26, 26], thick: 9.2, belly: 1, made: 'skin', crest: 6, throat: 1.32, form: HORSE, tail: brush(4.6, 32, [54, 40, 34]), head: grazer({ mane: [54, 40, 34] }) },
-  unicorn: { fur: [236, 234, 240], long: 49, back: 80, rump: 16, chest: 17, legs: 4.2, paw: 'hooves', neck: [25, 24], thick: 8.6, made: 'skin', crest: 8, throat: 1.3, form: HORSE, tail: brush(5, 36, [214, 176, 226]), head: grazer({ mane: [214, 176, 226], muzzle: [226, 196, 204] }, (kit) => {
+  horse: { fur: [142, 92, 58], long: 50, back: 78, rump: 17, chest: 18, legs: 4.6, paw: 'hooves', neck: [26, 26], thick: 9.2, belly: 1, made: 'hide', grain: 3.4, crest: 6, throat: 1.32, form: HORSE, tail: brush(4.6, 32, [54, 40, 34]), head: grazer({ mane: [54, 40, 34] }) },
+  unicorn: { fur: [236, 234, 240], long: 49, back: 80, rump: 16, chest: 17, legs: 4.2, paw: 'hooves', neck: [25, 24], thick: 8.6, made: 'hide', grain: 3.4, crest: 8, throat: 1.3, form: HORSE, tail: brush(5, 36, [214, 176, 226]), head: grazer({ mane: [214, 176, 226], muzzle: [226, 196, 204] }, (kit) => {
     // A twisted horn: smaller turns, one on the other.
     kit.next().as('hide', () => {
       kit.spike([246, 220, 140], [5, 7, 0], [18, 22.6, 0], 2.4);
       for (let n = 0; n < 5; n++) { const q = n / 6; kit.ball([232, 196, 104], [5 + 13 * q, 7 + 15.6 * q, 0], 2.5 * (1 - q) + 0.3); }
     });
   }) },
-  deer: { fur: DEER, long: 42, back: 71, rump: 13.4, chest: 15.4, legs: 3.4, paw: 'hooves', neck: [20, 27], thick: 7, belly: [214, 196, 160], made: 'skin', crest: 4, throat: 1.24, form: [[1.02, 0.86, 0.9], [0.9, 0.68, 0.74], [0.92, 0.9, 0.82], [1.1, 1.08, 0.9], [0.94, 1.04, 0.86]], tail(kit, f, p) { kit.next().spike(shade(f, 0.8), p, add(p, [-8, 1, 0]), 3.6); }, head: grazer({}, (kit) => {
+  deer: { fur: DEER, long: 42, back: 71, rump: 13.4, chest: 15.4, legs: 3.4, paw: 'hooves', neck: [20, 27], thick: 7, belly: [214, 196, 160], made: 'hide', grain: 3.4, crest: 4, throat: 1.24, form: [[1.02, 0.86, 0.9], [0.9, 0.68, 0.74], [0.92, 0.9, 0.82], [1.1, 1.08, 0.9], [0.94, 1.04, 0.86]], tail(kit, f, p) { kit.next().spike(shade(f, 0.8), p, add(p, [-8, 1, 0]), 3.6); }, head: grazer({}, (kit) => {
     for (const s of BOTH) { kit.next().pipe(ANTLER, [[-2, 7, s * 3], [-7, 15, s * 9], [-4, 25, s * 14], [2, 30, s * 13]], 1.8, 1); kit.spike(ANTLER, [-6, 14, s * 8.4], [3, 21, s * 8], 1.4); kit.spike(ANTLER, [-4.6, 24, s * 13.6], [-12, 32, s * 17], 1.4); }
   }) },
   goat: { fur: [212, 204, 190], long: 36, back: 55, rump: 13.6, chest: 15, legs: 3.6, paw: 'hooves', neck: [19, 15], thick: 7.6, made: 'fur', throat: 1.2, form: [[0.98, 0.9, 0.9], [0.92, 1.08, 1.08], [0.92, 1.12, 1.1], [1.1, 1.02, 0.96], [0.92, 1, 0.9]], tail(kit, f, p) { kit.next().spike(f, p, add(p, [-7, 6, 0]), 3); }, head: grazer({}, (kit, f) => {
