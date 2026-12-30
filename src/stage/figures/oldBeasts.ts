@@ -161,7 +161,7 @@ const manticore = more((stance) => ({
     kit.next().pipe(shade(f, 0.8), points, 4, 3); const end = points.at(-1)!;
     kit.next().ball(shade(f, 0.6), end, 6); glows(kit, () => round(9, (a, b, k) => kit.spike(HORN, end, add(end, [b * 13, a * 13, (k % 3 - 1) * 9]), 1.6)));
   },
-  coat(kit, f, top) { kit.as('leather', () => skinWings(kit, shade(f, 0.7), [98, 36, 40], add(top(0.8), [0, -5, 7]), 50, 32, at(BEAT, stance), 12, 2.4)); },
+  coat(kit, f, top) { kit.as('leather', () => skinWings(kit, shade(f, 0.7), [98, 36, 40], add(top(0.8), [0, -5, 7]), stance === 'down' ? 46 : 50, 32, at(BEAT, stance), 12, 2.4)); },
 }));
 const chimera = more((stance) => {
   const open = roars(stance);
