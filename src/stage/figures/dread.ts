@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { DARK, GOLD, shade, STEEL } from '../people.js';
 import { BEAST_SHAPES, brush, dog, grazer, ratOf } from './beast.js';
-import { hoop, oozes, placed, round, upright, type Build } from './city.js';
+import { hoop, lit, made, oozes, placed, round, upright, type Build } from './city.js';
 import { BOTH, eyesOf } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
 import { fangs, gown, maw, vest, type Body, type Monster } from './monster.js';
 import { at } from './person.js';
 import { barnacle, weed } from './seaWear.js';
-import { beast, belted, glows } from './west.js';
+import { beast, belted, glows, tuft } from './west.js';
 import { roars, shut, spiderOf, spirit } from './wild.js';
 
 const [TOOTH, MOUTH, WHITE]: [Rgb, Rgb, Rgb] = [[248, 243, 226], [104, 24, 38], [240, 238, 232]];
@@ -19,7 +19,7 @@ const VOID: Rgb = [26, 20, 34];
 /** What eats grass drinks with its head down, on all fours. */
 const grazing = (b: Build): Build => (kit, stance, accent, weapon, held) => b(kit, stance === 'use' ? 'kneel' : stance, accent, weapon, held);
 /** Hair in locks, all of it hanging down. */
-const locks = (kit: Kit, c: Rgb, middle: V, r: number, long: number, n: number, from = 0) => round(n, (a, b, k) => { const p = add(middle, [a * r * 0.86, (k % 3) * 1.6, b * r]); kit.next().spike(shade(c, [0.78, 1, 1.24][k % 3]!), p, add(p, [a * long * 0.32, -long, b * long * 0.32]), long * 0.34, 0.6); }, from);
+const locks = (kit: Kit, c: Rgb, middle: V, r: number, long: number, n: number, from = 0) => round(n, (a, b, k) => { const p = add(middle, [a * r * 0.86, (k % 3) * 1.6, b * r]); tuft(kit.next(), shade(c, [0.78, 1, 1.24][k % 3]!), p, add(p, [a * long * 0.32, -long, b * long * 0.32]), long * 0.29); }, from);
 /** A wisp near the floor. */
 const wisp = (kit: Kit, p: V, r: number) => { kit.next().ball(FOG, p, [r * 1.7, r * 0.5, r]); kit.next().ball(shade(FOG, 1.3), add(p, [r * 0.7, r * 0.3, r * 0.5]), [r, r * 0.4, r * 0.7]); };
 /** Round the trunk, open before: so high, so wide, in rags or not. */
@@ -75,7 +75,7 @@ const streetHound: Build = (kit, stance, accent) => {
   beast({
     ...BEAST_SHAPES.wolf, fur: MIST, long: 50, legs: 4, chest: 17, rump: 12, head: dog(23, 11, shade(MIST, 0.46), [190, 250, 226]), tail: brush(4.6, 34, FOG),
     coat(k, _f, top, thick) {
-      for (let n = 0; n < 9; n++) for (const z of [-0.4, 0, 0.4]) k.next().spike(shade(FOG, z ? 0.92 : 1.1), add(top(n / 8), [2, -3, z * thick(n / 8)]), add(top(n / 8), [-16 - (n % 3) * 3, 5 + (n % 2) * 3, z * thick(n / 8) * 1.9]), 4);
+      for (let n = 0; n < 9; n++) for (const z of [-0.4, 0, 0.4]) tuft(k.next(), shade(FOG, z ? 0.92 : 1.1), add(top(n / 8), [2, -3, z * thick(n / 8)]), add(top(n / 8), [-16 - (n % 3) * 3, 5 + (n % 2) * 3, z * thick(n / 8) * 1.9]), 4);
       k.next().rod(accent, Array.from({ length: 13 }, (_, n): V => { const t = (n / 12) * Math.PI * 2; return add(top(1), [7, -15 + Math.cos(t) * 17, Math.sin(t) * 13.4]); }), 2); k.next().ball(STEEL, add(top(1), [13, -31, 0]), 2.6);
     },
   })(kit, stance, accent);
@@ -109,7 +109,7 @@ const cellarGoat = grazing(beast((accent) => ({
   }),
   tail(kit, f, p, _s, rise) { kit.next().spike(shade(f, 1.3), p, add(p, [-9, 8 + rise * 0.2, 0]), 4); },
   coat(kit, _f, top, thick) {
-    for (let n = 0; n < 9; n++) for (const s of BOTH) { const q = n / 8; const p = add(top(q), [0, -thick(q) * 0.9, s * thick(q) * 0.72]); kit.next().spike(shade(COAL, n % 2 ? 0.78 : 1.24), p, add(p, [-3, -17 - (n % 3) * 4, s * 2]), 5, 0.6); }
+    for (let n = 0; n < 9; n++) for (const s of BOTH) { const q = n / 8; const p = add(top(q), [0, -thick(q) * 0.9, s * thick(q) * 0.72]); tuft(kit.next(), shade(COAL, n % 2 ? 0.78 : 1.24), p, add(p, [-3, -17 - (n % 3) * 4, s * 2]), 4.6); }
     const neck = add(top(1), [10, -8, 0]); kit.next().rod(accent, Array.from({ length: 11 }, (_, n): V => { const t = (n / 10) * Math.PI * 2; return add(neck, [Math.cos(t) * 4, Math.cos(t) * 11, Math.sin(t) * 11]); }), 1.7); glows(kit, () => { kit.next().limb([196, 150, 76], add(neck, [6, -13, 0]), add(neck, [6, -6, 0]), 5, 2.4); });
   },
 })));
@@ -148,7 +148,7 @@ const redApe: Monster = {
     for (const s of BOTH) kit.ball(DARK, [14, -3, s * 1.6], 0.9);
     maw(kit, 14, -8, 5, open); if (open) fangs(kit, 15.4, -6, true, [-3.4, 3.4], 4, 1.4);
     eyesOf(kit, hurt, 10.2, 3, 3.8, [250, 236, 200], [48, 30, 26], [104, 60, 40]);
-    locks(kit, RUST, [-3, 12, 0], 7, 13, 11, 0.2); for (const z of [-4, 0, 4]) kit.next().spike(shade(RUST, 1.2), [9, -11, z], [8, -24 + Math.abs(z), z * 1.3], 3.4);
+    locks(kit, RUST, [-3, 12, 0], 7, 13, 11, 0.2); for (const z of [-4, 0, 4]) tuft(kit.next(), shade(RUST, 1.2), [9, -11, z], [8, -24 + Math.abs(z), z * 1.3], 3.4);
   },
   dress(b) {
     const { kit, on, trunk } = b;
@@ -175,7 +175,7 @@ const hollowSteel: Monster = {
     const steel: Rgb = [166, 176, 190];
     kit.next().limb(steel, [-1, -9, 0], [-1, 6, 0], 12, 12.6); kit.next().ball(steel, [-1, 6, 0], [12.8, 10, 12.8]);
     // The visor is up. That is how they found out.
-    kit.next().ball(VOID, [5, -1, 0], [8.6, 7.4, 9]); glows(kit, () => { if (!hurt) for (const s of BOTH) kit.next().ball([150, 220, 255], [11.4, 0.6, s * 4], [2, 1.7, 2.6]); });
+    kit.next().ball(VOID, [5, -1, 0], [8.6, 7.4, 9]); lit(kit, () => { if (!hurt) for (const s of BOTH) kit.next().ball([150, 220, 255], [11.4, 0.6, s * 4], [2, 1.7, 2.6]); });
     kit.next().sheet(shade(steel, 1.2), [[7, 9.4], [12.6, 14], [18, 12.4]].map(([x, y]) => [-1, -0.5, 0, 0.5, 1].map((z): V => [x! - Math.abs(z) * 6, y! + Math.abs(z), z * 12.6])));
     kit.next().limb(shade(steel, 0.8), [-1, -10, 0], [-1, -7, 0], 14.4, 12.6); for (const s of BOTH) kit.next().ball(GOLD, [1, 6, s * 12.6], 2.2);
   },
@@ -362,19 +362,19 @@ const torn: Monster = {
   skin: ASH, leg: 34, trunk: 38, arm: 19.6, limb: 7, shoulders: 20.6, waist: 11.6, stoop: 0.3, head: 0.98, claws: true, feet: 'claws', legs: [70, 66, 82], armsWide: 1.1,
   face(kit, hurt, open) {
     dog(22, 19, shade(ASH, 0.46), [150, 214, 255])(kit, ASH, { hurt, shut: hurt, open });
-    for (let k = 0; k < 14; k++) { const t = (k / 14) * Math.PI * 2; kit.next().spike(shade(ASH, k % 2 ? 0.7 : 1.24), [-4, Math.cos(t) * 8, Math.sin(t) * 9], [-14, Math.cos(t) * 18 - 3, Math.sin(t) * 19], 5.6); }
+    for (let k = 0; k < 14; k++) { const t = (k / 14) * Math.PI * 2; tuft(kit.next(), shade(ASH, k % 2 ? 0.7 : 1.24), [-4, Math.cos(t) * 8, Math.sin(t) * 9], [-14, Math.cos(t) * 18 - 3, Math.sin(t) * 19], 5); }
     // The hat stayed on. Manners.
     kit.next().limb([46, 40, 50], [-4, 10, 2], [-4.4, 11.8, 2], 12, 12); kit.next().limb([46, 40, 50], [-4.4, 11.8, 2], [-7, 28, 3], 8, 8.6); kit.next().limb([170, 44, 58], [-4.6, 12, 2], [-5, 15, 2.2], 8.4, 8.4);
   },
   dress(b) {
     const { kit, on, trunk, hips, pose } = b; const lap = lapOf(b, 0.7);
-    kit.next().ball(ASH, on([2, trunk * 0.74, 0]), [15, trunk * 0.34, 18.4]); for (let k = 0; k < 13; k++) { const t = -1.3 + (k / 12) * 2.6; const p = on([Math.cos(t) * 14, trunk * 0.94, Math.sin(t) * 15]); kit.next().spike(shade(ASH, k % 2 ? 1.4 : 1.16), p, add(p, [4, -15 - (k % 3) * 3, 0]), 4.4, 0.6); }
+    kit.next().ball(ASH, on([2, trunk * 0.74, 0]), [15, trunk * 0.34, 18.4]); for (let k = 0; k < 13; k++) { const t = -1.3 + (k / 12) * 2.6; const p = on([Math.cos(t) * 14, trunk * 0.94, Math.sin(t) * 15]); tuft(kit.next(), shade(ASH, k % 2 ? 1.4 : 1.16), p, add(p, [4, -15 - (k % 3) * 3, 0]), 4.2); }
     // An evening waistcoat, a watch on its chain, and a collar that gave up.
     kit.next().sheet(b.accent, [lap(0.8, 20.4), lap(0.46, 17), lap(0.12, 14.6, 5)]); kit.next().rod(GOLD, [on([12.6, trunk * 0.4, 9]), on([14.6, trunk * 0.24, 3]), on([12.8, trunk * 0.34, -8])], 0.9); kit.next().ball(GOLD, on([15.4, trunk * 0.22, 2]), [1.4, 3, 3]);
     kit.next().limb(WHITE, on([1, trunk * 0.98, 0]), on([2, trunk * 1.07, 0]), 10.4, 9.4); for (const s of BOTH) kit.next().spike([46, 40, 50], on([11, trunk * 0.98, 0]), on([12, trunk * 0.9 + s, s * 8]), 2.6, 0.6); belted(b, 12.6);
     if (pose !== 'down') for (const s of BOTH) for (const o of [-3, 2]) kit.next().spike([70, 66, 82], [hips[0] + o, hips[1] - 10, s * 8], [hips[0] + o + 2, hips[1] - 23, s * 10], 4.4);
   },
-  over({ kit }, arms) { arms.forEach(({ from, elbow, end }) => { kit.next().bone(WHITE, add(from, [0, 1, 0]), between(from, elbow, 0.6), 8.6, 8); for (let k = 0; k < 6; k++) { const p = add(between(from, elbow, 0.6), [Math.cos(k) * 6, 0, Math.sin(k) * 6]); kit.next().spike(WHITE, p, add(p, [0, -9, 0]), 3); } locks(kit, ASH, between(elbow, end, 0.6), 6.8, 12, 7, 0.2); }); },
+  over({ kit }, arms) { arms.forEach(({ from, elbow, end }) => { kit.next().bone(WHITE, add(from, [0, 1, 0]), between(from, elbow, 0.6), 10.4, 9.8); for (let k = 0; k < 6; k++) { const p = add(between(from, elbow, 0.6), [Math.cos(k) * 8, 0, Math.sin(k) * 8]); kit.next().spike(WHITE, p, add(p, [0, -9, 0]), 3.2); } locks(kit, ASH, between(elbow, end, 0.6), 6.8, 12, 7, 0.2); }); },
 };
 
 /** A coat, a hat, and gloves. There is nothing else to arrest. */
@@ -383,7 +383,7 @@ const coatOnly: Monster = {
   face(kit, hurt) {
     const felt: Rgb = [44, 38, 48];
     // Between the collar and the hat: the night, and two lights far off in it.
-    kit.next().ball(VOID, [0, -1, 0], [8.6, 10.6, 8.6]); glows(kit, () => { if (!hurt) for (const s of BOTH) kit.next().ball([190, 150, 255], [8, 1, s * 3.8], [1.4, 1, 2.4]); });
+    kit.next().ball(VOID, [0, -1, 0], [8.6, 10.6, 8.6]); lit(kit, () => { if (!hurt) for (const s of BOTH) kit.next().ball([190, 150, 255], [8, 1, s * 3.8], [1.4, 1, 2.4]); });
     kit.next().limb(felt, [-0.4, 8, 0], [-0.4, 9.8, 0], 17, 17); kit.next().limb(felt, [-0.4, 9.8, 0], [-1.6, 34, 0], 10.4, 12); kit.next().limb([92, 40, 62], [-0.4, 10, 0], [-0.6, 14, 0], 11, 11.2);
   },
   dress(b) {
@@ -392,7 +392,7 @@ const coatOnly: Monster = {
     // The skirts of the coat end in rags of dark, and stars show where it is torn.
     const low = pose === 'down' ? 12 : 7; const row = (q: number, r: number, rag = 0) => Array.from({ length: 21 }, (_, n): V => { const t = 0.34 + (n / 20) * (Math.PI * 2 - 0.68); return [hips[0] * (1 - q * 0.5) + Math.cos(t) * r - q * 4, hips[1] + 3 + (low - hips[1] - 3) * q + (n % 2 ? rag : 0), Math.sin(t) * r * 1.08]; });
     kit.next().sheet(c, [row(0, 12), row(0.4, 14.6), row(0.8, 18), row(1, 19.6, 9)]); kit.next().sheet([68, 44, 96], [row(0, 11), row(0.8, 16.6), row(0.96, 17.6, 8)]);
-    glows(kit, () => { for (const [t, q] of [[1.2, 0.5], [2.1, 0.7], [2.9, 0.36], [4.2, 0.62], [5, 0.4], [0.9, 0.8]] as const) { const r = 14 + q * 5; kit.next().ball(WHITE, [Math.cos(t) * r - q * 4, hips[1] + 3 + (low - hips[1] - 3) * q, Math.sin(t) * r * 1.08], 1.1); } });
+    lit(kit, () => { for (const [t, q] of [[1.2, 0.5], [2.1, 0.7], [2.9, 0.36], [4.2, 0.62], [5, 0.4], [0.9, 0.8]] as const) { const r = 14 + q * 5; kit.next().ball(WHITE, [Math.cos(t) * r - q * 4, hips[1] + 3 + (low - hips[1] - 3) * q, Math.sin(t) * r * 1.08], 1.1); } });
     // A short cape over the shoulders, the collar up, nothing in it.
     kit.next().sheet(shade(c, 1.24), [lap(1.03, 9.4), lap(0.9, 17.6), lap(0.56, 20, 2)]); kit.next().sheet(shade(c, 0.8), [[0.94, 9], [1.2, 11.4]].map(([y, r]) => Array.from({ length: 13 }, (_, n): V => { const t = 0.7 + (n / 12) * (Math.PI * 2 - 1.4); return on([Math.cos(t) * r!, trunk * y!, Math.sin(t) * r!]); })));
     for (const y of [0.66, 0.42, 0.18]) for (const s of BOTH) kit.next().ball(GOLD, on([13.4 - y * 0.6, trunk * y, s * 4]), 1.3);
@@ -451,9 +451,9 @@ const wallWoman: Build = (kit, stance, accent) => {
 };
 
 export const DREADS = {
-  'pantry-rat': pantryRat, 'black-bird': blackBird, 'street-hound': streetHound, 'long-thread': longThread, 'cellar-goat': cellarGoat, 'one-arm': oneArm, 'red-ape': upright(redApe),
-  'hollow-steel': upright(hollowSteel), 'painted-face': upright(paintedFace), unwound: upright(unwound), 'long-veil': longVeil, 'night-voice': nightVoice,
+  'pantry-rat': pantryRat, 'black-bird': made('feather', blackBird), 'street-hound': streetHound, 'long-thread': longThread, 'cellar-goat': cellarGoat, 'one-arm': made('slime', oneArm), 'red-ape': upright(redApe),
+  'hollow-steel': made('metal', upright(hollowSteel)), 'painted-face': upright(paintedFace), unwound: upright(unwound), 'long-veil': longVeil, 'night-voice': nightVoice,
   'little-fin': upright(littleFin), 'tide-caller': upright(tideCaller), 'deep-brute': upright(deepBrute),
-  'sewn-together': upright(sewnTogether), 'drain-crawler': upright(drainCrawler), torn: upright(torn), 'coat-only': upright(coatOnly), 'old-sleeper': oldSleeper, 'wall-woman': wallWoman,
+  'sewn-together': upright(sewnTogether), 'drain-crawler': upright(drainCrawler), torn: upright(torn), 'coat-only': upright(coatOnly), 'old-sleeper': made('hide', oldSleeper), 'wall-woman': made('wood', wallWoman),
 } satisfies Record<string, Build>;
 export type DreadName = keyof typeof DREADS;
