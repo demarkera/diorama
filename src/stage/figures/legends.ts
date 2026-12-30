@@ -330,7 +330,7 @@ const blackMane: Monster = {
     kit.next().ball(NIGHT, on([0, trunk * 0.5, 0]), [19, trunk * 0.56, 22]); for (const [y, r] of [[0.96, 17], [0.66, 21], [0.34, 20], [0.08, 17]] as const) shaggy(kit, NIGHT, on([0, trunk * y, 0]), r, 15, 15, y * 5, 1.12);
     kit.next().ball([112, 98, 110], on([15, trunk * 0.6, 0]), [7, trunk * 0.26, 14]);
     // Bones of small things on a string.
-    for (let k = 0; k < 7; k++) { const q = k / 3 - 1; const p = on([22 - q * q * 5, trunk * (0.66 + q * q * 0.26), q * 14]); kit.next().spike(BONE, p, add(p, [2, -8, 0]), 2.2); } kit.next().rod(b.accent, Array.from({ length: 9 }, (_, n): V => { const q = n / 4 - 1; return on([21.6 - q * q * 5, trunk * (0.68 + q * q * 0.26), q * 14]); }), 1.6);
+    for (let k = 0; k < 7; k++) { const q = k / 3 - 1; const p = on([26 - q * q * 5, trunk * (0.66 + q * q * 0.26), q * 15]); kit.next().spike(BONE, p, add(p, [2, -8, 0]), 2.2); } kit.next().rod(b.accent, Array.from({ length: 9 }, (_, n): V => { const q = n / 4 - 1; return on([25.6 - q * q * 5, trunk * (0.68 + q * q * 0.26), q * 15]); }), 2.6);
   },
   over({ kit }, arms) { arms.forEach(({ from, elbow, end }) => { shaggy(kit, NIGHT, add(from, [0, 5, 0]), 9, 14, 8, 0.2); shaggy(kit, NIGHT, between(from, elbow, 0.8), 7.6, 12, 7, 0.5); shaggy(kit, NIGHT, between(elbow, end, 0.6), 7.4, 11, 7, 0.1); }); },
 };
@@ -353,7 +353,7 @@ const bellyMouth: Monster = {
     kit.next().ball(shade(MOSS, 0.7), m, [5, high + 3, 15.4]); kit.next().ball(MOUTH, add(m, [2, 0, 0]), [4.4, high, 13]);
     glows(kit, () => { for (const z of [-10, -6, -2, 2, 6, 10]) { const [x, h] = [5.6 - z * z * 0.028, high - z * z * 0.045]; kit.next().spike(TOOTH, add(m, [x, h, z]), add(m, [x + 1, h - 7, z]), 2.2); kit.next().spike(TOOTH, add(m, [x, -h, z + 1]), add(m, [x + 1, 6 - h, z + 1]), 2); } });
     kit.next().pipe([226, 96, 110], [add(m, [3, -4, 0]), add(m, [open ? 13 : 8, -7, 1]), add(m, [open ? 18 : 9, open ? -15 : -12, 3])], 4.4, 2.6);
-    kit.next().rod(b.accent, Array.from({ length: 11 }, (_, n): V => { const t = -1.2 + (n / 10) * 2.4; return on([Math.cos(t) * 20.4, trunk * (1 - Math.cos(t) * 0.16), Math.sin(t) * 20]); }), 1.9);
+    kit.next().rod(b.accent, Array.from({ length: 11 }, (_, n): V => { const t = -1.2 + (n / 10) * 2.4; return on([Math.cos(t) * 23, trunk * (1 - Math.cos(t) * 0.18), Math.sin(t) * 22]); }), 2.9);
   },
   over({ kit }, arms) { arms.forEach(({ from, elbow, end }) => { shaggy(kit, MOSS, add(from, [0, 4, 0]), 9, 14, 8, 0.2); shaggy(kit, MOSS, between(from, elbow, 0.86), 7.4, 13, 7, 0.5); shaggy(kit, MOSS, between(elbow, end, 0.56), 7.4, 12, 7, 0.1); }); },
 };

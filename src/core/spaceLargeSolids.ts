@@ -43,6 +43,8 @@ function dish(s: Shape, x: number, y: number, z: number, r: number) {
   const ring = (k: number, deep: number) => Array.from({ length: 16 }, (_, i) => at((i / 16) * Math.PI * 2, k, deep));
   for (const [skin, deep] of [['panel #e2dccb', 0.03], ['metal #b5ae9c', -0.04]] as const) s.loft(skin, [0.08, 0.4, 0.72, 1].map((k) => ring(k, deep)));
   s.loft('metal #f7f3e7', [ring(1, -0.04), ring(1, 0.03)]);
+  // The ribs behind it, along its curve; the little dish of a hut has none.
+  for (let i = 0; i < (r > 0.5 ? 6 : 0); i++) for (const [a, b] of [[0.1, 0.5], [0.5, 0.96]] as const) s.tube('metal #747b88', at((i / 6) * Math.PI * 2, a, -0.07), at((i / 6) * Math.PI * 2, b, -0.07), 0.035, 0.035, 5, null);
   const focus = at(0, 0, r * 0.62);
   for (const t of [0.5, 2.6, 4.7]) s.tube('metal #747b88', at(t, 0.92, 0.03), focus, 0.025, 0.025, 4, null);
   s.lump('flat #e05048', focus[0], focus[1], focus[2], 0.09, 0.09, 0.09, 8, 3, -1);
@@ -79,8 +81,21 @@ export const SPACE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     for (const [x, to] of [[0.838, -1], [2.162, 1]] as const) for (const [y, z] of [[0.75, 0.86], [1.15, 0.66]] as const) s.tube(BURNT, [x - to * 0.02, y, z], [x + to * 0.02, y, z], 0.13, 0.13, 8);
     const burnt = (x: number, y: number, w: number, h: number, z0: number, z1: number) => s.quad(BURNT, [x, y + h, z1], [x + w, y + h, z1], [x + w, y, z0], [x, y, z0], [0.1, 0.1, 0.7, 0.7]);
     burnt(1.05, 0.7, 0.5, 0.35, 1.3, 1.1); burnt(1.5, 1.45, 0.4, 0.5, 0.868, 0.59); burnt(1.0, 1.9, 0.35, 0.25, 0.625, 0.49);
-    s.tube(PAINT, [1.5, 0.22, 1.47], [1.5, 1.25, 0.96], 0.05, 0.05, 6);
-    for (const x of [1.22, 1.78]) { s.tube(DARK, [x, 0.3, 0.95], [x, 0.02, 1.05], 0.2, 0.23, 10, null); s.tube(BURNT, [x, 0.14, 1.0], [x, 0.12, 1.0], 0.19, 0.19, 10); }
+    // The stub of its tail fin: the highest of the wreck.
+    s.block(PAINT, 1.47, 0.22, 0.06, 0.16, 1.44, 1.5, 0.005);
+    // The stripe lies on the flat of the back and along both sides, under what is burnt.
+    const back = [[0.22, 0.56, 0.3, 1.447], [0.5, 0.66, 0.02, 1.4], [1.3, 0.66, 0, 0.93], [2.2, 0.56, 0, 0.45]] as const;
+    back.slice(1).forEach(([y1, h1, l1, t1], i) => {
+      const [y0, h0, l0, t0] = back[i]!;
+      s.quad(PAINT, [1.4, y1, t1 + 0.008], [1.6, y1, t1 + 0.008], [1.6, y0, t0 + 0.008], [1.4, y0, t0 + 0.008]);
+      for (const to of [-1, 1]) {
+        const at = (y: number, h: number, z: number): Point => [1.5 + to * (h + 0.006), y, z];
+        const [a, b] = [at(y0, h0, (l0 + t0) / 2), at(y1, h1, (l1 + t1) / 2)];
+        const [c, d]: Point[] = [[b[0], b[1], b[2] + 0.09], [a[0], a[1], a[2] + 0.09]];
+        if (to > 0) s.quad(PAINT, a, b, c!, d!); else s.quad(PAINT, b, a, d!, c!);
+      }
+    });
+    for (const x of [1.22, 1.78]) { s.tube(DARK, [x, 0.3, 0.95], [x, 0.02, 1.05], 0.2, 0.23, 10, null); s.tube('metal #4a90c8', [x, 0.14, 1.0], [x, 0.12, 1.0], 0.19, 0.19, 10); s.tube(BURNT, [x, 0.12, 1.0], [x, 0.1, 1.0], 0.12, 0.12, 10); }
     // A wing that is bent to the ground, one that lies beside it, cables, and what it ploughed up.
     const bent: Point[] = [[2.1, 1.0, 0.75], [2.95, 1.75, 0.1], [2.95, 2.3, 0.1], [2.1, 2.0, 0.45]];
     s.quad(HULL, bent[0]!, bent[1]!, bent[2]!, bent[3]!);

@@ -48,6 +48,9 @@ export const CITY_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     for (const x of [0.57, 1.43]) { s.tube(METAL, [x, 0.05, 0.36], [x, 0.0, 0.36], 0.1, 0.1, 10, null); s.lump('flat #fff6cf', x, 0.015, 0.36, 0.085, 0.04, 0.085, 10, 2, -1); s.lump('flat #e0353c', x, 2.985, 0.38, 0.09, 0.03, 0.06, 8, 2, -1); }
     for (const x of [0.26, 1.74]) s.lump(BLUE, x, 0.92, 0.6, 0.09, 0.05, 0.055, 8, 2, -1);
     for (const y of [0.03, 2.97]) s.tube(`metal ${GREYS[4]}`, [0.36, y, 0.21], [1.64, y, 0.21], 0.055, 0.055, 8);
+    // The grille between the front lamps, and the number plate behind.
+    for (const z of [0.3, 0.36, 0.42]) s.tube(`metal ${GREYS[5]}`, [0.74, 0.012, z], [1.26, 0.012, z], 0.014, 0.014, 4);
+    s.wall(`flat ${GREYS[5]}`, 1.2, 2.996, 0.8, 2.996, 0.28, 0.4, true);
   },
   airTaxi(s) {
     const cut = (y: number, k: number, z0: number, z1: number) => bodied(1.5 - 0.61 * k, 1.5 + 0.61 * k, y, z0, z1, 0.14 * k);
@@ -128,7 +131,7 @@ export const CITY_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     // Four panes that rise to their middles, and the bars between them.
     for (const x of [0.2, 1.05]) for (const y of [0.2, 1.05]) {
       const [a, b, c, d] = [[x, y + 0.75, 0.31], [x + 0.75, y + 0.75, 0.31], [x + 0.75, y, 0.31], [x, y, 0.31]] as Point[];
-      const peak: Point = [x + 0.375, y + 0.375, 0.42];
+      const peak: Point = [x + 0.375, y + 0.375, 0.38];
       for (const [p, q] of [[a!, b!], [b!, c!], [c!, d!], [d!, a!]] as const) { s.quad('glass #8cc4e2', p, q, peak, peak, [0.1, 0.1, 0.9, 0.9]); s.tube(METAL, p, peak, 0.018, 0.018, 4, null); }
       for (const [p, q] of [[a!, b!], [b!, c!], [c!, d!], [d!, a!]] as const) s.tube(METAL, p, q, 0.032, 0.032, 5);
     }

@@ -191,6 +191,59 @@ async function warming() {
   return { at, then, first };
 }
 
+/**
+ * A card that needs `ms` for the programs of the sharp light, on every PC: who asks whether they are ready is told no
+ * until then, and who asks what only a ready program can answer stands there until then, as with a real card.
+ */
+function slowCard(ms: number) {
+  const gl = WebGL2RenderingContext.prototype;
+  const linked = new WeakMap<WebGLProgram, number>();
+  const { linkProgram, getProgramParameter, getProgramInfoLog } = gl;
+  gl.linkProgram = function (program) {
+    linkProgram.call(this, program);
+    if (this.getAttachedShaders(program)!.some((shader) => /\bgrains\b|\btC\b/.test(this.getShaderSource(shader)!))) linked.set(program, performance.now() + ms);
+  };
+  const stand = (program: WebGLProgram) => { while (performance.now() < (linked.get(program) ?? 0)) { /* the page stands */ } };
+  gl.getProgramParameter = function (program, name) {
+    // COMPLETION_STATUS_KHR: asked without waiting.
+    if (name === 0x91b1) return performance.now() >= (linked.get(program) ?? 0) && getProgramParameter.call(this, program, name);
+    stand(program);
+    return getProgramParameter.call(this, program, name);
+  };
+  gl.getProgramInfoLog = function (program) { stand(program); return getProgramInfoLog.call(this, program); };
+}
+/**
+ * A live table with one token, on a page that has taken no photo yet: the longest time it stood still until the token had
+ * its photo. `loaded`: its sprite is made first, as a page does; else it is there already and only the stage is new.
+ */
+async function cold(loaded: boolean) {
+  const actor = { ...pair()[0]!, id: 'h', name: 'Wolf', hero: false, art: 'wolf-head' };
+  // Its drawing, of the plain studio, is not the photo of the figure that stands in the other case.
+  let sprite: Awaited<ReturnType<typeof spriteOf>> = loaded ? undefined! : { ...(await spriteOf({ ...actor, art: 'spider-face', name: 'Spider' }, [])), figure: figureOf({ creature: 'wolf', accent: [200, 40, 40] }) };
+  slowCard(1500);
+  settings.photos = 'sharp';
+  let [last, longest] = [performance.now(), 0];
+  const frame = () => new Promise<void>((done) => requestAnimationFrame(() => { const now = performance.now(); [longest, last] = [Math.max(longest, now - last), now]; done(); }));
+  await frame();
+  if (loaded) {
+    // The page goes on while the sprite is made.
+    let made = false;
+    const making = spriteOf(actor, []).then((s) => { sprite = s; made = true; });
+    while (!made) await frame();
+    await making;
+  }
+  const stage = buildStage({ recap: { cast: [actor], beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } }, relief: flatRelief(COLS, ROWS), scenery: null, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 8, null), cols: COLS, rows: ROWS, sprites: new Map([['h', sprite]]) } as unknown as Parameters<typeof buildStage>[0]);
+  const actors = [{ id: 'h', x: 10, y: 10, pose: 'idle', part: 0, here: true, shown: 1, health: 1, out: false, lying: false, dead: false, high: 0, looks: { x: 1, y: 0 } }];
+  const draw = () => stage.draw({ index: 0, part: 0, shot: { start: 0, seconds: 1, beat: null, kind: 'beat' }, actors } as unknown as Parameters<typeof stage.draw>[0], 0, { x: 10, y: 10, z: 0.6, angle: Math.PI / 2, far: 4, high: 2 });
+  const shown = () => [0, 1, 2, 3, 4, 5, 6, 7].some((side) => sprite.figure!.has!('idle', side));
+  for (let n = 0; n < 400 && (draw() || !shown()); n++) await frame();
+  for (let n = 0; n < 3; n++) await frame();
+  const made = { longest, shown: shown() };
+  stage.dispose();
+  settings.photos = 'plain';
+  return made;
+}
+
 let calls = 0;
 for (const name of ['drawElementsInstanced', 'drawArraysInstanced'] as const) {
   const real = WebGL2RenderingContext.prototype[name] as (...a: unknown[]) => void;
@@ -513,6 +566,6 @@ function noFloats(n: number) {
   } finally { WebGL2RenderingContext.prototype.getExtension = real as typeof WebGL2RenderingContext.prototype.getExtension; }
 }
 
-const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, lose, memory, dropped, warming };
+const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, lose, memory, dropped, warming, cold };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

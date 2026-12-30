@@ -2,7 +2,7 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { SEA_BUILDS } from './figures/seaThings.js';
-import { chance, DOTS, once, WOOD, type Ctx } from './pens.js';
+import { chance, DOTS, lifted, once, WOOD, type Ctx } from './pens.js';
 import { RES, block, canvas, disc, earth, fill, footShade, line as brush, scatter, shape, soft } from './softPens.js';
 
 const S = DOTS;
@@ -33,7 +33,7 @@ export const hullPicture = () => once('side hull', () => {
   brush(ctx, '#7fb2c4', 2.4, w / 2 - 7, 66, w / 2 - 2, 61);
   for (let k = 0; k < 8; k++) disc(ctx, '#ecd07a', w / 2 + Math.cos(k * 0.785) * 16.8, 70 + Math.sin(k * 0.785) * 16.8, 1.5);
   footShade(ctx, w, h);
-  return c;
+  return lifted(c, 0.14);
 });
 const BAMBOO = ['#6d5620', '#a5863c', '#c4a452', '#dcc274'] as const;
 export const bambooPicture = () => once('side bamboo', () => {
@@ -57,7 +57,7 @@ export const bambooPicture = () => once('side bamboo', () => {
     for (let x = 4; x < w; x += 8) brush(ctx, '#a57c4a', 2.6, x, y + 2, x + 4, y + 8);
   }
   footShade(ctx, w, h);
-  return c;
+  return lifted(c, 0.12);
 });
 
 export const SEA_ABOVES: Partial<Record<Thing, Above>> = {

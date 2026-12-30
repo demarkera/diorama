@@ -22,6 +22,15 @@ test('the studio is made beside the page, and once ready the first photo does no
   expect(first).toBeLessThan(600);
 });
 
+for (const [loaded, how] of [[true, 'loaded on the page'], [false, 'put on a new stage']] as const) test(`the first token of a page does not stop the table: ${how}`, async ({ page }) => {
+  test.skip(!card, 'no graphics card on CI: how long a photo takes there says nothing');
+  await open(page);
+  const { longest, shown } = await page.evaluate((loaded) => engine.cold(loaded), loaded);
+  expect(shown, 'the token has its photo').toBe(true);
+  // The card of this test needs 1.5 s for the programs of the light: the table may not stand that long.
+  expect(longest).toBeLessThan(600);
+});
+
 const PARTS = card ? 4 : 40;
 for (let part = 0; part < (card ? PARTS : 1); part++) test(card ? `every thing has a sharp photo that is whole, part ${part + 1} of ${PARTS}` : 'some things have a sharp photo that is whole (all of them only with a graphics card)', async ({ page }) => {
   await open(page);

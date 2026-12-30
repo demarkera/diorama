@@ -35,10 +35,13 @@ function partsOf(sphere: THREE.SphereGeometry, sides: number) {
 }
 /** Used again for each part: a new one for each was work for the memory's cleaner. */
 const [PLACE, LEAN, MOVE, GROW] = [new THREE.Matrix4(), new THREE.Matrix3(), new THREE.Vector3(), new THREE.Vector3()];
+const [WAY, TURN, SPIN, STILL] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
 /** For the photo of a figure: the light follows the round shape, so more sides are not seen, only waited for. */
 const SMOOTH = partsOf(new THREE.SphereGeometry(1, 24, 16), 24);
 /** Things with all their light are seen smaller than figures, and a tree is hundreds of balls: half as many points are built twice as fast. */
 const MIDDLE = partsOf(new THREE.SphereGeometry(1, 14, 10), 12);
+/** For the people who are a part of a thing: they are a few dots wide there, and each is hundreds of balls. A ball takes the points that its width needs. */
+const [CROWD, TINY, LITTLE] = [partsOf(MIDDLE.sphere, 8), new THREE.SphereGeometry(1, 8, 6), new THREE.SphereGeometry(1, 11, 8)];
 /** Enough for large things, which are photographed in fewer dots. */
 const FINE = partsOf(new THREE.SphereGeometry(1, 14, 10), 10);
 /** Enough for a shadow: a tree is a hundred leaves. */
@@ -113,8 +116,17 @@ export class Kit {
   }
   /** Parts of `build` are small, as fingers are: they need not be as round. */
   small(build: () => void) {
+    if (this.round === CROWD) return build();
     const was = this.round;
     this.round = this.smooth ? FINE : COARSE;
+    try { build(); } finally { this.round = was; }
+  }
+
+  /** Parts of `build` are people on a thing (a statue, a crowd): with all their light, of fewer points. */
+  crowd(build: () => void) {
+    if (!this.smooth) return this.small(build);
+    const was = this.round;
+    this.round = CROWD;
     try { build(); } finally { this.round = was; }
   }
 
@@ -147,7 +159,7 @@ export class Kit {
     build();
     this.at = was;
   }
-  put(shape: THREE.BufferGeometry, own: Rgb, at: V, size: V, turn = new THREE.Quaternion()) {
+  put(shape: THREE.BufferGeometry, own: Rgb, at: V, size: V, turn = STILL) {
     // What it is made of is told by `own`, its color before any paint: a chair painted yellow has no gold on it.
     const given = this.by ? this.by(own) : own;
     const drawn = this.body && !this.keeps ? this.body(given) : given;
@@ -214,7 +226,13 @@ export class Kit {
     return { figure, parts };
   }
   ball(c: Rgb, at: V, r: number | V) {
-    this.put(this.round.sphere, c, at, typeof r === 'number' ? [r, r, r] : r);
+    const size: V = typeof r === 'number' ? [r, r, r] : r;
+    let shape = this.round.sphere;
+    if (this.round === CROWD) {
+      const wide = Math.max(Math.abs(size[0]), Math.abs(size[1]), Math.abs(size[2])) * this.at.getMaxScaleOnAxis();
+      shape = wide < 3 ? TINY : wide < 8 ? LITTLE : shape;
+    }
+    this.put(shape, c, at, size);
   }
   box(c: Rgb, at: V, size: V, turn: V = [0, 0, 0]) {
     this.put(cube, c, at, size, new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)));
@@ -251,19 +269,22 @@ export class Kit {
     const [up, off] = [Math.cos(pitch), Math.sin(pitch)];
     const most = { out: 0, over: 0, under: 0 };
     const places = this.places;
+    // Each point of a body: written out, without `hypot` and a list for each.
     for (let i = 0; i < places.length; i += 3) {
-      const [out, y] = [Math.hypot(places[i]!, places[i + 2]!), places[i + 1]!];
-      most.out = Math.max(most.out, out);
-      most.over = Math.max(most.over, y * up + out * off);
-      most.under = Math.max(most.under, out * off - y * up);
+      const x = places[i]!, y = places[i + 1]!, z = places[i + 2]!;
+      const out = Math.sqrt(x * x + z * z), over = y * up + out * off, below = out * off - y * up;
+      if (out > most.out) most.out = out;
+      if (over > most.over) most.over = over;
+      if (below > most.under) most.under = below;
     }
     return most;
   }
   /** From a to b, `r1` wide at a and `r2` at b; `flat` squeezes it along x, after `spin` round itself. */
   limb(c: Rgb, a: V, b: V, r1: number, r2: number, flat = 1, spin = 0) {
-    const way = vec(b).sub(vec(a));
+    const way = WAY.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const long = way.length() || 0.01;
-    const turn = new THREE.Quaternion().setFromUnitVectors(UP, way.normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(UP, spin));
+    const turn = TURN.setFromUnitVectors(UP, way.normalize());
+    if (spin) turn.multiply(SPIN.setFromAxisAngle(UP, spin));
     this.put(this.round.tube(r2 / Math.max(r1, 0.01)), c, between(a, b, 0.5), [r1 * flat, long, r1], turn);
   }
   bone(c: Rgb, a: V, b: V, r1: number, r2: number) {
@@ -273,9 +294,9 @@ export class Kit {
   }
   /** Pointed at b. */
   spike(c: Rgb, a: V, b: V, r: number, flat = 1) {
-    const way = vec(b).sub(vec(a));
+    const way = WAY.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const long = way.length() || 0.01;
-    this.put(this.round.cone, c, between(a, b, 0.5), [r, long, r * flat], new THREE.Quaternion().setFromUnitVectors(UP, way.normalize()));
+    this.put(this.round.cone, c, between(a, b, 0.5), [r, long, r * flat], TURN.setFromUnitVectors(UP, way.normalize()));
   }
   /** Along these points, one after the other. */
   rod(c: Rgb, points: V[], r: number) {
@@ -479,7 +500,7 @@ function sharply(kit: () => Kit, sides: readonly number[], frame: Frame | ((kit:
     return null;
   }
 }
-let warmed: { done: boolean } | undefined;
+let warmed: { done: boolean; when: Promise<void> } | undefined;
 /**
  * Whether a photo can be taken without the page standing still for it. The first time it is asked, the light of the sharp
  * studio is made beside the page's work; without that studio there is nothing to wait for.
@@ -490,15 +511,19 @@ export function photosReady(): boolean {
     const studio = sharpStudio();
     if (!studio) return true;
     if (!warmed) {
-      const made: { done: boolean } = { done: false };
+      const made = { done: false, when: Promise.resolve() };
       warmed = made;
-      void studio.warm().catch(() => {}).then(() => { made.done = true; });
+      // A card that gives no answer (its context was taken away) keeps nobody waiting for ever.
+      const late = new Promise<void>((done) => setTimeout(done, 5000));
+      made.when = Promise.race([studio.warm().catch(() => {}), late]).then(() => { made.done = true; });
     }
     return warmed.done;
   } catch {
     return true;
   }
 }
+/** For who can wait: done as soon as a photo can be taken without the page standing still for it. */
+export const photosMade = (): Promise<void> => (photosReady() ? Promise.resolve() : warmed!.when);
 let slow: boolean | undefined;
 /** Without a graphics card a photo with all its light takes ten times as long: there the plain studio takes them. */
 export const plainly = () => settings.photos === 'plain' || (settings.photos !== 'sharp' && (slow ??= asked()));

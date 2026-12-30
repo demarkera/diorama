@@ -295,10 +295,24 @@ const jaws = (kit: Kit, c: Rgb, long: number, r: number, open: boolean, nose: Rg
 /** A lock of hair or a tuft of fur: from `a` over `b`, thick where it grows and pointed at `c`. */
 export const lock = (kit: Kit, color: Rgb, a: V, b: V, c: V, r: number, flat = 0.55) =>
   loft(kit, color, [[a, r * flat, r], [b, r * flat * 0.8, r * 0.82], [c, r * 0.06, r * 0.1]], 4);
-/** Darker and longer fur along the back: a saddle that goes over into the coat, and tufts that lie to the tail. `high`: how far they stand. */
-const mane = (c: Rgb, n: number, high: number, from = 0, to = 1): NonNullable<BeastShape['coat']> => (kit, _f, top, thick) => {
+/** Darker and longer fur along the back: a saddle that goes over into the coat, and tufts that lie to the tail. `high`: how far they stand. `drape`: the saddle hangs
+ *  so far down the flanks, where the second color of its owner is to be seen. */
+const mane = (c: Rgb, n: number, high: number, from = 0, to = 1, drape = 0): NonNullable<BeastShape['coat']> => (kit, _f, top, thick) => {
   const at = (q: number) => from + (to - from) * q;
-  loft(kit, c, [0, 0.25, 0.5, 0.75, 1].map((q) => [add(top(at(q)), [0, -thick(at(q)) * 0.3, 0]), thick(at(q)) * 0.3 + 0.5, thick(at(q)) * (0.36 + Math.sin(q * Math.PI) * 0.24)]));
+  const low = drape || 0.6;
+  // Draped, it is as dark as the darkest tufts: the shade that paint takes for the second color.
+  loft(kit, drape ? shade(c, 0.82) : c, [0, 0.25, 0.5, 0.75, 1].map((q) => [add(top(at(q)), [0, -thick(at(q)) * low * 0.5, 0]), thick(at(q)) * low * 0.5 + 0.5, thick(at(q)) * (drape ? 0.54 + Math.sin(q * Math.PI) * 0.2 : 0.36 + Math.sin(q * Math.PI) * 0.24)]));
+  // Its lower edge is ragged: long hair that lies back over the flanks, lock over lock, none as the next. No cloth.
+  if (drape) for (let k = 0; k < 8; k++) {
+    const q = at((k + 1) / 8.6);
+    const r = thick(q);
+    for (const s of BOTH) {
+      const odd = [1, 0.55, 0.82, 0.4][(k + (s > 0 ? 0 : 2)) % 4]!;
+      const root = add(top(q), [3, -r * drape * (0.2 + odd * 0.12), s * r * 0.6]);
+      const tip = add(root, [-9 - odd * 5, -r * drape * (0.16 + odd * 0.34), s * r * 0.16]);
+      loft(kit.next(), shade(c, k % 2 ? 0.9 : 0.8), [[root, 2.6, 1.6], [add(between(root, tip, 0.5), [0, 1.2, s * r * 0.08]), 2.4, 1.4], [tip, 0.2, 0.1]], 4);
+    }
+  }
   for (let k = 0; k < n; k++) {
     const q = at(k / (n - 1));
     const h = high * (0.35 + 0.65 * (k / (n - 1)));
@@ -390,7 +404,7 @@ const wolf: BeastShape = {
   head: dog(20, 13, shade(WOLF, 0.66), [255, 204, 70]),
   tail: brush(5.4, 28),
   coat(kit, f, top, thick) {
-    mane(shade(f, 0.74), 9, 6, 0.1, 1.12)(kit, f, top, thick);
+    mane(shade(f, 0.74), 9, 6, 0.1, 1.12, 0.9)(kit, f, top, thick);
     // The thick fur of neck and chest.
     for (let k = 0; k < 11; k++) {
       const t = (k / 10 - 0.5) * 3;
@@ -490,7 +504,7 @@ export const BEAST_SHAPES = {
       kit.ball([240, 230, 212], [1, -6, s * 8], [6, 4.6, 4.4]);
     }
   }), coat: stripes([44, 32, 30], 6) },
-  sabre: { fur: [178, 132, 84], long: 45, back: 66, rump: 14, chest: 23, legs: 6.8, paw: CLAW, neck: [25, 8], thick: 13.6, made: 'fur', crest: 4, throat: 1.2, form: [[0.9, 0.86, 0.9], [0.84, 0.72, 0.8], [0.96, 0.96, 0.94], [1.22, 1.14, 1.08], [1.04, 1.12, 1.02]], tail: cord(2.6, 14), head: cat(undefined, 15), coat: mane([134, 92, 58], 7, 6, 0.5, 1.15) },
+  sabre: { fur: [178, 132, 84], long: 45, back: 66, rump: 14, chest: 23, legs: 6.8, paw: CLAW, neck: [25, 8], thick: 13.6, made: 'fur', crest: 4, throat: 1.2, form: [[0.9, 0.86, 0.9], [0.84, 0.72, 0.8], [0.96, 0.96, 0.94], [1.22, 1.14, 1.08], [1.04, 1.12, 1.02]], tail: cord(2.6, 14), head: cat(undefined, 15), coat: mane([134, 92, 58], 7, 6, 0.36, 1.15, 0.96) },
   horse: { fur: [142, 92, 58], long: 50, back: 78, rump: 17, chest: 18, legs: 4.6, paw: 'hooves', neck: [26, 26], thick: 9.2, belly: 1, made: 'hide', grain: 3.4, crest: 6, throat: 1.32, form: HORSE, tail: brush(4.6, 32, [54, 40, 34]), head: grazer({ mane: [54, 40, 34] }) },
   unicorn: { fur: [236, 234, 240], long: 49, back: 80, rump: 16, chest: 17, legs: 4.2, paw: 'hooves', neck: [25, 24], thick: 8.6, made: 'hide', grain: 3.4, crest: 8, throat: 1.3, form: HORSE, tail: brush(5, 36, [214, 176, 226]), head: grazer({ mane: [214, 176, 226], muzzle: [226, 196, 204] }, (kit) => {
     // A twisted horn: smaller turns, one on the other.
@@ -524,7 +538,7 @@ export const BEAST_SHAPES = {
     }
     beastEyes(kit, shut, [10.6, 2, 9.6], 1.6, [230, 210, 170], shade(f, 0.86));
   } },
-  beast: { ...bear, fur: [118, 100, 82], long: 46, back: 62, rump: 15, chest: 21, legs: 6, neck: [24, 9], thick: 12, gait: 'paw', crest: 4, throat: 1.2, form: [[0.92, 0.9, 0.92], [0.86, 0.78, 0.82], [0.96, 0.98, 0.94], [1.26, 1.12, 1.06], [1, 1.06, 0.98]], head: dog(18, 8, [60, 48, 40], [240, 200, 90]), tail: brush(4.4, 24), coat: mane([84, 68, 54], 10, 9, 0.1, 1.15) },
+  beast: { ...bear, fur: [118, 100, 82], long: 46, back: 62, rump: 15, chest: 21, legs: 6, neck: [24, 9], thick: 12, gait: 'paw', crest: 4, throat: 1.2, form: [[0.92, 0.9, 0.92], [0.86, 0.78, 0.82], [0.96, 0.98, 0.94], [1.26, 1.12, 1.06], [1, 1.06, 0.98]], head: dog(18, 8, [60, 48, 40], [240, 200, 90]), tail: brush(4.4, 24), coat: mane([84, 68, 54], 10, 9, 0.1, 1.15, 0.9) },
 } satisfies Record<string, BeastShape>;
 export type BeastName = keyof typeof BEAST_SHAPES;
 

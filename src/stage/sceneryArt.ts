@@ -9,7 +9,7 @@ import type { Large } from '../core/large.js';
 import { isOwn } from '../core/large.js';
 import { isDeck, largeAbove } from './largeArt.js';
 import { dyeOf, type Dye } from './dye.js';
-import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, stone, WOOD, type Ctx } from './pens.js';
+import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, lifted, once, outlined, oval, PINE, stone, WOOD, type Ctx } from './pens.js';
 import { RES, SPAN, block, canvas, disc, doubled, earth, fill, footShade, line as brush, pebble, scatter, shape, soft, stroke, wrapped, type Painter } from './softPens.js';
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
@@ -271,7 +271,7 @@ export function masonryPicture(): HTMLCanvasElement {
     }
   }
   footShade(ctx, c.width, c.height);
-  return c;
+  return lifted(c, 0.27);
 }
 /** A square of stone as it is on the walls of a map that is only a picture, and in the small pictures of ways. */
 export function brickPicture(): HTMLCanvasElement {
@@ -821,6 +821,22 @@ const shade = () => once('shade', () => {
   return c;
 });
 
+/** Small copies of pictures; over so many dots all are let go. */
+const KEPT = 8e6;
+const small = new Map<HTMLCanvasElement, HTMLCanvasElement>();
+let held = 0;
+function madeSmall(picture: HTMLCanvasElement, width: number): HTMLCanvasElement {
+  const was = small.get(picture);
+  if (was?.width === width) return was;
+  if (held > KEPT) { small.clear(); held = 0; }
+  const [c, pen] = canvas(width, (width * picture.height) / picture.width);
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(picture, 0, 0, c.width, c.height);
+  small.set(picture, c);
+  held += c.width * c.height;
+  return c;
+}
+
 /**
  * Draws a part of the map, its corner at 0,0 and each square `size` wide. What grows over the edge of its square is drawn
  * from the squares around too, so that parts fit together. `raised`: the ground of the 3D view, where things stand up by
@@ -835,6 +851,14 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
   // Whole dots, also where a square isn't a whole number of them wide.
   const [px, py] = [(x: number) => Math.round((x - part.x) * size), (y: number) => Math.round((y - part.y) * size)];
   const k = size / DOTS;
+  // Small whole squares: copied dot for dot.
+  const t = ctx.getTransform?.();
+  const whole = t?.a === 1 && t.d === 1 && !t.b && !t.c && [size, t.e, t.f].every(Number.isInteger);
+  const cut = whole && size < RES ? size : RES;
+  const fit = (picture: HTMLCanvasElement, squares: number) => (cut < RES ? madeSmall(picture, squares * cut) : picture);
+  // Made once a drawing.
+  const tiles = new Map<Ground, HTMLCanvasElement>();
+  const tileOf = (g: Ground) => tiles.get(g) ?? tiles.set(g, fit(groundTile(g), spanOf(g))).get(g)!;
   for (let y = part.y; y < Math.min(rows, part.y + part.h); y++) for (let x = part.x; x < Math.min(cols, part.x + part.w); x++) {
     const g = groundAt(s, cols, x, y);
     if (!g) continue;
@@ -842,9 +866,9 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
     const [wide, tall] = [px(x + 1) - left, py(y + 1) - top];
     /** A part of a ground's picture, given in dots of pens.ts from the corner of this square, at its place. */
     const lay = (ground: Ground, ox: number, oy: number, w: number, h: number) => {
-      const [span, f] = [spanOf(ground), RES / DOTS];
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(groundTile(ground), (x % span) * RES + ox * f, (y % span) * RES + oy * f, w * f, h * f, left + (ox * wide) / DOTS, top + (oy * tall) / DOTS, (w * wide) / DOTS, (h * tall) / DOTS);
+      const [span, f, tile] = [spanOf(ground), cut / DOTS, tileOf(ground)];
+      ctx.imageSmoothingEnabled = !(whole && size === cut);
+      ctx.drawImage(tile, (x % span) * cut + ox * f, (y % span) * cut + oy * f, w * f, h * f, left + (ox * wide) / DOTS, top + (oy * tall) / DOTS, (w * wide) / DOTS, (h * tall) / DOTS);
       ctx.imageSmoothingEnabled = false;
     };
     lay(g, 0, 0, DOTS, DOTS);
@@ -868,8 +892,13 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
         return [left + (ex * wide) / DOTS, top + (ey * tall) / DOTS] as const;
       });
       const rim = dx < 0 ? [[left, top + tall], [left, top]] : dx > 0 ? [[left + wide, top + tall], [left + wide, top]] : dy < 0 ? [[left + wide, top], [left, top]] : [[left + wide, top + tall], [left, top + tall]];
-      // A shade where it ends, then itself.
+      // A shade where it ends (inside its square, for parts of a map), then itself.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, wide, tall);
+      ctx.clip();
       stroke(ctx, '#140e08', 2.4 * k, edge(0.6), g === 'water' ? 0.45 : 0.18);
+      ctx.restore();
       for (const [more, alpha] of [[1.4, 0.45], [0, 1]] as const) {
         ctx.save();
         ctx.beginPath();
@@ -959,17 +988,21 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
       // The sill of a way is on the ground in 3D too.
       const stands = raised && 'tall' in THINGS[thing].stands && !isWay(thing);
       // Under a crown the shade is as wide as it; small things have less, or it would look like the foot of them from above.
-      const reach = stands ? Math.min(1, (frontOf(thing, 0)?.wide ?? 0) * (crown(thing) ? 0.5 : 0.36)) : 1;
+      const reach = stands ? Math.min(1, (FRONTS[thing]?.wide ?? 0) * (crown(thing) ? 0.5 : 0.36)) : 1;
       if (!reach) continue;
       const [at, big] = [(px(x) + px(x + 1)) / 2, size * 3 * reach];
       const beside = isWay(thing) ? wallOf(s, cols, x, y) : null;
       const painted = { dye: dyeOf(thing, colorsAt(s, cols, x, y)), turn: roundOn(s, cols, x, y, thing), ...(beside && { wall: beside.wall, wallDye: dyeOf(beside.wall, beside.colors) }) };
-      ctx.drawImage(stands ? shade() : aboveOf(thing, shapeOf(thing, x, y), joinsOf(s, cols, x, y, thing), painted), at - big / 2, (py(y) + py(y + 1)) / 2 - big / 2, big, big);
+      // Finer dots than the map has: without smoothing each second one is left out, and thin lines break.
+      ctx.imageSmoothingEnabled = !stands && SMOOTH_ABOVES.includes(thing);
+      const picture = stands ? shade() : aboveOf(thing, shapeOf(thing, x, y), joinsOf(s, cols, x, y, thing), painted);
+      ctx.drawImage(ctx.imageSmoothingEnabled ? fit(picture, 3) : picture, at - big / 2, (py(y) + py(y + 1)) / 2 - big / 2, big, big);
     }
   };
   // The crowns of trees over everything else.
   over((t) => !crown(t));
   over(crown);
+  ctx.imageSmoothingEnabled = false;
   // For the game master alone, the only one who has them.
   if (s.secret && !raised) for (let y = part.y; y < Math.min(rows, part.y + part.h); y++) for (let x = part.x; x < Math.min(cols, part.x + part.w); x++) if (secretAt(s, cols, x, y)) secretMark(ctx, px(x), py(y), px(x + 1) - px(x));
   ctx.restore();

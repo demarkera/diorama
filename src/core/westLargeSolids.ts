@@ -76,7 +76,9 @@ export const WEST_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     }
     // A platform with its rail at each end, and the door to it.
     for (const [end, out] of [[0.34, -1], [3.66, 1]] as const) {
-      const y = end + out * 0.012;
+      // Clear of the body, which stands out a little with its round edges.
+      const y = end + out * 0.024;
+      s.wall(BRASS, out < 0 ? 1.31 : 0.69, y - out * 0.004, out < 0 ? 0.69 : 1.31, y - out * 0.004, 0.52, 1.61);
       s.wall(`plankUp ${WOOD[2]}`, out < 0 ? 1.26 : 0.74, y, out < 0 ? 0.74 : 1.26, y, 0.52, 1.56);
       s.wall(GLASS, out < 0 ? 1.14 : 0.86, y + out * 0.004, out < 0 ? 0.86 : 1.14, y + out * 0.004, 1.12, 1.44);
       for (const x of [0.36, 0.68, 1.32, 1.64]) s.tube(BLACK, [x, end + out * 0.24, 0.52], [x, end + out * 0.24, 0.9], 0.022, 0.022, 5);

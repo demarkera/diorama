@@ -322,18 +322,29 @@ const TRADE = /(?<!\p{L})(cultist|cult fanatic|priest(ess)?|knight|rider|hunter|
 /** Words of who serves, rides or hunts one, at the end of a word too ("Archmage", "Bodyguard"): a "Guardian Naga" guards, and is a snake, and an "Image" is no mage. */
 const SERVES = words('\\p{L}*(?:cultist|priest(?:ess)?|knight|(?<!st)rider|hunter|slayer|(?<!i|da|ho|rum)mage|guard(?:s?man)?|dragonborn)');
 const hasTrade = (name: string) => TRADE.test(name.replace(/(?<!\p{L})(of|from|do|da|de|dos|das)(?!\p{L}).*$|\(.*$/iu, ''));
-const kindOf = (slug: string, name: string): [CreatureName, number] | null => {
+/** Of the monsters of srdMore.ts also these mean a person: a trade anywhere, "Lich's apprentice", "Servo do vampiro". A spawn is a monster. */
+const BOUND = words('thrall|servant|cultista|sacerdot(?:e|isa)|cavaleir[oa]|ca[cç]ador(?:a)?|mag[oa]|guarda');
+const OWNED = /(?<!\p{L})(?:of|from|d[aeo]s?)(?!\p{L})[^§]*§|§['’]s?\s+(?!spawn)\p{L}/iu;
+/** A raven, a hawk or an eagle is a name of people too: the bird is only the one that is called no more than that, a number, a letter or a size. */
+const BIRDS = new Set<string>(['raven', 'vulture', 'eagle', 'giant-eagle', 'hawk', 'blood-hawk']);
+const BARE = /^(?:[^\p{L}]|(?<!\p{L})(?:\p{L}|tiny|small|medium|large|huge|gargantuan|giant|pequen[oa]|grande|m[eé]di[oa]|min[uú]scul[oa]|enorme|imens[oa]|gigante|colossal)s?(?!\p{L}))*$/iu;
+/** `list`: the words of the kind; what the name says besides them. */
+const onlyServes = (list: string, creature: CreatureName, name: string) => {
+  const rest = name.replace(new RegExp(words(list), 'giu'), '§');
+  return BIRDS.has(creature) ? !BARE.test(rest.replaceAll('§', '')) : SERVES.test(rest) || BOUND.test(rest) || OWNED.test(rest);
+};
+const kindOf = (slug: string, name: string): [CreatureName, number, string?] | null => {
   const [own, high = 1] = SHARED[slug] ?? [];
   const shares = !!own || BY_TYPE.has(slug);
   // Those of srdMore.ts first: theirs may be the longer name. Some of them have a picture of their own.
   const more = SRD_KINDS.find(([list, , , art]) => (art ? art.test(slug) : shares) && words(list).test(name));
-  if (more) return [more[1], more[2]];
+  if (more) return [more[1], more[2], more[0]];
   if (!shares) return null;
   const kind = KINDS.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
   return kind ? [kind[1], kind[2]] : own ? [own, high] : null;
 };
 /** The picture is of what they serve, ride or hunt: they are a person. A kobold priest is a kobold. */
-export const isPerson = (slug: string, name: string): boolean => { const kind = kindOf(slug, name); return !!kind && hasTrade(name) && !isFolk(kind[0]); };
+export const isPerson = (slug: string, name: string): boolean => { const kind = kindOf(slug, name); return !!kind && !isFolk(kind[0]) && (kind[2] ? onlyServes(kind[2], kind[0], name) : hasTrade(name)); };
 /** `oneself`: with a portrait of their own, or played by a player: an orc is then a person with an orc's head, as anybody can change them. */
 export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself }: { weapon?: Weapon | undefined; oneself?: boolean | undefined } = {}): { who: Creature3d; tall: number; upright: boolean; flies?: number } | null {
   const folk = FOLK[slug];

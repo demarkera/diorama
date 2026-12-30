@@ -65,7 +65,11 @@ const longhorn: BeastShape = {
 const GRIZZLY: Rgb = [138, 100, 66];
 const humpedBear: BeastShape = {
   ...BEAST_SHAPES.bear, fur: GRIZZLY, back: 73, long: 45, legs: 8.4, chest: 26,
-  coat(kit, f, top) { kit.next().ball(shade(f, 1.16), add(top(0.84), [0, -5, 0]), [15, 12, 15]); },
+  // The hump is its shoulders: the back rises to it, and a mass of muscle goes from there down into the neck.
+  form: [[1, 1, 1], [0.96, 1.02, 0.98], [0.98, 1.04, 1], [1.46, 1.06, 1.06], [1.06, 0.96, 0.94]],
+  coat(kit, f, top, thick) {
+    loft(kit, f, ([[0.5, 7, 0.3], [0.68, 8, 0.5], [0.84, 8.4, 0.58], [0.98, 8, 0.52], [1.14, 7, 0.36]] as const).map(([q, deep, wide]): [V, number, number] => [add(top(q), [0, 1.6 - deep, 0]), deep, thick(q) * wide]), 9);
+  },
 };
 /** With the horns of a small deer. `old`: with a beard, and glasses to read with. */
 const hornedHare = (fur: Rgb, old: boolean): BeastShape => ({
