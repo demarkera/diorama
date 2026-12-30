@@ -54,7 +54,7 @@ const lizardfolk: Monster = {
     for (let n = 0; n < 6; n++) b.kit.next().ball([198, 208, 150], b.on([9, b.trunk * (0.12 + n * 0.14), 0]), [3, 2.7, 7.4 + n * 0.5]);
     // Teeth of what it ate, on a string.
     for (let n = 0; n < 7; n++) { const z = (n - 3) * 3.4; b.kit.next().spike(BONE, b.on([12.6 - Math.abs(n - 3) * 0.9, b.trunk * 0.92 - (9 - z * z * 0.08), z]), b.on([13.4 - Math.abs(n - 3) * 0.9, b.trunk * 0.92 - (15 - z * z * 0.08), z]), 1.5); }
-    b.kit.next().ball(shade(b.accent, 0.8), b.on([0, b.trunk * 0.95, 16]), [8, 5, 7.4]);
+    b.kit.next().ball(shade(b.accent, 0.8), b.on([0, b.trunk, 17]), [10, 6, 9.4]);
   },
 };
 const DEEP: Rgb = [52, 116, 128];
@@ -149,8 +149,8 @@ const efreeti: Monster = {
   made: 'skin',
   skin: RED, leg: 34, trunk: 33, arm: 15.5, limb: 6.4, shoulders: 19, waist: 11.4, stoop: 0.06, head: 0.94, weapon: 'scimitar', feet: 'claws', legs: [84, 44, 60],
   face: horned,
-  dress(b) { loincloth(b, b.accent, 12, 24, GOLD); for (const s of BOTH) b.kit.next().ball(GOLD, b.on([0, b.trunk * 0.98, s * 17]), [7, 4.4, 6]); b.kit.next().ball(GOLD, b.on([13, b.trunk * 0.72, 0]), [2, 4.4, 4.4]); strap(b, 17.4, 2.2, GOLD); if (b.pose !== 'down') lit(b.kit, () => { for (const s of BOTH) fire(b.kit, b.on([-6, b.trunk * 0.96, s * 12]), 6, 17, 0.7); }); },
-  over({ kit }, arms) { for (const { elbow, end } of arms) kit.next().limb(GOLD, add(elbow, add(end, elbow, -1), 0.45), add(elbow, add(end, elbow, -1), 0.8), 6.6, 6.6); },
+  dress(b) { loincloth(b, b.accent, 12, 24, GOLD); for (const s of BOTH) b.kit.next().ball(GOLD, b.on([0, b.trunk * 1.03, s * 18]), [8.8, 5.8, 7.6]); b.kit.next().ball(GOLD, b.on([13, b.trunk * 0.72, 0]), [2, 4.4, 4.4]); strap(b, 17.4, 2.2, GOLD); if (b.pose !== 'down') lit(b.kit, () => { for (const s of BOTH) fire(b.kit, b.on([-6, b.trunk * 0.96, s * 12]), 6, 17, 0.7); }); },
+  over({ kit }, arms) { for (const { elbow, end } of arms) kit.next().limb(GOLD, add(elbow, add(end, elbow, -1), 0.45), add(elbow, add(end, elbow, -1), 0.84), 8, 8); },
 };
 const WOOD: Rgb = [128, 92, 58];
 const shieldGuardian: Monster = {
