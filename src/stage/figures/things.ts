@@ -220,14 +220,20 @@ const ladder: Build = (kit) => {
   for (let k = 0; k < 8; k++) { const q = (k + 0.7) / 8.4; kit.next().limb(PALE, [14 - 40 * q, 198 * q, -17], [14 - 40 * q, 198 * q, 17], 2.4, 2.4); }
 };
 
+/** The upper half of a round, along z, from the top of the chest on. */
+const lid = (kit: Kit, c: Rgb, r: number, from: number, to: number) => {
+  const half = Array.from({ length: 13 }, (_, k): [number, number] => [Math.cos((k / 12) * Math.PI) * r, Math.sin((k / 12) * Math.PI) * r]);
+  skin(kit, c, 12, 1, (q, t) => [Math.cos(q * Math.PI * 2) * r, 33 + Math.sin(q * Math.PI * 2) * r, from + (to - from) * t], {}, 0, 0.5);
+  for (const z of [from + 0.5, to - 0.5]) kit.plate(c, half, [0, 33, z], [0, 1, 0], [1, 0, 0], 1);
+};
 const chest: Build = (kit) => {
   kit.as('wood', () => {
     boards(kit, OAK, 5, [0, 17, 0], [46, 34, 68]);
     // The lid is round, from one side to the other.
-    kit.next().limb(PALE, [0, 32, -34], [0, 32, 34], 23, 23, 1);
+    lid(kit.next(), PALE, 23, -34, 34);
   });
   kit.as('metal', () => {
-    for (const z of [-26, 26]) { slab(kit, GOLD, [0, 17, z], [48.6, 34.4, 6]); kit.next().limb(GOLD, [0, 32, z - 3], [0, 32, z + 3], 24.2, 24.2); }
+    for (const z of [-26, 26]) { slab(kit, GOLD, [0, 17, z], [48.6, 34.4, 6]); lid(kit.next(), GOLD, 24.2, z - 3, z + 3); }
     slab(kit, GOLD, [0, 33, 0], [48, 3.4, 69]);
     slab(kit, GOLD, [24.4, 31, 0], [4, 14, 13]);
     kit.next().ball(BLACK, [26.6, 29, 0], [1.4, 3, 2]);
@@ -442,16 +448,35 @@ const dummy: Build = (kit) => {
     slab(kit, DARK_OAK, [0, 4, 0], [10, 8, 58]);
     up(kit, OAK, 0, 0, 6, 58, 4.4);
   });
-  const sack: Rgb = [204, 172, 116];
-  kit.next().limb(sack, [0, 50, 0], [0, 92, 0], 15, 20, 0.8, 0);
-  kit.ball(sack, [0, 92, 0], [15, 8, 19]);
-  for (const y of [58, 74, 88]) ring(kit.next(), shade(ROPE, 0.7), [0, y, 0], y > 80 ? 19 : 17, 'y', 1.8, 12);
-  kit.next().as('wood', () => kit.limb(OAK, [0, 88, -46], [0, 88, 46], 4, 4));
-  for (const s of BOTH) { kit.next().limb(sack, [0, 88, s * 18], [0, 88, s * 38], 7, 6); kit.as('fur', () => { for (let k = 0; k < 5; k++) kit.next().spike(STRAW, [0, 88, s * 38], [Math.cos(k * 1.3) * 6, 88 + Math.sin(k * 1.3) * 6, s * 50], 2); }); }
-  kit.next().ball(sack, [0, 117, 0], [14, 17, 14]);
+  const canvas: Rgb = [204, 172, 116];
+  const thread: Rgb = [70, 48, 40];
+  /** A full sack round the post: [height, how thick], with creases where it is tied. */
+  const stuffed = (slices: [number, number][], flat: number) => kit.next().as('cloth', () => skin(kit, canvas, 28, 28, (q, t) => {
+    const [high, wide] = onProfile(slices, t);
+    const a = q * Math.PI * 2;
+    const tied = Math.max(0, 1 - Math.min(Math.abs(high - 57), Math.abs(high - 99)) / 8);
+    const r = wide * (1 + 0.14 * tied * Math.sin(a * 9) + 0.05 * Math.sin(a * 3 + high * 0.3));
+    return [Math.cos(a) * r * flat, high, Math.sin(a) * r];
+  }));
+  stuffed([[52, 0], [53, 12], [57, 11], [63, 17], [74, 18], [85, 21], [93, 18], [98, 9], [100, 6]], 0.8);
+  stuffed([[99, 6], [103, 11], [110, 15], [119, 15], [127, 11], [131, 5], [132, 0]], 0.95);
+  kit.as('fur', () => { for (const [y, r] of [[57, 11], [99, 7]] as const) ring(kit.next(), shade(ROPE, 0.7), [0, y, 0], r, 'y', 2, 14); });
+  kit.next().as('wood', () => kit.limb(OAK, [0, 88, -46], [0, 88, 46], 3.4, 3.4));
+  for (const s of BOTH) {
+    // Its arms are two thin sacks on the bar, with straw out of their ends.
+    kit.next().as('cloth', () => { kit.limb(canvas, [0, 88, s * 14], [0, 88, s * 30], 8, 7); kit.limb(canvas, [0, 88, s * 30], [0, 88, s * 39], 7, 4.4); });
+    kit.as('fur', () => {
+      ring(kit.next(), shade(ROPE, 0.7), [0, 88, s * 38], 5, 'z', 1.6, 10);
+      kit.next();
+      for (let k = 0; k < 7; k++) kit.spike(STRAW, [0, 88, s * 39], [Math.cos(k * 0.9) * 6, 88 + Math.sin(k * 0.9) * 6, s * (48 + (k % 3) * 2)], 1.7);
+    });
+  }
+  // Stitches: crosses for eyes, a mouth sewn shut, and a seam down its side.
   kit.next();
-  for (const s of BOTH) for (const q of BOTH) kit.limb([70, 48, 40], [13.4, 117, s * 5 - 3 * q], [13.4, 123, s * 5 + 3 * q], 1.1, 1.1);
-  kit.next().rod([70, 48, 40], [[13, 109, -6], [14, 107, 0], [13, 109, 6]], 1.1);
+  for (const s of BOTH) for (const q of BOTH) kit.limb(thread, [14.4, 114 - 3 * q, s * 5 - 3], [14.4, 114 + 3 * q, s * 5 + 3], 0.9, 0.9);
+  kit.next().rod(thread, [[13.6, 107, -6], [14.2, 105.6, 0], [13.6, 107, 6]], 0.8);
+  for (const z of [-4, 0, 4]) kit.limb(thread, [14.4, 103.8, z], [14.4, 108, z], 0.7, 0.7);
+  for (let k = 0; k < 6; k++) kit.next().limb(thread, [9.5, 62 + k * 6, 12 + (k > 2 ? 2 : 0)], [12, 65 + k * 6, 8 + (k > 2 ? 2 : 0)], 0.8, 0.8);
   // A target on its chest.
   kit.next().limb(RED, [17, 74, 0], [20, 74, 0], 9, 9);
   kit.next().limb([244, 236, 220], [20, 74, 0], [21.4, 74, 0], 5, 5);

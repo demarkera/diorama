@@ -249,7 +249,10 @@ const folk = (name: FolkName): Build => (kit, kind) => {
   const [guard, accent] = [f.tool === 'spear', rgbOf(f.accent)];
   const hold = HOLDS[f.tool];
   // Skin and hair take the light as a hero's do; armor is guessed only on who wears some.
-  kit.known = { skin: rgbOf(f.skin), hair: rgbOf(f.hairColor), loose: guard };
+  // A part is known by the tone of its color: a white nightshirt would pass for white hair, so then nothing is said.
+  const tone = (hex: string) => { const c = rgbOf(hex); return c.map((v) => v / Math.max(...c, 1)); };
+  const own = (hex: string) => [f.cloth, f.accent, f.apron, f.painted].some((worn) => worn && tone(worn).every((v, i) => Math.abs(v - tone(hex)[i]!) < 0.012)) ? undefined : rgbOf(hex);
+  kit.known = { skin: own(f.skin), hair: own(f.hairColor), loose: guard };
   kit.within(new THREE.Matrix4().makeScale(k, k, k), () => buildPerson(kit, {
     look: {
       build: child ? 'small' : f.wide ? 'strong' : 'average', head: 'person', wears: 'nothing', hair: f.hair, beard: f.beard, glasses: !!f.glasses,

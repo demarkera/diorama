@@ -121,7 +121,7 @@ const bush: Build = (kit, kind) => {
 };
 
 /** A stone with flat sides, broken another way by each seed. */
-export const stone = (kit: Kit, c: Rgb, at: V, size: V, seed: number) => {
+export const stone = (kit: Kit, c: Rgb, at: V, size: V, seed: number, made: 'stone' | 'cloth' = 'stone') => {
   const g = new THREE.IcosahedronGeometry(1, 1);
   const p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
@@ -131,17 +131,17 @@ export const stone = (kit: Kit, c: Rgb, at: V, size: V, seed: number) => {
     p.setXYZ(i, x * k, Math.max(y * k, -0.5), z * k);
   }
   g.computeVertexNormals();
-  kit.next().as('stone', () => kit.put(g, c, at, size));
+  kit.next().as(made, () => kit.put(g, c, at, size));
 };
 const rock: Build = (kit, kind) => {
-  stone(kit, GREY, [2, 18, -4], [32, 34, 30], kind + 1);
-  stone(kit, shade(GREY, 0.9), [14, 9, 26], [15, 16, 14], kind + 4);
-  stone(kit, shade(GREY, 1.06), [22, 6, -26], [10, 10, 11], kind + 8);
+  stone(kit, GREY, [2, 18, -4], [32, 34, 30], kind + 1, 'cloth');
+  stone(kit, shade(GREY, 0.9), [14, 9, 26], [15, 16, 14], kind + 4, 'cloth');
+  stone(kit, shade(GREY, 1.06), [22, 6, -26], [10, 10, 11], kind + 8, 'cloth');
 };
 const boulder: Build = (kit, kind) => {
-  stone(kit, GREY, [-3, 42, 5], [54, 68, 50], kind + 11);
-  stone(kit, shade(GREY, 0.88), [30, 16, -34], [22, 28, 22], kind + 15);
-  stone(kit, shade(GREY, 1.05), [34, 9, 30], [14, 15, 13], kind + 19);
+  stone(kit, GREY, [-3, 42, 5], [54, 68, 50], kind + 11, 'cloth');
+  stone(kit, shade(GREY, 0.88), [30, 16, -34], [22, 28, 22], kind + 15, 'cloth');
+  stone(kit, shade(GREY, 1.05), [34, 9, 30], [14, 15, 13], kind + 19, 'cloth');
   for (let i = 0; i < 16; i++) { const [t, r] = [i * 2.4, 7 * Math.sqrt(i)]; if (i % 4 === 0) kit.next(); kit.as('leaf', () => kit.ball(shade(MOSS, 0.9 + (i % 3) * 0.12), [-3 + Math.cos(t) * r, 109 - r * 0.62, 5 + Math.sin(t) * r], [7, 3.4, 7])); }
 };
 const stalagmites: Build = (kit, kind) => kit.as('stone', () => {
@@ -172,7 +172,7 @@ const crystals: Build = (kit, kind) => {
   for (let i = 0; i < 5; i++) stone(kit, [96, 90, 104], [Math.cos(i * 1.3) * 26, 4, Math.sin(i * 1.3) * 26], [11, 9, 11], i);
 };
 const BLADES: Rgb[] = [[88, 122, 44], [118, 152, 56], [146, 172, 72], [180, 188, 94]];
-const grass: Build = (kit, kind) => kit.as('leaf', () => {
+const grass: Build = (kit, kind) => kit.as('cloth', () => {
   for (let i = 0; i < 54; i++) {
     const [t, r, high] = [i * 2.4, 5.4 * Math.sqrt(i), 34 + chance(i, kind) * 34];
     const [x, z, bent] = [Math.cos(t) * r, Math.sin(t) * r, (chance(i, kind, 3) - 0.5) * 26];
@@ -180,7 +180,7 @@ const grass: Build = (kit, kind) => kit.as('leaf', () => {
     kit.spike(BLADES[i % 4]!, [x, 0, z], [x + bent + Math.cos(t) * 6, high, z + bent * 0.5 + Math.sin(t) * 6], 3);
   }
 });
-const reeds: Build = (kit, kind) => kit.as('leaf', () => {
+const reeds: Build = (kit, kind) => kit.as('cloth', () => {
   for (let i = 0; i < 26; i++) {
     const [t, r, high] = [i * 2.4 + kind, 7.4 * Math.sqrt(i), 62 + chance(i, kind) * 40];
     const [x, z] = [Math.cos(t) * r, Math.sin(t) * r];

@@ -137,16 +137,14 @@ const mast: Build = (kit) => {
   // Its sail is rolled up on the yard.
   for (const [y, half] of [[232, 92], [388, 62]] as const) {
     kit.next().as('wood', () => kit.limb(OAK, [8, y, -half], [8, y, half], 5, 5));
-    // One roll of canvas, thicker between its lashings.
-    kit.next().as('cloth', () => skin(kit, LINEN, 16, 42, (q, t) => {
-      const [a, z] = [q * Math.PI * 2, (t * 2 - 1) * half * 0.93];
-      const belly = Math.abs(Math.sin(t * Math.PI * 6)) ** 0.5;
-      // Long folds along it, and it is drawn in at each lashing.
-      const r = 8.2 + 2.6 * belly + 1.1 * Math.sin(a * 4 + Math.sin(t * 23) * 2);
-      const thin = Math.min(1, Math.min(t, 1 - t) * 14 + 0.25);
-      return [12 + Math.cos(a) * r * thin, y - 7 + Math.sin(a) * r * thin, z];
+    // One roll of canvas all along the yard, in long folds, thinner to its ends and tied in a few places.
+    kit.next().as('cloth', () => skin(kit, LINEN, 20, 30, (q, t) => {
+      const [a, z] = [q * Math.PI * 2, (t * 2 - 1) * half * 0.94];
+      const thin = Math.min(1, Math.min(t, 1 - t) * 9 + 0.2);
+      const r = (8 + 0.9 * Math.sin(a * 3 + Math.sin(t * 9) * 1.5)) * thin;
+      return [11.5 + Math.cos(a) * r, y - 6 + Math.sin(a) * r, z];
     }));
-    for (let k = 1; k < 6; k++) kit.next().as('fur', () => ring(kit, ROPE, [11, y - 5, (k / 3 - 1) * half * 0.93], 7.4, 'z', 1.5, 12));
+    for (const k of [-0.6, 0, 0.6]) kit.next().as('fur', () => ring(kit, ROPE, [11.5, y - 5, k * half], 9.2, 'z', 1.1, 14));
     kit.next().as('fur', () => { kit.rod(DARK_OAK, [[0, y + 50, 0], [8, y, half * 0.92]], 1.5); kit.rod(DARK_OAK, [[0, y + 50, 0], [8, y, -half * 0.92]], 1.5); });
   }
   kit.as('wood', () => { for (let y = 24; y < 220; y += 24) kit.next().limb(PALE, [10, y, -11], [10, y, 11], 1.9, 1.9); });
