@@ -161,8 +161,11 @@ async function warming() {
   const at = photosReady();
   for (let n = 0; n < 600 && !photosReady(); n++) await new Promise((done) => setTimeout(done, 100));
   const then = photosReady();
+  const start = performance.now();
+  figureOf({ creature: 'wolf', accent: [90, 120, 200] }).photo('idle', 1);
+  const first = performance.now() - start;
   settings.photos = 'plain';
-  return { at, then };
+  return { at, then, first };
 }
 
 let calls = 0;

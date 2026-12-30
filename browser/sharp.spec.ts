@@ -11,9 +11,12 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test('the studio is made beside the page, and then it is ready', async ({ page }) => {
+test('the studio is made beside the page, and once ready the first photo does not stop it', async ({ page }) => {
   await open(page);
-  expect(await page.evaluate(() => engine.warming())).toEqual({ at: false, then: true });
+  const { at, then, first } = await page.evaluate(() => engine.warming());
+  expect({ at, then }).toEqual({ at: false, then: true });
+  // Without the dummy photo it waited 1.7 s here for the programs, with "ready" said.
+  expect(first).toBeLessThan(600);
 });
 
 const PARTS = 4;
