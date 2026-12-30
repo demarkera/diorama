@@ -29,6 +29,24 @@ export const SEA_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     for (const x of [0.4, 2.6]) s.tube(ROPE, [x, 0.56, 3.84], [1.5, 0.5, 4.35], 0.014, 0.014, 4, null);
     s.turned(`plankUp ${WOOD[2]}`, 1.5, 0.5, [[3.98, 0.1], [4.06, 0.24], [4.26, 0.27]], 10, null);
   },
+  ropeBridge(s) {
+    // The ropes sag from post to post. Its boards are those of the floor: more on top would cover the ring under a figure.
+    const hand = (y: number) => 0.86 - Math.sin((y / 3) * Math.PI) * 0.24;
+    const under = (y: number) => 0.08 - Math.sin((y / 3) * Math.PI) * 0.35;
+    for (const x of [0.09, 0.91]) {
+      for (const y of [0.08, 2.92]) {
+        s.turned(DARKWOOD, x, y, [[-0.16, 0.085], [0.95, 0.065]], 8, END);
+        for (const z of [0.2, 0.82]) s.turned(ROPE, x, y, [[z, 0.09], [z + 0.08, 0.09]], 8, null);
+      }
+      for (let i = 0; i < 10; i++) {
+        const [a, b] = [0.08 + i * 0.284, 0.08 + (i + 1) * 0.284];
+        s.tube(ROPE, [x, a, hand(a)], [x, b, hand(b)], 0.028, 0.028, 5, null);
+        s.tube(ROPE, [x, a, under(a)], [x, b, under(b)], 0.022, 0.022, 4, null);
+        if (i) s.tube(ROPE, [x, a, under(a)], [x, a, hand(a)], 0.012, 0.012, 4, null);
+      }
+    }
+  },
+
   lighthouse(s) {
     s.block(`ashlar ${GREYS[2]}`, 0.1, 0.1, 1.8, 1.8, 0, 0.3, 0.02, `stone ${GREYS[3]}`);
     s.turned(`ashlar ${GREYS[2]}`, 1, 1, [[0.3, 0.9], [0.42, 0.82]], 16);

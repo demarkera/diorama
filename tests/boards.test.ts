@@ -8,13 +8,15 @@ const canvas = () => {
   return { width: 0, height: 0, getContext: () => ctx, toDataURL: () => '' };
 };
 let acrossOf: (piece: Large) => string[];
+let roofsOf: typeof import('../src/core/large.js').roofsOf;
 /** How far from the middle of their square the nearest corner of a pair of swing doors is. */
 let gapOf: (standing: ReadonlySet<string>) => number;
 beforeAll(async () => {
   Object.assign(globalThis, { document: { createElement: canvas } });
   const { flatRelief, withScenery } = await import('../src/core/mapRelief.js');
   const { changeScenery } = await import('../src/core/scenery.js');
-  const { largeSize } = await import('../src/core/large.js');
+  const { largeSize, roofsOf: facesOf } = await import('../src/core/large.js');
+  roofsOf = facesOf;
   const { sceneryOnStage } = await import('../src/stage/scenery3d.js');
   const { roofPicture } = await import('../src/stage/largeArt.js');
   acrossOf = (piece) => {
@@ -48,7 +50,8 @@ beforeAll(async () => {
 
 it('a billboard is one picture over its three squares; the rail of a bridge begins again on each', () => {
   expect(acrossOf('billboard')).toEqual(['0.00-0.33', '0.33-0.67', '0.67-1.00']); // Its posts are round parts now.
-  expect(acrossOf('woodBridge')).not.toContain('0.33-0.67');
+  // Its rails are round parts: cut at each square, or the fog would hide or show the whole of them.
+  for (const piece of ['woodBridge', 'stoneBridge', 'ropeBridge', 'gangplank'] as const) for (const { corners } of roofsOf(piece, 0)) expect(Math.max(...corners.map((c) => c[1])) - Math.min(...corners.map((c) => c[1]))).toBeLessThan(1.3);
 });
 
 it('swing doors meet in the middle of their square, and leave it to whoever stands there', () => {

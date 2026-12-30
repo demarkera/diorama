@@ -3,7 +3,7 @@ import { LARGES, largeSize, turnedAt, turnedRect, type Board, type Large, type R
 import type { Colors } from '../core/colors.js';
 import { dyeOf, type Dye } from './dye.js';
 import { CITY_BOARDS, CITY_DRAW } from './cityLarges.js';
-import { SEA_BOARDS, SEA_DRAW, SEA_ROOFS } from './seaLarges.js';
+import { SEA_DRAW, SEA_ROOFS } from './seaLarges.js';
 import { SPACE_BOARDS, SPACE_DRAW, SPACE_ROOFS } from './spaceLarges.js';
 import { NIGHT_BOARDS, NIGHT_DRAW, NIGHT_ROOFS } from './nightLarges.js';
 import { TALE_BOARDS, TALE_DRAW, TALE_ROOFS } from './taleLarges.js';
@@ -273,7 +273,7 @@ export const isDeck = (piece: Large) => LARGES[piece].deck !== undefined;
 
 type Whole = { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void };
 const whole = ({ w, h, draw }: Whole) => { const [c, ctx] = blank(w, h); draw(ctx, w, h); return c; };
-const WHOLE: Partial<Record<Board['picture'], Whole>> = { ...CITY_BOARDS, ...WEST_BOARDS, ...SEA_BOARDS, ...SPACE_BOARDS, ...TALE_BOARDS, ...NIGHT_BOARDS };
+const WHOLE: Partial<Record<Board['picture'], Whole>> = { ...CITY_BOARDS, ...WEST_BOARDS, ...SPACE_BOARDS, ...TALE_BOARDS, ...NIGHT_BOARDS };
 /** One picture from end to end; the others begin again on each square. */
 export const isWhole = (picture: Board['picture']) => picture in WHOLE;
 const SLOPES: Partial<Record<Roof['picture'], Whole>> = { ...WEST_ROOFS, ...SEA_ROOFS, ...SPACE_ROOFS, ...TALE_ROOFS, ...NIGHT_ROOFS };
@@ -335,13 +335,6 @@ export const boardPicture = (picture: Board['picture'], dye: Dye | null = null) 
     // The way in, its cloth turned back.
     if (picture === 'tentFlap') for (let y = 12; y < 60; y++) { const wide = ((y - 10) / 50) * 17; dot(ctx, '#1f1811', 36 - wide, y, wide, 1); dot(ctx, '#d2ba8c', 36 - wide - 3, y, 3, 1); }
     dot(ctx, WOOD[2]!, 34, 0, 2, 60);
-    return c;
-  }
-  if (picture === 'parapet') {
-    const [c, ctx] = blank(40, 26);
-    dot(ctx, GREYS[0]!, 0, 0, 40, 26);
-    for (let j = 0; j < 3; j++) for (let i = -1; i < 2; i++) { const x = i * 20 + (j % 2) * 10; const from = Math.max(0, x); dot(ctx, GREYS[2 + Math.round(chance(i, j, 3) * 2)]!, from, 6 + j * 7, Math.min(40, x + 19) - from, 6); }
-    dot(ctx, GREYS[4]!, 0, 0, 40, 5); dot(ctx, GREYS[5]!, 0, 0, 40, 1);
     return c;
   }
   if (picture === 'coachEnd') {

@@ -13,7 +13,7 @@ export type Turn = 0 | 1 | 2 | 3;
 /** In squares from the piece's top left corner, before it is turned; tenths of a square, as fine as the 3D ground is. `z`: how high its top is. */
 export interface Box { x: number; y: number; w: number; h: number; z: number; side: Side }
 /** An upright picture that has holes, from one place to another. */
-export interface Board { picture: 'rail' | 'parapet' | 'coach' | 'coachEnd' | 'hook' | 'tentEnd' | 'tentFlap' | 'billboard' | 'vanes' | 'vane' | 'hoopEnd' | 'ropeSide' | 'hutEnd' | 'hutSide' | 'bandRail' | 'bandGable' | 'chapelWall' | 'chapelBack' | 'chapelEnd' | 'reedWall' | 'terraceWall' | 'terraceBack' | 'terraceEnd' | 'cabSide' | 'cabBack' | 'cabApron' | 'rideHorses' | 'rideTrim' | 'bedDrapes'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
+export interface Board { picture: 'rail' | 'coach' | 'coachEnd' | 'hook' | 'tentEnd' | 'tentFlap' | 'billboard' | 'vanes' | 'vane' | 'hoopEnd' | 'hutEnd' | 'hutSide' | 'bandRail' | 'bandGable' | 'chapelWall' | 'chapelBack' | 'chapelEnd' | 'reedWall' | 'terraceWall' | 'terraceBack' | 'terraceEnd' | 'cabSide' | 'cabBack' | 'cabApron' | 'rideHorses' | 'rideTrim' | 'bedDrapes'; x0: number; y0: number; x1: number; y1: number; low: number; high: number }
 
 /** A slope over the ground, `from` this high at its top edge `to` this high at its lower one: nobody stands on it. */
 export interface Roof { /** Round and thick parts (largeSolids.ts), in place of one slope. */ make?: () => readonly Face[]; picture: `skin ${string}` | 'awning' | 'cartBed' | 'canvas' | 'redAwning' | 'whiteCanvas' | 'thatch' | 'hutTop' | 'solarPanel' | 'clayTiles' | 'slateTiles' | 'velvetTop' | 'cabTop'; x: number; y: number; w: number; h: number; from: number; to: number }
@@ -39,7 +39,6 @@ interface LargeInfo {
 
 const box = (x: number, y: number, w: number, h: number, z: number, side: Side = 'planks'): Box => ({ x, y, w, h, z, side });
 const upright = (picture: Board['picture'], x0: number, y0: number, x1: number, y1: number, low: number, high: number): Board => ({ picture, x0, y0, x1, y1, low, high });
-const rail = (x: number, picture: 'rail' | 'parapet' = 'rail'): Board => upright(picture, x, 0, x, 3, 0.1, 0.75);
 
 /** The faces of its round and thick parts, made when they are first asked for. They go with its slopes, so that whatever looks at those finds them. */
 const solid = (id: string, build: (s: Shape) => void): Roof => {
@@ -54,13 +53,13 @@ export const LARGES = list({
   bench: { number: 1, name: 'Bench', kind: 'Furniture', tags: ['Tavern', 'Castle', 'Town', 'Guard house', 'Arena', 'Camp', 'City', 'Old West', 'Railway'], w: 2, h: 1, boxes: [box(0.1, 0.3, 1.8, 0.4, 0.3)] },
   stage: { number: 2, name: 'Stage', kind: 'Architecture', tags: ['Tavern', 'Town', 'Bar', 'Saloon'], w: 3, h: 2, boxes: [box(0, 0, 3, 2, 0.4)] },
   wideStairs: { number: 3, name: 'Wide stairs', kind: 'Architecture', tags: ['Dungeon', 'Castle', 'Town', 'Throne room', 'Temple'], w: 2, h: 2, boxes: [box(0, 0, 2, 0.5, 0.8, 'ashlar'), box(0, 0.5, 2, 0.5, 0.6, 'ashlar'), box(0, 1, 2, 0.5, 0.4, 'ashlar'), box(0, 1.5, 2, 0.5, 0.2, 'ashlar')] },
-  woodBridge: { number: 4, name: 'Wooden bridge', kind: 'Architecture', tags: ['Dungeon', 'Town', 'Wilds', 'River', 'Mine', 'Sewer'], w: 2, h: 3, boxes: [], boards: [rail(0.05), rail(1.95)], deck: 0.15 },
+  woodBridge: { number: 4, name: 'Wooden bridge', kind: 'Architecture', tags: ['Dungeon', 'Town', 'Wilds', 'River', 'Mine', 'Sewer'], w: 2, h: 3, boxes: [], deck: 0.15 },
   wagon: {
     number: 5, name: 'Wagon', kind: 'Vehicles', tags: ['Town', 'Wilds', 'Market', 'River', 'Camp', 'Harbor', 'Old West'], w: 2, h: 3,
     boxes: [box(0.4, 0.8, 1.2, 2, 0.5), box(0.4, 0.8, 0.1, 2, 0.8), box(1.5, 0.8, 0.1, 2, 0.8), box(0.4, 2.7, 1.2, 0.1, 0.8), box(0.4, 0.7, 1.2, 0.1, 0.8), box(0.9, 0, 0.2, 0.7, 0.3)],
   },
   bunkBed: { number: 6, name: 'Bunk bed', kind: 'Furniture', tags: ['Castle', 'Town', 'Guard house'], w: 1, h: 2, boxes: [box(0.1, 0.1, 0.8, 1.8, 0.9)] },
-  stoneBridge: { number: 7, name: 'Stone bridge', kind: 'Architecture', tags: ['Castle', 'Town', 'Wilds', 'River'], w: 2, h: 3, boxes: [], boards: [rail(0.05, 'parapet'), rail(0.13, 'parapet'), rail(1.87, 'parapet'), rail(1.95, 'parapet')], deck: 0.15, edge: 'ashlar' },
+  stoneBridge: { number: 7, name: 'Stone bridge', kind: 'Architecture', tags: ['Castle', 'Town', 'Wilds', 'River'], w: 2, h: 3, boxes: [], deck: 0.15, edge: 'ashlar' },
   marketStall: {
     number: 8, name: 'Market stall', kind: 'Outdoors', tags: ['Town', 'Market'], w: 3, h: 2,
     boxes: [box(0.2, 1.2, 2.6, 0.6, 0.5)],
@@ -153,7 +152,7 @@ export const LARGES = list({
   wreck: {
     number: 32, name: 'Shipwreck', kind: 'Outdoors', tags: ['Island', 'Sea cave', 'Harbor'], w: 3, h: 4, boxes: [box(1.4, 0.1, 0.2, 3.8, 0.3)],
     },
-  ropeBridge: { number: 33, name: 'Rope bridge', kind: 'Architecture', tags: ['Island', 'Sea cave', 'Wilds'], w: 1, h: 3, boxes: [], boards: [upright('ropeSide', 0.1, 0, 0.1, 3, 0.1, 0.8), upright('ropeSide', 0.9, 0, 0.9, 3, 0.1, 0.8)], deck: 0.15 },
+  ropeBridge: { number: 33, name: 'Rope bridge', kind: 'Architecture', tags: ['Island', 'Sea cave', 'Wilds'], w: 1, h: 3, boxes: [], deck: 0.15 },
   raft: {
     number: 34, name: 'Raft', kind: 'Vehicles', tags: ['Island', 'River', 'Harbor'], w: 2, h: 2, boxes: [box(0.1, 0.1, 1.8, 1.8, 0.2)],
   },

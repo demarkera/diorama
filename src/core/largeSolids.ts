@@ -14,6 +14,53 @@ export const SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   ...SPACE_SOLIDS,
   ...TALE_SOLIDS,
   ...NIGHT_SOLIDS,
+  // A bridge: what is under 0 hangs over a pit or a river. The ring under a figure lies 0.18 high, just over the floor
+  // (0.15): nothing between the rails is higher than 0.17, or it covers the ring.
+  woodBridge(s) {
+    for (const x of [0.07, 1.93]) {
+      for (const y of [0.08, 1, 2, 2.92]) {
+        s.turned(DARKWOOD, x, y, [[-2.2, 0.09], [0.82, 0.065]], 8, END);
+        s.turned(BEAM, x, y, [[0.82, 0.085], [0.87, 0.075], [0.91, 0.02]], 8);
+      }
+      for (const [z, r] of [[0.74, 0.05], [0.46, 0.035]] as const) s.tube(BEAM, [x, 0.02, z], [x, 2.98, z], r, r, 6, END);
+      for (let k = 0; k < 3; k++) s.block(BEAM, x - 0.04, k + 0.004, 0.08, 0.992, 0.14, 0.164, 0.008);
+      s.tube(DARKWOOD, [x, 0, -0.02], [x, 3, -0.02], 0.08, 0.08, 8, END);
+      for (const [a, b] of [[0.08, 1], [1, 0.08], [2, 2.92], [2.92, 2]] as const) s.tube(DARKWOOD, [x, a, -0.75], [x, b, -0.05], 0.04, 0.04, 5, null);
+    }
+    for (const y of [0.08, 1, 2, 2.92]) s.tube(DARKWOOD, [0.02, y, -0.1], [1.98, y, -0.1], 0.065, 0.065, 6, END);
+  },
+  stoneBridge(s) {
+    const wall = `ashlar ${GREYS[3]}`;
+    const cope = `stone ${GREYS[4]}`;
+    // The arch: low at the banks, and its crown under the floor.
+    const arch = (y: number) => -0.8 + Math.sin((y / 3) * Math.PI) * 0.72;
+    for (const x of [0.09, 1.91]) {
+      for (let k = 0; k < 3; k++) {
+        s.block(wall, x - 0.055, k + 0.002, 0.11, 0.996, 0.05, 0.6, 0.008);
+        s.block(cope, x - 0.06, k + 0.01, 0.12, 0.98, 0.6, 0.69, 0.02);
+      }
+      for (const y of [0.1, 2.9]) {
+        s.block(wall, x - 0.075, y - 0.075, 0.15, 0.15, 0.05, 0.8, 0.008);
+        s.block(cope, x - 0.08, y - 0.08, 0.16, 0.16, 0.8, 0.88, 0.02);
+        s.lump(cope, x, y, 0.9, 0.08, 0.08, 0.09, 8, 3, 0);
+      }
+      for (let i = 0; i < 12; i++) {
+        const [a, b] = [i / 4, (i + 1) / 4];
+        s.quad(wall, [x, a, arch(a)], [x, b, arch(b)], [x, b, 0.06], [x, a, 0.06]);
+        s.tube(cope, [x, a, arch(a)], [x, b, arch(b)], 0.11, 0.11, 6);
+      }
+    }
+    // What is seen of the arch from below.
+    for (let i = 0; i < 12; i++) { const [a, b] = [i / 4, (i + 1) / 4]; s.quad(`stone ${GREYS[1]}`, [0.09, a, arch(a)], [1.91, a, arch(a)], [1.91, b, arch(b)], [0.09, b, arch(b)]); }
+  },
+  gangplank(s) {
+    for (const x of [0.07, 0.93]) {
+      for (let k = 0; k < 3; k++) s.block(BEAM, x - 0.03, k + 0.004, 0.06, 0.992, 0.12, 0.164, 0.01);
+      s.tube(DARKWOOD, [x, 0, 0.02], [x, 3, 0.02], 0.06, 0.06, 6, END);
+      // An iron strap over each end.
+      for (const y of [0.1, 2.9]) s.block('iron #34383e', x - 0.035, y - 0.035, 0.07, 0.07, 0.14, 0.168, 0.004);
+    }
+  },
   bed(s) {
     s.block(PLANK, 0.1, 0.1, 0.8, 1.8, 0.06, 0.28);
     // The mattress, and the blanket that hangs over it.

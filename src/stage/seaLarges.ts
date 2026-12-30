@@ -1,5 +1,5 @@
 /** The larger pieces of the sea, as westLarges.ts has those of the Wild West. */
-import type { Board, Roof } from '../core/large.js';
+import type { Roof } from '../core/large.js';
 import type { Pen } from './largeArt.js';
 import { chance, dot, WOOD, type Ctx } from './pens.js';
 import { IRON } from './pieces.js';
@@ -61,12 +61,6 @@ export const SEA_DRAW: Record<SeaLarge, (pen: Pen, raised: boolean) => void> = {
     for (const s of [0, 1]) for (let row = 0; row < 5; row++) { const y = s ? 1.5 + row * 0.28 : 1.22 - row * 0.28; fill(PALM[s ? 1 : 2], 0.05, y, 2.9, 0.29); for (let k = 0; k < 24; k++) fill(PALM[Math.floor(chance(k, row, s + 5) * 4)]!, 0.06 + k * 0.12, y + 0.04, 0.05, 0.2); fill(PALM[0], 0.05, s ? y + 0.26 : y, 2.9, 0.03); }
     fill(PALM[0], 0.05, 1.42, 2.9, 0.16); fill(PALM[3], 0.05, 1.44, 2.9, 0.06);
   },
-};
-
-type SeaBoard = Extract<Board['picture'], 'ropeSide'>;
-/** Drawn 30 to 36 dots a square; what is left out is seen through. */
-export const SEA_BOARDS: Record<SeaBoard, { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void }> = {
-  ropeSide: { w: 90, h: 24, draw(ctx) { for (let x = 0; x < 90; x++) { const y = 2 + Math.sin((x / 89) * Math.PI) * 5; dot(ctx, '#8f7448', x, y + 1, 1, 1); dot(ctx, ROPE, x, y, 1, 1); if (x % 11 === 3) for (let j = y + 2; j < 24; j++) dot(ctx, ROPE, x + ((j >> 2) % 2 ? 0 : 1), j, 1, 1); } dot(ctx, WOOD[1]!, 0, 0, 3, 24); dot(ctx, WOOD[1]!, 87, 0, 3, 24); dot(ctx, '#8f7448', 0, 21, 90, 2); } },
 };
 
 type SeaRoof = Extract<Roof['picture'], 'thatch'>;
