@@ -96,6 +96,18 @@ function materials(all: Stuff[]) {
   }));
 }
 
+/** The mean color of the lit third of a white, of a light grey and of a painted blue ball, photographed as a thing is. */
+function whites() {
+  return sharply(() => ([[[236, 236, 236], 'cloth'], [[192, 192, 192], 'cloth'], [[40, 90, 170], 'paint']] as const).map(([color, stuff]) => {
+    const { picture } = photographRound((kit) => kit.as(stuff, () => kit.ball([...color], [0, 30, 0], 30)), 100 / 48, 0.35, [1])!;
+    const d = picture.getContext('2d')!.getImageData(0, 0, picture.width, picture.height).data;
+    const all: number[][] = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 250) all.push([d[i]!, d[i + 1]!, d[i + 2]!]);
+    const top = all.sort((a, b) => b[0]! + b[1]! + b[2]! - a[0]! - a[1]! - a[2]!).slice(0, all.length / 3);
+    return [0, 1, 2].map((k) => Math.round(top.reduce((sum, c) => sum + c[k]!, 0) / top.length));
+  }));
+}
+
 /** How many dots of a thing are bright, for each dot it has: in the plain photo and in the sharp one. */
 function lit(things: Thing[]) {
   const bright = (thing: Thing, shape: number) => {
@@ -115,10 +127,10 @@ function memory() {
     const limit = kept.bytes;
     const chair = takePhotos('chair', 0)!;
     const release = holdPhotos(chair);
-    takePhotos('table', 0);
+    takePhotos('cage', 0);
     kept.bytes = photoBytes();
     for (const thing of ['chest', 'barrel', 'statue', 'throne'] as const) takePhotos(thing, 0);
-    const made = { chair: photosTaken('chair', 0) === chair, table: !!photosTaken('table', 0) };
+    const made = { chair: photosTaken('chair', 0) === chair, cage: !!photosTaken('cage', 0) };
     release();
     kept.bytes = limit;
     return made;
@@ -143,14 +155,40 @@ function dropped() {
   return gone;
 }
 
+/** The browser takes every drawing context away, as after a driver's restart: what is kept, and what is taken after. */
+async function lose() {
+  const contexts: WebGL2RenderingContext[] = [];
+  const real = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...a: unknown[]) {
+    const ctx = (real as (...a: unknown[]) => unknown).call(this, kind, ...a);
+    if (kind === 'webgl2' && ctx) contexts.push(ctx as WebGL2RenderingContext);
+    return ctx;
+  } as typeof real;
+  settings.photos = 'sharp';
+  const wolf = figureOf({ creature: 'wolf', accent: [90, 120, 200] });
+  takePhotos('chair', 0);
+  wolf.photo('idle', 1);
+  HTMLCanvasElement.prototype.getContext = real;
+  for (const gl of contexts) gl.getExtension('WEBGL_lose_context')?.loseContext();
+  await new Promise((done) => setTimeout(done, 100));
+  const kept = { thing: !!photosTaken('chair', 0), figure: !!wolf.has!('idle', 1) };
+  const c = takePhotos('chair', 0)?.picture;
+  const again = !!c && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  settings.photos = 'plain';
+  return { kept, again };
+}
+
 /** Whether the sharp studio is made beside the page: not ready at once, and ready after a while. */
 async function warming() {
   settings.photos = 'sharp';
   const at = photosReady();
   for (let n = 0; n < 600 && !photosReady(); n++) await new Promise((done) => setTimeout(done, 100));
   const then = photosReady();
+  const start = performance.now();
+  figureOf({ creature: 'wolf', accent: [90, 120, 200] }).photo('idle', 1);
+  const first = performance.now() - start;
   settings.photos = 'plain';
-  return { at, then };
+  return { at, then, first };
 }
 
 let calls = 0;
@@ -475,6 +513,6 @@ function noFloats(n: number) {
   } finally { WebGL2RenderingContext.prototype.getExtension = real as typeof WebGL2RenderingContext.prototype.getExtension; }
 }
 
-const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, memory, dropped, warming };
+const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, lose, memory, dropped, warming };
 export type Engine = typeof engine;
 Object.assign(window, { engine });
