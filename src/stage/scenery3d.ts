@@ -259,7 +259,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       if (deck !== undefined) deckOf(l, rest! + deck, dye);
       for (const { picture, corners, uv } of roofsOf(l.piece, l.turn)) {
         const [mx, my] = [0, 1].map((k) => l[k ? 'y' : 'x'] + corners.reduce((sum, c) => sum + c[k]!, 0) / 4) as [number, number];
-        if (!relief.hidden(mx, my)) face(roofPicture(picture, dye), corners.map(([x, y, z]) => [l.x + x, floorAt(relief, mx, my) + z, l.y + y]) as [Corner, Corner, Corner, Corner], uv, light(mx, my));
+        if (!relief.hidden(mx, my)) face(roofPicture(picture, dye), corners.map(([x, y, z]) => [l.x + x, (rest ?? floorAt(relief, mx, my)) + z, l.y + y]) as [Corner, Corner, Corner, Corner], uv, light(mx, my));
       }
       for (const b of boardsOf(l.piece, l.turn)) {
         // Square by square, since a part of it may be under the fog.

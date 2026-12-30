@@ -1,7 +1,7 @@
 /** The larger pieces of a small town in Brazil, its river and its witch, as seaLarges.ts has those of the sea. */
 import type { Board, Roof } from '../core/large.js';
 import type { Pen } from './largeArt.js';
-import { chance, dot, LEAF, line, oval, WOOD, type Ctx } from './pens.js';
+import { chance, dot, LEAF, oval, WOOD, type Ctx } from './pens.js';
 
 type Tones = readonly [string, string, string];
 const LIME: Tones = ['#c9bea2', '#efe6d0', '#fbf6e8'];
@@ -68,7 +68,7 @@ export const TALE_DRAW: Record<TaleLarge, (pen: Pen, raised: boolean) => void> =
   },
 };
 
-type TaleBoard = Extract<Board['picture'], 'bandRail' | 'bandGable' | 'bandPost' | 'chapelWall' | 'chapelBack' | 'chapelEnd' | 'reedWall' | 'bigTrunk' | 'oxWheel' | 'cartStakes' | 'boatSide' | 'boatEnd' | 'bedHead'>;
+type TaleBoard = Extract<Board['picture'], 'bandRail' | 'bandGable' | 'chapelWall' | 'chapelBack' | 'chapelEnd' | 'reedWall'>;
 /** The front of the chapel: a round gable between two scrolls, a bell in its arch, a cross. */
 const chapel = (front: boolean) => (ctx: Ctx) => {
   for (let x = 0; x < 90; x++) { const q = Math.abs(x - 44.5); const top = q < 13 ? 12 + (q / 13) ** 2 * 5 : q < 30 ? 17 + ((q - 13) / 17) ** 0.6 * 21 : 40; dot(ctx, LIME[1], x, top, 1, 105 - top); dot(ctx, BLUE[1], x, top, 1, 4); dot(ctx, BLUE[2], x, top, 1, 1); }
@@ -83,25 +83,11 @@ const chapel = (front: boolean) => (ctx: Ctx) => {
 export const TALE_BOARDS: Record<TaleBoard, { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void }> = {
   bandRail: { w: 78, h: 20, draw(ctx) { plate(ctx, LIME, 0, 0, 78, 3); plate(ctx, LIME, 0, 16, 78, 3); for (let x = 2; x < 76; x += 8) { dot(ctx, LIME[1], x, 3, 2, 13); for (let k = 0; k < 6; k++) { dot(ctx, BLUE[1], x + 1 + k, 4 + k * 2, 1, 2); dot(ctx, BLUE[1], x + 7 - k, 4 + k * 2, 1, 2); } } } },
   bandGable: { w: 84, h: 21, draw(ctx) { for (let y = 0; y < 21; y++) { const half = 2 + y * 2; dot(ctx, LIME[1], 42 - half, y, half * 2, 1); dot(ctx, BLUE[1], 42 - half, y, 3, 1); dot(ctx, BLUE[1], 39 + half, y, 3, 1); } for (let x = 6; x < 80; x += 7) oval(ctx, BLUE[1], x, 19, 2.6); oval(ctx, BLUE[0], 42, 11, 4.4); oval(ctx, GOLD[2], 42, 11, 3); } },
-  bandPost: { w: 4, h: 60, draw(ctx) { plate(ctx, LIME, 0, 0, 4, 60); dot(ctx, BLUE[1], 0, 0, 4, 4); dot(ctx, BLUE[1], 0, 54, 4, 6); } },
   chapelWall: { w: 90, h: 105, draw: chapel(true) },
   chapelBack: { w: 90, h: 105, draw: chapel(false) },
   chapelEnd: { w: 8, h: 65, draw(ctx) { plate(ctx, LIME, 0, 0, 8, 65); dot(ctx, BLUE[1], 0, 0, 8, 3); dot(ctx, BLUE[1], 0, 55, 8, 10); dot(ctx, BLUE[2], 0, 55, 8, 1); } },
   // Palm leaves between posts, with a window.
   reedWall: { w: 78, h: 45, draw(ctx) { for (let k = 0; k < 39; k++) dot(ctx, PALM[Math.floor(chance(k, 111) * 4)]!, k * 2, 0, 2, 45); for (const y of [2, 21, 41]) { dot(ctx, WOOD[1]!, 0, y, 78, 3); dot(ctx, WOOD[3]!, 0, y, 78, 1); } for (const x of [0, 74]) dot(ctx, WOOD[2]!, x, 0, 4, 45); ctx.clearRect(30, 7, 18, 13); for (const [x, y, w, h] of [[29, 6, 20, 2], [29, 19, 20, 2], [29, 6, 2, 15], [47, 6, 2, 15]] as const) dot(ctx, WOOD[1]!, x, y, w, h); } },
-  // Its roots are walls; far above, a crown as wide as a house.
-  bigTrunk: { w: 102, h: 132, draw(ctx) {
-    for (let y = 46; y < 132; y++) { const t = (y - 46) / 86; const half = 11 + t ** 4 * 39; for (let x = -half; x < half; x += 2) { const root = t > 0.6 && Math.abs(x) > 11 && Math.floor((x + 60) / 8) % 2 === 0; dot(ctx, BARK[root ? 0 : 1 + Math.floor(chance(Math.floor((x + 60) / 4), Math.floor(y / 9), 112) * 3)]!, 51 + x, y, 2, 1); } dot(ctx, BARK[3], 51 - half, y, 1, 1); dot(ctx, BARK[0], 50 + half, y, 1, 1); }
-    line(ctx, BARK[1], 51, 62, 26, 34, 5, 3); line(ctx, BARK[1], 51, 58, 78, 32, 5, 3); line(ctx, BARK[2], 51, 54, 51, 26, 5, 3);
-    for (let k = 0; k < 60; k++) { const [t, r] = [k * 2.4, Math.sqrt(k / 60)]; oval(ctx, LEAF[1 + (k % 4)]!, 51 + Math.cos(t) * r * 42, 27 + Math.sin(t) * r * 19, 8 - (k % 3), 6 - (k % 3) * 0.6); }
-    for (let k = 0; k < 46; k++) { const [t, r] = [k * 2.4 + 1, Math.sqrt(k / 46)]; oval(ctx, LEAF[3 + (k % 3)]!, 50 + Math.cos(t) * r * 42, 23 + Math.sin(t) * r * 17, 3, 2); }
-    for (const [x, y, long] of [[22, 44, 34], [36, 47, 22], [70, 46, 40], [82, 42, 24]] as const) { dot(ctx, '#4b6a30', x, y, 1, long); for (let d = 3; d < long; d += 5) dot(ctx, LEAF[4]!, x + (d % 2 ? 1 : -2), y + d, 2, 2); }
-  } },
-  oxWheel: { w: 30, h: 30, draw(ctx) { for (const [r, tone] of [[15, WOOD[0]!], [14, WOOD[2]!], [12.4, WOOD[3]!]] as const) oval(ctx, tone, 15, 15, r); for (const x of [8, 14, 20]) dot(ctx, WOOD[1]!, x, 4, 1, 22); for (const y of [9, 20]) { oval(ctx, '#241a10', 9, y, 2.6); oval(ctx, '#241a10', 21, y, 2.6); } oval(ctx, WOOD[0]!, 15, 15, 3.6); oval(ctx, '#8b919c', 15, 15, 2.4); } },
-  cartStakes: { w: 57, h: 24, draw(ctx) { plate(ctx, OAK, 0, 16, 57, 6); for (const x of [2, 18, 34, 51]) { dot(ctx, WOOD[3]!, x, 0, 3, 18); dot(ctx, WOOD[4]!, x, 0, 1, 18); } for (let y = 3; y < 16; y += 3) dot(ctx, ['#94b04e', '#7c9a40', '#aac468'][(y / 3) % 3]!, 1, y, 55, 2); for (let x = 9; x < 55; x += 13) dot(ctx, '#5d7a30', x, 3, 1, 12); for (const x of [2, 18, 34, 51]) dot(ctx, WOOD[4]!, x, 0, 2, 16); } },
-  boatSide: { w: 87, h: 18, draw(ctx) { for (let x = 0; x < 87; x++) { const top = x < 14 ? 0 : Math.min(3, (x - 14) * 0.3); dot(ctx, BLUE[1], x, top, 1, 18 - top); dot(ctx, LIME[1], x, top, 1, 3); dot(ctx, TILE_RED[1], x, 14, 1, 4); } dot(ctx, BLUE[0], 0, 9, 87, 1); oval(ctx, LIME[2], 8, 7, 3); oval(ctx, '#23262e', 8, 7, 1.4); for (const x of [30, 52, 74]) { dot(ctx, GOLD[1], x, 6, 6, 1); dot(ctx, GOLD[1], x + 2, 4, 2, 5); } } },
-  boatEnd: { w: 36, h: 18, draw(ctx) { plate(ctx, BLUE, 0, 0, 36, 18); dot(ctx, LIME[1], 0, 0, 36, 3); dot(ctx, TILE_RED[1], 0, 14, 36, 4); } },
-  bedHead: { w: 54, h: 36, draw(ctx) { for (let x = 0; x < 54; x++) { const q = (x - 26.5) / 27; const top = 3 + q * q * 13; dot(ctx, DARK[1], x, top, 1, 36 - top); dot(ctx, DARK[2], x, top, 1, 2); } for (const x of [0, 50]) { plate(ctx, DARK, x, 8, 4, 28); oval(ctx, GOLD[1], x + 2, 7, 2.6); } oval(ctx, PURPLE[0], 27, 18, 8); oval(ctx, GOLD[1], 27, 18, 6.4); oval(ctx, PURPLE[0], 30, 16.4, 5.2); for (const x of [10, 44]) for (const y of [20, 27]) dot(ctx, GOLD[1], x, y, 2, 2); } },
 };
 
 type TaleRoof = Extract<Roof['picture'], 'clayTiles'>;
