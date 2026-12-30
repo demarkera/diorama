@@ -506,15 +506,20 @@ export const plainly = () => settings.photos === 'plain' || (settings.photos !==
 function asked(): boolean {
   try { return softwareOnly(); } catch { return true; }
 }
-const built = (build: (kit: Kit) => void, kit = new Kit()) => {
+/** What the parts of a thing are made of without paint, by its name: asked once, and not again for each color of it. */
+const bared = new Map<string, readonly number[]>();
+/** `name`: of the thing and its shape, the same for each color of it. */
+export const built = (build: (kit: Kit) => void, kit = new Kit(), name?: string) => {
   // Some bodies take the chosen color for their coat or clothes themselves: what they are made of is asked of one without paint.
-  if (kit.smooth && kit.dye && Object.keys(kit.dye.worn).length) {
+  const painted = kit.smooth && !!kit.dye && Object.keys(kit.dye.worn).length > 0;
+  if (painted && !(kit.unpainted = name ? bared.get(name) : undefined)) {
     const bare = new Kit(MIDDLE);
     bare.known = { ...kit.known };
     build(bare);
     kit.unpainted = bare.stuffs;
   }
   build(kit);
+  if (name && kit.smooth) bared.set(name, painted ? kit.unpainted! : kit.stuffs);
   return kit;
 };
 /** What it is made of in the sharp studio, and of how many points each: for tests, which have no graphics card. */
@@ -560,10 +565,10 @@ const WIDER = 8 / 7;
  * These sides beside each other, each as large as any side needs to be: `dot` wide a dot of the frame, from `pitch` above.
  * `dots`: of the picture to one of the frame, `SHARP` in the sharp studio and 1 in the plain one.
  */
-export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[], dye: Dye | null = null): { picture: HTMLCanvasElement; frame: Frame; dots: number } | null {
+export function photographRound(build: (kit: Kit) => void, dot: number, pitch: number, sides: readonly number[], dye: Dye | null = null, name?: string): { picture: HTMLCanvasElement; frame: Frame; dots: number } | null {
   if (!plainly()) {
     let frame: Frame | undefined;
-    const picture = sharply(() => built(build, new Kit(MIDDLE, dye)), sides, (body) => (frame = around(body, dot * WIDER, pitch, ROOM)), true);
+    const picture = sharply(() => built(build, new Kit(MIDDLE, dye), name), sides, (body) => (frame = around(body, dot * WIDER, pitch, ROOM)), true);
     if (picture) return { picture, frame: frame!, dots: SHARP };
   }
   const kit = built(build, new Kit(FINE, dye));

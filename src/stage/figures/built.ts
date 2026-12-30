@@ -94,7 +94,7 @@ export function takePhotos(thing: Thing, shape: number, colors: Colors | null = 
     // Its flame or its tube is not in the shade of the light it gives.
     if (fire) kit.known = { light: fire.glow ? rgbOf(fire.glow) : true };
     build(kit, shape);
-  }, 100 / DOTS, PITCH, sides, dyeOf(thing, colors));
+  }, 100 / DOTS, PITCH, sides, dyeOf(thing, colors), nameOf(thing, shape));
   if (!made) return null;
   const photos = { ...made, sides: sides.length };
   keep(photoOf(thing, shape, colors), photos);

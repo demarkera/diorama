@@ -1,11 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { THINGS, type Thing } from '../src/core/scenery.js';
 import { dyeOf } from '../src/stage/dye.js';
 import { bodyPartsOf, buildAnyone, CREATURES, type CreatureName } from '../src/stage/figures/index.js';
 import { piecesOf } from '../src/stage/figures/body.js';
 import { BUILDS } from '../src/stage/figures/built.js';
-import { stuffsOf, type Kit } from '../src/stage/figures/kit.js';
+import { built, Kit, stuffsOf } from '../src/stage/figures/kit.js';
 import { rgbOf } from '../src/stage/people.js';
 
 type Who = Parameters<typeof buildAnyone>[1];
@@ -79,3 +80,18 @@ test('each creature keeps its main and its second color', () => {
   const near = (a: string, b: string) => Math.hypot(...[0, 1, 2].map((k) => rgbOf(a)[k]! - rgbOf(b)[k]!)) < 40;
   expect(Object.entries(saved).filter(([c, colors]) => colors.length !== now[c]?.length || colors.some((color, i) => !near(color, now[c]![i]!))).map(([c]) => [c, saved[c], now[c as CreatureName]])).toEqual([]);
 }, 120_000);
+
+test('a painted thing is built a second time once, not for each of its colors, and keeps what it is made of', () => {
+  const round = new THREE.SphereGeometry(1, 16, 12);
+  const builds = { n: 0 };
+  const chair = (kit: Kit) => { builds.n++; kit.ball([200, 160, 40], [0, 0, 0], 10); };
+  const smooth = (color: 'yellow' | 'red') => {
+    const kit = new Kit({ sphere: round, cone: new THREE.ConeGeometry(1, 1, 8), tube: () => new THREE.CylinderGeometry() } as never, dyeOf('chair', { primary: color }));
+    Object.defineProperty(kit, 'smooth', { value: true });
+    return built(chair, kit, 'chair 9');
+  };
+  const [first, second] = [smooth('yellow'), smooth('red')];
+  expect(builds.n).toBe(3);
+  expect(second.unpainted).toEqual(first.unpainted);
+});
+
