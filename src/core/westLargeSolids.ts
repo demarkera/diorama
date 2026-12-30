@@ -2,10 +2,10 @@
 import { BEAM, DARKWOOD, END, GREYS, PLANK, TYRE, WHEEL, WOOD, type Point, type Shape } from './largeShapes.js';
 
 const PAINT = 'paint #8f2b27';
-const BLACK = `iron ${GREYS[1]}`;
+const BLACK = 'iron #4c5159';
 const DEEP = `flat ${GREYS[0]}`;
 const BRASS = 'metal #c9a13b';
-const STEEL = `metal ${GREYS[3]}`;
+const STEEL = 'metal #9ba1ab';
 const RED_WHEEL = `spokes #8f2b27 ${GREYS[2]}`;
 const GLASS = 'glass #1a2026';
 
@@ -14,11 +14,11 @@ function track(s: Shape, h: number) {
   for (let y = 0.1; y < h - 0.1; y += 0.4) s.block(DARKWOOD, 0.1, y, 1.8, 0.18, 0, 0.03, 0.01);
   for (const x of [0.36, 1.54]) for (let y = 0; y < h; y++) s.block(STEEL, x + 0.018, y, 0.064, 1, 0.03, 0.07, 0.008);
 }
-/** A window with its frame, on a side that looks along x; `to`: -1 or 1, the way it looks. */
-function window(s: Shape, x: number, y: number, long: number, low: number, high: number, to: number) {
-  const pane = (skin: string, out: number, a: number, b: number, z0: number, z1: number) => s.wall(skin, x + out * to, to < 0 ? a : b, x + out * to, to < 0 ? b : a, z0, z1);
-  pane(BRASS, 0.004, y - 0.035, y + long + 0.035, low - 0.035, high + 0.035);
-  pane(GLASS, 0.008, y, y + long, low, high);
+/** A pane of a car or cab in its frame, on a side that looks along x; `to`: -1 or 1, the way it looks. */
+function pane(s: Shape, x: number, y: number, long: number, low: number, high: number, to: number) {
+  const at = (skin: string, out: number, a: number, b: number, z0: number, z1: number) => s.wall(skin, x + out * to, to < 0 ? a : b, x + out * to, to < 0 ? b : a, z0, z1);
+  at(BRASS, 0.004, y - 0.035, y + long + 0.035, low - 0.035, high + 0.035);
+  at(GLASS, 0.008, y, y + long, low, high);
 }
 /** A roof that is bent over from side to side, along the map. */
 function barrelRoof(s: Shape, skin: string, x0: number, x1: number, y0: number, y1: number, z: number, rise: number) {
@@ -51,7 +51,7 @@ export const WEST_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     for (const x of [0.28, 1.62]) s.block(PAINT, x, 2.6, 0.1, 1.3, 0.55, 1.75, 0.012);
     s.block(PAINT, 0.38, 2.6, 1.24, 0.08, 0.65, 1.75, 0.012);
     s.block(PAINT, 0.38, 3.82, 1.24, 0.08, 0.5, 1.1, 0.012);
-    for (const [x, to] of [[0.268, -1], [1.732, 1]] as const) { for (const y of [2.76, 3.4]) window(s, x, y, 0.36, 1.15, 1.56, to); s.wall(BRASS, x + to * 0.003, to < 0 ? 2.62 : 3.88, x + to * 0.003, to < 0 ? 3.88 : 2.62, 0.96, 1.0); }
+    for (const [x, to] of [[0.268, -1], [1.732, 1]] as const) { for (const y of [2.76, 3.4]) pane(s, x, y, 0.36, 1.15, 1.56, to); s.wall(BRASS, x + to * 0.003, to < 0 ? 2.62 : 3.88, x + to * 0.003, to < 0 ? 3.88 : 2.62, 0.96, 1.0); }
     for (const x of [0.55, 1.15]) for (const y of [2.588, 2.692]) s.wall(GLASS, y < 2.6 ? x : x + 0.3, y, y < 2.6 ? x + 0.3 : x, y, 1.45, 1.66);
     for (const x of [0.33, 1.67]) s.tube(PAINT, [x, 3.86, 1.1], [x, 3.86, 1.75], 0.045, 0.045, 6);
     barrelRoof(s, `paint ${GREYS[1]}`, 0.2, 1.8, 2.5, 3.98, 1.77, 0.14);
@@ -71,7 +71,7 @@ export const WEST_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     s.block(BLACK, 0.34, 0.12, 1.32, 3.76, 0.3, 0.52, 0.02);
     s.block(PAINT, 0.28, 0.34, 1.44, 3.32, 0.52, 1.7, 0.015);
     for (const [x, to] of [[0.262, -1], [1.738, 1]] as const) {
-      for (let k = 0; k < 6; k++) window(s, x, 0.52 + k * 0.52, 0.32, 1.08, 1.48, to);
+      for (let k = 0; k < 6; k++) pane(s, x, 0.52 + k * 0.52, 0.32, 1.08, 1.48, to);
       for (const z of [0.94, 0.6]) s.tube(BRASS, [x, 0.34, z], [x, 3.66, z], 0.018, 0.018, 4);
     }
     // A platform with its rail at each end, and the door to it.

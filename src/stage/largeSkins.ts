@@ -104,10 +104,6 @@ const DRAW: Record<string, (ctx: Ctx, color: string, other: string) => void> = {
     for (let x = 0; x < T; x += 32) { dot(ctx, dark(0.2), x, 0, 1.6, T); dot(ctx, light(0.22), x + 1.6, 0, 1.6, T); }
     marks(ctx, 10, 300, 8, 1, (i) => (i % 2 ? dark(0.07) : light(0.1)));
   },
-  stripes(ctx, _, other) {
-    for (let x = 16; x < T; x += 32) dot(ctx, other, x, 0, 16, T);
-    DRAW.canvas!(ctx, '', '');
-  },
   band(ctx, _, other) {
     for (let y = 0; y < T; y += 64) dot(ctx, other, 0, y, T, 32);
     DRAW.cloth!(ctx, '', '');
@@ -161,18 +157,14 @@ const DRAW: Record<string, (ctx: Ctx, color: string, other: string) => void> = {
   flat: () => {},
 };
 
-/** All the tiles of a piece on one canvas. `picture`: one of the pictures of its upright boards, as it is painted now. */
-export function skinAtlas(piece: Large, picture: (name: string) => HTMLCanvasElement): HTMLCanvasElement {
+/** All the tiles of a piece on one canvas. */
+export function skinAtlas(piece: Large): HTMLCanvasElement {
   const { skins, cols, rows } = skinsOf(piece);
   const [all, out] = blank(cols * T, rows * T);
   skins.forEach((skin, i) => {
     const [kind, color = '', other = ''] = skin.split(' ') as [string, string?, string?];
     const [tile, ctx] = blank(T, T);
-    if (kind === 'pic') {
-      const from = picture(color);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(from, 0, 0, T, T);
-    } else if (kind === 'spokes') spokes(ctx, color, other);
+    if (kind === 'spokes') spokes(ctx, color, other);
     else {
       dot(ctx, color, 0, 0, T, T);
       DRAW[kind]!(ctx, color, other);

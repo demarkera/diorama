@@ -76,27 +76,9 @@ export const CITY_DRAW: Record<'car' | 'airTaxi' | 'dumpster' | 'noodleStall' | 
   },
 };
 
-type CityBoard = Extract<Board['picture'], 'carSide' | 'carNose' | 'carTail' | 'taxiSide' | 'taxiEnd' | 'pod' | 'billboard' | 'steelPole' | 'lanterns'>;
+type CityBoard = Extract<Board['picture'], 'billboard'>;
 /** Drawn 36 to 40 dots a square, as the others; what is left out is seen through. */
 export const CITY_BOARDS: Record<CityBoard, { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void }> = {
-  carSide: { w: 112, h: 34, draw(ctx) {
-    dot(ctx, PAINT[1], 2, 14, 108, 14); dot(ctx, PAINT[2], 2, 14, 108, 1); dot(ctx, PAINT[0], 2, 26, 108, 3); dot(ctx, IRON[0]!, 4, 29, 104, 2);
-    for (let y = 0; y < 14; y++) { const [a, b] = [47 - y * 0.95, 84 + y * 0.75]; dot(ctx, PAINT[1], a, y, b - a, 1); if (y > 1 && y < 13) { dot(ctx, IRON[1]!, a + 3, y, 63 - a - 3, 1); dot(ctx, IRON[1]!, 66, y, b - 69, 1); } }
-    dot(ctx, PAINT[2], 47, 0, 37, 1); line(ctx, IRON[4]!, 48, 10, 56, 3, 1); line(ctx, IRON[4]!, 70, 10, 77, 3, 1);
-    for (const x of [38, 65, 92]) dot(ctx, PAINT[0], x, 15, 1, 11); for (const x of [58, 85]) dot(ctx, IRON[5]!, x, 18, 4, 1);
-    dot(ctx, LIT, 2, 17, 4, 4); dot(ctx, '#c8323a', 107, 17, 3, 4);
-    for (const x of [21, 87]) { oval(ctx, IRON[0]!, x, 26, 8, 8); oval(ctx, IRON[4]!, x, 26, 4.6); oval(ctx, IRON[1]!, x, 26, 2); }
-  } },
-  carNose: { w: 56, h: 22, draw(ctx) { dot(ctx, PAINT[1], 0, 0, 56, 16); dot(ctx, PAINT[2], 0, 0, 56, 1); dot(ctx, IRON[0]!, 14, 6, 28, 6); for (const y of [7, 9]) dot(ctx, IRON[3]!, 15, y, 26, 1); for (const x of [3, 43]) { dot(ctx, IRON[3]!, x - 1, 4, 12, 7); dot(ctx, LIT, x, 5, 10, 5); } dot(ctx, IRON[2]!, 0, 13, 56, 4); dot(ctx, IRON[4]!, 0, 13, 56, 1); for (const x of [3, 45]) dot(ctx, IRON[0]!, x, 17, 8, 5); } },
-  carTail: { w: 56, h: 22, draw(ctx) { dot(ctx, PAINT[1], 0, 0, 56, 16); dot(ctx, PAINT[2], 0, 0, 56, 1); dot(ctx, PAINT[0], 0, 11, 56, 1); for (const x of [2, 42]) { dot(ctx, '#7c1c22', x, 4, 12, 6); dot(ctx, '#e0444a', x + 1, 5, 10, 2); } dot(ctx, '#e8e4d8', 21, 6, 14, 5); dot(ctx, IRON[2]!, 0, 13, 56, 4); dot(ctx, IRON[4]!, 0, 13, 56, 1); for (const x of [3, 45]) dot(ctx, IRON[0]!, x, 17, 8, 5); } },
-  taxiSide: { w: 80, h: 34, draw(ctx) {
-    dot(ctx, TAXI[1], 0, 3, 80, 25); dot(ctx, TAXI[2], 0, 3, 80, 1); dot(ctx, TAXI[0], 0, 26, 80, 3); dot(ctx, IRON[1]!, 8, 29, 64, 3); for (const x of [16, 58]) dot(ctx, IRON[2]!, x, 32, 8, 2);
-    dot(ctx, IRON[1]!, 4, 7, 20, 10); dot(ctx, IRON[1]!, 32, 7, 18, 10); for (const x of [7, 35]) line(ctx, IRON[4]!, x, 15, x + 7, 8, 1);
-    for (let k = 0; k < 20; k++) dot(ctx, IRON[0]!, k * 4, k % 2 ? 19 : 21, 4, 2);
-    dot(ctx, TAXI[0], 28, 5, 1, 22); dot(ctx, TAXI[0], 54, 5, 1, 22); dot(ctx, IRON[5]!, 48, 23, 4, 1); dot(ctx, IRON[0]!, 30, 0, 22, 3); dot(ctx, LIT, 31, 1, 20, 2);
-  } },
-  taxiEnd: { w: 44, h: 34, draw(ctx) { dot(ctx, TAXI[1], 0, 3, 44, 25); dot(ctx, TAXI[2], 0, 3, 44, 1); dot(ctx, TAXI[0], 0, 26, 44, 3); dot(ctx, IRON[1]!, 4, 6, 36, 11); line(ctx, IRON[4]!, 8, 15, 17, 7, 2); for (const x of [2, 34]) dot(ctx, LIT, x, 20, 8, 4); dot(ctx, IRON[1]!, 4, 29, 36, 3); dot(ctx, LIT, 12, 1, 20, 2); } },
-  pod: { w: 34, h: 18, draw(ctx) { dot(ctx, IRON[2]!, 0, 2, 34, 12); dot(ctx, IRON[4]!, 0, 2, 34, 2); dot(ctx, IRON[1]!, 0, 11, 34, 3); for (let x = 3; x < 32; x += 6) dot(ctx, IRON[1]!, x, 5, 3, 5); dot(ctx, '#5ac8f0', 4, 14, 26, 2); dot(ctx, '#bfeaff', 9, 14, 16, 1); } },
   billboard: { w: 112, h: 68, draw(ctx, w, h) {
     dot(ctx, IRON[1]!, 0, 0, w, h); dot(ctx, IRON[4]!, 0, 0, w, 1);
     // A large fish over the waves, against a sun that goes down.
@@ -108,8 +90,6 @@ export const CITY_BOARDS: Record<CityBoard, { w: number; h: number; draw(ctx: Ct
     oval(ctx, '#f6f6e6', 66, 27, 3.6); oval(ctx, '#2a1c4c', 67, 27, 1.8); line(ctx, '#1f6fb0', 71, 34, 66, 36, 2);
     for (let x = 3; x < w - 3; x++) { const y = 52 + Math.sin(x * 0.28) * 3; dot(ctx, '#2458b8', x, y, 1, h - 3 - y); dot(ctx, '#7ad2f6', x, y, 1, 2); }
   } },
-  steelPole: { w: 6, h: 60, draw(ctx) { dot(ctx, IRON[2]!, 0, 0, 6, 60); dot(ctx, IRON[4]!, 0, 0, 2, 60); dot(ctx, IRON[1]!, 5, 0, 1, 60); } },
-  lanterns: { w: 104, h: 16, draw(ctx) { dot(ctx, IRON[1]!, 0, 0, 104, 1); for (let k = 0; k < 7; k++) { const x = 8 + k * 14.6; dot(ctx, IRON[1]!, x, 0, 1, 4); oval(ctx, '#b0302e', x, 9, 5, 5); oval(ctx, '#e05a4c', x - 1, 8, 3.4, 3.6); dot(ctx, IRON[1]!, x - 2, 3, 5, 1); dot(ctx, IRON[1]!, x - 2, 14, 5, 1); } } },
 };
 /** Dark windows, and what is dark behind the boards of a car. */
 export function glassPicture(): HTMLCanvasElement {

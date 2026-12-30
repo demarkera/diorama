@@ -5,7 +5,7 @@ const BLUE = 'paint #2f5f96';
 const YELLOW = 'paint #dcae2a';
 const GREEN = 'paint #3b6b4c';
 const BLACK = `flat ${GREYS[0]}`;
-const METAL = `metal ${GREYS[2]}`;
+const METAL = 'metal #6f757f';
 const GLASS = `glass #1a2026`;
 
 /** A tyre and its cap, on the side `out` of x. */

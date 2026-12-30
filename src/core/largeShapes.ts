@@ -3,7 +3,7 @@
  * with the piece. Each face is at most a square long, since a part of a piece may be under the fog. The pictures they are
  * made of are drawn in stage/largeSkins.ts, all of a piece's on one canvas, so that it is one call to draw them.
  *
- * A skin is named by what it is and its color, as `wood #875f36`, or `pic coach` for a picture of an upright board.
+ * A skin is named by what it is and its color, as `plank #875f36`.
  */
 
 /** Across, down the map, and up; in squares of the piece before it is turned. */
@@ -154,8 +154,8 @@ export const PLANK_UP = `plankUp ${WOOD[2]}`;
 export const BEAM = `grain ${WOOD[2]}`;
 export const DARKWOOD = `grain ${WOOD[1]}`;
 export const END = `end ${WOOD[4]}`;
-export const TYRE = `iron ${GREYS[0]}`;
-export const WHEEL = `spokes ${WOOD[3]} ${GREYS[1]}`;
+export const TYRE = 'iron #4c5159';
+export const WHEEL = `spokes ${WOOD[3]} #6f757f`;
 
 /** Stones or boards of so long laid in a row up to `end`, the first of them cut short by `off`. */
 export function laid(end: number, long: number, off: number): [number, number][] {

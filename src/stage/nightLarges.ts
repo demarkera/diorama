@@ -19,7 +19,6 @@ const VELVET: Tones = ['#452a5c', '#6a4488', '#9068ae'];
 const HIDE: Tones = ['#3a2c4c', '#5e4472', '#80609a'];
 
 const plate = (ctx: Ctx, [dark, plain, light]: Tones, x: number, y: number, w: number, h: number) => { dot(ctx, plain, x, y, w, h); dot(ctx, light, x, y, w, 1); dot(ctx, light, x, y, 1, h); dot(ctx, dark, x, y + h - 1, w, 1); dot(ctx, dark, x + w - 1, y, 1, h); };
-const wheelOf = (ctx: Ctx, r: number, tone: Tones) => { for (const [k, c] of [[0, BLACK[0]], [1.5, tone[1]], [3, tone[0]]] as const) oval(ctx, c, r, r, r - k); ctx.save(); ctx.globalCompositeOperation = 'destination-out'; oval(ctx, '#000', r, r, r - 4); ctx.restore(); for (let k = 0; k < 6; k++) { const [a, b] = [Math.cos((k * Math.PI) / 6) * (r - 2), Math.sin((k * Math.PI) / 6) * (r - 2)]; line(ctx, tone[1], r - a, r - b, r + a, r + b, 1.4); } oval(ctx, tone[0], r, r, 3); oval(ctx, GOLD[1], r, r, 1.8); };
 
 type NightLarge = 'terraceFront' | 'hansomCab' | 'carousel' | 'curtainedBed' | 'sleepingEye' | 'dinosaurBones' | 'stormMachine';
 export const NIGHT_DRAW: Record<NightLarge, (pen: Pen, raised: boolean) => void> = {
@@ -65,7 +64,7 @@ export const NIGHT_DRAW: Record<NightLarge, (pen: Pen, raised: boolean) => void>
   },
 };
 
-type NightBoard = Extract<Board['picture'], 'terraceWall' | 'terraceBack' | 'terraceEnd' | 'cabSide' | 'cabBack' | 'cabApron' | 'cabWheel' | 'rideHorses' | 'rideTrim' | 'rideMast' | 'bedDrapes' | 'bedPost' | 'eyelid' | 'boneSide' | 'boneJaw' | 'boneHoop' | 'cabShaft' | 'rideGable' | 'stormCoil'>;
+type NightBoard = Extract<Board['picture'], 'terraceWall' | 'terraceBack' | 'terraceEnd' | 'cabSide' | 'cabBack' | 'cabApron' | 'rideHorses' | 'rideTrim' | 'bedDrapes'>;
 /** Two floors, one lit window, and a black door with a knocker. */
 const terrace = (front: boolean) => (ctx: Ctx) => {
   dot(ctx, SOOT[0], 0, 6, 90, 99);
@@ -85,40 +84,18 @@ export const NIGHT_BOARDS: Record<NightBoard, { w: number; h: number; draw(ctx: 
   cabBack: { w: 35, h: 45, draw(ctx) { plate(ctx, BLACK, 0, 0, 35, 40); dot(ctx, '#e8c878', 12, 8, 11, 7); dot(ctx, GOLD[1], 2, 22, 31, 1); plate(ctx, DARK, 11, 24, 13, 5); dot(ctx, IRON[2], 16, 29, 2, 14); } },
   // Two small doors over the knees, and the lamp light on them.
   cabApron: { w: 35, h: 45, draw(ctx) { plate(ctx, BLACK, 0, 0, 35, 5); dot(ctx, BLACK[1], 0, 5, 3, 35); dot(ctx, BLACK[1], 32, 5, 3, 35); dot(ctx, '#5a2028', 3, 5, 29, 19); dot(ctx, '#7c3038', 5, 9, 25, 14); for (const x of [2, 18]) { plate(ctx, BLACK, x, 23, 15, 16); dot(ctx, GOLD[1], x + 2, 25, 11, 1); } } },
-  cabWheel: { w: 36, h: 36, draw(ctx) { wheelOf(ctx, 18, RED); } },
   // Three painted horses on their poles, each in the middle of a jump.
   rideHorses: { w: 78, h: 48, draw(ctx) { for (const [k, [x, y]] of ([[13, 24], [39, 16], [65, 26]] as const).entries()) {
     dot(ctx, GOLD[0], x, 0, 2, 48); dot(ctx, GOLD[2], x, 0, 1, 48); const body = ['#f0ece4', '#3a3440', '#c89058'][k]!; const mane = ['#d2526a', '#e0b43c', '#f0e6d0'][k]!;
     oval(ctx, body, x, y, 9, 4.6); line(ctx, body, x - 6, y - 2, x - 11, y - 9, 4.6, 3); line(ctx, body, x - 11, y - 9, x - 15, y - 6, 3.6, 2.4); line(ctx, mane, x - 5, y - 5, x - 9, y - 11, 2.4); dot(ctx, k === 1 ? '#fff' : '#201a20', x - 12, y - 9, 1, 1); for (const [a, b] of [[-6, -12], [-3, -8], [5, 10], [7, 14]] as const) line(ctx, body, x + a, y + 3, x + b, y + 11, 2.2, 1.6); line(ctx, mane, x + 8, y - 1, x + 13, y + 5, 2.6, 1); dot(ctx, RED[1], x - 3, y - 5, 7, 4); dot(ctx, GOLD[2], x - 3, y - 2, 7, 1);
   } } },
   rideTrim: { w: 84, h: 15, draw(ctx) { plate(ctx, RED, 0, 0, 84, 10); for (let x = 0; x < 84; x += 12) { oval(ctx, x % 24 ? LIME[2] : RED[1], x + 6, 10, 5.6, 4.6); oval(ctx, GOLD[0], x + 6, 5, 3.4); oval(ctx, '#fff2b8', x + 6, 5, 2.2); } dot(ctx, GOLD[1], 0, 0, 84, 1); } },
-  rideMast: { w: 24, h: 60, draw(ctx) { plate(ctx, RED, 0, 0, 24, 60); for (const y of [2, 28, 55]) plate(ctx, GOLD, 0, y, 24, 3); for (const y of [7, 33]) { plate(ctx, GOLD, 4, y, 16, 19); dot(ctx, '#a8c8d4', 6, y + 2, 12, 15); line(ctx, '#e2f0f4', 8, y + 12, 14, y + 4, 1.4); } } },
   bedDrapes: { w: 57, h: 60, draw(ctx) { for (let x = 0; x < 57; x += 4) { dot(ctx, VELVET[x % 8 ? 0 : 1], x, 6, 4, 54); dot(ctx, VELVET[2], x + 1, 6, 1, 54); } plate(ctx, DARK, 16, 34, 25, 26); oval(ctx, GOLD[1], 28, 40, 4); oval(ctx, DARK[1], 28, 40, 2.8); plate(ctx, VELVET, 0, 0, 57, 9); for (let x = 3; x < 57; x += 6) oval(ctx, GOLD[1], x, 9, 1.8); } },
-  bedPost: { w: 4, h: 60, draw(ctx) { plate(ctx, DARK, 0, 0, 4, 60); for (const y of [0, 14, 40]) plate(ctx, GOLD, 0, y, 4, 2); } },
-  eyelid: { w: 78, h: 15, draw(ctx) { for (let x = 0; x < 78; x++) { const q = (x - 39) / 39; const top = 15 - Math.sqrt(1 - q * q) * 14; dot(ctx, HIDE[1], x, top, 1, 15 - top); dot(ctx, HIDE[2], x, top, 1, 2); if (x % 9 === 4) dot(ctx, HIDE[0], x, top + 3, 1, 12); } for (let x = 10; x < 70; x += 11) oval(ctx, HIDE[0], x, 12, 2.4, 1.4); } },
-  // From the side: a long tail, a cage of ribs, two silly arms, and all those teeth.
-  boneSide: { w: 114, h: 75, draw(ctx) {
-    const spine: [number, number][] = [[31, 20], [40, 27], [52, 30], [66, 33], [80, 37], [94, 44], [108, 54]]; for (let k = 1; k < spine.length; k++) { const [a, b] = [spine[k - 1]!, spine[k]!]; const r = 5 - k * 0.55; line(ctx, BONE[0], ...a, ...b, r + 1.4, r + 0.8); line(ctx, BONE[2], ...a, ...b, r - 0.8, r - 1.4); for (let t = 0; t < 1; t += 0.25) dot(ctx, BONE[0], a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 4, 1.4, 7 - k * 0.5); }
-    for (let k = 0; k < 7; k++) { const [x, y, long] = [41 + k * 4.2, 28 + k * 0.9, 17 - Math.abs(k - 2.5) * 2]; line(ctx, BONE[0], x, y, x - 3, y + long, 2.2, 1.6); line(ctx, BONE[2], x, y, x - 3, y + long, 1, 0.8); }
-    for (const [dx, tone] of [[7, BONE[0]], [0, BONE[1]]] as const) { line(ctx, tone, 72 + dx, 36, 63 + dx, 50, 5, 4); line(ctx, tone, 63 + dx, 50, 71 + dx, 63, 4, 3); line(ctx, tone, 71 + dx, 63, 64 + dx, 72, 3, 3); line(ctx, tone, 64 + dx, 73, 55 + dx, 74, 3, 2); } line(ctx, BONE[1], 40, 36, 34, 42, 2.4, 1.8); line(ctx, BONE[1], 34, 42, 31, 39, 1.8, 1.2);
-    // The head has a hat: somebody could not leave it.
-    plate(ctx, BONE, 8, 11, 25, 10); plate(ctx, BONE, 5, 14, 12, 7); line(ctx, BONE[1], 31, 22, 9, 29, 4.6, 3.4); oval(ctx, '#241e1a', 25, 15, 2.8); oval(ctx, '#241e1a', 10, 15, 1.3); for (let x = 7; x < 28; x += 3) { dot(ctx, '#fffbe8', x, 21, 1.6, 3); dot(ctx, '#fffbe8', x + 1.5, 28 - (x - 7) * 0.24 - 3, 1.4, 2.4); } dot(ctx, BLACK[1], 15, 9, 17, 2); dot(ctx, BLACK[1], 18, 0, 11, 9); dot(ctx, RED[1], 18, 7, 11, 2);
-    for (const x of [44, 82]) { dot(ctx, IRON[1], x, 36, 1.4, 39); }
-  } },
-  boneJaw: { w: 30, h: 75, draw(ctx) { plate(ctx, BONE, 4, 11, 22, 11); for (const x of [6, 19]) { oval(ctx, '#241e1a', x + 2.5, 15, 2.6); } plate(ctx, BONE, 6, 26, 18, 4); for (let x = 6; x < 24; x += 3) { dot(ctx, '#fffbe8', x, 22, 1.8, 3); dot(ctx, '#fffbe8', x, 24.4, 1.8, 2); } dot(ctx, BLACK[1], 6, 9, 18, 2); dot(ctx, BLACK[1], 9, 0, 12, 9); dot(ctx, RED[1], 9, 7, 12, 2); } },
-  boneHoop: { w: 24, h: 24, draw(ctx) { oval(ctx, BONE[0], 12, 12, 11, 12); oval(ctx, BONE[2], 11.6, 11.6, 10, 11); ctx.save(); ctx.globalCompositeOperation = 'destination-out'; oval(ctx, '#000', 12, 12.6, 8.6, 9.6); dot(ctx, '#000', 8, 18, 8, 6); ctx.restore(); } },
-  cabShaft: { w: 36, h: 9, draw(ctx) { line(ctx, DARK[0], 0, 4, 36, 6, 3); line(ctx, DARK[2], 0, 3.4, 36, 5.4, 1.4); dot(ctx, GOLD[1], 0, 2, 2, 4); } },
-  rideGable: { w: 84, h: 22, draw(ctx) { for (let x = 0; x < 84; x++) { const top = 22 * (Math.abs(x - 41.5) / 42); dot(ctx, Math.floor(x / 8.4) % 2 ? LIME[2] : RED[1], x, top, 1, 22 - top); dot(ctx, GOLD[1], x, top, 1, 1.6); } } },
-  stormCoil: { w: 54, h: 87, draw(ctx) {
-    for (let k = 0; k < 14; k++) { const half = 15 - k * 0.6; plate(ctx, k % 2 ? COPPER : [COPPER[0], COPPER[0], COPPER[1]], 27 - half, 80 - k * 4, half * 2, 4); } plate(ctx, IRON, 9, 82, 36, 5); plate(ctx, IRON, 24, 18, 6, 9); for (const [r, c] of [[12, IRON[0]], [11, IRON[1]], [6, IRON[2]]] as const) oval(ctx, c, 27, 15, r, r * 0.72); oval(ctx, '#e6f0ff', 24, 11, 3, 2);
-    const flash = (...p: [number, number][]) => { for (let k = 1; k < p.length; k++) line(ctx, '#8ab4ff', ...p[k - 1]!, ...p[k]!, 2.6); for (let k = 1; k < p.length; k++) line(ctx, '#f2f8ff', ...p[k - 1]!, ...p[k]!, 1.1); }; flash([17, 13], [10, 18], [12, 24], [3, 33], [5, 40], [1, 48]); flash([37, 12], [44, 16], [42, 23], [50, 30], [48, 39], [53, 45]); flash([30, 6], [36, 3], [40, 5], [47, 1]); flash([22, 6], [16, 4], [12, 6], [5, 1]);
-  } },
 };
 
-type NightRoof = Extract<Roof['picture'], 'slateTiles' | 'stripedTop' | 'velvetTop' | 'cabTop'>;
+type NightRoof = Extract<Roof['picture'], 'slateTiles' | 'velvetTop' | 'cabTop'>;
 export const NIGHT_ROOFS: Record<NightRoof, { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void }> = {
   slateTiles: { w: 90, h: 12, draw(ctx) { for (let row = 0; row < 3; row++) for (let k = -1; k < 13; k++) plate(ctx, [SLATE[0], chance(k + 1, row, 132) > 0.6 ? '#454b58' : SLATE[1], SLATE[2]], k * 7 + (row % 2) * 3, row * 4, 7, 4); } },
-  stripedTop: { w: 90, h: 45, draw(ctx) { for (let k = 0; k < 10; k++) for (let y = 0; y < 45; y++) { dot(ctx, k % 2 ? LIME[2] : RED[1], k * 9, y, 9, 1); } dot(ctx, GOLD[1], 0, 42, 90, 3); } },
   velvetTop: { w: 57, h: 21, draw(ctx) { for (let x = 0; x < 57; x += 4) { dot(ctx, VELVET[x % 8 ? 1 : 2], x, 0, 4, 21); } dot(ctx, GOLD[1], 0, 18, 57, 2); } },
   cabTop: { w: 37, h: 36, draw(ctx) { plate(ctx, ['#1c1c24', '#33333f', '#565666'], 0, 0, 37, 36); dot(ctx, GOLD[1], 2, 2, 33, 1); dot(ctx, GOLD[1], 2, 33, 33, 1); plate(ctx, BLACK, 14, 24, 9, 6); } },
 };
