@@ -257,8 +257,10 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       const dye = dyeOf(l.piece, colorsAt(scenery, cols, l.x, l.y));
       const rest = deck === undefined ? null : (relief.decks?.get(`${l.x},${l.y}`) ?? deck) - deck;
       if (deck !== undefined) deckOf(l, rest! + deck, dye);
+      // A part may stand out over the edge: its floor, fog and light are those of a square of the piece, never of the next one.
+      const inside = (at: number, from: number, long: number) => Math.min(from + long - 1e-6, Math.max(from, at));
       for (const { picture, corners, uv } of roofsOf(l.piece, l.turn)) {
-        const [mx, my] = [0, 1].map((k) => l[k ? 'y' : 'x'] + corners.reduce((sum, c) => sum + c[k]!, 0) / 4) as [number, number];
+        const [mx, my] = [0, 1].map((k) => l[k ? 'y' : 'x'] + corners.reduce((sum, c) => sum + c[k]!, 0) / 4).map((at, k) => inside(at, l[k ? 'y' : 'x'], l[k ? 'h' : 'w'])) as [number, number];
         if (!relief.hidden(mx, my)) face(roofPicture(picture, dye), corners.map(([x, y, z]) => [l.x + x, (rest ?? floorAt(relief, mx, my)) + z, l.y + y]) as [Corner, Corner, Corner, Corner], uv, light(mx, my));
       }
       for (const b of boardsOf(l.piece, l.turn)) {
@@ -266,7 +268,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
         const parts = Math.max(1, Math.round(Math.hypot(b.x1 - b.x0, b.y1 - b.y0)));
         for (let k = 0; k < parts; k++) {
           const [x0, y0, x1, y1] = [k, k + 1].flatMap((n) => [l.x + b.x0 + ((b.x1 - b.x0) * n) / parts, l.y + b.y0 + ((b.y1 - b.y0) * n) / parts]) as [number, number, number, number];
-          const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
+          const [mx, my] = [inside((x0 + x1) / 2, l.x, l.w), inside((y0 + y1) / 2, l.y, l.h)];
           if (relief.hidden(mx, my)) continue;
           const z = rest ?? floorAt(relief, mx, my);
           board(boardPicture(b.picture, dye), x0, y0, x1, y1, z + b.low, z + b.high, light(mx, my), isWhole(b.picture) ? [k / parts, 0, (k + 1) / parts, 1] : undefined);
