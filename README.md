@@ -13,7 +13,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | | |
 |---|---|
 | **Places** | 414 things, 56 larger pieces and 35 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold; and for the stars: a station, starships whole and crashed, a moon base with its rover, crystals, and trees that nobody has a name for; and for a small town in Brazil: a June festival round its bonfire, painted houses and a chapel, a witch's cave, stilt houses on a brown river, and the animals of the rainforest; and for a foggy city of gas light: rows of houses and a hansom cab, a haunted house, the cellar of a cult, a theater, a night fair with its carousel, and a mad laboratory. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
-| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; the 20 people and the 24 creatures of Alpha Cephei; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, a flooded cloister, a crypt, a cave of crystals |
+| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; the 20 people and the 24 creatures of Alpha Cephei; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, a flooded cloister, a crypt, a cave of crystals; sixteen of a winter land and eleven of the mountains |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
@@ -224,6 +224,35 @@ stage.draw(now, seconds, cam);
 - **A crown of candles**: `extras: ['candleCrown']` in the `Arms` of `spriteOf`.
 - **A figure made of light**, for a spirit or a vision: `ofLight(sprite, [120, 200, 255])` from `stage/ofLight`.
 - **Marked squares**: `{ kind: 'area', cells, color, dashes: true, eye: true }` in the marks of `stage.draw`. One edge goes round all of them; the eye says that somebody watches them.
+
+## Mountain places, large models and the air
+
+![Six of the mountain places: a hall with two forges and a wheel of light in its stream, a cavern with a golden crystal, a stair of black glass under a red crystal, towers on wheels between two armies, a white stone in a golden cage, and racks of lamps](docs/pictures/mountain.png)
+
+- **Eleven more ready places** (`MOUNTAIN_PLACES`): a hall in a mountain with a smithy, a flooded mine, a cavern with a crystal as large as a house, a dark wood and its ring of stones, a stair of black glass, a tower on wheels and its three floors, a castle by a lake, a house of cells with a store of lamps, and the road north. Each is whole with ordinary things; `models` says where the larger ones below stand, and `far` what lies round it.
+
+![The models in some of their states: a crystal that is whole, cracked, boarded up and clear, a tower lit and dark, soldiers and miners, a stone in a cage, a forge, a rack of lamps, a wheel and planks of light, a stair of glass, a harness, a chair with straps and scratches on a wall](docs/pictures/models.png)
+
+```ts
+import { modelsOn, standOn } from '@demarkera/diorama/stage/models/index';
+
+const models = modelsOn(standOn(stage, relief));
+models.set(place.models ?? []);
+models.set([{ model: 'big-crystal', x: 12, y: 1, w: 4, h: 4, color: 'red', state: 'crack' }]); // Only what is new is built.
+models.frame(seconds, true); // With each picture; false for who wants less motion.
+```
+
+- **Fourteen models** that move or have states, up to an army of 200 in one draw. They are no scenery: the flat map does not have them, and nobody can pick them. `core/models.ts` is the list, as data that a map can keep.
+
+![Four far views, a fen, mountains, a wood and a lake, and three airs: a red haze, a cold mine and a white glare](docs/pictures/far.png)
+
+- **What lies round a map**: `surroundings` ends in a fen, mountains, a wood or a lake (`far`).
+- **The air**: thirteen of them in `AIRS`, from a forge to falling snow. `airOn` sets the light and the fog, and `motes` has embers, ash and snow.
+
+![Seven bodies and two extras: a fire chimera with three heads, two and one, a rider on a white horse, a bird with too many wings, a wheel and planks that walk, bark on half a face and loose chains](docs/pictures/more-bodies.png)
+
+- **Seven more bodies by name**: a fire chimera with three heads, two or one, a rider on a horse (the horse and the coat take the two colors), a many-winged bird, a living wheel and living planks.
+- **Two extras for any person**: `barkFace`, and `looseChains` that reach forward in a strike.
 
 ## Where it comes from
 

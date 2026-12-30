@@ -3,10 +3,12 @@
  * cave of crystals. No picture goes with them: `sceneryOf` gives what stands there, and paintMap (stage/mapPicture.ts)
  * the ground. They are ordinary scenery: an app can change every square.
  */
+import type { Modeled } from './models.js';
 import type { Cell } from './cells.js';
-import { changeScenery, type Ground, type Rough, type Scenery, type SceneryChange, type Thing } from './scenery.js';
+import { changeScenery, type Scenery, type SceneryChange } from './scenery.js';
 import { LARGES } from './large.js';
-import { each, facing, ground, large, paint, put, room, rough } from './strokes.js';
+import { MOUNTAIN_PLACES } from './mountainPlaces.js';
+import { each, facing, ground, large, ofLetters, paint, put, room, rough, type Letters } from './strokes.js';
 import { WINTER_PLACES } from './winterPlaces.js';
 
 export interface ReadyPlace {
@@ -20,17 +22,17 @@ export interface ReadyPlace {
   monster: Cell;
   /** The time of day it was made for: `Stage.hour`. */
   hour: 'day' | 'dusk' | 'night' | 'dark';
+  /** What lies round it: `far` of `stage/surroundings`. */
+  far?: 'fen' | 'peaks' | 'wood' | 'lake';
+  /** What an app can add in 3D (`stage/models`). The place is whole without them. */
+  models?: readonly Modeled[];
 }
 
 /** The road is drawn, a letter for each square. */
-const LETTERS: Record<string, { ground: Ground; thing?: Thing; rough?: Rough }> = {
+const LETTERS: Letters = {
   '~': { ground: 'blackWater' }, R: { ground: 'blackWater', thing: 'reeds' }, l: { ground: 'blackWater', thing: 'lilies' },
   ',': { ground: 'dirt', rough: 'shallows' }, '.': { ground: 'dirt' }, '=': { ground: 'wood' }, r: { ground: 'dirt', thing: 'reeds' }, t: { ground: 'dirt', thing: 'deadTree' },
 };
-const ofLetters = (plan: string[]): SceneryChange[] => plan.flatMap((row, y) => [...row].flatMap((c, x) => {
-  const { ground: g, thing, rough: r } = LETTERS[c]!;
-  return [ground(g, x, y), ...(r ? [rough(r, x, y)] : []), ...(thing ? [put(thing, x, y)] : [])];
-}));
 
 export const READY_PLACES: readonly ReadyPlace[] = [
   {
@@ -51,7 +53,7 @@ export const READY_PLACES: readonly ReadyPlace[] = [
         '~~~~~RRRR~~~~t..,,~~~~~RR~~~l~~~~~',
         'R~~~~~RR~~~~~...~~~~~~RRRR~~~~~~~R',
         'RR~~~~~~~~l~~~~~~~~~~~~RR~~~~~~~RR',
-      ]),
+      ], LETTERS),
       facing('scarecrow', 17, 5, 4), facing('signpost', 18, 5, 4), put('lampPost', 9, 6),
     ],
   },
@@ -186,6 +188,7 @@ export const READY_PLACES: readonly ReadyPlace[] = [
     ],
   },
   ...WINTER_PLACES,
+  ...MOUNTAIN_PLACES,
 ];
 
 export const sceneryOf = ({ cols, rows, strokes }: Pick<ReadyPlace, 'cols' | 'rows' | 'strokes'>): Scenery | null => strokes.reduce<Scenery | null>((s, change) => changeScenery(s, cols, rows, change), null);

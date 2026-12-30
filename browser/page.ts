@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { infoOf, LARGE_IDS, largeSize, type Large } from '../src/core/large.js';
 import { flatRelief, withScenery } from '../src/core/mapRelief.js';
+import type { Modeled } from '../src/core/models.js';
 import { changeScenery, THING_IDS, THINGS, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
 import { guessOf, OUTFITS } from '../src/core/recapLooks.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
@@ -10,6 +11,7 @@ import { photographRound, photosReady } from '../src/stage/figures/kit.js';
 import type { Stuff } from '../src/stage/figures/photo.js';
 import { CREATURES, figureOf, STANCES, under } from '../src/stage/figures/index.js';
 import { paintMap } from '../src/stage/mapPicture.js';
+import { modelsOn, standOn } from '../src/stage/models/index.js';
 import { buildStage } from '../src/stage/scene.js';
 import { shapesOf } from '../src/stage/sceneryArt.js';
 import { ofLight } from '../src/stage/ofLight.js';
@@ -244,10 +246,15 @@ async function cold(loaded: boolean) {
   return made;
 }
 
-let calls = 0;
+/** What is drawn many at a time, and all that is drawn. */
+let [calls, draws] = [0, 0];
+for (const name of ['drawElements', 'drawArrays'] as const) {
+  const real = WebGL2RenderingContext.prototype[name] as (...a: unknown[]) => void;
+  Object.assign(WebGL2RenderingContext.prototype, { [name](this: WebGL2RenderingContext, ...a: unknown[]) { draws++; real.apply(this, a); } });
+}
 for (const name of ['drawElementsInstanced', 'drawArraysInstanced'] as const) {
   const real = WebGL2RenderingContext.prototype[name] as (...a: unknown[]) => void;
-  Object.assign(WebGL2RenderingContext.prototype, { [name](this: WebGL2RenderingContext, ...a: unknown[]) { calls++; real.apply(this, a); } });
+  Object.assign(WebGL2RenderingContext.prototype, { [name](this: WebGL2RenderingContext, ...a: unknown[]) { calls++; draws++; real.apply(this, a); } });
 }
 
 interface Put { thing: string; x: number; y: number; w?: number; h?: number; turn?: number }
@@ -438,6 +445,111 @@ function pit() {
   return { alone, around };
 }
 
+/** Models in the middle of a map of sand with a wall at its north; `far`: how far off the eye is. */
+function withModels() {
+  const scenery = [SAND, { do: 'put', thing: 'wall', rect: { x: 0, y: 4, w: COLS, h: 1 } } as SceneryChange].reduce<Scenery | null>((s, c) => changeScenery(s, COLS, ROWS, c), null)!;
+  const relief = withScenery(flatRelief(COLS, ROWS), { cols: COLS, scenery });
+  const stage = buildStage({
+    recap: { cast: [], beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } },
+    relief, scenery, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 8, scenery), cols: COLS, rows: ROWS, sprites: new Map(),
+  } as Parameters<typeof buildStage>[0]);
+  stage.resize(WIDE, HIGH);
+  // three.js has one shape for all sprites, for ever: it is there from the start, and no model left it.
+  const speck = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, opacity: 0 }));
+  speck.frustumCulled = false;
+  stage.world.add(speck);
+  const objects: THREE.Object3D[] = [];
+  const stand = standOn(stage, relief);
+  const models = modelsOn((object, at) => { objects.push(object); return stand(object, at); });
+  /** The card's own count of what it holds. */
+  let held = { geometries: 0, textures: 0 };
+  stage.world.onBeforeRender = (renderer) => { held = renderer.info.memory; };
+  const shoot = (far: number, up = 0) => {
+    draws = 0;
+    stage.draw({ index: 0, part: 0, shot: { start: 0, seconds: 1, beat: null }, actors: [] } as unknown as Parameters<typeof stage.draw>[0], 0, { x: 10.5, y: 10.5, z: 1 + up, angle: Math.PI / 2, far, high: up ? 0 : far * 0.4 });
+    const c = Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH });
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(stage.canvas, 0, 0);
+    return { draws, d: ctx.getImageData(0, 0, WIDE, HIGH).data };
+  };
+  return { stage, models, objects, shoot, held: () => ({ ...held }) };
+}
+/** Until the photos of the people in it are there. */
+async function filled(object: THREE.Object3D) {
+  for (let n = 0; n < 300 && object.children.some((c) => !c.visible); n++) await new Promise((done) => setTimeout(done, 20));
+}
+/** The parts that three.js would leave out of the picture though one could see them: some corner is outside of the ball that it looks at. */
+function cutOff(object: THREE.Object3D): number {
+  let out = 0;
+  const [v, place, ball] = [new THREE.Vector3(), new THREE.Matrix4(), new THREE.Sphere()];
+  object.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !o.visible || !o.frustumCulled) return;
+    const many = o instanceof THREE.InstancedMesh ? o.count : 0;
+    ball.copy((o instanceof THREE.InstancedMesh ? o.boundingSphere : (o.geometry as THREE.BufferGeometry).boundingSphere)!);
+    const at = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+    let far = 0;
+    for (let n = 0; n < Math.max(1, many); n++) {
+      if (many) (o as THREE.InstancedMesh).getMatrixAt(n, place);
+      for (let i = 0; i < at.count; i++) far = Math.max(far, v.fromBufferAttribute(at, i).applyMatrix4(place).distanceTo(ball.center));
+    }
+    if (far > ball.radius + 0.05) out++;
+  });
+  return out;
+}
+/**
+ * One model, state by state, each built anew and three seconds old, as a map with it shows it: how many dots it has, whether
+ * it reaches the edge of the picture, and what it costs. `far`: how far off the eye is; `up`: how high it looks.
+ */
+async function model(put: Modeled, states: (string | undefined)[], far: number, up = 0) {
+  const { stage, models, objects, shoot, held } = withModels();
+  shoot(far, up);
+  const bare = shoot(far, up);
+  const [empty, shots] = [held(), []] as [ReturnType<typeof held>, unknown[]];
+  for (const state of states) {
+    models.set([{ ...put, ...(state !== undefined && { state }) }]);
+    const object = objects.at(-1)!;
+    await filled(object.children.length && ['crowd', 'crystal-figure'].includes(put.model) ? object : new THREE.Group());
+    for (let i = 0; i <= 60; i++) models.frame(i / 20, true);
+    shoot(far, up);
+    const { d, draws } = shoot(far, up);
+    let [dots, edge, lights, meshes] = [0, 0, 0, 0];
+    for (let y = 0; y < HIGH; y++) for (let x = 0; x < WIDE; x++) {
+      const i = (y * WIDE + x) * 4;
+      if (Math.abs(d[i]! - bare.d[i]!) + Math.abs(d[i + 1]! - bare.d[i + 1]!) + Math.abs(d[i + 2]! - bare.d[i + 2]!) < 60) continue;
+      dots++;
+      if (!x || !y || x === WIDE - 1 || y === HIGH - 1) edge++;
+    }
+    object.traverseVisible((o) => { if (o instanceof THREE.PointLight) lights++; if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) meshes++; });
+    shots.push({ state: state ?? '', dots, edge, print: printOf(d), draws: draws - bare.draws, lights, meshes, cutOff: cutOff(object) });
+    models.set([]);
+  }
+  shoot(far, up);
+  const after = held();
+  const left = { geometries: after.geometries - empty.geometries, textures: after.textures - empty.textures, print: printOf(shoot(far, up).d) === printOf(bare.d) };
+  models.dispose();
+  stage.dispose();
+  return { shots: shots as { state: string; dots: number; edge: number; print: string; draws: number; lights: number; meshes: number; cutOff: number }[], left };
+}
+/** All of these on one map: how many real lights shine, how much there is to draw, and how many of the first one's dots are left when it stands before somebody who has to be seen. */
+function manyModels(list: Modeled[], behind: Modeled) {
+  const { stage, models, shoot } = withModels();
+  const bare = shoot(12).draws;
+  models.set(list);
+  const draws = shoot(12).draws - bare;
+  let lights = 0;
+  stage.world.traverse((o) => { if (o instanceof THREE.PointLight && o.parent !== stage.world) lights++; });
+  models.set([]);
+  const sand = shoot(7).d;
+  models.set([behind]);
+  const dots = () => { const { d } = shoot(7); let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i]! - sand[i]!) + Math.abs(d[i + 1]! - sand[i + 1]!) + Math.abs(d[i + 2]! - sand[i + 2]!) > 60) n++; return n; };
+  const whole = dots();
+  stage.cutAway(HOLE);
+  const cut = dots();
+  models.dispose();
+  stage.dispose();
+  return { draws, lights, whole, cut };
+}
+
 /** The portrait of a guard with this on the shield, as an app gets it. */
 async function guard(emblem?: 'cross' | 'nail' | 'boss' | 'none') {
   const actor = { id: 'g', name: 'Guard', size: 'medium', color: '#7b2f33', imageUrl: '', art: null, hero: true, by: null, start: { x: 0, y: 0 }, health: 4, down: false, dead: false } as unknown as Parameters<typeof spriteOf>[0];
@@ -566,6 +678,6 @@ function noFloats(n: number) {
   } finally { WebGL2RenderingContext.prototype.getExtension = real as typeof WebGL2RenderingContext.prototype.getExtension; }
 }
 
-const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, lose, memory, dropped, warming, cold };
+const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, lose, memory, dropped, warming, cold, model, manyModels };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

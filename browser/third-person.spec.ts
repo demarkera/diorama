@@ -46,3 +46,48 @@ test('a wolf of light is another one than the wolf, which stays as it was', asyn
   expect(lit).not.toBe(before);
   expect([after, again]).toEqual([before, before]);
 });
+
+/** `far.ts` in the page, by its address there. */
+type FarPage = typeof import('./far.js');
+
+test('land round a map is the fen until one says else, and each other one has a horizon and a growth of its own', async ({ page }) => {
+  await open(page);
+  const { usual, fen, peaks, wood, lake } = await page.evaluate(async () => {
+    const { land }: FarPage = await import('/far.ts' as string);
+    return { usual: land(), fen: land({ far: 'fen' }), peaks: land({ far: 'peaks' }), wood: land({ far: 'wood' }), lake: land({ far: 'lake' }) };
+  });
+  expect(usual).toEqual(fen);
+  expect(usual.growth).toEqual(['ConeGeometry 2200']);
+  expect(peaks.growth).toEqual(['DodecahedronGeometry 260']);
+  expect(wood.growth).toEqual(['CylinderGeometry 420', 'ConeGeometry 420', 'ConeGeometry 420']);
+  expect(lake.growth).toEqual(['ConeGeometry 260']);
+  expect(new Set([fen, peaks, wood, lake].map((f) => f.horizon)).size).toBe(4);
+  // Mountains are the highest, and hills beyond a lake the lowest.
+  expect(peaks.high).toBeGreaterThan(wood.high);
+  expect(wood.high).toBeGreaterThan(fen.high);
+  expect(fen.high).toBeGreaterThan(lake.high);
+  // Nothing of it lies over the map, where there may be pits.
+  expect([fen, peaks, wood, lake].map((f) => f.over)).toEqual([0, 0, 0, 0]);
+});
+
+test('the horizon takes the color of the air', async ({ page }) => {
+  await open(page);
+  const [plain, red] = await page.evaluate(async () => {
+    const { land, inAir }: FarPage = await import('/far.ts' as string);
+    return [land().horizon, inAir()];
+  });
+  expect(red).not.toBe(plain);
+});
+
+test('a crystal shines in the color it is painted with, and in blue or violet without one', async ({ page }) => {
+  await open(page);
+  const { plain, painted } = await page.evaluate(async () => {
+    const { halos }: FarPage = await import('/far.ts' as string);
+    return { plain: halos([undefined, undefined, undefined]), painted: halos([undefined, 'red', '#ffb347']) };
+  });
+  expect(painted.halos[0]).toEqual(plain.halos[0]);
+  expect(painted.lamps[0]).toBe(plain.lamps[0]);
+  for (const c of [...plain.lamps, painted.lamps[0]]) expect(['#58b8ff', '#a477ff', '#6fe0e6']).toContain(c);
+  expect(painted.lamps[2]).toBe('#ffb347');
+  for (const [r, , b] of painted.halos.slice(1)) expect(r!).toBeGreaterThan(b! * 1.5);
+});

@@ -19,6 +19,7 @@ import { DREADS } from '../src/stage/figures/dread.js';
 import { FAR } from '../src/stage/figures/farWorlds.js';
 import { CREATURES } from '../src/stage/figures/index.js';
 import { LEGENDS } from '../src/stage/figures/legends.js';
+import { MORE_BODIES } from '../src/stage/figures/moreBodies.js';
 import { NIGHT_BUILDS } from '../src/stage/figures/nightThings.js';
 import { OLD_BEASTS } from '../src/stage/figures/oldBeasts.js';
 import { OLD_FOLK } from '../src/stage/figures/oldFolk.js';
@@ -91,7 +92,7 @@ it('each body is of the game whose file or whose enemy it is', () => {
   const inFile = new Map(files.flatMap(([game, bodies]) => Object.keys(bodies).map((body) => [body, game] as const)));
   // The rest stands in files for all: the animals of D&D, two that fly there, and those of no game of the list.
   const rest = new Map<string, Origin>([...Object.keys(BEAST_SHAPES), 'imp', 'wyvern'].map((body) => [body, 'dnd5e']));
-  for (const body of ['toad', 'frog', 'mimic', 'coins', 'angel']) rest.set(body, 'general');
+  for (const body of ['toad', 'frog', 'mimic', 'coins', 'angel', ...Object.keys(MORE_BODIES)]) rest.set(body, 'general');
   // One has the body of another setting's file, or of none: then both say the same.
   expect([...inCast].filter(([body, game]) => (inFile.get(body) ?? game) !== game)).toEqual([]);
   expect(CREATURES.filter((body) => BODY_ORIGINS[body]![0] !== (inFile.get(body) ?? inCast.get(body) ?? rest.get(body)))).toEqual([]);
