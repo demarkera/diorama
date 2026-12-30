@@ -128,7 +128,7 @@ export const CITY_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     // Four panes that rise to their middles, and the bars between them.
     for (const x of [0.2, 1.05]) for (const y of [0.2, 1.05]) {
       const [a, b, c, d] = [[x, y + 0.75, 0.31], [x + 0.75, y + 0.75, 0.31], [x + 0.75, y, 0.31], [x, y, 0.31]] as Point[];
-      const peak: Point = [x + 0.375, y + 0.375, 0.42];
+      const peak: Point = [x + 0.375, y + 0.375, 0.38];
       for (const [p, q] of [[a!, b!], [b!, c!], [c!, d!], [d!, a!]] as const) { s.quad('glass #8cc4e2', p, q, peak, peak, [0.1, 0.1, 0.9, 0.9]); s.tube(METAL, p, peak, 0.018, 0.018, 4, null); }
       for (const [p, q] of [[a!, b!], [b!, c!], [c!, d!], [d!, a!]] as const) s.tube(METAL, p, q, 0.032, 0.032, 5);
     }

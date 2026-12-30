@@ -964,12 +964,15 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
       const [at, big] = [(px(x) + px(x + 1)) / 2, size * 3 * reach];
       const beside = isWay(thing) ? wallOf(s, cols, x, y) : null;
       const painted = { dye: dyeOf(thing, colorsAt(s, cols, x, y)), turn: roundOn(s, cols, x, y, thing), ...(beside && { wall: beside.wall, wallDye: dyeOf(beside.wall, beside.colors) }) };
+      // Finer dots than the map has: without smoothing each second one is left out, and thin lines break.
+      ctx.imageSmoothingEnabled = !stands && SMOOTH_ABOVES.includes(thing);
       ctx.drawImage(stands ? shade() : aboveOf(thing, shapeOf(thing, x, y), joinsOf(s, cols, x, y, thing), painted), at - big / 2, (py(y) + py(y + 1)) / 2 - big / 2, big, big);
     }
   };
   // The crowns of trees over everything else.
   over((t) => !crown(t));
   over(crown);
+  ctx.imageSmoothingEnabled = false;
   // For the game master alone, the only one who has them.
   if (s.secret && !raised) for (let y = part.y; y < Math.min(rows, part.y + part.h); y++) for (let x = part.x; x < Math.min(cols, part.x + part.w); x++) if (secretAt(s, cols, x, y)) secretMark(ctx, px(x), py(y), px(x + 1) - px(x));
   ctx.restore();
