@@ -369,12 +369,12 @@ const bowlBones: Monster = {
 };
 const SUIT: Rgb = [214, 224, 236];
 const thawed: Monster = {
-  skin: SUIT, leg: 30, trunk: 31, arm: 14, limb: 7, shoulders: 16.4, waist: 13, stoop: 0.18, head: 1.02, feet: 'boots', boots: [104, 118, 144], fists: [104, 118, 144],
+  skin: SUIT, leg: 30, trunk: 31, arm: 14, limb: 7, shoulders: 16.4, waist: 13, stoop: 0.18, head: 1.02, feet: 'boots', boots: [94, 108, 136], fists: [104, 118, 144],
   face(kit, hurt) {
     kit.as('paint', () => kit.next().ball(SUIT, [-0.8, 1, 0], [14.6, 14.4, 14])); kit.next().limb([140, 152, 176], [0, -13, 0], [0, -9, 0], 12.6, 12.6);
     kit.as('paint', () => kit.next().ball([70, 104, 150], [4.4, 1, 0], [11.6, 9.4, 11.4]));
     lit(kit, () => { for (const s of BOTH) { if (hurt) kit.next().box(ICE, [15, 1.6, s * 4.4], [1.4, 1.4, 5]); else kit.next().ball([206, 246, 255], [14.6, 1.6, s * 4.4], [1.8, 2.4, 2.4]); } kit.next().rod(WHITE, [[14.4, 7, 5], [15.4, 3, 8], [13.4, -2, 9]], 0.7); });
-    for (const [x, y, z] of [[-4, 13, 4], [2, 14, -4], [-9, 9, -5]] as const) crystal(kit, ICE, [x, y, z], [x * 0.5, 11, z * 0.9], 3.2);
+    for (const [x, y, z] of [[-4, 13, 4], [2, 14, -4], [-9, 9, -5]] as const) crystal(kit, ICE, [x, y, z], [x * 0.5, 12, z * 0.9], 4);
     for (const z of [-7, -2, 4, 8]) kit.next().spike(ICE, [9 - Math.abs(z) * 0.4, -9, z], [9.6 - Math.abs(z) * 0.4, -19 + Math.abs(z), z], 2);
   },
   dress(b) {
@@ -382,9 +382,9 @@ const thawed: Monster = {
     vest(b, SUIT, 13.4, 17, 0, 0.94); kit.next().box([140, 152, 176], on([13, trunk * 0.6, 0]), [6, 11, 15]); lit(kit, () => { kit.next().ball(RAY, on([16.6, trunk * 0.68, 4]), 1.5); kit.next().ball([70, 80, 104], on([16.6, trunk * 0.68, -1]), 1.5); });
     for (const y of [0.1, 0.28]) kit.next().limb(b.accent, on([0, trunk * y, 0]), on([0, trunk * y + 2.6, 0]), 14.4, 14.4, 0.84);
     kit.next().box([140, 152, 176], on([-14, trunk * 0.62, 0]), [10, trunk * 0.7, 22]);
-    for (const [x, y, z, o] of [[8, 0.94, 10, [6, 12, 6]], [-8, 1, 9, [-6, 15, 5]], [-10, 0.98, -8, [-7, 17, -5]], [6, 0.94, -12, [6, 11, -8]], [-19, 0.6, 6, [-11, 7, 4]], [-19, 0.7, -7, [-12, 9, -4]]] as [number, number, number, V][]) crystal(kit, ICE, on([x, trunk * y, z]), o, 3.8);
+    for (const [x, y, z, o] of [[8, 0.94, 10, [6, 12, 6]], [-8, 1, 9, [-6, 15, 5]], [-10, 0.98, -8, [-7, 17, -5]], [6, 0.94, -12, [6, 11, -8]], [-19, 0.6, 6, [-11, 7, 4]], [-19, 0.7, -7, [-12, 9, -4]]] as [number, number, number, V][]) crystal(kit, ICE, on([x, trunk * y, z]), o, 4.8);
   },
-  over({ kit }, arms) { arms.forEach(({ from, elbow, end }, i) => { crystal(kit, ICE, add(from, [0, 3, i ? -3 : 3]), [-1, 13, i ? -8 : 8], 4.4); for (const q of [0.3, 0.7]) { const p = between(elbow, end, q); kit.next().spike(ICE, add(p, [0, -3, 0]), add(p, [0, -13, 0]), 2.2); } }); },
+  over({ kit }, arms) { arms.forEach(({ from, elbow, end }, i) => { crystal(kit, ICE, add(from, [0, 3, i ? -3 : 3]), [-1, 14, i ? -8 : 8], 5.4); for (const q of [0.3, 0.7]) { const p = between(elbow, end, q); kit.next().spike(ICE, add(p, [0, -3, 0]), add(p, [0, -13, 0]), 2.2); } }); },
 };
 const VOLT: Rgb = [150, 172, 128];
 const wallSocket: Monster = {

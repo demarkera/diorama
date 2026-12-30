@@ -459,7 +459,7 @@ const TAN: Rgb = [206, 180, 144];
 const DUSK: Rgb = [112, 88, 78];
 /** It would like your buttons. */
 const cliffThief: Monster = {
-  skin: TAN, leg: 18, trunk: 30, arm: 14, limb: 2.9, shoulders: 9, waist: 8.4, lies: 13, stoop: 0.44, head: 1.3, claws: true, feet: 'claws',
+  skin: TAN, legs: [200, 172, 136], arms: [212, 186, 150], leg: 18, trunk: 30, arm: 14, limb: 2.9, shoulders: 9, waist: 8.4, lies: 13, stoop: 0.44, head: 1.3, claws: true, feet: 'claws',
   face(kit, hurt, open) {
     // The face of an owl on the head of a cat.
     kit.ball(TAN, [0, 0, 0], [10, 9.4, 11.4]); for (const s of BOTH) kit.next().ball(shade(TAN, 1.5), [5, 0.4, s * 4.8], [5.4, 7.4, 6.2]);
