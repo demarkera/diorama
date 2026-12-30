@@ -1,4 +1,4 @@
-import { type BufferAttribute, Mesh, Scene } from 'three';
+import { type BufferAttribute, Mesh, type MeshLambertMaterial, Scene } from 'three';
 import { beforeAll, expect, it } from 'vitest';
 import type { Large } from '../src/core/large.js';
 
@@ -16,6 +16,7 @@ beforeAll(async () => {
   const { changeScenery } = await import('../src/core/scenery.js');
   const { largeSize } = await import('../src/core/large.js');
   const { sceneryOnStage } = await import('../src/stage/scenery3d.js');
+  const { roofPicture } = await import('../src/stage/largeArt.js');
   acrossOf = (piece) => {
     const { w, h } = largeSize(piece, 0);
     const scenery = changeScenery(null, w, h, { do: 'large', piece, turn: 0, rect: { x: 0, y: 0, w, h } })!;
@@ -23,7 +24,8 @@ beforeAll(async () => {
     sceneryOnStage(world).set(scenery, w, h, withScenery(flatRelief(w, h), { cols: w, scenery }));
     const seen = new Set<string>();
     world.traverse((o) => {
-      if (!(o instanceof Mesh)) return;
+      // The round and thick parts have a picture of their own, all on one canvas: only the flat pictures are measured.
+      if (!(o instanceof Mesh) || (o.material as MeshLambertMaterial).map?.image === roofPicture(`skin ${piece}`, undefined)) return;
       const uv = o.geometry.getAttribute('uv') as BufferAttribute;
       for (let i = 0; i < uv.count; i += 6) { const us = [0, 1, 2, 3, 4, 5].map((k) => uv.getX(i + k)); seen.add([Math.min(...us), Math.max(...us)].map((u) => u.toFixed(2)).join('-')); }
     });
@@ -45,7 +47,7 @@ beforeAll(async () => {
 });
 
 it('a billboard is one picture over its three squares; the rail of a bridge begins again on each', () => {
-  expect(acrossOf('billboard')).toEqual(['0.00-0.33', '0.00-1.00', '0.33-0.67', '0.67-1.00']); // Its posts are whole.
+  expect(acrossOf('billboard')).toEqual(['0.00-0.33', '0.33-0.67', '0.67-1.00']); // Its posts are round parts now.
   expect(acrossOf('woodBridge')).not.toContain('0.33-0.67');
 });
 
