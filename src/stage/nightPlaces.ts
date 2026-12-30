@@ -2,38 +2,67 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { NIGHT_BUILDS } from './figures/nightThings.js';
-import { blank, chance, dot, DOTS, line, once, oval, type Ctx } from './pens.js';
-import { RES, block, disc, earth, fill, line as brush, scatter, wrapped } from './softPens.js';
+import { chance, dot, DOTS, once, type Ctx } from './pens.js';
+import { RES, block, canvas, disc, earth, fill, footShade, line as brush, scatter, soft, stroke, wrapped } from './softPens.js';
 
 const S = DOTS;
 const solid = solidPictures(NIGHT_BUILDS, []);
 export const NIGHT_FRONTS = solid.fronts;
 
 const SOOT = ['#2f2a2c', '#463c3b', '#544743', '#63534d'] as const;
-/** Bricks that a hundred winters of coal have made black, and one window where somebody is still up. */
 export const sootPicture = () => once('side soot', () => {
-  const [c, ctx] = blank(80, 104);
-  dot(ctx, SOOT[0], 0, 0, 80, 104);
-  for (let row = 0; row < 17; row++) for (let k = -1; k < 8; k++) { const x = k * 11 + (row % 2) * 5; dot(ctx, SOOT[1 + Math.floor(chance(row, k + 2, 121) * 3)]!, x, row * 6 + 1, 10, 5); dot(ctx, 'rgba(255,240,220,.09)', x, row * 6 + 1, 10, 1); }
-  dot(ctx, '#8d8478', 0, 0, 80, 4); dot(ctx, '#b0a698', 0, 0, 80, 1); dot(ctx, '#5c554d', 0, 96, 80, 8); dot(ctx, '#7a7268', 0, 96, 80, 1);
-  dot(ctx, '#a0968a', 22, 20, 36, 5); dot(ctx, '#a0968a', 20, 66, 40, 4); dot(ctx, '#5c554d', 20, 70, 40, 1); dot(ctx, '#ded4c0', 24, 25, 32, 41); dot(ctx, '#e8b85a', 26, 27, 28, 37); dot(ctx, '#f6d684', 28, 31, 12, 12);
+  const [c, ctx] = canvas(2 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, SOOT[0], 0, 0, w, h);
+  for (let row = 0; row < 17; row++) for (let k = 0; k < 8; k++) {
+    const left = k * 16 + (row % 2) * 8;
+    const color = SOOT[1 + Math.floor(chance(row, k, 121) * 3)]!;
+    for (const over of [0, -w]) block(ctx, color, left + over + 0.8, row * 9.8 + 0.8, 14.4, 8.2, 2, 0.16, 0.2);
+  }
+  block(ctx, '#8d8478', 0, 0, w, 7, 1, 0.3, 0.2);
+  block(ctx, '#5c554d', 0, h - 13, w, 13, 1, 0.2, 0.2);
+  block(ctx, '#a0968a', 35, 32, 58, 9, 2, 0.2, 0.24);
+  block(ctx, '#ded4c0', 38, 40, 52, 66, 2, 0.14, 0.14);
+  fill(ctx, '#e8b85a', 42, 44, 44, 58);
+  soft(ctx, '#f6d684', 56, 58, 18, 18, 1);
   // Curtains, and a shadow between them.
-  for (const x of [26, 47]) { dot(ctx, '#7a2a30', x, 27, 7, 37); dot(ctx, '#96383c', x + 1, 27, 1, 37); dot(ctx, '#96383c', x + 4, 27, 1, 37); } oval(ctx, '#3a2620', 41, 52, 4, 5); dot(ctx, '#3a2620', 35, 57, 12, 7);
-  dot(ctx, '#ded4c0', 24, 45, 32, 2); dot(ctx, '#ded4c0', 39, 27, 2, 37);
+  for (const x of [42, 75]) {
+    fill(ctx, '#7a2a30', x, 44, 11, 58);
+    for (const dx of [3, 8]) brush(ctx, '#96383c', 2, x + dx, 46, x + dx, 100);
+  }
+  disc(ctx, '#3a2620', 65, 83, 6.5, 8);
+  disc(ctx, '#3a2620', 65, 102, 11, 11);
+  fill(ctx, '#ded4c0', 38, 72, 52, 3.5);
+  fill(ctx, '#ded4c0', 62, 40, 3.5, 66);
+  block(ctx, '#a0968a', 32, 105, 64, 7, 2, 0.24, 0.24);
+  footShade(ctx, w, h);
   return c;
 });
 const PAPER = ['#22403a', '#2c5048', '#3c665a', '#c0a462'] as const;
-/** Dark wallpaper over wood. Look long at its flowers, and they look back. */
 export const wallpaperPicture = () => once('side wallpaper', () => {
-  const [c, ctx] = blank(80, 104);
-  dot(ctx, PAPER[1], 0, 0, 80, 104); for (let x = 0; x < 80; x += 20) dot(ctx, PAPER[0], x, 0, 10, 70);
+  const [c, ctx] = canvas(2 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, PAPER[1], 0, 0, w, h);
+  for (let x = 0; x < w; x += 32) fill(ctx, PAPER[0], x, 0, 16, 112);
   for (let row = 0; row < 4; row++) for (let k = 0; k < 4; k++) {
-    const [x, y] = [10 + k * 20, 13 + row * 17 + (k % 2) * 7]; if (y > 64) continue;
-    line(ctx, PAPER[2], x, y - 7, x - 5, y - 2, 2, 1); line(ctx, PAPER[2], x, y - 7, x + 5, y - 2, 2, 1); line(ctx, PAPER[2], x, y + 7, x - 5, y + 2, 2, 1); line(ctx, PAPER[2], x, y + 7, x + 5, y + 2, 2, 1);
-    oval(ctx, PAPER[3], x, y, 4.2, 2.8); oval(ctx, (row + k * 3) % 5 === 1 ? '#f4ecd6' : PAPER[2], x, y, 3, 1.9); if ((row + k * 3) % 5 === 1) oval(ctx, '#20181a', x, y, 1.3, 1.7);
+    const [x, y] = [16 + k * 32, 21 + row * 27 + (k % 2) * 11];
+    if (y > 102) continue;
+    for (const s of [-1, 1]) stroke(ctx, PAPER[2], 2, [[x - 8, y - s * 2], [x, y + s * 11], [x + 8, y - s * 2]], 0.8);
+    // Here and there one of them looks back.
+    const eye = (row + k * 3) % 5 === 1;
+    disc(ctx, PAPER[3], x, y, 6.8, 4.5);
+    disc(ctx, eye ? '#f4ecd6' : PAPER[2], x, y, 4.8, 3);
+    if (eye) disc(ctx, '#20181a', x, y, 2, 2.8);
   }
-  dot(ctx, '#4a2c1c', 0, 0, 80, 5); dot(ctx, '#8a5c38', 0, 4, 80, 1); dot(ctx, '#5c3824', 0, 70, 80, 34); dot(ctx, '#8a5c38', 0, 70, 80, 2); dot(ctx, '#3a2216', 0, 73, 80, 1); dot(ctx, '#3a2216', 0, 98, 80, 6);
-  for (let x = 4; x < 80; x += 20) { dot(ctx, '#3a2216', x, 77, 13, 18); dot(ctx, '#6e462c', x + 1, 78, 12, 17); dot(ctx, '#8a5c38', x + 1, 94, 12, 1); }
+  block(ctx, '#4a2c1c', 0, 0, w, 8, 1, 0.2, 0.2);
+  block(ctx, '#5c3824', 0, 112, w, h - 112, 1, 0.14, 0.2);
+  fill(ctx, '#8a5c38', 0, 112, w, 4);
+  fill(ctx, '#3a2216', 0, h - 9, w, 9);
+  for (let x = 6; x < w; x += 32) {
+    block(ctx, '#3a2216', x, 123, 21, 29, 3, 0, 0);
+    block(ctx, '#6e462c', x + 2, 125, 19, 27, 3, 0.24, 0.2);
+  }
+  footShade(ctx, w, h);
   return c;
 });
 

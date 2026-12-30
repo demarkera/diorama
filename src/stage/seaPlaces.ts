@@ -2,8 +2,8 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { SEA_BUILDS } from './figures/seaThings.js';
-import { blank, chance, dot, DOTS, once, oval, WOOD, type Ctx } from './pens.js';
-import { RES, block, disc, earth, fill, line as brush, scatter, shape } from './softPens.js';
+import { chance, dot, DOTS, once, oval, WOOD, type Ctx } from './pens.js';
+import { RES, block, canvas, disc, earth, fill, footShade, line as brush, scatter, shape, soft } from './softPens.js';
 
 const S = DOTS;
 /** They grow in three shapes. */
@@ -12,33 +12,51 @@ const solid = solidPictures(SEA_BUILDS, SEA_KINDS);
 export const SEA_FRONTS = solid.fronts;
 
 const [TAR, HULL, BRIGHT] = ['#1f150e', ['#6b432a', '#5f3a24', '#744a2f'], '#8d6040'] as const;
-/** Tarred planks along the ship, their nails, a rail of gold and a round window. */
 export const hullPicture = () => once('side hull', () => {
-  const [c, ctx] = blank(80, 104);
+  const [c, ctx] = canvas(2 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, TAR, 0, 0, w, h);
   for (let k = 0; k < 9; k++) {
-    const y = k * 11 + 5;
-    dot(ctx, HULL[Math.floor(chance(k, 61) * 3)]!, 0, y, 80, 11); dot(ctx, BRIGHT, 0, y, 80, 1); dot(ctx, TAR, 0, y + 10, 80, 1);
-    for (let i = 0; i < 6; i++) dot(ctx, i % 2 ? '#7d5236' : '#56341f', chance(k, i, 62) * 72, y + 3 + chance(i, k, 63) * 5, 5 + chance(i, 64) * 9, 1);
-    const joint = Math.round(6 + chance(k, 65) * 66);
-    dot(ctx, TAR, joint, y, 1, 10); for (const x of [joint - 3, joint + 3]) for (const d of [3, 7]) dot(ctx, '#2a1c12', x, y + d, 1, 1);
+    const y = k * 17.6 + 8;
+    const joint = 10 + chance(k, 65) * (w - 20);
+    const color = HULL[Math.floor(chance(k, 61) * 3)]!;
+    for (const over of [0, -w]) block(ctx, color, joint + over + 0.8, y, w - 1.6, 16, 2, 0.2, 0.26);
+    fill(ctx, BRIGHT, 0, y, w, 1.2, 0.6);
+    for (let i = 0; i < 4; i++) brush(ctx, i % 2 ? '#7d5236' : '#56341f', 1.4, chance(k, i, 62) * w, y + 4 + chance(i, k, 63) * 9, chance(k, i, 62) * w + 16, y + 4 + chance(i, k, 63) * 9, 0.7);
+    for (const x of [joint - 5, joint + 5]) for (const d of [5, 11]) disc(ctx, '#2a1c12', x, y + d, 1.6);
   }
-  dot(ctx, WOOD[3]!, 0, 0, 80, 6); dot(ctx, WOOD[4]!, 0, 0, 80, 1); dot(ctx, '#c9a13b', 0, 6, 80, 2); dot(ctx, '#ecd07a', 0, 6, 80, 1);
-  for (const [r, tone] of [[13, '#6e5217'], [12, '#c9a13b'], [9, '#8c6a20'], [8, '#17242c']] as const) oval(ctx, tone, 40, 44, r);
-  oval(ctx, '#27485a', 39, 42, 5.4); dot(ctx, '#7fb2c4', 35, 39, 4, 1); dot(ctx, '#7fb2c4', 35, 40, 1, 3);
-  for (let k = 0; k < 8; k++) dot(ctx, '#ecd07a', 39.5 + Math.cos(k * 0.785) * 10.4, 43.5 + Math.sin(k * 0.785) * 10.4, 1, 1);
+  block(ctx, WOOD[3]!, 0, 0, w, 10, 1, 0.24, 0.24);
+  block(ctx, '#c9a13b', 0, 10, w, 4, 1, 0.34, 0.2);
+  // A round window.
+  for (const [r, color] of [[21, '#6e5217'], [19, '#c9a13b'], [14.5, '#8c6a20'], [13, '#17242c']] as const) disc(ctx, color, w / 2, 70, r);
+  disc(ctx, '#27485a', w / 2 - 1.5, 68, 9);
+  brush(ctx, '#7fb2c4', 2.4, w / 2 - 7, 66, w / 2 - 2, 61);
+  for (let k = 0; k < 8; k++) disc(ctx, '#ecd07a', w / 2 + Math.cos(k * 0.785) * 16.8, 70 + Math.sin(k * 0.785) * 16.8, 1.5);
+  footShade(ctx, w, h);
   return c;
 });
 const BAMBOO = ['#6d5620', '#a5863c', '#c4a452', '#dcc274'] as const;
-/** Poles side by side, a knot here and there, two ropes round them. */
 export const bambooPicture = () => once('side bamboo', () => {
-  const [c, ctx] = blank(40, 104);
-  for (let k = 0; k < 5; k++) {
-    const x = k * 8; const tone = k % 2 ? 1 : 2;
-    dot(ctx, BAMBOO[tone]!, x, 0, 8, 104); dot(ctx, BAMBOO[3], x + 2, 0, 2, 104); dot(ctx, BAMBOO[0], x + 7, 0, 1, 104);
-    for (let y = Math.round(chance(k, 66) * 16) + 6; y < 104; y += 24) { dot(ctx, BAMBOO[0], x, y, 8, 1); dot(ctx, BAMBOO[3], x, y + 1, 7, 1); }
-    for (let i = 0; i < 4; i++) dot(ctx, i % 2 ? '#8fa04a' : '#b8954a', x + 4, chance(k, i, 67) * 96, 2, 5);
+  const [c, ctx] = canvas(2 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, BAMBOO[0], 0, 0, w, h);
+  for (let k = 0; k < 10; k++) {
+    const [x, wide] = [(k * w) / 10, w / 10];
+    fill(ctx, BAMBOO[k % 2 ? 1 : 2]!, x + 0.6, 0, wide - 1.6, h);
+    brush(ctx, BAMBOO[3], 3, x + 4, 0, x + 4, h, 0.85);
+    brush(ctx, BAMBOO[0], 3, x + wide - 3, 0, x + wide - 3, h, 0.45);
+    for (let y = chance(k, 66) * 26 + 10; y < h; y += 38) {
+      brush(ctx, BAMBOO[0], 2, x + 1, y, x + wide - 1, y + 1);
+      brush(ctx, BAMBOO[3], 1.4, x + 1, y + 2.6, x + wide - 2, y + 3);
+    }
+    for (let i = 0; i < 3; i++) soft(ctx, i % 2 ? '#8fa04a' : '#b8954a', x + wide / 2, chance(k, i, 67) * h, 5, 15, 0.8);
   }
-  for (const y of [20, 74]) { dot(ctx, '#6b4a2a', 0, y, 40, 6); for (let x = 0; x < 40; x += 4) dot(ctx, '#a57c4a', x, y + 1, 2, 4); }
+  // Bound with cord.
+  for (const y of [32, 118]) {
+    block(ctx, '#6b4a2a', 0, y, w, 10, 1, 0.14, 0.24);
+    for (let x = 4; x < w; x += 8) brush(ctx, '#a57c4a', 2.6, x, y + 2, x + 4, y + 8);
+  }
+  footShade(ctx, w, h);
   return c;
 });
 

@@ -4,7 +4,7 @@ import { edge, goesAcross, halves, solidPictures, type Above } from './cityPlace
 import { WEST_BUILDS } from './figures/westThings.js';
 import { blank, chance, dot, DOTS, once, oval, WOOD, type Ctx } from './pens.js';
 import { IRON } from './pieces.js';
-import { RES, earth, stroke } from './softPens.js';
+import { RES, block, canvas, disc, earth, fill, footShade, line as brush, stroke } from './softPens.js';
 
 const S = DOTS;
 /** They grow in three shapes. */
@@ -12,18 +12,29 @@ export const WEST_KINDS: readonly Thing[] = ['cactus', 'rockSpire'];
 const solid = solidPictures(WEST_BUILDS, WEST_KINDS);
 export const WEST_FRONTS = solid.fronts;
 
-/** Boards one over the other, their paint worn by the sun; two posts in each square. */
 export const boardsPicture = () => once('side boards', () => {
-  const [c, ctx] = blank(40, 104);
-  for (let k = 0; k < 13; k++) {
-    const y = k * 8;
-    const tone = ['#a27646', '#96693b', '#a97d4c'][Math.floor(chance(k, 71) * 3)]!;
-    dot(ctx, tone, 0, y, 40, 8); dot(ctx, '#b98d5c', 0, y, 40, 1); dot(ctx, WOOD[1]!, 0, y + 7, 40, 1);
-    for (let i = 0; i < 5; i++) dot(ctx, i % 2 ? WOOD[3]! : '#b48856', chance(k, i, 72) * 34, y + 2 + chance(i, k, 73) * 4, 4 + chance(i, 74) * 6, 1);
-    const joint = Math.round(4 + chance(k, 75) * 30);
-    dot(ctx, WOOD[1]!, joint, y, 1, 7); for (const x of [joint - 2, joint + 2]) dot(ctx, WOOD[0]!, x, y + 3, 1, 1);
+  const [c, ctx] = canvas(4 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, WOOD[1]!, 0, 0, w, h);
+  const high = h / 9;
+  for (let k = 0; k < 9; k++) {
+    for (let at = 0, n = 0; at < w; n++) {
+      let long = (1.2 + chance(k, n, 75) * 1.4) * RES;
+      if (w - at - long < RES) long = w - at;
+      const left = (at + chance(k, 76) * w) % w;
+      const color = ['#a27646', '#96693b', '#a97d4c'][Math.floor(chance(k, n, 71) * 3)]!;
+      for (const over of [0, -w]) {
+        const x = left + over;
+        if (x >= w || x + long <= 0) continue;
+        block(ctx, color, x + 1, k * high + 0.8, long - 2, high - 1.8, 2, 0.14, 0.2);
+        for (let i = 0; i < 2; i++) brush(ctx, i ? WOOD[3]! : '#b48856', 1.4, x + 6 + chance(k, n, i) * long * 0.4, k * high + 5 + i * 7, x + long * (0.55 + chance(n, k, i) * 0.35), k * high + 6 + i * 7, 0.6);
+        for (const nx of [x + 5, x + long - 5]) disc(ctx, WOOD[0]!, nx, k * high + high / 2, 1.8);
+      }
+      at += long;
+    }
   }
-  for (const y of [0, 98]) { dot(ctx, WOOD[2]!, 0, y, 40, 6); dot(ctx, WOOD[4]!, 0, y, 40, 1); dot(ctx, WOOD[0]!, 0, y + 5, 40, 1); }
+  for (const y of [0, h - 10]) block(ctx, WOOD[2]!, 0, y, w, 10, 1, 0.24, 0.26);
+  footShade(ctx, w, h);
   return c;
 });
 /** Half a square: a post at the middle of the square, and one round bar that horses are tied to. */

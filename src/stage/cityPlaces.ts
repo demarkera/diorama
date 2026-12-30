@@ -4,7 +4,7 @@ import { CITY_BUILDS } from './figures/cityThings.js';
 import { blank, chance, dot, DOTS, line, once, oval, type Ctx } from './pens.js';
 import { IRON, top } from './pieces.js';
 import { paintAbove, paintFront, widthOf, type Solid } from './solid.js';
-import { RES, block, disc, earth, fill, line as brush, scatter, soft, stroke, type Painter } from './softPens.js';
+import { RES, block, canvas, disc, earth, fill, footShade, line as brush, scatter, soft, stroke, type Painter } from './softPens.js';
 
 const S = DOTS;
 type Joins = readonly [boolean, boolean, boolean, boolean];
@@ -44,38 +44,60 @@ export const railingPicture = () => once('metal railing', () => {
 /** What a wall of poured concrete is made of: large plates, and the holes that their moulds left. */
 const CONCRETE = { joint: '#5b5b58', dark: '#767671', plain: '#90908a', light: '#a9a9a2' };
 export const concretePicture = () => once('side concrete', () => {
-  const [c, ctx] = blank(64, 104);
-  dot(ctx, CONCRETE.plain, 0, 0, 64, 104);
-  for (let i = 0; i < 170; i++) dot(ctx, i % 2 ? '#898983' : '#979790', chance(i, 1) * 62, chance(i, 2) * 102, 2 + chance(i, 3) * 4, 1 + (i % 2));
-  for (const x of [0, 32]) for (const y of [0, 52]) {
-    dot(ctx, CONCRETE.joint, x, y, 32, 1); dot(ctx, CONCRETE.joint, x, y, 1, 52); dot(ctx, CONCRETE.light, x + 1, y + 1, 31, 1);
-    for (const dx of [7, 24]) for (const dy of [12, 38]) { dot(ctx, CONCRETE.joint, x + dx, y + dy, 2, 2); dot(ctx, CONCRETE.light, x + dx, y + dy + 2, 2, 1); }
+  const [c, ctx] = canvas(4 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, CONCRETE.plain, 0, 0, w, h);
+  for (let i = 0; i < 110; i++) soft(ctx, i % 2 ? '#898983' : '#979790', chance(i, 1) * w, chance(i, 2) * h, 10 + chance(i, 3) * 26, 7 + chance(i, 4) * 16, 0.8);
+  // Slabs as they were cast, each with the four holes of its mould.
+  for (let x = 0; x < w; x += RES) for (const y of [0, h / 2]) {
+    fill(ctx, CONCRETE.joint, x, y, RES, 2);
+    fill(ctx, CONCRETE.joint, x, y, 2, h / 2);
+    fill(ctx, CONCRETE.light, x + 2, y + 2, RES - 2, 1.5);
+    for (const dx of [14, 48]) for (const dy of [22, 62]) {
+      disc(ctx, CONCRETE.light, x + dx, y + dy + 1.6, 3);
+      disc(ctx, CONCRETE.joint, x + dx, y + dy, 3);
+    }
   }
   // Damp at its foot, and what ran down it.
-  for (let x = 0; x < 64; x++) { const high = 5 + chance(x >> 2, 4) * 7; dot(ctx, CONCRETE.dark, x, 104 - high, 1, high); }
-  for (const x of [13, 46]) dot(ctx, CONCRETE.dark, x, 14, 1, 26);
+  for (let i = 0; i < 46; i++) soft(ctx, CONCRETE.dark, (i / 46) * w + 3, h, 11, 14 + chance(i, 5) * 20, 0.9);
+  for (let i = 0; i < 7; i++) soft(ctx, CONCRETE.dark, chance(i, 6) * w, 46, 4, 42, 0.8);
+  footShade(ctx, w, h);
   return c;
 });
 const PLATE = { seam: '#33383f', dark: '#565e68', plain: '#69727d', light: '#8b95a1' };
 const LINE = ['#2b8fb4', '#62d6f4'] as const;
 export const steelPicture = () => once('side steel', () => {
-  const [c, ctx] = blank(40, 104);
-  dot(ctx, PLATE.plain, 0, 0, 40, 104);
-  for (let i = 0; i < 60; i++) dot(ctx, i % 2 ? '#646d78' : '#6f7883', chance(i, 5) * 40, chance(i, 6) * 104, 5, 1);
-  for (const [y, h] of [[0, 34], [42, 62]] as const) {
-    dot(ctx, PLATE.seam, 0, y, 1, h); dot(ctx, PLATE.seam, 0, y + h - 1, 40, 1); dot(ctx, PLATE.light, 1, y, 39, 1); dot(ctx, PLATE.light, 1, y, 1, h - 1); dot(ctx, PLATE.dark, 38, y + 1, 2, h - 2);
-    for (const x of [4, 34]) for (const dy of [4, h - 7]) { dot(ctx, PLATE.seam, x, y + dy, 2, 2); dot(ctx, PLATE.light, x, y + dy, 1, 1); }
+  const [c, ctx] = canvas(2 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, PLATE.plain, 0, 0, w, h);
+  for (let i = 0; i < 70; i++) brush(ctx, i % 2 ? '#646d78' : '#6f7883', 1.5, chance(i, 5) * w, chance(i, 6) * h, chance(i, 5) * w + 14, chance(i, 6) * h, 0.8);
+  for (let x = 0; x < w; x += RES) {
+    for (const [y, high] of [[1, 52], [68, h - 69]] as const) {
+      block(ctx, PLATE.plain, x + 1.5, y, RES - 3, high, 3, 0.2, 0.24);
+      for (const dx of [8, RES - 8]) for (const dy of [7, high - 7]) {
+        disc(ctx, PLATE.seam, x + dx, y + dy, 2.4);
+        disc(ctx, PLATE.light, x + dx - 0.7, y + dy - 0.7, 1);
+      }
+    }
+    // A grille below.
+    block(ctx, PLATE.dark, x + 10, 134, RES - 20, 19, 3, 0.1, 0.2);
+    for (const y of [139, 144, 149]) brush(ctx, PLATE.seam, 2, x + 13, y, x + RES - 13, y);
   }
-  dot(ctx, PLATE.seam, 0, 34, 40, 8); dot(ctx, LINE[0], 0, 36, 40, 4); dot(ctx, LINE[1], 0, 37, 40, 2);
-  dot(ctx, PLATE.dark, 6, 86, 28, 11); for (const y of [88, 91, 94]) dot(ctx, PLATE.seam, 7, y, 26, 1);
+  // A light all along it.
+  fill(ctx, PLATE.seam, 0, 54, w, 13);
+  fill(ctx, LINE[0], 0, 57, w, 7);
+  fill(ctx, LINE[1], 0, 59, w, 3);
+  footShade(ctx, w, h);
   return c;
 });
-/** The front of a bar: black, with a line of light. */
 export const barPicture = () => once('side bar', () => {
-  const [c, ctx] = blank(40, 26);
-  dot(ctx, IRON[0]!, 0, 0, 40, 26); dot(ctx, IRON[4]!, 0, 0, 40, 3); dot(ctx, IRON[5]!, 0, 0, 40, 1);
-  for (const x of [0, 20]) { dot(ctx, IRON[1]!, x + 1, 9, 18, 14); dot(ctx, IRON[2]!, x + 1, 9, 18, 1); }
-  dot(ctx, '#c22f86', 0, 4, 40, 3); dot(ctx, '#ff5cb8', 0, 5, 40, 1);
+  const [c, ctx] = canvas(RES, 0.65 * RES);
+  const h = c.height;
+  fill(ctx, IRON[0]!, 0, 0, RES, h);
+  block(ctx, IRON[4]!, 0, 0, RES, 7, 2, 0.34, 0.2);
+  for (const x of [0, RES / 2]) block(ctx, IRON[1]!, x + 2, 15, RES / 2 - 4, h - 19, 3, 0.2, 0.2);
+  fill(ctx, '#c22f86', 0, 8, RES, 5);
+  fill(ctx, '#ff5cb8', 0, 9.5, RES, 2);
   return c;
 });
 

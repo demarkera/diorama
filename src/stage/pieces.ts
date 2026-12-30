@@ -264,15 +264,18 @@ export const timberPicture = () => once('side timber', () => {
 });
 /** Large, smooth blocks. */
 export const ashlarPicture = () => once('side ashlar', () => {
-  const [c, ctx] = blank(64, 64);
-  dot(ctx, '#77736b', 0, 0, 64, 64);
-  for (let row = 0; row < 3; row++) for (let k = -1; k < 2; k++) {
-    const [x, y, high] = [k * 42 + row * 14 + 6, Math.round((row * 64) / 3), Math.round(((row + 1) * 64) / 3) - Math.round((row * 64) / 3)];
-    const v = 166 + Math.floor(chance(row, (k + 3) % 3, 5) * 26);
-    for (const over of [0, 64, -64]) {
-      dot(ctx, `rgb(${v},${v - 4},${v - 14})`, x + over + 1, y + 1, 40, high - 2);
-      dot(ctx, 'rgba(255,255,255,.3)', x + over + 1, y + 1, 40, 1); dot(ctx, 'rgba(0,0,0,.2)', x + over + 1, y + high - 2, 40, 1);
-      for (let i = 0; i < 8; i++) dot(ctx, i % 2 ? 'rgba(0,0,0,.1)' : 'rgba(255,255,255,.12)', x + over + 3 + chance(row, k, i) * 34, y + 3 + chance(i, k, row) * (high - 7), 4, 1);
+  const [c, ctx] = canvas(3.2 * RES, 1.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, '#77736b', 0, 0, w, h);
+  for (let row = 0; row < 3; row++) {
+    const [top, high] = [Math.round((row * h) / 3), Math.round(((row + 1) * h) / 3) - Math.round((row * h) / 3)];
+    for (let k = 0; k < 3; k++) {
+      const v = 166 + Math.floor(chance(row, k, 5) * 26);
+      const left = (k * w) / 3 + row * 23;
+      for (const over of [0, -w]) {
+        block(ctx, `rgb(${v},${v - 4},${v - 14})`, left + over + 1.5, top + 1.5, w / 3 - 3, high - 3, 4, 0.26, 0.2);
+        for (let i = 0; i < 4; i++) soft(ctx, i % 2 ? '#8b867c' : '#cfc9bc', left + over + 8 + chance(row, k, i) * (w / 3 - 16), top + 7 + chance(i, k, row) * (high - 14), 12, 7, 0.45);
+      }
     }
   }
   return c;

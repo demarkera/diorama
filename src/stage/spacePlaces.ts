@@ -2,8 +2,8 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { SPACE_BUILDS } from './figures/spaceThings.js';
-import { blank, chance, dot, DOTS, once, oval, type Ctx } from './pens.js';
-import { disc, earth, scatter, soft, stroke } from './softPens.js';
+import { chance, dot, DOTS, once, type Ctx } from './pens.js';
+import { RES, block, canvas, disc, earth, fill, footShade, line as brush, scatter, soft, stroke } from './softPens.js';
 
 const S = DOTS;
 /** They grow in three shapes. */
@@ -13,21 +13,26 @@ export const SPACE_FRONTS = solid.fronts;
 
 const [SEAM, PANEL, LIGHT, SHADE] = ['#4b505a', '#e2dccb', '#f5f1e4', '#c8c1af'] as const;
 const LINE = ['#a4521f', '#d9762f'] as const;
-/** White plates, an orange line along them, and a round window with the stars in it. */
 export const panelsPicture = () => once('side panels', () => {
-  const [c, ctx] = blank(80, 104);
-  dot(ctx, PANEL, 0, 0, 80, 104);
-  for (const [x, y, w, h] of [[0, 8, 40, 58], [40, 8, 40, 58], [0, 78, 27, 26], [27, 78, 26, 26], [53, 78, 27, 26]] as const) {
-    dot(ctx, SEAM, x, y, 1, h); dot(ctx, SEAM, x, y + h - 1, w, 1); dot(ctx, LIGHT, x + 1, y, w - 1, 1); dot(ctx, LIGHT, x + 1, y, 1, h - 1); dot(ctx, SHADE, x + w - 2, y + 1, 2, h - 2);
-    for (const dx of [4, w - 6]) for (const dy of [4, h - 7]) dot(ctx, SEAM, x + dx, y + dy, 2, 2);
+  const [c, ctx] = canvas(2 * RES, 2.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, SEAM, 0, 0, w, h);
+  for (const [x, y, wide, high] of [[0, 13, 64, 92], [64, 13, 64, 92], [0, 124, 43, h - 124], [43, 124, 42, h - 124], [85, 124, 43, h - 124]] as const) {
+    block(ctx, PANEL, x + 1, y, wide - 2, high, 5, 0.24, 0.2);
+    for (const dx of [7, wide - 7]) for (const dy of [7, high - 7]) disc(ctx, SEAM, x + dx, y + dy, 2.2);
   }
-  dot(ctx, SEAM, 0, 0, 80, 8); dot(ctx, '#8d939e', 0, 1, 80, 2); dot(ctx, '#6b717c', 0, 3, 80, 3);
-  dot(ctx, SEAM, 0, 66, 80, 12); dot(ctx, LINE[0], 0, 67, 80, 10); dot(ctx, LINE[1], 0, 68, 80, 7);
-  for (const [r, tone] of [[15, SEAM], [14, '#8d939e'], [11, SEAM], [10, '#131a33']] as const) oval(ctx, tone, 20, 36, r);
-  for (const [x, y, wide] of [[14, 32, 1], [22, 29, 1], [25, 39, 1], [17, 42, 1], [20, 36, 2]] as const) dot(ctx, '#e8f2ff', x, y, wide, wide);
+  block(ctx, '#8d939e', 0, 1, w, 8, 2, 0.2, 0.3);
+  fill(ctx, LINE[0], 0, 107, w, 15);
+  fill(ctx, LINE[1], 0, 109, w, 10);
+  // A window on the stars.
+  for (const [r, color] of [[23, SEAM], [21.5, '#8d939e'], [17, SEAM], [15.5, '#131a33']] as const) disc(ctx, color, 32, 58, r);
+  for (const [x, y, r] of [[24, 52, 1], [36, 47, 1], [41, 63, 1], [28, 68, 1], [33, 58, 2]] as const) disc(ctx, '#e8f2ff', x, y, r);
   // A small panel with lights, and a grille.
-  dot(ctx, SEAM, 52, 22, 18, 14); dot(ctx, '#23262e', 53, 23, 16, 12); for (const [k, tone] of ['#8cec60', '#54def6', '#e05048'].entries()) dot(ctx, tone, 55 + k * 5, 25, 3, 2); dot(ctx, '#54a6d8', 55, 30, 12, 3);
-  for (const y of [44, 47, 50, 53]) dot(ctx, SEAM, 52, y, 18, 1);
+  block(ctx, '#23262e', 82, 35, 30, 23, 3, 0.14, 0.14);
+  for (const [k, color] of ['#8cec60', '#54def6', '#e05048'].entries()) disc(ctx, color, 89 + k * 8, 41, 2.4);
+  block(ctx, '#54a6d8', 87, 48, 20, 6, 1, 0.2, 0.1);
+  for (const y of [70, 76, 82, 88]) brush(ctx, SEAM, 2.2, 83, y, 111, y);
+  footShade(ctx, w, h);
   return c;
 });
 

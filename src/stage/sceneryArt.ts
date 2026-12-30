@@ -15,14 +15,13 @@ import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
 import { barPicture, CITY_ABOVES, CITY_FRONTS, CITY_GROUNDS, CITY_KINDS, concretePicture, goesAcross, meshPicture, railingPicture, shining, steelPicture } from './cityPlaces.js';
-import { glassPicture, ribbedPicture } from './cityLarges.js';
 import { boardsPicture, hitchingPicture, swingFromAbove, swingPicture, WEST_ABOVES, WEST_FRONTS, WEST_GROUNDS, WEST_KINDS } from './westPlaces.js';
 import { bambooPicture, hullPicture, SEA_ABOVES, SEA_FRONTS, SEA_GROUNDS, SEA_KINDS } from './seaPlaces.js';
 import { panelsPicture, SPACE_ABOVES, SPACE_FRONTS, SPACE_GROUNDS, SPACE_KINDS } from './spacePlaces.js';
 import { NIGHT_ABOVES, NIGHT_FRONTS, NIGHT_GROUNDS, sootPicture, wallpaperPicture } from './nightPlaces.js';
 import { mudPicture, paintedPicture, TALE_ABOVES, TALE_FRONTS, TALE_GROUNDS, TALE_KINDS } from './talePlaces.js';
 import { barsPicture, PLACE_ABOVES, PLACE_FRONTS, PLACE_GROUNDS } from './places.js';
-import { ashlarPicture, PIECE_ABOVES, PIECE_FRONTS, PIECE_GROUNDS, portcullisPicture, rockPicture, shutFromAbove, timberPicture } from './pieces.js';
+import { IRON, ashlarPicture, PIECE_ABOVES, PIECE_FRONTS, PIECE_GROUNDS, portcullisPicture, rockPicture, shutFromAbove, timberPicture } from './pieces.js';
 
 const FRONT = 40;
 /** How many shapes the grown things have. */
@@ -229,18 +228,18 @@ const SIDE_ART: Record<Side, { picture(): HTMLCanvasElement; long: number; tall:
   planks: { picture: planksPicture, long: 1, tall: 0.6 },
   rock: { picture: rockPicture, long: 4, tall: 2.6 },
   timber: { picture: timberPicture, long: 4, tall: 2.6 },
-  ashlar: { picture: ashlarPicture, long: 1.6, tall: 1.6 },
-  concrete: { picture: concretePicture, long: 1.6, tall: 2.6 },
-  steel: { picture: steelPicture, long: 1, tall: 2.6 },
+  ashlar: { picture: ashlarPicture, long: 3.2, tall: 1.6 },
+  concrete: { picture: concretePicture, long: 4, tall: 2.6 },
+  steel: { picture: steelPicture, long: 2, tall: 2.6 },
   bar: { picture: barPicture, long: 1, tall: 0.65 },
   ribbed: { picture: ribbedPicture, long: 1, tall: 0.9 },
   glass: { picture: glassPicture, long: 1, tall: 0.9 },
-  boards: { picture: boardsPicture, long: 1, tall: 2.6 },
+  boards: { picture: boardsPicture, long: 4, tall: 2.6 },
   hull: { picture: hullPicture, long: 2, tall: 2.6 },
-  bamboo: { picture: bambooPicture, long: 1, tall: 2.6 },
+  bamboo: { picture: bambooPicture, long: 2, tall: 2.6 },
   panels: { picture: panelsPicture, long: 2, tall: 2.6 },
   painted: { picture: paintedPicture, long: 2, tall: 2.6 },
-  mud: { picture: mudPicture, long: 2, tall: 2.6 },
+  mud: { picture: mudPicture, long: 4, tall: 2.6 },
   soot: { picture: sootPicture, long: 2, tall: 2.6 },
   wallpaper: { picture: wallpaperPicture, long: 2, tall: 2.6 },
 };
@@ -285,28 +284,53 @@ export function brickPicture(): HTMLCanvasElement {
   return c;
 }
 function booksPicture(): HTMLCanvasElement {
-  const [c, ctx] = blank(40, 23);
-  dot(ctx, '#2a1b10', 0, 0, 40, 23);
+  const [c, ctx] = canvas(RES, (1.7 / 3) * RES);
+  fill(ctx, '#2a1b10', 0, 0, RES, c.height);
   const spines = ['#8c2f2a', '#2f5d7c', '#3f6b3a', '#b08a3a', '#5b3a6e', '#7a5230', '#a3a094'];
-  for (let x = 0, i = 0; x < 40; i++) {
-    const [w, h] = [3 + Math.floor(chance(i, 1) * 3), 13 + Math.floor(chance(i, 2) * 5)];
+  for (let x = 0, i = 0; x < RES; i++) {
+    const [w, h] = [5 + Math.floor(chance(i, 1) * 5), 21 + Math.floor(chance(i, 2) * 8)];
     const color = spines[Math.floor(chance(i, 3) * spines.length)]!;
-    dot(ctx, color, x, 19 - h, Math.min(w, 40 - x), h);
-    dot(ctx, 'rgba(255,255,255,.25)', x, 19 - h, 1, h);
-    dot(ctx, 'rgba(255,230,150,.6)', x + 1, 22 - h, Math.min(w - 1, 2), 1);
+    const wide = Math.min(w, RES - x);
+    block(ctx, color, x + 0.3, 30 - h, wide - 0.6, h, 1.5, 0.28, 0.25);
+    fill(ctx, '#ffe696', x + 1.5, 26, Math.max(1, wide - 3), 2, 0.65);
     x += w;
   }
-  dot(ctx, WOOD[3]!, 0, 19, 40, 4);
-  dot(ctx, WOOD[4]!, 0, 19, 40, 1);
+  block(ctx, WOOD[3]!, 0, 30, RES, c.height - 30, 1, 0.2, 0.25);
   return c;
 }
 function planksPicture(): HTMLCanvasElement {
-  const [c, ctx] = blank(40, 24);
-  for (let k = 0; k < 4; k++) { dot(ctx, WOOD[k % 2 ? 3 : 2]!, 0, k * 6, 40, 6); dot(ctx, WOOD[0]!, 0, k * 6 + 5, 40, 1); }
-  line(ctx, WOOD[4]!, 6, 20, 34, 4, 4);
-  for (const [x, y, w, h] of [[0, 0, 40, 4], [0, 20, 40, 4], [3, 0, 5, 24], [32, 0, 5, 24]] as const) { dot(ctx, WOOD[4]!, x, y, w, h); dot(ctx, WOOD[1]!, x, y + h - 1, w, 1); }
+  const [c, ctx] = canvas(RES, 0.6 * RES);
+  const [w, h] = [c.width, c.height];
+  fill(ctx, WOOD[0]!, 0, 0, w, h);
+  for (let k = 0; k < 4; k++) block(ctx, WOOD[k % 2 ? 3 : 2]!, 0, (k * h) / 4, w, h / 4 - 1, 1.5, 0.14, 0.18);
+  brush(ctx, WOOD[4]!, 6, 10, h - 7, w - 10, 7);
+  for (const [x, y, wide, high] of [[0, 0, w, 7], [0, h - 7, w, 7], [5, 0, 8, h], [w - 13, 0, 8, h]] as const) block(ctx, WOOD[4]!, x, y, wide, high, 2, 0.16, 0.24);
+  for (const x of [9, w - 9]) for (const y of [3.5, h - 3.5]) disc(ctx, WOOD[1]!, x, y, 1.6);
   return c;
 }
+/** The window of a car or of a shop: dark, with a little of the sky in it. */
+function glassPicture(): HTMLCanvasElement { return once('side glass', () => {
+  const [c, ctx] = canvas(RES, 0.9 * RES);
+  fill(ctx, '#141819', 0, 0, RES, c.height);
+  shape(ctx, '#8fb4c8', [[10, c.height], [28, 0], [40, 0], [22, c.height]], 0.12);
+  fill(ctx, IRON[1]!, 0, 0, RES, 3);
+  return c;
+}); }
+/** The side of a container: sheet metal in ribs. */
+function ribbedPicture(): HTMLCanvasElement { return once('side ribbed', () => {
+  const [c, ctx] = canvas(RES, 0.9 * RES);
+  const [dark, plain, light] = ['#24432f', '#3b6b4c', '#5c9470'];
+  fill(ctx, plain!, 0, 0, RES, c.height);
+  for (let x = 6; x < RES; x += 16) {
+    brush(ctx, light!, 4, x, 9, x, c.height - 11, 0.9);
+    brush(ctx, dark!, 4, x + 6, 9, x + 6, c.height - 11, 0.9);
+  }
+  scatter(1, 14, 95, 4, (x, y) => disc(ctx, dark!, x, Math.min(y, c.height - 12), 2.5, 1.2, 0.7));
+  block(ctx, IRON[1]!, 0, 0, RES, 7, 2, 0.3, 0.2);
+  fill(ctx, dark!, 0, c.height - 10, RES, 4);
+  fill(ctx, IRON[0]!, 0, c.height - 5, RES, 5);
+  return c;
+}); }
 /** A leaf of a door: one square wide, two high. */
 export const doorPicture = (dye: Dye | null = null) => dyed(dye, () => once('door', () => {
   const [c, ctx] = blank(36, 84);
