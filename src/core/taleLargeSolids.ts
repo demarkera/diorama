@@ -150,7 +150,11 @@ export const TALE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     s.tube(DARKWOOD, [0.1, 1.92, 0.55], [1.9, 1.92, 0.55], 0.06, 0.06, 8);
     s.block(DARKWOOD, 0.14, 0.03, 1.72, 0.08, 0.3, 1.19, 0.008);
     // The moon on it.
-    for (const [skin, x, z, r, y] of [['flat #4a2f66', 1, 0.82, 0.27, 0.125], [GOLD, 1, 0.82, 0.215, 0.132], ['flat #4a2f66', 1.09, 0.87, 0.175, 0.139]] as const) s.tube(skin, [x, 0.1, z], [x, y, z], r, r, 14);
+    for (const [skin, x, z, r, y] of [['flat #4a2f66', 1, 0.82, 0.27, 0.125], [GOLD, 1, 0.82, 0.215, 0.132], ['flat #4a2f66', 1.09, 0.87, 0.175, 0.139]] as const) {
+      s.tube(skin, [x, 0.1, z], [x, y, z], r, r, 14);
+      // And behind, for who comes from the head of the bed.
+      s.tube(skin, [2 - x, 0.04, z], [2 - x, 0.14 - y, z], r, r, 14);
+    }
     cloth(s, DARKWOOD, (u, v) => [0.14 + u * 1.72, 0.035, 1.19 + v * (0.04 + Math.sin(u * Math.PI) * 0.22)], 8, 1);
     s.tube(GOLD, [0.16, 0.07, 1.2], [1.84, 0.07, 1.2], 0.03, 0.03, 6);
   },
