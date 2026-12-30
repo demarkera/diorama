@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { DARK, GOLD, shade, STEEL } from '../people.js';
-import { BEAST_SHAPES, beastEyes, beastTeeth, brush, buildBeast, cord, dog, grazer, ratOf, type BeastShape } from './beast.js';
-import { calm, hoop, oozes, placed, round, upright, type Build } from './city.js';
+import { BEAST_SHAPES, beastEyes, beastTeeth, brush, buildBeast, cord, dog, grazer, loft, ratOf, type BeastShape } from './beast.js';
+import { calm, hoop, lit, made, oozes, placed, round, upright, type Build } from './city.js';
 import { BOTH, buildHead, eyesOf, wideHat } from './head.js';
 import { add, bend, between, joint, type Kit, type V } from './kit.js';
 import { fangs, maw, MONSTERS, vest, type Body, type Monster } from './monster.js';
@@ -17,6 +17,13 @@ const FIRE: Rgb = [255, 146, 50];
 export const wild = (build: Wild): Build => (kit, stance, accent) => build(kit, stance, accent);
 export const glows = (kit: Kit, build: () => void) => kit.kept(build);
 export const beast = (shape: BeastShape | ((accent: Rgb) => BeastShape), as: (s: Stance) => Stance = (s) => s): Build => (kit, stance, accent) => buildBeast(kit, typeof shape === 'function' ? shape(accent) : shape, as(stance));
+/** A lock of fur from its root to its end: round and pointed, where a flat spike was a board. */
+export const tuft = (kit: Kit, c: Rgb, root: V, tip: V, r: number) => {
+  // Out from the body first, then down: it curves.
+  const [x, y, z] = between(root, tip, 0.5);
+  const bend: V = [x + (tip[0] - root[0]) * 0.2, y + (root[1] - tip[1]) * 0.1, z + (tip[2] - root[2]) * 0.2];
+  kit.as('fur', () => loft(kit, c, [[root, r * 0.85, r], [bend, r * 0.68, r * 0.8], [tip, r * 0.08, r * 0.1]], 7));
+};
 /** Puffs, each larger than the last. */
 const smoke = (kit: Kit, from: V, c: Rgb, n = 4) => glows(kit, () => { for (let k = 0; k < n; k++) kit.next().ball(shade(c, 1 - k * 0.05), add(from, [-k * k * 1.5 - k * 2, 5 + k * 6.4, (k % 2 ? 1.4 : -1.4) * k * 0.6]), 3.4 + k * 1.5); });
 
@@ -58,7 +65,11 @@ const longhorn: BeastShape = {
 const GRIZZLY: Rgb = [138, 100, 66];
 const humpedBear: BeastShape = {
   ...BEAST_SHAPES.bear, fur: GRIZZLY, back: 73, long: 45, legs: 8.4, chest: 26,
-  coat(kit, f, top) { kit.next().ball(shade(f, 1.16), add(top(0.84), [0, -5, 0]), [15, 12, 15]); for (let k = 0; k < 9; k++) { const t = (k / 8 - 0.5) * 2.8; kit.next().spike(shade(f, k % 2 ? 0.76 : 1.3), add(top(1), [10, -16 - Math.cos(t) * 8, Math.sin(t) * 14]), add(top(1), [13, -32 - Math.cos(t) * 5, Math.sin(t) * 18]), 5.4); } },
+  // The hump is its shoulders: the back rises to it, and a mass of muscle goes from there down into the neck.
+  form: [[1, 1, 1], [0.96, 1.02, 0.98], [0.98, 1.04, 1], [1.46, 1.06, 1.06], [1.06, 0.96, 0.94]],
+  coat(kit, f, top, thick) {
+    loft(kit, f, ([[0.5, 7, 0.3], [0.68, 8, 0.5], [0.84, 8.4, 0.58], [0.98, 8, 0.52], [1.14, 7, 0.36]] as const).map(([q, deep, wide]): [V, number, number] => [add(top(q), [0, 1.6 - deep, 0]), deep, thick(q) * wide]), 9);
+  },
 };
 /** With the horns of a small deer. `old`: with a beard, and glasses to read with. */
 const hornedHare = (fur: Rgb, old: boolean): BeastShape => ({
@@ -99,8 +110,8 @@ const boilerBull = beast((accent) => ({
     for (const s of BOTH) {
       kit.next().pipe(STEEL, [[-1, 8, s * 9], [0, 11, s * 18], [5, 15, s * 24]], 4, 3);
       kit.spike([222, 228, 236], [4, 14.4, s * 23.6], [18, 24, s * 27], 3);
-      glows(kit, () => { kit.next().ball(FIRE, [21, -6, s * 3.6], [1.2, 1.8, 1.8]); if (open) kit.next().spike([236, 236, 240], [21, -6, s * 3.6], [38, -9, s * 11], -3.4); });
-      if (!closed) glows(kit, () => kit.next().ball(FIRE, [9, 4, s * 9], [3, 2.6, 2.6]));
+      lit(kit, () => { kit.next().ball(FIRE, [21, -6, s * 3.6], [1.2, 1.8, 1.8]); if (open) kit.next().spike([236, 236, 240], [21, -6, s * 3.6], [38, -9, s * 11], -3.4); });
+      if (!closed) lit(kit, () => kit.next().ball(FIRE, [9, 4, s * 9], [3, 2.6, 2.6]));
       else kit.next().box(DARK, [9, 4, s * 10], [4, 1.2, 2]);
     }
     hoop(kit, GOLD, [22.4, -12, 0], 4, 1, 'x', 10);
@@ -110,7 +121,7 @@ const boilerBull = beast((accent) => ({
     // Rings with rivets round the boiler, and between two of them the fire.
     for (const q of [0.02, 0.5, 0.98]) { const [x, y] = [top(q)[0], top(q)[1] - thick(q)]; kit.next().rod(q === 0.5 ? accent : shade(f, 0.7), Array.from({ length: 17 }, (_, n): V => { const t = (n / 16) * Math.PI * 2; return [x, y + Math.cos(t) * thick(q) * 1.02, Math.sin(t) * thick(q) * 0.83]; }), 2.4); kit.next(); for (let n = 0; n < 10; n++) { const t = (n / 10) * Math.PI * 2; kit.ball(GOLD, [x, y + Math.cos(t) * thick(q) * 1.1, Math.sin(t) * thick(q) * 0.91], 1.3); } }
     const door = add(top(0.26), [0, -thick(0.26) * 0.9, 0]);
-    glows(kit, () => { for (const s of BOTH) for (const n of [-1, 0, 1]) kit.next().box(FIRE, add(door, [n * 3.6, 0, s * thick(0.26) * 0.8]), [2, 8, 2]); });
+    lit(kit, () => { for (const s of BOTH) for (const n of [-1, 0, 1]) kit.next().box(FIRE, add(door, [n * 3.6, 0, s * thick(0.26) * 0.8]), [2, 8, 2]); });
     const pipe = top(0.72);
     kit.next().limb(shade(f, 0.6), add(pipe, [0, -4, 0]), add(pipe, [-1, 15, 0]), 4.4, 4.4);
     kit.next().limb(shade(f, 0.8), add(pipe, [-1, 15, 0]), add(pipe, [-1.2, 21, 0]), 5, 7.4);
@@ -121,7 +132,7 @@ const boilerBull = beast((accent) => ({
 const [MIST, SHROUD]: [Rgb, Rgb] = [[132, 160, 172], [58, 62, 84]];
 const cloakedRider = beast((accent) => ({
   fur: MIST, long: 41, back: 58, rump: 13, chest: 13.6, legs: 3.4, paw: 'hooves', neck: [23, 19], thick: 7.2, tail: brush(4, 28, [206, 232, 236]),
-  head: grazer({ mane: [210, 234, 238] }, (kit) => { for (const s of BOTH) glows(kit, () => kit.next().ball([130, 255, 220], [7, 2.2, s * 6.4], 2)); }),
+  head: grazer({ mane: [210, 234, 238] }, (kit) => { for (const s of BOTH) lit(kit, () => kit.next().ball([130, 255, 220], [7, 2.2, s * 6.4], 2)); }),
   coat(kit, _f, top) {
     const seat = top(0.5);
     kit.next().sheet(accent, [[-13, 0], [-6, 1.6], [6, 1.6], [13, 0]].map(([z, y]) => [-9, 0, 9].map((x): V => add(seat, [x, y! - Math.abs(z!) * 0.7, z!]))));
@@ -133,7 +144,7 @@ const cloakedRider = beast((accent) => ({
     kit.within(new THREE.Matrix4().makeTranslation(...add(seat, [3, 37, 0])).multiply(new THREE.Matrix4().makeScale(0.78, 0.78, 0.78)), () => {
       kit.next().ball(shade(SHROUD, 0.5), [0, 0, 0], [9.6, 11, 9.4]);
       kit.next().limb(accent, [0.6, -12, 0], [1, -5, 0], 9.6, 9.8);
-      glows(kit, () => { for (const s of BOTH) kit.next().ball([130, 255, 220], [9.4, 1, s * 3.8], [1.4, 1.8, 2.2]); });
+      lit(kit, () => { for (const s of BOTH) kit.next().ball([130, 255, 220], [9.4, 1, s * 3.8], [1.4, 1.8, 2.2]); });
       wideHat(kit, shade(SHROUD, 0.8), [170, 214, 214]);
     });
   },
@@ -233,7 +244,7 @@ const lampMiner: Monster = {
     kit.next().ball([196, 160, 70], [-0.8, 5.6, 0], [12.4, 9.6, 12]);
     kit.next().limb([176, 140, 58], [0, 4.4, 0], [0, 6.2, 0], 14.6, 13.6);
     kit.next().limb(STEEL, [9.4, 9.4, 0], [14.4, 10, 0], 3.6, 4.4);
-    glows(kit, () => { kit.next().ball([255, 226, 130], [14.8, 10, 0], [1.4, 3.6, 3.6]); });
+    lit(kit, () => { kit.next().ball([255, 226, 130], [14.8, 10, 0], [1.4, 3.6, 3.6]); });
   },
   dress(b) {
     const { kit, on, trunk } = b;
@@ -355,30 +366,30 @@ const lampEngine: Build = (kit, stance, accent) => {
         kit.next();
         for (const o of [0, 1, 2]) { const t = turn + (o * Math.PI) / 3; kit.limb(shade(IRON, 1.3), [x - Math.cos(t) * r * 0.8, r - Math.sin(t) * r * 0.8, s * 21.8], [x + Math.cos(t) * r * 0.8, r + Math.sin(t) * r * 0.8, s * 21.8], 0.9, 0.9); }
       }
-      kit.next().limb(STEEL, [-31, 11 + Math.sin(turn) * 5, s * 23.4], [10, 11 + Math.sin(turn) * 5, s * 23.4], 1.6, 1.6);
+      kit.as('metal', () => kit.next().limb(STEEL, [-31, 11 + Math.sin(turn) * 5, s * 23.4], [10, 11 + Math.sin(turn) * 5, s * 23.4], 1.6, 1.6));
     }
     kit.next().box(shade(IRON, 0.7), [-4, 17, 0], [72, 6, 30]);
     kit.next().limb(IRON, [-18, 34, 0], [28, 34, 0], 15, 15);
-    for (const x of [-14, 0, 14]) hoop(kit, GOLD, [x, 34, 0], 15.2, 1.4, 'x', 18);
+    for (const x of [-14, 0, 14]) kit.as('metal', () => hoop(kit, GOLD, [x, 34, 0], 15.2, 1.4, 'x', 18));
     // The cab, and in its window what drives.
     kit.next().box(accent, [-32, 40, 0], [20, 40, 34]);
     kit.next().box(shade(IRON, 0.6), [-32, 62, 0], [27, 4, 40]);
-    glows(kit, () => { for (const s of BOTH) kit.next().box(ghost, [-32, 48, s * 17.2], [10, 11, 1.4]); });
+    lit(kit, () => { for (const s of BOTH) kit.next().box(ghost, [-32, 48, s * 17.2], [10, 11, 1.4]); });
     kit.next().limb(shade(IRON, 0.7), [18, 47, 0], [18, 62, 0], 4.6, 4.6);
     kit.next().limb(shade(IRON, 0.8), [18, 62, 0], [18, 74, 0], 5, 10.4);
     kit.next().limb([40, 38, 44], [18, 74, 0], [18, 75, 0], 9, 9);
-    kit.next().ball(GOLD, [0, 50, 0], [5, 6, 5]);
+    kit.as('metal', () => kit.next().ball(GOLD, [0, 50, 0], [5, 6, 5]));
     if (stance !== 'down') smoke(kit, [17, 74, 0], [150, 176, 164], roars(stance) ? 5 : 4);
     // Its face: two lamps, and a grate that opens.
     kit.next().limb(shade(IRON, 1.25), [28, 34, 0], [31, 34, 0], 15.6, 14.4);
     for (const s of BOTH) {
-      kit.next().limb(GOLD, [29, 42, s * 7.4], [34, 42, s * 7.4], 5.6, 6.2);
+      kit.as('metal', () => kit.next().limb(GOLD, [29, 42, s * 7.4], [34, 42, s * 7.4], 5.6, 6.2));
       if (shut(stance)) kit.next().limb([70, 74, 80], [34, 42, s * 7.4], [34.6, 42, s * 7.4], 5, 5);
-      else glows(kit, () => { kit.next().ball([255, 240, 170], [34, 42, s * 7.4], [2, 5, 5]); kit.next().ball(DARK, [35.6, 41.4, s * 6.8], [0.9, 2, 2]); });
+      else lit(kit, () => { kit.next().ball([255, 240, 170], [34, 42, s * 7.4], [2, 5, 5]); kit.next().ball(DARK, [35.6, 41.4, s * 6.8], [0.9, 2, 2]); });
       kit.next().box(shade(IRON, 0.5), [35, 48.6, s * 7.4], [3, 2.6, 13], [s * -0.34, 0, 0]);
     }
     const open = roars(stance) ? 8 : 4;
-    glows(kit, () => { kit.next().ball(ghost, [31, 28.6, 0], [2.4, open, 10]); });
+    lit(kit, () => { kit.next().ball(ghost, [31, 28.6, 0], [2.4, open, 10]); });
     kit.next();
     for (const z of [-7, -3.5, 0, 3.5, 7]) kit.limb([44, 42, 50], [33.4, 28.6 - open, z], [33.4, 28.6 + open, z], 1, 1);
     // The cowcatcher.
@@ -391,7 +402,7 @@ const lampEngine: Build = (kit, stance, accent) => {
 export const WEST = {
   'sand-rat': beast(sandRat), 'dust-bat': wild(batOf([150, 122, 98], [104, 74, 62])), 'lean-dog': beast(leanDog), 'hairy-spider': wild(spiderOf([112, 72, 44], [226, 142, 62], true)), longhorn: beast(longhorn),
   rattler: wild(snakeOf([184, 146, 94], [238, 220, 172], 'rattle')), 'humped-bear': beast(humpedBear), 'horned-hare': beast(hornedHare([178, 140, 98], false)), 'old-hare': beast(hornedHare([172, 166, 160], true)),
-  'boiler-bull': boilerBull, 'cloaked-rider': cloakedRider, 'bald-bird': baldBird, 'feathered-ghost': wild(featheredGhost),
-  'hat-bones': upright(hatBones), 'lamp-miner': upright(lampMiner), 'sand-ghoul': upright(sandGhoul), 'plaid-giant': upright(plaidGiant), 'flowered-cactus': upright(floweredCactus), 'tar-witch': upright(tarWitch), 'lamp-engine': lampEngine,
+  'boiler-bull': made('metal', boilerBull), 'cloaked-rider': cloakedRider, 'bald-bird': baldBird, 'feathered-ghost': wild(featheredGhost),
+  'hat-bones': upright(hatBones), 'lamp-miner': upright(lampMiner), 'sand-ghoul': upright(sandGhoul), 'plaid-giant': upright(plaidGiant), 'flowered-cactus': upright(floweredCactus), 'tar-witch': upright(tarWitch), 'lamp-engine': made('paint', lampEngine),
 } satisfies Record<string, Build>;
 export type WestName = keyof typeof WEST;

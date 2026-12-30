@@ -5,12 +5,15 @@
 import type { Rgb } from './looks.js';
 import { css } from './people.js';
 import { paintedBy, type Ctx } from './pens.js';
+import type { Stuff } from './figures/photo.js';
 
 export type V = [number, number, number];
 /** The parts that figures/kit.ts has too: a square of the map is 100 wide, the front looks along x, and it stands on y = 0. */
 export interface Shaper {
   /** What comes from here on is a thing of its own: a line goes round it. */
   next(): this;
+  /** What the parts of `build` are made of in the sharp photo (figures/photo.ts); the flat map only builds them. */
+  as(made: Stuff, build: () => void): void;
   ball(c: Rgb, at: V, r: number | V): void;
   box(c: Rgb, at: V, size: V, turn?: V): void;
   limb(c: Rgb, a: V, b: V, r1: number, r2: number): void;
@@ -42,6 +45,7 @@ class Flat implements Shaper {
   readonly faces: Face[] = [];
   private part = 0;
   next() { this.part++; return this; }
+  as(_made: Stuff, build: () => void) { build(); }
   private face(color: Rgb, way: V, ...at: V[]) { for (let i = 2; i < at.length; i++) this.faces.push({ at: [at[0]!, at[i - 1]!, at[i]!], way, color, part: this.part }); }
   ball(c: Rgb, at: V, r: number | V) {
     const [rx, ry, rz] = typeof r === 'number' ? [r, r, r] : r;

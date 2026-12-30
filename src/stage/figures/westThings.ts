@@ -4,6 +4,7 @@ import type { Rgb } from '../looks.js';
 import { shade } from '../people.js';
 import type { Shaper, Solid, V } from '../solid.js';
 import { around, lathe, ring, slab, up } from './shapes.js';
+import { madeOf } from './cityThings.js';
 
 const BOTH = [1, -1] as const;
 const OAK: Rgb = [138, 94, 56];
@@ -358,8 +359,13 @@ const vulture: Solid = (kit) => {
   kit.next().ball(plume!, [-4, 46, 0], [12, 14, 11]);
   kit.next().limb(plume!, [-12, 40, 0], [-26, 24, 0], 7, 5);
   for (const s of BOTH) {
-    kit.next().rod(shade(plume!, 1.12), [[-3, 56, s * 9], [-4, 66, s * 24], [-6, 60, s * 40]], 4);
-    for (let k = 0; k < 6; k++) kit.next().limb(shade(plume!, k % 2 ? 0.82 : 0.98), [-5, 60 + (k < 3 ? k : 5 - k) * 1.6, s * (12 + k * 5.6)], [-9, 32 - k * 0.6 + (k > 3 ? 8 : 0), s * (14 + k * 6.8)], 3.6, 1.6);
+    // Long feathers side by side, each with a rounded end, and the short ones over their roots.
+    for (let k = 0; k < 6; k++) {
+      const [from, to]: V[] = [[-5, 61 + (k < 3 ? k : 5 - k) * 1.6, s * (11 + k * 5.6)], [-9 - (k % 2), 32 - k * 0.6 + (k > 3 ? 8 : 0), s * (14 + k * 6.8)]];
+      const along: V = [to![0] - from![0], to![1] - from![1], to![2] - from![2]]; const long = Math.hypot(...along);
+      kit.next().plate(shade(plume!, k % 2 ? 0.82 : 0.98), [[-3.2, 0], [3.2, 0], [4.4, long * 0.7], [2.6, long * 0.95], [0, long], [-2.6, long * 0.95], [-4.4, long * 0.7]], from!, along, [0, -along[2], along[1]], 1.8 + (k % 2) * 0.4);
+    }
+    kit.next().rod(shade(plume!, 1.12), [[-3, 56, s * 9], [-4, 66, s * 24], [-6, 60, s * 40]], 4.4);
   }
   kit.next();
   around(9, (c, s) => kit.ball([232, 226, 212], [4 + c * 5, 58, s * 7], 3.4));
@@ -378,7 +384,27 @@ const armadillo: Solid = (kit) => {
   kit.next().limb(shell!, [-26, 13, 0], [-37, 7, 2], 5, 3); kit.spike(shell!, [-37, 7, 2], [-49, 3, 7], 3);
 };
 
-export const WEST_BUILDS = {
+export const WEST_BUILDS = madeOf({
   cactus, pricklyPear, tumbleweed, rockSpire, waterTrough, handPump, telegraphPole, porchPost, trackBuffer, cardTable, rockingChair, safe, dynamite, suitcases, piano, spittoon,
   wantedBoard, townClock, wheeledClock, saddleRack, mineWinch, goldSluice, cowSkull, railSignal, hornedHare, prairieWolf, vulture, armadillo,
-} satisfies Partial<Record<Thing, Solid>>;
+} satisfies Partial<Record<Thing, Solid>>, [
+  ['wood', [OAK, DARK_OAK, PALE_OAK]],
+  ['metal', [IRON, DARK_IRON, STEEL, BRASS]],
+  ['slime', [WATER]],
+  ['leather', [HIDE]],
+  ['stone', [DUST, BONE]],
+], {
+  tumbleweed: [['wood', [[150, 118, 70], [198, 166, 108]]]],
+  rockSpire: [['stone', [[176, 98, 62]]]],
+  handPump: [['stone', [[150, 142, 128]]]],
+  telegraphPole: [['slime', [[108, 178, 158]]]],
+  cardTable: [['fur', [[58, 112, 74]]]],
+  mineWinch: [['cloth', [[198, 168, 116]]]],
+  goldSluice: [['metal', [[238, 190, 66]]]],
+  cowSkull: [['stone', [BONE]]],
+  railSignal: [['glow', [[255, 92, 70]]], ['wood', [[228, 222, 206]]]],
+  hornedHare: [['fur', [[176, 146, 104], [240, 232, 214]]], ['wood', [[128, 84, 48]]], ['eye', [INK]]],
+  prairieWolf: [['fur', [[172, 138, 92], [232, 218, 190], [112, 76, 58]]], ['eye', [INK]]],
+  vulture: [['feather', [[84, 66, 48], [232, 226, 212]]], ['hide', [[206, 118, 104], [176, 152, 112]]], ['stone', [[224, 204, 156]]], ['wood', [[118, 112, 104]]], ['eye', [INK]]],
+  armadillo: [['scale', [[150, 124, 92]]], ['hide', [[206, 144, 112]]], ['eye', [INK]]],
+});

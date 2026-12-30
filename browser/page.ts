@@ -5,7 +5,9 @@ import { flatRelief, withScenery } from '../src/core/mapRelief.js';
 import { changeScenery, THING_IDS, THINGS, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
 import { guessOf, OUTFITS } from '../src/core/recapLooks.js';
 import { BESTIARY } from '../src/stage/bestiary.js';
-import { BUILDS, takePhotos } from '../src/stage/figures/built.js';
+import { BUILDS, holdPhotos, kept, photoBytes, photosTaken, takePhotos } from '../src/stage/figures/built.js';
+import { photographRound, photosReady } from '../src/stage/figures/kit.js';
+import type { Stuff } from '../src/stage/figures/photo.js';
 import { CREATURES, figureOf, STANCES, under } from '../src/stage/figures/index.js';
 import { paintMap } from '../src/stage/mapPicture.js';
 import { buildStage } from '../src/stage/scene.js';
@@ -69,6 +71,178 @@ const photos = () => (Object.keys(BUILDS) as Thing[]).flatMap((thing) => Array.f
     return { body, edge, print: printOf(d) };
   }) };
 }));
+
+/** Every thing of this part with all its light, from the front and from a quarter round: what is wrong with a picture of it. */
+function sharpThings(part: number, parts: number) {
+  return sharply(() => (Object.keys(BUILDS) as Thing[]).filter((_, i) => i % parts === part).flatMap((thing) => {
+    const made = takePhotos(thing, 0);
+    if (!made || made.dots !== 2) return [`${thing}: no sharp photo`];
+    const [w, h] = [made.picture.width / made.sides, made.picture.height];
+    const ctx = made.picture.getContext('2d')!;
+    return (made.sides > 1 ? [0, 2] : [0]).flatMap((side) => {
+      const d = ctx.getImageData(side * w, 0, w, h).data;
+      let [body, edge] = [0, false];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]! > 127) { body++; if (!x || !y || x === w - 1 || y === h - 1) edge = true; }
+      return body < 100 || edge ? [`${thing}, side ${side}: ${body} dots${edge ? ', cut' : ''}`] : [];
+    });
+  }));
+}
+
+/** One ball of each material, all of one color: how each looks in the sharp photo, and its mean lightness. */
+function materials(all: Stuff[]) {
+  return sharply(() => all.map((stuff) => {
+    const { picture } = photographRound((kit) => kit.as(stuff, () => kit.ball([150, 120, 90], [0, 30, 0], 30)), 100 / 48, 0.35, [1])!;
+    return printOf(picture.getContext('2d')!.getImageData(0, 0, picture.width, picture.height).data);
+  }));
+}
+
+/** The mean color of the lit third of a white, of a light grey and of a painted blue ball, photographed as a thing is. */
+function whites() {
+  return sharply(() => ([[[236, 236, 236], 'cloth'], [[192, 192, 192], 'cloth'], [[40, 90, 170], 'paint']] as const).map(([color, stuff]) => {
+    const { picture } = photographRound((kit) => kit.as(stuff, () => kit.ball([...color], [0, 30, 0], 30)), 100 / 48, 0.35, [1])!;
+    const d = picture.getContext('2d')!.getImageData(0, 0, picture.width, picture.height).data;
+    const all: number[][] = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 250) all.push([d[i]!, d[i + 1]!, d[i + 2]!]);
+    const top = all.sort((a, b) => b[0]! + b[1]! + b[2]! - a[0]! - a[1]! - a[2]!).slice(0, all.length / 3);
+    return [0, 1, 2].map((k) => Math.round(top.reduce((sum, c) => sum + c[k]!, 0) / top.length));
+  }));
+}
+
+/** How many dots of a thing are bright, for each dot it has: in the plain photo and in the sharp one. */
+function lit(things: Thing[]) {
+  const bright = (thing: Thing, shape: number) => {
+    const made = takePhotos(thing, shape)!;
+    const d = made.picture.getContext('2d')!.getImageData(0, 0, made.picture.width, made.picture.height).data;
+    let [body, light] = [0, 0];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 127) { body++; if (Math.max(d[i]!, d[i + 1]!, d[i + 2]!) > 200) light++; }
+    return light / body;
+  };
+  // Two kinds, or the second look would find the first one's photo.
+  return things.map((thing) => ({ thing, plain: bright(thing, 0), sharp: sharply(() => bright(thing, 1)) }));
+}
+
+/** With room for little: what stands on a map stays, what was taken long ago goes. */
+function memory() {
+  return sharply(() => {
+    const limit = kept.bytes;
+    const chair = takePhotos('chair', 0)!;
+    const release = holdPhotos(chair);
+    takePhotos('cage', 0);
+    kept.bytes = photoBytes();
+    for (const thing of ['chest', 'barrel', 'statue', 'throne'] as const) takePhotos(thing, 0);
+    const made = { chair: photosTaken('chair', 0) === chair, cage: !!photosTaken('cage', 0) };
+    release();
+    kept.bytes = limit;
+    return made;
+  });
+}
+
+/** How many textures the card drops when a thing goes off the map, and how many it holds for a map with nothing built. */
+function dropped() {
+  let deleted = 0;
+  const real = WebGL2RenderingContext.prototype.deleteTexture;
+  WebGL2RenderingContext.prototype.deleteTexture = function (t) { deleted++; real.call(this, t); };
+  const { stage, shoot } = open(putting([{ thing: 'statue', x: 10, y: 10 }, { thing: 'chest', x: 12, y: 10 }]));
+  stage.settle();
+  shoot();
+  const before = deleted;
+  const left = putting([{ thing: 'chest', x: 12, y: 10 }]).reduce<Scenery | null>((s, c) => changeScenery(s, COLS, ROWS, c), null);
+  stage.raise(withScenery(flatRelief(COLS, ROWS), { cols: COLS, scenery: left }), left, false, {});
+  shoot();
+  const gone = deleted - before;
+  stage.dispose();
+  WebGL2RenderingContext.prototype.deleteTexture = real;
+  return gone;
+}
+
+/** The browser takes every drawing context away, as after a driver's restart: what is kept, and what is taken after. */
+async function lose() {
+  const contexts: WebGL2RenderingContext[] = [];
+  const real = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...a: unknown[]) {
+    const ctx = (real as (...a: unknown[]) => unknown).call(this, kind, ...a);
+    if (kind === 'webgl2' && ctx) contexts.push(ctx as WebGL2RenderingContext);
+    return ctx;
+  } as typeof real;
+  settings.photos = 'sharp';
+  const wolf = figureOf({ creature: 'wolf', accent: [90, 120, 200] });
+  takePhotos('chair', 0);
+  wolf.photo('idle', 1);
+  HTMLCanvasElement.prototype.getContext = real;
+  for (const gl of contexts) gl.getExtension('WEBGL_lose_context')?.loseContext();
+  await new Promise((done) => setTimeout(done, 100));
+  const kept = { thing: !!photosTaken('chair', 0), figure: !!wolf.has!('idle', 1) };
+  const c = takePhotos('chair', 0)?.picture;
+  const again = !!c && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  settings.photos = 'plain';
+  return { kept, again };
+}
+
+/** Whether the sharp studio is made beside the page: not ready at once, and ready after a while. */
+async function warming() {
+  settings.photos = 'sharp';
+  const at = photosReady();
+  for (let n = 0; n < 600 && !photosReady(); n++) await new Promise((done) => setTimeout(done, 100));
+  const then = photosReady();
+  const start = performance.now();
+  figureOf({ creature: 'wolf', accent: [90, 120, 200] }).photo('idle', 1);
+  const first = performance.now() - start;
+  settings.photos = 'plain';
+  return { at, then, first };
+}
+
+/**
+ * A card that needs `ms` for the programs of the sharp light, on every PC: who asks whether they are ready is told no
+ * until then, and who asks what only a ready program can answer stands there until then, as with a real card.
+ */
+function slowCard(ms: number) {
+  const gl = WebGL2RenderingContext.prototype;
+  const linked = new WeakMap<WebGLProgram, number>();
+  const { linkProgram, getProgramParameter, getProgramInfoLog } = gl;
+  gl.linkProgram = function (program) {
+    linkProgram.call(this, program);
+    if (this.getAttachedShaders(program)!.some((shader) => /\bgrains\b|\btC\b/.test(this.getShaderSource(shader)!))) linked.set(program, performance.now() + ms);
+  };
+  const stand = (program: WebGLProgram) => { while (performance.now() < (linked.get(program) ?? 0)) { /* the page stands */ } };
+  gl.getProgramParameter = function (program, name) {
+    // COMPLETION_STATUS_KHR: asked without waiting.
+    if (name === 0x91b1) return performance.now() >= (linked.get(program) ?? 0) && getProgramParameter.call(this, program, name);
+    stand(program);
+    return getProgramParameter.call(this, program, name);
+  };
+  gl.getProgramInfoLog = function (program) { stand(program); return getProgramInfoLog.call(this, program); };
+}
+/**
+ * A live table with one token, on a page that has taken no photo yet: the longest time it stood still until the token had
+ * its photo. `loaded`: its sprite is made first, as a page does; else it is there already and only the stage is new.
+ */
+async function cold(loaded: boolean) {
+  const actor = { ...pair()[0]!, id: 'h', name: 'Wolf', hero: false, art: 'wolf-head' };
+  // Its drawing, of the plain studio, is not the photo of the figure that stands in the other case.
+  let sprite: Awaited<ReturnType<typeof spriteOf>> = loaded ? undefined! : { ...(await spriteOf({ ...actor, art: 'spider-face', name: 'Spider' }, [])), figure: figureOf({ creature: 'wolf', accent: [200, 40, 40] }) };
+  slowCard(1500);
+  settings.photos = 'sharp';
+  let [last, longest] = [performance.now(), 0];
+  const frame = () => new Promise<void>((done) => requestAnimationFrame(() => { const now = performance.now(); [longest, last] = [Math.max(longest, now - last), now]; done(); }));
+  await frame();
+  if (loaded) {
+    // The page goes on while the sprite is made.
+    let made = false;
+    const making = spriteOf(actor, []).then((s) => { sprite = s; made = true; });
+    while (!made) await frame();
+    await making;
+  }
+  const stage = buildStage({ recap: { cast: [actor], beats: [], result: { rounds: 0, won: null, lastBlow: null, dealt: {}, felled: {}, downed: [] } }, relief: flatRelief(COLS, ROWS), scenery: null, own: {}, map: paintMap(null, { cols: COLS, rows: ROWS }, 8, null), cols: COLS, rows: ROWS, sprites: new Map([['h', sprite]]) } as unknown as Parameters<typeof buildStage>[0]);
+  const actors = [{ id: 'h', x: 10, y: 10, pose: 'idle', part: 0, here: true, shown: 1, health: 1, out: false, lying: false, dead: false, high: 0, looks: { x: 1, y: 0 } }];
+  const draw = () => stage.draw({ index: 0, part: 0, shot: { start: 0, seconds: 1, beat: null, kind: 'beat' }, actors } as unknown as Parameters<typeof stage.draw>[0], 0, { x: 10, y: 10, z: 0.6, angle: Math.PI / 2, far: 4, high: 2 });
+  const shown = () => [0, 1, 2, 3, 4, 5, 6, 7].some((side) => sprite.figure!.has!('idle', side));
+  for (let n = 0; n < 400 && (draw() || !shown()); n++) await frame();
+  for (let n = 0; n < 3; n++) await frame();
+  const made = { longest, shown: shown() };
+  stage.dispose();
+  settings.photos = 'plain';
+  return made;
+}
 
 let calls = 0;
 for (const name of ['drawElementsInstanced', 'drawArraysInstanced'] as const) {
@@ -392,6 +566,6 @@ function noFloats(n: number) {
   } finally { WebGL2RenderingContext.prototype.getExtension = real as typeof WebGL2RenderingContext.prototype.getExtension; }
 }
 
-const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs };
+const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, lose, memory, dropped, warming, cold };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

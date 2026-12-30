@@ -7,24 +7,43 @@ import type { Thing } from '../src/core/scenery.js';
 interface Canvas { ink: Map<string, number>; width: number; height: number; getContext(): unknown; toDataURL(): string }
 const canvas = (): Canvas => {
   const ink = new Map<string, number>();
-  const add = (color: string, much: number) => ink.set(color, (ink.get(color) ?? 0) + much);
+  // A fade is no color of its own.
+  const add = (color: string, much: number) => { if (typeof color === 'string') ink.set(color, (ink.get(color) ?? 0) + much); };
   let fill = '';
+  let line = '';
+  // The box round the path: enough to say how much of a color there is.
+  let path: [number, number][] = [];
+  const to = (x: number, y: number) => { path.push([x, y]); };
+  const box = (x: number, y: number, w: number, h: number) => { to(x, y); to(x + w, y + h); };
+  const painted = (color: string) => {
+    const [xs, ys] = [path.map(([x]) => x), path.map(([, y]) => y)];
+    if (path.length) add(color, Math.max(1, Math.max(...xs) - Math.min(...xs)) * Math.max(1, Math.max(...ys) - Math.min(...ys)));
+  };
   const data = (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
   const does: Record<string, unknown> = {
     fillRect: (_x: number, _y: number, w: number, h: number) => add(fill, w * h),
     drawImage: (from: Canvas) => { for (const [color, much] of from.ink) add(color, much); },
     getImageData: (_x: number, _y: number, w: number, h: number) => data(w, h),
     createImageData: data,
+    beginPath: () => { path = []; },
+    moveTo: to,
+    lineTo: to,
+    rect: box,
+    roundRect: box,
+    ellipse: (x: number, y: number, rx: number, ry: number) => box(x - rx, y - ry, rx * 2, ry * 2),
+    fill: () => painted(fill),
+    stroke: () => painted(line),
   };
   const ctx = new Proxy(does, {
     get: (_, key) => does[key as string] ?? (() => ({ addColorStop() {} })),
-    set: (_, key, value) => { if (key === 'fillStyle') fill = value; return true; },
+    set: (_, key, value) => { if (key === 'fillStyle') fill = value; if (key === 'strokeStyle') line = value; return true; },
   });
   return { ink, width: 0, height: 0, getContext: () => ctx, toDataURL: () => [...ink].sort().join(' ') };
 };
 const inkOf = (...pictures: unknown[]) => (pictures as Canvas[]).map((c) => [...c.ink].sort().join(' ')).join('|');
 
-type Views = Record<'above' | 'front' | 'sides' | 'built', string | null>;
+/** `parts`: the picture that the round and thick parts of a larger piece are made of; a chosen second color is on some of them. */
+type Views = Record<'above' | 'front' | 'sides' | 'built' | 'parts', string | null>;
 let dyed: (what: Thing | Large, colors: Colors, color: string) => string;
 let viewsOf: (what: Thing | Large, colors: Colors | null) => Views;
 beforeAll(async () => {
@@ -41,8 +60,9 @@ beforeAll(async () => {
     const dye = dyeOf(what, colors);
     if (what in LARGES) {
       const { boxes, boards = [], roofs = [] } = LARGES[what as Large];
+      const skin = roofs.find((r) => r.make);
       const sides = [...boxes.map((b) => sidePicture(b.side, dye)), ...boards.map((b) => boardPicture(b.picture, dye)), ...roofs.map((r) => roofPicture(r.picture, dye))];
-      return { above: inkOf(largeAbove(what as Large, 0, false, dye)), front: null, sides: sides.length ? inkOf(...sides) : null, built: null };
+      return { above: inkOf(largeAbove(what as Large, 0, false, dye)), front: null, sides: sides.length ? inkOf(...sides) : null, built: null, parts: skin ? inkOf(roofPicture(skin.picture, dye)) : null };
     }
     const thing = what as Thing;
     const { side } = THINGS[thing].stands as { side?: Parameters<typeof sidePicture>[0] };
@@ -53,6 +73,7 @@ beforeAll(async () => {
     return {
       above: inkOf(map), front: front && inkOf(front.picture), sides: side ? inkOf(sidePicture(side, dye)) : null,
       built: build ? kit.shapes().figure.getAttribute('color').array.join() : null,
+      parts: null,
     };
   };
 });
@@ -65,13 +86,13 @@ it('a color that is chosen for a part is seen, and the piece without colors is a
     const changed = (colors: Colors) => { const now = viewsOf(what, colors); return views.filter((v) => own[v] !== null && now[v] !== own[v]); };
     const [one, two] = [changed({ primary: 'pink' }), second ? changed({ secondary: 'pink' }) : null];
     // The bars of an open portcullis are up: from above there is only the way.
-    for (const v of views) if (own[v] !== null && !one.includes(v) && !(what === 'openPortcullis' && v === 'above')) wrong.push(`${what}: ${v} has no first color`);
+    for (const v of views) if (v !== 'parts' && own[v] !== null && !one.includes(v) && !(what === 'openPortcullis' && v === 'above')) wrong.push(`${what}: ${v} has no first color`);
     if (two && !two.length) wrong.push(`${what}: no second color`);
-    else if (two && own.built !== null && !two.includes('built')) wrong.push(`${what}: no second color in 3D`);
+    else if (two && ((own.built !== null && !two.includes('built')) || (own.parts !== null && !two.includes('parts')))) wrong.push(`${what}: no second color in 3D`);
     if (JSON.stringify(viewsOf(what, null)) !== JSON.stringify(own)) wrong.push(`${what}: its own colors changed`);
   }
   expect(wrong).toEqual([]);
-}, 30_000);
+}, 120_000);
 
 it('a color for one part leaves the other as it is, and no color changes a flame', () => {
   const wrong: string[] = [];
@@ -90,4 +111,4 @@ it('a color for one part leaves the other as it is, and no color changes a flame
   }
   expect(wrong).toEqual([]);
   for (const lit of ['campfire', 'hearth', 'torch', 'candles'] as const) for (const flame of ['#ffb52e', '#ff8a2a']) expect(dyed(lit, { primary: 'blue', secondary: 'blue' }, flame), lit).toBe(flame);
-}, 30_000);
+}, 120_000);

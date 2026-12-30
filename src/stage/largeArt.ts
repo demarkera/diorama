@@ -3,12 +3,13 @@ import { LARGES, largeSize, turnedAt, turnedRect, type Board, type Large, type R
 import type { Colors } from '../core/colors.js';
 import { dyeOf, type Dye } from './dye.js';
 import { CITY_BOARDS, CITY_DRAW } from './cityLarges.js';
-import { SEA_BOARDS, SEA_DRAW, SEA_ROOFS } from './seaLarges.js';
+import { SEA_DRAW, SEA_ROOFS } from './seaLarges.js';
 import { SPACE_BOARDS, SPACE_DRAW, SPACE_ROOFS } from './spaceLarges.js';
 import { NIGHT_BOARDS, NIGHT_DRAW, NIGHT_ROOFS } from './nightLarges.js';
 import { TALE_BOARDS, TALE_DRAW, TALE_ROOFS } from './taleLarges.js';
 import { WEST_BOARDS, WEST_DRAW, WEST_ROOFS } from './westLarges.js';
-import { blank, chance, dot, DOTS, dyed, GREYS, line, once, oval, WOOD, type Ctx } from './pens.js';
+import { blank, chance, dot, DOTS, dyed, GREYS, once, oval, WOOD, type Ctx } from './pens.js';
+import { skinAtlas } from './largeSkins.js';
 
 /** Draws in the squares of the piece as it is before it is turned. The light always comes from the top left of the map. */
 function penFor(piece: Large, turn: Turn) {
@@ -272,13 +273,14 @@ export const isDeck = (piece: Large) => LARGES[piece].deck !== undefined;
 
 type Whole = { w: number; h: number; draw(ctx: Ctx, w: number, h: number): void };
 const whole = ({ w, h, draw }: Whole) => { const [c, ctx] = blank(w, h); draw(ctx, w, h); return c; };
-const WHOLE: Partial<Record<Board['picture'], Whole>> = { ...CITY_BOARDS, ...WEST_BOARDS, ...SEA_BOARDS, ...SPACE_BOARDS, ...TALE_BOARDS, ...NIGHT_BOARDS };
+const WHOLE: Partial<Record<Board['picture'], Whole>> = { ...CITY_BOARDS, ...WEST_BOARDS, ...SPACE_BOARDS, ...TALE_BOARDS, ...NIGHT_BOARDS };
 /** One picture from end to end; the others begin again on each square. */
 export const isWhole = (picture: Board['picture']) => picture in WHOLE;
 const SLOPES: Partial<Record<Roof['picture'], Whole>> = { ...WEST_ROOFS, ...SEA_ROOFS, ...SPACE_ROOFS, ...TALE_ROOFS, ...NIGHT_ROOFS };
 
 /** What a slope is made of. */
 export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) => dyed(dye, () => once(`roof ${picture}`, () => {
+  if (picture.startsWith('skin ')) return skinAtlas(picture.slice(5) as Large);
   const slope = SLOPES[picture];
   if (slope) return whole(slope);
   if (picture === 'awning') {
@@ -315,14 +317,6 @@ export const roofPicture = (picture: Roof['picture'], dye: Dye | null = null) =>
 export const boardPicture = (picture: Board['picture'], dye: Dye | null = null) => dyed(dye, () => once(`board ${picture}`, () => {
   const one = WHOLE[picture];
   if (one) return whole(one);
-  if (picture === 'pole') { const [c, ctx] = blank(4, 60); dot(ctx, WOOD[2]!, 0, 0, 4, 60); dot(ctx, WOOD[4]!, 0, 0, 1, 60); dot(ctx, WOOD[0]!, 3, 0, 1, 60); return c; }
-  if (picture === 'beam') { const [c, ctx] = blank(56, 8); dot(ctx, WOOD[2]!, 0, 0, 56, 8); dot(ctx, WOOD[4]!, 0, 0, 56, 1); dot(ctx, WOOD[0]!, 0, 7, 56, 1); return c; }
-  if (picture === 'pipes') {
-    const [c, ctx] = blank(36, 60);
-    // Each a little shorter than the one before; the gaps between their heads stay open.
-    for (let k = 0; k < 6; k++) { const [x, y] = [k * 6, [0, 5, 10, 14, 9, 4][k]!]; dot(ctx, '#8c6a20', x, y, 6, 60 - y); dot(ctx, '#c9a13b', x, y, 4, 60 - y); dot(ctx, '#ecd07a', x + 1, y, 1, 60 - y); dot(ctx, '#5e4615', x + 5, y, 1, 60 - y); dot(ctx, '#2b1f0b', x + 1, 44, 3, 5); dot(ctx, '#ecd07a', x, y, 5, 1); }
-    return c;
-  }
   if (picture === 'hook') {
     const [c, ctx] = blank(24, 74);
     dot(ctx, '#ab9063', 11, 0, 2, 44); for (let y = 0; y < 44; y += 4) dot(ctx, '#6b5637', 11, y, 2, 1);
@@ -343,28 +337,9 @@ export const boardPicture = (picture: Board['picture'], dye: Dye | null = null) 
     dot(ctx, WOOD[2]!, 34, 0, 2, 60);
     return c;
   }
-  if (picture === 'parapet') {
-    const [c, ctx] = blank(40, 26);
-    dot(ctx, GREYS[0]!, 0, 0, 40, 26);
-    for (let j = 0; j < 3; j++) for (let i = -1; i < 2; i++) { const x = i * 20 + (j % 2) * 10; const from = Math.max(0, x); dot(ctx, GREYS[2 + Math.round(chance(i, j, 3) * 2)]!, from, 6 + j * 7, Math.min(40, x + 19) - from, 6); }
-    dot(ctx, GREYS[4]!, 0, 0, 40, 5); dot(ctx, GREYS[5]!, 0, 0, 40, 1);
-    return c;
-  }
-  if (picture === 'bunk') {
-    // Two beds, one over the other, with the dark between them.
-    const [c, ctx] = blank(36, 37);
-    dot(ctx, '#17110b', 0, 0, 36, 37);
-    for (const y of [0, 20]) { dot(ctx, '#ddd3bd', 0, y + 3, 36, 3); dot(ctx, '#3c5a76', 0, y + 2, 28, 6); dot(ctx, '#6186a6', 0, y + 2, 28, 1); dot(ctx, WOOD[2]!, 0, y + 8, 36, 4); dot(ctx, WOOD[4]!, 0, y + 8, 36, 1); }
-    for (const x of [0, 32]) { dot(ctx, WOOD[2]!, x, 0, 4, 37); dot(ctx, WOOD[4]!, x, 0, 1, 37); }
-    return c;
-  }
-  if (picture === 'coachEnd' || picture === 'hull') {
-    const [c, ctx] = blank(36, picture === 'hull' ? 23 : 33);
-    if (picture === 'hull') {
-      dot(ctx, WOOD[1]!, 0, 0, 36, 23);
-      for (let k = 0; k < 4; k++) { dot(ctx, WOOD[2 + (k % 2)]!, 0, 3 + k * 5, 36, 4); dot(ctx, WOOD[4]!, 0, 3 + k * 5, 36, 1); for (const x of [6 + (k % 2) * 14, 7 + (k % 2) * 14]) dot(ctx, WOOD[0]!, x, 3 + k * 5, 1, 4); }
-      dot(ctx, '#356580', 0, 0, 36, 4); dot(ctx, '#7fb0c8', 0, 0, 36, 1);
-    } else { dot(ctx, '#2c4a3e', 0, 0, 36, 33); dot(ctx, '#4d7a68', 0, 0, 36, 1); for (const y of [2, 28]) dot(ctx, '#c9a13b', 0, y, 36, 1); dot(ctx, '#35594b', 5, 7, 26, 17); dot(ctx, '#5b8c78', 5, 7, 26, 1); dot(ctx, '#1b2a24', 0, 30, 36, 3); }
+  if (picture === 'coachEnd') {
+    const [c, ctx] = blank(36, 33);
+    dot(ctx, '#2c4a3e', 0, 0, 36, 33); dot(ctx, '#4d7a68', 0, 0, 36, 1); for (const y of [2, 28]) dot(ctx, '#c9a13b', 0, y, 36, 1); dot(ctx, '#35594b', 5, 7, 26, 17); dot(ctx, '#5b8c78', 5, 7, 26, 1); dot(ctx, '#1b2a24', 0, 30, 36, 3);
     return c;
   }
   if (picture === 'coach') {
@@ -373,23 +348,6 @@ export const boardPicture = (picture: Board['picture'], dye: Dye | null = null) 
     for (const y of [2, 18, 28]) dot(ctx, '#c9a13b', 0, y, 36, 1);
     dot(ctx, '#c9a13b', 9, 5, 18, 11); dot(ctx, '#1a2026', 10, 6, 16, 9); dot(ctx, '#7f98a5', 11, 7, 5, 7); dot(ctx, '#8c2329', 22, 6, 4, 9);
     dot(ctx, '#1b2a24', 0, 0, 1, 33); dot(ctx, '#c9a13b', 30, 21, 2, 2);
-    return c;
-  }
-  if (picture === 'sail') {
-    const [c, ctx] = blank(40, 62);
-    dot(ctx, '#e6dcc2', 0, 0, 40, 62);
-    for (const y of [14, 30, 46]) { dot(ctx, '#c9bb97', 0, y, 40, 1); dot(ctx, '#b3322f', 0, y - 5, 40, 3); }
-    dot(ctx, '#fffaf0', 0, 0, 1, 62); dot(ctx, WOOD[2]!, 0, 0, 40, 2); dot(ctx, WOOD[2]!, 0, 60, 40, 2);
-    return c;
-  }
-  if (picture === 'wheel') {
-    const [c, ctx] = blank(32, 32);
-    oval(ctx, WOOD[0]!, 16, 16, 15.5); oval(ctx, WOOD[3]!, 16, 16, 14); oval(ctx, WOOD[1]!, 16, 16, 11.5);
-    ctx.globalCompositeOperation = 'destination-out';
-    oval(ctx, '#000', 16, 16, 10.5);
-    ctx.globalCompositeOperation = 'source-over';
-    for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 4; const [x, y] = [Math.cos(a) * 11.5, Math.sin(a) * 11.5]; line(ctx, WOOD[2]!, 16 - x, 16 - y, 16 + x, 16 + y, 2.4); }
-    oval(ctx, WOOD[0]!, 16, 16, 4); oval(ctx, '#8f969f', 16, 16, 2.4);
     return c;
   }
   const [c, ctx] = blank(40, 26);

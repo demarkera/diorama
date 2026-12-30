@@ -32,9 +32,11 @@ it('what every page loads has no name of an enemy of another setting: players of
   // Not a secret in these: what D&D has too, and pictures by their name at game-icons.net.
   const common = ['raven', 'tentacle', 'mummy', 'vampire', 'werewolf', 'seadragon', 'spiderbot'];
   const inside = [...WEAPONS, ...Object.keys(EXTRAS), ...Object.keys(BESTIARY)].map(plain);
-  const open = [...CREATURES, ...[THINGS, LARGES].flatMap((all) => Object.entries(all).flatMap(([id, { name }]) => [id, name]))].map(plain);
+  const creatures = CREATURES.map(plain);
+  const things = [THINGS, LARGES].flatMap((all) => Object.entries(all).flatMap(([id, { name }]) => [id, name])).map(plain);
   const names = [...CITY_ENEMIES, ...WEST_ENEMIES, ...SEA_ENEMIES, ...SPACE_ENEMIES, ...FOLK_ENEMIES, ...NIGHT_ENEMIES].map((e) => plain(e.name));
-  expect(names.filter((name) => open.some((text) => text.includes(name)))).toEqual([]);
+  // A creature of D&D may be called as one of a setting is; a thing may not.
+  expect(names.filter((name) => things.some((text) => text.includes(name)) || (!common.includes(name) && creatures.some((text) => text.includes(name))))).toEqual([]);
   expect(names.filter((name) => !common.includes(name) && inside.some((text) => text.includes(name)))).toEqual([]);
 });
 

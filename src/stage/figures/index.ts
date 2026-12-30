@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three';
 import type { Rgb } from '../looks.js';
 import { H, W } from '../people.js';
 import { stanceOfAct, type Act } from './motions.js';
-import { figureFrame, HIGH, Kit, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from './kit.js';
+import { figureFrame, HIGH, Kit, onPhotosLost, photograph, PHOTO_H, PHOTO_W, shadowOf, under } from './kit.js';
 import { rgbOf, type Weapon } from '../people.js';
 import { BEAST_SHAPES, buildBeast, type BeastName } from './beast.js';
 import { buildMonster, MONSTERS, type MonsterName } from './monster.js';
@@ -17,6 +17,7 @@ import { OLD_BEASTS, type OldBeastName } from './oldBeasts.js';
 import { OLD_FOLK, type OldFolkName } from './oldFolk.js';
 import { SEA, type SeaName } from './sea.js';
 import { SPACE, type SpaceName } from './space.js';
+import { SRD_HANDLESS, SRD_MORE, type SrdBuild, type SrdMoreName } from './srdMore.js';
 import { TREASURE, type TreasureName } from './treasure.js';
 import { WEST, type WestName } from './west.js';
 import { WILD, type DragonHide, type WildName } from './wild.js';
@@ -28,7 +29,7 @@ export { actAt, doesOf, LEAVES, stanceOfAct, STEPS, type Act } from './motions.j
 export { animalOf } from './beast.js';
 export type { DragonHide } from './wild.js';
 export type { ExtraName } from './extras.js';
-export type CreatureName = MonsterName | BeastName | WildName | CityName | WestName | SeaName | SpaceName | LegendName | DreadName | FarName | TreasureName | OldBeastName | OldFolkName;
+export type CreatureName = MonsterName | BeastName | WildName | CityName | WestName | SeaName | SpaceName | LegendName | DreadName | FarName | TreasureName | OldBeastName | OldFolkName | SrdMoreName;
 export interface Creature3d {
   creature: CreatureName;
   /** The token's colour, for what they wear. */
@@ -43,7 +44,7 @@ export interface Creature3d {
   primary?: string;
   secondary?: string;
 }
-export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD), ...Object.keys(CITY), ...Object.keys(WEST), ...Object.keys(SEA), ...Object.keys(SPACE), ...Object.keys(LEGENDS), ...Object.keys(DREADS), ...Object.keys(FAR), ...Object.keys(TREASURE), ...Object.keys(OLD_BEASTS), ...Object.keys(OLD_FOLK)] as CreatureName[];
+export const CREATURES = [...Object.keys(MONSTERS), ...Object.keys(BEAST_SHAPES), ...Object.keys(WILD), ...Object.keys(CITY), ...Object.keys(WEST), ...Object.keys(SEA), ...Object.keys(SPACE), ...Object.keys(LEGENDS), ...Object.keys(DREADS), ...Object.keys(FAR), ...Object.keys(TREASURE), ...Object.keys(OLD_BEASTS), ...Object.keys(OLD_FOLK), ...Object.keys(SRD_MORE)] as CreatureName[];
 
 /** Has arms, a name and a trade: a kobold can be a priest, a hydra can't. */
 export const isFolk = (creature: CreatureName): boolean => creature in OLD_FOLK;
@@ -59,14 +60,16 @@ export function bodyPartsOf({ creature, hide }: Pick<Creature3d, 'creature' | 'h
   return parts;
 }
 export function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance) {
-  if (!('creature' in who)) { kit.known = { skin: rgbOf(who.look.skin), hair: rgbOf(who.look.hairColor) }; return buildPerson(kit, who, stance); }
+  if (!('creature' in who)) { kit.known = { skin: rgbOf(who.look.skin), hair: rgbOf(who.look.hairColor), loose: true }; return buildPerson(kit, who, stance); }
+  // Those who are built as people are, under another head: their armor is guessed as a person's is.
+  if (who.creature in OLD_FOLK || who.creature === 'angel') kit.known = { loose: true };
   if (who.primary || who.secondary) kit.body = bodyDye(bodyPartsOf(who), piecesOf((notes) => buildCreature(notes, { ...who, accent: NOTED }, stance)), who);
   buildCreature(kit, who, stance);
 }
 /** Without hands there is nothing to drink from: they do as with a spell. Coins can't kneel. */
 const NO_HANDS = new Set<CreatureName>(['toad', 'frog', 'four-rotors', 'cubes', 'horn-drop', 'lamp-engine', 'eight-arms', 'grey-cloud', 'wave-singer', 'many-arms', 'lost-and-found', 'jelly-crown', 'old-sleeper', 'wall-woman', 'striped-fish', 'deep-jaws', 'mud-coils', 'xorn', 'fire-elemental', 'water-elemental', 'roper', 'darkmantle', 'shrieker', 'violet-fungus']);
 function buildCreature(kit: Kit, who: Creature3d, asked: Stance) {
-  const stance = asked === 'use' && NO_HANDS.has(who.creature) ? 'cast' : asked === 'kneel' && who.creature === 'coins' ? 'hurt' : asked;
+  const stance = asked === 'use' && (NO_HANDS.has(who.creature) || SRD_HANDLESS.has(who.creature)) ? 'cast' : asked === 'kneel' && who.creature === 'coins' ? 'hurt' : asked;
   const { creature, accent, weapon, hide, blade, grip } = who;
   const held = { ...(blade && { blade }), ...(grip && { grip }) };
   if (creature in MONSTERS) return buildMonster(kit, MONSTERS[creature as MonsterName], stance, accent, weapon, held);
@@ -80,6 +83,7 @@ function buildCreature(kit: Kit, who: Creature3d, asked: Stance) {
   if (creature in TREASURE) return TREASURE[creature as TreasureName](kit, stance, accent, weapon, held);
   if (creature in OLD_BEASTS) return OLD_BEASTS[creature as OldBeastName](kit, stance, accent, weapon, held);
   if (creature in OLD_FOLK) return OLD_FOLK[creature as OldFolkName](kit, stance, accent, weapon, held);
+  if (creature in SRD_MORE) return (SRD_MORE as Record<string, SrdBuild>)[creature]!(kit, stance, accent, weapon, held);
   if (creature in WILD) return WILD[creature as WildName](kit, stance, accent, hide);
   buildBeast(kit, BEAST_SHAPES[creature as BeastName], stance);
 }
@@ -87,7 +91,7 @@ function buildCreature(kit: Kit, who: Creature3d, asked: Stance) {
 const WEAR = new Set<CreatureName>(['angel', 'gynosphinx', 'flying-sword', 'rug']);
 /** Only what is seen of them: three wolves with three colours of token share their photos. */
 const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
-  if (!('creature' in who) || who.creature in MONSTERS || who.creature in CITY || who.creature in WEST || who.creature in SEA || who.creature in SPACE || who.creature in LEGENDS || who.creature in DREADS || who.creature in FAR || who.creature in OLD_FOLK || WEAR.has(who.creature)) return who;
+  if (!('creature' in who) || who.creature in MONSTERS || who.creature in CITY || who.creature in WEST || who.creature in SEA || who.creature in SPACE || who.creature in LEGENDS || who.creature in DREADS || who.creature in FAR || who.creature in OLD_FOLK || who.creature in SRD_MORE || WEAR.has(who.creature)) return who;
   const { creature, accent, hide, primary, secondary } = who;
   return { creature, accent: creature === 'imp' ? accent : [0, 0, 0], ...(hide && { hide }), ...(primary && { primary }), ...(secondary && { secondary }) };
 };
@@ -144,6 +148,7 @@ export function cutOf(photo: HTMLCanvasElement, wide: number, high: number, top:
 /** So many photos stay, of all figures together, about half a megabyte each. The first is the one nobody has looked at for the longest. */
 export const KEPT = 240;
 const taken = new Map<string, HTMLCanvasElement>();
+onPhotosLost(() => taken.clear());
 let figures = 0;
 /** Two who look the same share their photos, for as long as one of them is there. */
 const known = new Map<string, WeakRef<Figure>>();

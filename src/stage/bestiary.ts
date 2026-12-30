@@ -2,6 +2,7 @@
  * Crit and Run's creatures as sprites, drawn in code like everyone in the film. By the picture their token has
  * (/token-art/enemies): that is what the players saw. The bestiary itself is the game master's and stays on the server.
  */
+import { SRD_ALOFT, SRD_KINDS, type SrdMoreName } from './figures/srdMore.js';
 import type { Look, Rgb } from './looks.js';
 import { DARK, drawPerson, GOLD, NO_SHIELD, shade, STEEL, tools, type Ctx, type Person, type Weapon } from './people.js';
 import { drawFigure, FIGURES, type Figure } from './monsterFigures.js';
@@ -280,7 +281,9 @@ const DRAGONS: [RegExp, DragonHide][] = [
 ];
 /** By their name on the map, with the picture that their kind has or, but for the angels, none: Angel is a person's name too. */
 const NAMED: [RegExp, CreatureName, number, RegExp?][] = [
-  [/\b(mimics?|m[ií]micos?)\b/i, 'mimic', 0.9, /^(hydra)?$/], [/\b(swarm of coins|living coins|enxame de moedas|moedas vivas)\b/i, 'coins', 0.9],
+  [/\b(mimics?|m[ií]micos?)\b/i, 'mimic', 0.9, /^(hydra)?$/],
+  // A spider with the name of a wolf, and so with its picture.
+  [/\b(wolf[- ]spiders?|aranhas?[- ]lobo)\b/i, 'spider', 1, /^(wolf-head|paw-print|spider-alt)?$/], [/\b(swarm of coins|living coins|enxame de moedas|moedas vivas)\b/i, 'coins', 0.9],
   [/\b(angels?|devas?|planetars?|solars?|seraph(im)?|anjos?|serafi[mn]s?)\b/i, 'angel', 1, /^angel-wings$/],
 ];
 /** Whole words, with a plural: \b knows no letter with an accent ("Água"). */
@@ -316,28 +319,45 @@ const ALOFT: Partial<Record<CreatureName, number>> = {
 };
 /** A trade, if the name ends with it: "Hydra cultist", "Priest of the Kraken" and "Kraken priest 2", but not "Guard scorpion" or "Homunculus of the mage". */
 const TRADE = /(?<!\p{L})(cultist|cult fanatic|priest(ess)?|knight|rider|hunter|slayer|mage|guard|cultista|sacerdot(e|isa)|cavaleir[oa]|ca[cç]ador(a)?|mag[oa]|guarda)s?[\s\d#]*$/iu;
+/** Words of who serves, rides or hunts one, at the end of a word too ("Archmage", "Bodyguard"): a "Guardian Naga" guards, and is a snake, and an "Image" is no mage. */
+const SERVES = words('\\p{L}*(?:cultist|priest(?:ess)?|knight|(?<!st)rider|hunter|slayer|(?<!i|da|ho|rum)mage|guard(?:s?man)?|dragonborn)');
 const hasTrade = (name: string) => TRADE.test(name.replace(/(?<!\p{L})(of|from|do|da|de|dos|das)(?!\p{L}).*$|\(.*$/iu, ''));
-const kindOf = (slug: string, name: string): [CreatureName, number] | null => {
+/** Of the monsters of srdMore.ts also these mean a person: a trade anywhere, "Lich's apprentice", "Servo do vampiro". A spawn is a monster. */
+const BOUND = words('thrall|servant|cultista|sacerdot(?:e|isa)|cavaleir[oa]|ca[cç]ador(?:a)?|mag[oa]|guarda');
+const OWNED = /(?<!\p{L})(?:of|from|d[aeo]s?)(?!\p{L})[^§]*§|§['’]s?\s+(?!spawn)\p{L}/iu;
+/** A raven, a hawk or an eagle is a name of people too: the bird is only the one that is called no more than that, a number, a letter or a size. */
+const BIRDS = new Set<string>(['raven', 'vulture', 'eagle', 'giant-eagle', 'hawk', 'blood-hawk']);
+const BARE = /^(?:[^\p{L}]|(?<!\p{L})(?:\p{L}|tiny|small|medium|large|huge|gargantuan|giant|pequen[oa]|grande|m[eé]di[oa]|min[uú]scul[oa]|enorme|imens[oa]|gigante|colossal)s?(?!\p{L}))*$/iu;
+/** `list`: the words of the kind; what the name says besides them. */
+const onlyServes = (list: string, creature: CreatureName, name: string) => {
+  const rest = name.replace(new RegExp(words(list), 'giu'), '§');
+  return BIRDS.has(creature) ? !BARE.test(rest.replaceAll('§', '')) : SERVES.test(rest) || BOUND.test(rest) || OWNED.test(rest);
+};
+const kindOf = (slug: string, name: string): [CreatureName, number, string?] | null => {
   const [own, high = 1] = SHARED[slug] ?? [];
-  if (!own && !BY_TYPE.has(slug)) return null;
+  const shares = !!own || BY_TYPE.has(slug);
+  // Those of srdMore.ts first: theirs may be the longer name. Some of them have a picture of their own.
+  const more = SRD_KINDS.find(([list, , , art]) => (art ? art.test(slug) : shares) && words(list).test(name));
+  if (more) return [more[1], more[2], more[0]];
+  if (!shares) return null;
   const kind = KINDS.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
   return kind ? [kind[1], kind[2]] : own ? [own, high] : null;
 };
 /** The picture is of what they serve, ride or hunt: they are a person. A kobold priest is a kobold. */
-export const isPerson = (slug: string, name: string): boolean => { const kind = kindOf(slug, name); return !!kind && hasTrade(name) && !isFolk(kind[0]); };
+export const isPerson = (slug: string, name: string): boolean => { const kind = kindOf(slug, name); return !!kind && !isFolk(kind[0]) && (kind[2] ? onlyServes(kind[2], kind[0], name) : hasTrade(name)); };
 /** `oneself`: with a portrait of their own, or played by a player: an orc is then a person with an orc's head, as anybody can change them. */
 export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself }: { weapon?: Weapon | undefined; oneself?: boolean | undefined } = {}): { who: Creature3d; tall: number; upright: boolean; flies?: number } | null {
   const folk = FOLK[slug];
   if (folk && (oneself || /half-?\s?orc|meio-?\s?orc/i.test(name))) return null;
   // "Dragon cultist" and "Snake priest" are no dragon and no snake.
-  if (!folk && /cultist|priest|knight|rider|hunter|slayer|mage|guard|dragonborn/i.test(name) && /^(dragon-head|snake-tongue)$/.test(slug)) return null;
+  if (!folk && SERVES.test(name) && /^(dragon-head|snake-tongue)$/.test(slug)) return null;
   // A player's own Angel is a person, unless the picture says more.
   const named = (oneself && !slug) || hasTrade(name) ? undefined : NAMED.find(([word, , , art]) => word.test(name) && (!art || art.test(slug)));
   const kind = isPerson(slug, name) ? null : named ? ([named[1], named[2]] as const) : kindOf(slug, name);
   if (kind) {
     const [creature, tall] = kind;
     // Small folk are as high on a medium token as on a small one: a kobold beside a goblin.
-    return { who: { creature, accent, ...(weapon && { weapon }) }, tall, upright: creature === 'kobold', flies: ALOFT[creature] ?? 0 };
+    return { who: { creature, accent, ...(weapon && { weapon }) }, tall, upright: creature === 'kobold', flies: ALOFT[creature] ?? SRD_ALOFT[creature as SrdMoreName] ?? 0 };
   }
   if (SHARED[slug]) return null;
   if (FOUR_LEGS.has(slug)) return { who: { creature: animalOf(slug), accent }, tall: 0.95, upright: false };
