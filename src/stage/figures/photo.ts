@@ -23,7 +23,8 @@ const GOLDS: Rgb[] = [[212, 166, 74], [226, 180, 66], [232, 184, 62], [206, 160,
  */
 export function stuffOf(c: Rgb, known: { skin?: Rgb; hair?: Rgb; mail?: Rgb; loose?: boolean; light?: Rgb | true }): number {
   const top = Math.max(...c, 1);
-  const like = (o: Rgb | undefined, by: number) => { if (!o) return false; const t = Math.max(...o, 1); return Math.max(...c.map((v, i) => Math.abs(v / top - o[i]! / t))) < by; };
+  // Asked many times for each part: without a list for each question.
+  const like = (o: Rgb | undefined, by: number) => { if (!o) return false; const t = Math.max(o[0], o[1], o[2], 1); return Math.abs(c[0] / top - o[0] / t) < by && Math.abs(c[1] / top - o[1] / t) < by && Math.abs(c[2] / top - o[2] / t) < by; };
   if (like(known.mail, 0.03)) return STUFF.mail;
   if (like(known.skin, 0.012)) return STUFF.skin;
   if (like(known.hair, 0.012)) return STUFF.hair;

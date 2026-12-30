@@ -89,6 +89,15 @@ export function outlined(c: HTMLCanvasElement, color = [24, 20, 18]): HTMLCanvas
   return c;
 }
 
+/** An opaque picture, lighter by this share: each of its colors by the same, so that what is drawn in it stays as clear. For a finished one. */
+export function lifted(c: HTMLCanvasElement, by: number): HTMLCanvasElement {
+  const ctx = c.getContext('2d')!;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = by;
+  ctx.drawImage(c, 0, 0);
+  return c;
+}
+
 export const LEAF = ['#1f3a1c', '#2c5224', '#3d6d2c', '#548938', '#75a548', '#93bd5c'];
 export const PINE = ['#142b22', '#1d3f2e', '#28563a', '#366e47', '#4b8858'];
 export const BUSH = ['#23401d', '#335a26', '#477631', '#62943f', '#85b356'];

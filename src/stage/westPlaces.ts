@@ -2,7 +2,7 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, halves, solidPictures, type Above } from './cityPlaces.js';
 import { WEST_BUILDS } from './figures/westThings.js';
-import { chance, DOTS, once, WOOD, type Ctx } from './pens.js';
+import { chance, DOTS, lifted, once, WOOD, type Ctx } from './pens.js';
 import { IRON } from './pieces.js';
 import { RES, block, canvas, disc, doubled, earth, fill, footShade, line as brush, shape, stroke } from './softPens.js';
 
@@ -35,7 +35,7 @@ export const boardsPicture = () => once('side boards', () => {
   }
   for (const y of [0, h - 10]) block(ctx, WOOD[2]!, 0, y, w, 10, 1, 0.24, 0.26);
   footShade(ctx, w, h);
-  return c;
+  return lifted(c, 0.14);
 });
 export const hitchingPicture = () => once('hitching rail', () => {
   const [c, ctx] = doubled(20, 28);
