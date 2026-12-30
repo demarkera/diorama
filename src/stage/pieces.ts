@@ -310,14 +310,41 @@ export const top = (ctx: Ctx, dark: string, light: string, lit: string, [left, r
 };
 
 export const PIECE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins: Joins) => void>> = {
+  // Rock from above: lumps in the light from the top left, and here and there a crack. A square is painted after the one at its left and
+  // the one above, so its rocks reach over into those, and no line of squares shows.
   caveWall(ctx, which, joins) {
-    fill(ctx, '#4d4942', 0, 0, S, S);
-    // One mass, with two broad faces that hardly show.
-    for (let i = 0; i < 2; i++) {
-      const [x, y, r] = [8 + chance(i, which, 1) * 16, 8 + chance(i, which, 2) * 16, 9 + chance(i, 3) * 4];
-      const at = Array.from({ length: 6 }, (_, n) => [x + Math.cos(n * 1.05 + i) * r * (0.8 + chance(n, i) * 0.4), y + Math.sin(n * 1.05 + i) * r * 0.7] as const);
-      shape(ctx, i ? '#46433e' : '#5c5850', at, 0.4);
+    const [left, , up] = joins;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, S, S);
+    if (left) ctx.rect(-8, 0, 8, S);
+    if (up) ctx.rect(0, -8, S, 8);
+    ctx.clip();
+    fill(ctx, '#423f39', 0, 0, S, S);
+    for (let i = 0; i < 6; i++) {
+      const [rx, ry] = [5.5 + chance(which, i, 83) * 4.5, 4.5 + chance(i, which, 84) * 3.5];
+      // Three rows of two: the first ones reach out over the top and the left, none over the bottom or the right.
+      let x = Math.min(S - rx * 1.05 - 1, (i % 2) * 15 + chance(which, i, 81) * 12);
+      const y = Math.min(S - ry * 1.05 - 1.6, Math.floor(i / 2) * 11 + chance(i, which, 82) * 8);
+      // Never over both edges at once: the square at that corner may be floor.
+      if (x < rx * 1.05 && y < ry * 1.05) x = rx * 1.05;
+      const at = Array.from({ length: 7 }, (_, k) => {
+        const [turn, far] = [(k / 7) * Math.PI * 2 + chance(which, i, k) * 0.6, 0.75 + chance(k, i, which) * 0.3];
+        return [x + Math.cos(turn) * rx * far, y + Math.sin(turn) * ry * far] as const;
+      });
+      const peak = [x - rx * 0.2, y - ry * 0.2] as const;
+      shape(ctx, '#2d2b27', at.map(([a, b]) => [a + 1, b + 1.6] as const), 0.75);
+      shape(ctx, i % 2 ? '#4c4942' : '#565249', at);
+      shape(ctx, '#777164', [at[3]!, at[4]!, at[5]!, at[6]!, peak], 0.55);
+      shape(ctx, '#3a3732', [at[0]!, at[1]!, at[2]!, peak], 0.55);
     }
+    if (which !== 1) {
+      const x = 6 + chance(which, 89) * 12;
+      const y = 8 + chance(which, 90) * 14;
+      const crack = [[x, y], [x + 4, y + 1.5 - which], [x + 7, y + 4 - which], [x + 12, y + 4.5 - which * 2]] as const;
+      stroke(ctx, '#24221e', 0.9, crack, 0.85);
+    }
+    ctx.restore();
     rim(ctx, '#25221e', joins, 2);
   },
   timberWall(ctx, _, joins) {

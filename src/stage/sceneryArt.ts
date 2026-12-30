@@ -9,7 +9,7 @@ import type { Large } from '../core/large.js';
 import { isOwn } from '../core/large.js';
 import { isDeck, largeAbove } from './largeArt.js';
 import { dyeOf, type Dye } from './dye.js';
-import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, stone, WOOD, type Ctx } from './pens.js';
+import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, lifted, once, outlined, oval, PINE, stone, WOOD, type Ctx } from './pens.js';
 import { RES, SPAN, block, canvas, disc, doubled, earth, fill, footShade, line as brush, pebble, scatter, shape, soft, stroke, wrapped, type Painter } from './softPens.js';
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
@@ -271,7 +271,7 @@ export function masonryPicture(): HTMLCanvasElement {
     }
   }
   footShade(ctx, c.width, c.height);
-  return c;
+  return lifted(c, 0.27);
 }
 /** A square of stone as it is on the walls of a map that is only a picture, and in the small pictures of ways. */
 export function brickPicture(): HTMLCanvasElement {
