@@ -93,7 +93,7 @@ export const NIGHT_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
       const lid = (out: number, z: number, wide: number): Point[] => Array.from({ length: 13 }, (_, i) => {
         const q = i / 6 - 1;
         const bow = Math.sqrt(Math.max(0, 1 - q * q));
-        return [1.5 + q * wide, 1.5 + side * (0.06 + bow * out), z * 1.45 * (0.3 + bow * 0.7)];
+        return [1.5 + q * wide, 1.5 + side * (0.06 + bow * out), z * 1.5 * (0.3 + bow * 0.7)];
       });
       const rings = [lid(0.16, 0.14, 1.16), lid(0.34, 0.27, 1.2), lid(0.58, 0.3, 1.26), lid(0.8, 0.16, 1.32), lid(0.92, 0, 1.38)];
       s.loft(HIDE, side < 0 ? rings : [...rings].reverse(), false);
