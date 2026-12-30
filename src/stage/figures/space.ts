@@ -405,7 +405,7 @@ const wallSocket: Monster = {
     kit.next().limb(RUBBER, on([-14, -2, 0]), on([-14, trunk * 0.66, 0]), 8.4, 8.4); kit.next().limb([206, 140, 72], on([-14, trunk * 0.66, 0]), on([-14, trunk * 0.98, 0]), 8.6, 8.6); kit.next().limb(STEEL, on([-14, trunk * 0.98, 0]), on([-14, trunk * 1.1, 0]), 3.4, 3.4);
     lit(kit, () => { for (const y of [0.12, 0.28, 0.44]) kit.next().box([255, 236, 110], on([-22.4, trunk * y, 0]), [1.4, 2.6, 8]); });
     for (const s of BOTH) kit.next().pipe(s > 0 ? [214, 84, 66] : [70, 84, 110], bend(7, on([-14, trunk * 1.06, s * 2]), on([-8, trunk * 1.5, s * 12]), on([8, trunk * 1.2, s * 16]), on([8.4, trunk * 0.6, s * 5])), 1.5, 1.5);
-    kit.next().limb(b.accent, on([0, 0, 0]), on([0, 3, 0]), 7.6, 7.6, 0.86);
+    kit.next().limb(b.accent, on([0, -0.2, 0]), on([0, 3.6, 0]), 8.4, 8.4, 0.86);
   },
 };
 const IMP: Rgb = [146, 108, 206];

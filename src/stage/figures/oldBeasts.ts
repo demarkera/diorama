@@ -510,6 +510,8 @@ const waterElemental: Build = (kit, stance) => {
     const far = down ? 46 : 36;
     const rim = (q: number, y: number) => Array.from({ length: 25 }, (_, n): V => { const t = (n / 24) * Math.PI * 2; const r = far * q * (1 + 0.09 * Math.sin(t * 5 + turn) + 0.05 * Math.sin(t * 9 - turn)); return [Math.cos(t) * r, y, Math.sin(t) * r]; });
     kit.next().sheet(c, [rim(0.04, down ? 8 : 5), rim(0.6, down ? 5 : 3.6), rim(0.9, 2.2), rim(1, 0.6)]);
+    // The foam on the pool.
+    kit.next().rod(foam, rim(0.62, down ? 6 : 4.6), 2.2);
     if (down) { for (const [x, z, r] of [[-12, 8, 15], [10, -10, 12], [14, 14, 9]] as const) kit.next().ball(shade(c, 1.14), [x, 4, z], [r, 5, r * 0.8]); return; }
     // Wave tops that run round the foot: each is a broad sheet that rises along its way and rolls over at its front.
     for (const [k, tall] of [30, 23, 17].entries()) {
@@ -524,7 +526,7 @@ const waterElemental: Build = (kit, stance) => {
       // Its face down to the pool, and its back up to the column.
       kit.next().sheet(water, [crest.map(([a], i): V => [Math.cos(from + Math.min(a, 1.25)) * (28 + thin(i) * 6), 1, Math.sin(from + Math.min(a, 1.25)) * (28 + thin(i) * 6)]), edge]);
       kit.sheet(water, [edge, line((i) => 25 - thin(i) * 2, (h) => h + 1.4), line((i) => 23 - thin(i) * 7, (h) => h * 0.86)]);
-      loft(kit.next(), foam, edge.slice(4).map((p, i) => { const r = 0.25 + Math.sin((i / (edge.length - 5)) * Math.PI) * 1.3; return [p, r, r]; }), 8);
+      loft(kit.next(), foam, edge.slice(4).map((p, i) => { const r = 0.7 + Math.sin((i / (edge.length - 5)) * Math.PI) * 2.6; return [p, r, r]; }), 8);
     }
     const y = (q: number) => q * high;
     const column: [V, number, number][] = [[[0, 2, 0], 24, 25], [[0, 7, 0], 17.5, 19], [[0, 13, 0], 14, 15.4], [[lean * 0.1, y(0.24), 0], 11, 12.4], [[lean * 0.3, y(0.45), 0], 9, 11], [[lean * 0.62, y(0.66), 0], 13, 18], [[lean * 0.84, y(0.82), 0], 12.4, 21], [[lean, y(0.92), 0], 6, 9], [[lean, y(0.95), 0], 0.4, 0.6]];
@@ -532,9 +534,9 @@ const waterElemental: Build = (kit, stance) => {
     // Its head, and the crest of the wave that rolls back from it.
     kit.next().ball(shade(c, 1.12), [lean + 5, high + 3, 0], [10, 10.4, 9.6]);
     kit.next(); loft(kit, shade(c, 1.2), [[[lean + 8, high + 8, 0], 3.6, 8], [[lean - 2, high + 13, 0], 5.6, 11], [[lean - 12, high + 10, 0], 3.6, 7], [[lean - 18, high + 6, 0], 0.6, 2]], 14);
-    kit.next(); loft(kit, foam, [[[lean + 10, high + 10, 0], 0.4, 2], [[lean + 3, high + 17, 0], 1.6, 5], [[lean - 6, high + 17.4, 0], 1.2, 3.6], [[lean - 13, high + 13, 0], 0.2, 0.8]], 8);
+    kit.next(); loft(kit, foam, [[[lean + 10, high + 10, 0], 0.8, 4], [[lean + 3, high + 17, 0], 3.2, 10], [[lean - 6, high + 17.4, 0], 2.8, 8], [[lean - 13, high + 13, 0], 0.4, 1.6]], 8);
     // Streaks of foam that run round the body.
-    for (let k = 0; k < 2; k++) gust(kit, foam, (u): V => { const q = 0.14 + k * 0.2 + u * 0.26; const t = u * 3.6 + turn + k * 2.2; const r = 11.6 + Math.max(0, q - 0.45) * 22; return [Math.cos(t) * r + lean * q, y(q), Math.sin(t) * (r + 1.6)]; }, 0.8, 12);
+    for (let k = 0; k < 2; k++) gust(kit, foam, (u): V => { const q = 0.14 + k * 0.2 + u * 0.26; const t = u * 3.6 + turn + k * 2.2; const r = 11.6 + Math.max(0, q - 0.45) * 22; return [Math.cos(t) * r + lean * q, y(q), Math.sin(t) * (r + 1.6)]; }, 2.2, 12);
     const arm = at<V>({ strike: [58, 46, 9], windup: [-10, 104, 30], cast: [36, 86, 25], hurt: [0, 50, 40] }, stance, [25, 46, 38]);
     for (const s of BOTH) {
       const hand: V = [arm[0], arm[1], s * arm[2]];
