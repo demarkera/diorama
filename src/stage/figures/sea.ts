@@ -466,12 +466,12 @@ const hornedHelm: Monster = {
   dress(b) {
     const { kit, on, trunk } = b;
     const steel: Rgb = [150, 162, 176];
-    vest(b, steel, 14.6, 19.6, 0.06, 0.94); kit.next().ball(shade(steel, 1.2), on([7, trunk * 0.66, 0]), [10, trunk * 0.26, 15]);
+    kit.as('metal', () => vest(b, steel, 14.6, 19.6, 0.06, 0.94)); kit.as('metal', () => kit.next().ball(shade(steel, 1.2), on([7, trunk * 0.66, 0]), [10, trunk * 0.26, 15]));
     kit.next().sheet(b.accent, [[0.86, 16.6], [0.44, 17.4], [0.02, 14.6], [-0.4, 14]].map(([y, x]) => [-6, 0, 6].map((z): V => on([x! + (z ? 0 : 1.2), trunk * y!, z]))));
     kit.next().pipe(GOLD, [on([18.8, trunk * 0.5, 0]), on([18.8, trunk * 0.72, 0])], 1.1, 1.1); kit.pipe(GOLD, [on([18.4, trunk * 0.56, -4]), on([18.8, trunk * 0.5, 0]), on([18.4, trunk * 0.56, 4])], 1.1, 1.1);
     belted(b, 16);
   },
-  over({ kit }, arms) { arms.forEach(({ from, elbow }, i) => { kit.next().ball([176, 188, 200], add(from, [0, 2, i ? -1.6 : 1.6]), [9.4, 7.4, 8.6]); kit.next().ball([176, 188, 200], elbow, 6.6); }); },
+  over({ kit }, arms) { arms.forEach(({ from, elbow }, i) => kit.as('metal', () => { kit.next().ball([176, 188, 200], add(from, [0, 2, i ? -1.6 : 1.6]), [9.4, 7.4, 8.6]); kit.next().ball([176, 188, 200], elbow, 6.6); })); },
 };
 
 export const SEA = {
