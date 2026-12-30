@@ -68,7 +68,7 @@ export const TALE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   },
   stiltHouse(s) {
     s.block(PLANK, 0.12, 0.12, 2.76, 2.76, 0.3, 0.4, 0.012);
-    s.block(`flat ${WOOD[0]}`, 0.12, 0.12, 2.76, 2.76, 0, 0.3, 0.006);
+    s.block(`plankUp ${WOOD[0]}`, 0.12, 0.12, 2.76, 2.76, 0, 0.3, 0.006);
     for (const x of [0.12, 1.5, 2.88]) for (const y of [0.12, 2.88]) s.turned(BEAM, x, y, [[0, 0.09], [0.42, 0.08]], 8, END);
     s.block(DARKWOOD, 1.1, 2.82, 0.8, 0.16, 0, 0.2, 0.012);
     for (const x of [0.3, 2.7]) for (const y of [0.3, 2.2]) s.turned(BEAM, x, y, [[0.4, 0.085], [1.9, 0.065]], 8, END);
@@ -104,7 +104,7 @@ export const TALE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   },
   oxCart(s) {
     s.block(PLANK, 0.42, 0.8, 1.16, 1.9, 0.44, 0.6, 0.015, `plank ${WOOD[1]}`);
-    s.block(`flat ${WOOD[0]}`, 0.42, 0.8, 1.16, 1.9, 0, 0.44, 0.006);
+    s.block(`plankUp ${WOOD[0]}`, 0.42, 0.8, 1.16, 1.9, 0, 0.44, 0.006);
     s.tube(BEAM, [1, 0.9, 0.44], [1, 0.02, 0.44], 0.085, 0.065, 8, END);
     s.block(BEAM, 0.4, 0.08, 1.2, 0.12, 0.46, 0.6, 0.03, DARKWOOD);
     for (const x of [0.52, 1.48]) s.tube(DARKWOOD, [x, 0.14, 0.34], [x, 0.14, 0.72], 0.03, 0.03, 5);

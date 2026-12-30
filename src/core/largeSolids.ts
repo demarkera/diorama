@@ -63,12 +63,12 @@ export const SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   },
   bench(s) {
     // The box under it is solid: dark, so that it is read as the shade between the legs.
-    s.block(`flat ${WOOD[0]}`, 0.1, 0.3, 1.8, 0.4, 0, 0.2, 0.008);
+    s.block(`plankUp ${WOOD[0]}`, 0.1, 0.3, 1.8, 0.4, 0, 0.2, 0.008);
     for (const x of [0.2, 1.8]) for (const y of [0.31, 0.69]) s.tube('iron #34383e', [x, y, 0], [x, y, 0.24], 0.06, 0.05, 6);
     for (const y of [0.29, 0.43, 0.57]) s.block(`grain ${WOOD[3]}`, 0.1, y, 1.8, 0.13, 0.225, 0.3, 0.016);
   },
   pew(s) {
-    s.block(`flat ${WOOD[0]}`, 0.1, 0.3, 1.8, 0.4, 0, 0.21, 0.008);
+    s.block(`plankUp ${WOOD[0]}`, 0.1, 0.3, 1.8, 0.4, 0, 0.21, 0.008);
     for (const y of [0.3, 0.5]) s.block(BEAM, 0.14, y, 1.72, 0.19, 0.22, 0.3, 0.018);
     s.block(PLANK_UP, 0.12, 0.7, 1.76, 0.1, 0, 0.7, 0.015, BEAM);
     s.tube(BEAM, [0.1, 0.75, 0.71], [1.9, 0.75, 0.71], 0.065, 0.065, 8, END);
@@ -86,10 +86,10 @@ export const SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     for (let x = 0.05; x < 3; x += 0.58) for (const y of [0.04, 1.96]) s.turned(BEAM, x, y, [[0, 0.05], [0.33, 0.05]], 6, null);
     for (let y = 0.52; y < 1.8; y += 0.48) for (const x of [0.04, 2.96]) s.turned(BEAM, x, y, [[0, 0.05], [0.33, 0.05]], 6, null);
     // The iron band round the edge of the floor.
-    for (const [a, b] of [[[0, 0], [3, 0]], [[3, 0], [3, 2]], [[3, 2], [0, 2]], [[0, 2], [0, 0]]] as const) for (let k = 0; k < 3; k++) s.tube('iron #4c5159', [a[0] + (b[0] - a[0]) * k / 3, a[1] + (b[1] - a[1]) * k / 3, 0.39], [a[0] + (b[0] - a[0]) * (k + 1) / 3, a[1] + (b[1] - a[1]) * (k + 1) / 3, 0.39], 0.03, 0.03, 5, null);
+    for (const [a, b] of [[[0, 0], [3, 0]], [[3, 0], [3, 2]], [[3, 2], [0, 2]], [[0, 2], [0, 0]]] as const) for (let k = 0; k < 3; k++) s.tube('iron #34383e', [a[0] + (b[0] - a[0]) * k / 3, a[1] + (b[1] - a[1]) * k / 3, 0.39], [a[0] + (b[0] - a[0]) * (k + 1) / 3, a[1] + (b[1] - a[1]) * (k + 1) / 3, 0.39], 0.03, 0.03, 5, null);
   },
   bunkBed(s) {
-    s.block(`flat ${WOOD[0]}`, 0.13, 0.12, 0.74, 1.76, 0, 0.9, 0.006, `plank ${WOOD[1]}`);
+    s.block(`plankUp ${WOOD[0]}`, 0.13, 0.12, 0.74, 1.76, 0, 0.9, 0.006, `plank ${WOOD[1]}`);
     // The upper one lies over the box of the piece.
     for (const z of [0.18, 0.72]) {
       // A bed: its board, the mattress that swells out, the blanket and a pillow.
@@ -104,7 +104,7 @@ export const SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     for (let z = 0.18; z < 1; z += 0.2) s.tube(BEAM, [0.98, 1.24, z], [0.97, 1.62, z], 0.025, 0.025, 6, null);
   },
   marketStall(s) {
-    s.block(`flat ${WOOD[0]}`, 0.2, 1.2, 2.6, 0.6, 0, 0.34, 0.006);
+    s.block(`plankUp ${WOOD[0]}`, 0.2, 1.2, 2.6, 0.6, 0, 0.34, 0.006);
     for (const x of [0.28, 1.1, 1.9, 2.72]) s.turned(BEAM, x, 1.79, [[0, 0.05], [0.4, 0.05]], 6, null);
     s.block(PLANK, 0.18, 1.19, 2.64, 0.62, 0.4, 0.5, 0.014);
     for (const [x, high] of [[0.15, 1], [2.85, 1]] as const) for (const [y, z] of [[0.95, 1.85], [1.9, 1.5]] as const) s.turned(BEAM, x, y, [[0, 0.06 * high], [z, 0.045]], 8, END);

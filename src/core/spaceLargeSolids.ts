@@ -50,7 +50,7 @@ function dish(s: Shape, x: number, y: number, z: number, r: number) {
 
 export const SPACE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   starship(s) {
-    shell(s, HULL, [across(0.06, 0.22, 0.3, 0.56), across(0.34, 0.52, 0.16, 0.8), across(0.9, 0.66, 0.08, 0.92), across(1.15, 0.7, 0.08, 1.14), across(1.45, 0.7, 0.08, 1.2), across(3.45, 0.7, 0.08, 1.2), across(3.74, 0.64, 0.14, 1.1)]);
+    shell(s, HULL, [across(0.06, 0.22, 0.3, 0.56), across(0.36, 0.64, 0.02, 0.76, 0.06), across(0.9, 0.68, 0.02, 0.92, 0.07), across(1.12, 0.7, 0.02, 1.14, 0.12), across(1.45, 0.7, 0.02, 1.2), across(3.45, 0.7, 0.02, 1.2), across(3.74, 0.64, 0.14, 1.1)]);
     // The glass of the cockpit, the stripes and the round windows.
     shell(s, GLASS, [across(0.36, 0.26, 0.74, 0.85), across(0.6, 0.38, 0.76, 1.02), across(1.02, 0.42, 0.8, 1.14)]);
     s.tube(STEEL, [1.5, 0.38, 0.86], [1.5, 1.02, 1.15], 0.022, 0.022, 4);
