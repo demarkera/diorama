@@ -3,7 +3,44 @@ import type { Thing } from '../../core/scenery.js';
 import type { Rgb } from '../looks.js';
 import { shade } from '../people.js';
 import type { Shaper, Solid, V } from '../solid.js';
+import type { Stuff } from './photo.js';
 import { around, lathe, ring, slab, up } from './shapes.js';
+
+/** Which colors of a drawing are of which stuff (photo.ts): each of them, and its lighter and darker shades. */
+export type Made = readonly (readonly [Stuff, readonly Rgb[]])[];
+const isShade = (c: Rgb, of: Rgb) => { for (let k = 0.56; k < 1.37; k += 0.02) if (shade(of, k).every((v, i) => Math.abs(v - c[i]!) < 4)) return true; return false; };
+const stuffIn = (table: Made, c: Rgb) => table.find(([, colors]) => colors.some((of) => isShade(c, of)))?.[0];
+/**
+ * The same builders, with what their parts are made of: `own` of one thing is asked before `all` of the file, and what a
+ * builder says itself with `as` wins over both. The colors are those before any paint.
+ */
+export function madeOf<T extends Record<string, Solid>>(builds: T, all: Made, own: Partial<Record<keyof T, Made>> = {}): T {
+  return Object.fromEntries(Object.entries(builds).map(([name, build]) => {
+    const table = [...(own[name] ?? []), ...all];
+    const known = new Map<string, Stuff | undefined>();
+    return [name, (kit: Shaper, kind: number) => {
+      let said = 0;
+      const put = (c: Rgb, part: () => void) => {
+        const key = String(c);
+        if (!known.has(key)) known.set(key, stuffIn(table, c));
+        const stuff = known.get(key);
+        if (said || !stuff) part();
+        else kit.as(stuff, part);
+      };
+      const by: Shaper = {
+        next: () => { kit.next(); return by; },
+        as: (stuff, part) => { said++; try { kit.as(stuff, part); } finally { said--; } },
+        ball: (c, at, r) => put(c, () => kit.ball(c, at, r)),
+        box: (c, at, size, turn) => put(c, () => kit.box(c, at, size, turn)),
+        limb: (c, a, b, r1, r2) => put(c, () => kit.limb(c, a, b, r1, r2)),
+        spike: (c, a, b, r) => put(c, () => kit.spike(c, a, b, r)),
+        rod: (c, points, r) => put(c, () => kit.rod(c, points, r)),
+        plate: (c, outline, at, over, across, deep) => put(c, () => kit.plate(c, outline, at, over, across, deep)),
+      };
+      build(by, kind);
+    }];
+  })) as T;
+}
 
 const BOTH = [1, -1] as const;
 const DARK: Rgb = [58, 61, 68];
@@ -384,7 +421,39 @@ const robotCat: Solid = (kit) => {
   kit.next().ball([70, 214, 250], [-33, 45, 3], 2.4);
 };
 
-export const CITY_BUILDS = {
+export const CITY_BUILDS = madeOf({
   ledLight, neonSign, lightTube, paperLanterns, fireBarrel, trafficLight, vending, arcade, hologram, computerDesk, wallScreen, trashCan, motorbike, barrier,
   roofVent, airCon, dish, securityCamera, bottleShelf, djDesk, speakers, sofa, growthTank, synthPod, operatingTable, robotArm, drums, serverRack, powerBox, cleaningRobot, robotCat,
-} satisfies Partial<Record<Thing, Solid>>;
+} satisfies Partial<Record<Thing, Solid>>, [
+  ['glow', [LAMP, PINK!, CYAN!, VIOLET!]],
+  ['metal', [STEEL, LIGHT_STEEL]],
+], {
+  ledLight: [['metal', [DARK]]],
+  neonSign: [['glow', [YELLOW]], ['metal', [DARK, [44, 46, 54]]]],
+  paperLanterns: [['metal', [DARK]]],
+  fireBarrel: [['glow', [[255, 150, 44], [255, 196, 84], [255, 128, 40], [255, 206, 92]]]],
+  trafficLight: [['glow', [[96, 238, 128]]], ['paint', [YELLOW]], ['metal', [DARK]]],
+  vending: [['paint', [RED, [40, 42, 50]]], ['glow', [[150, 206, 246], [70, 176, 92], [238, 206, 92], WHITE]]],
+  arcade: [['glow', [[60, 200, 242], [244, 246, 120]]], ['paint', [[108, 62, 158]]]],
+  hologram: [['glow', [[116, 206, 250], [70, 168, 232], [64, 160, 232], [150, 222, 255], [190, 236, 255]]]],
+  computerDesk: [['glow', [[64, 206, 246], [72, 188, 236], [214, 244, 255]]]],
+  wallScreen: [['glow', [[28, 68, 130], [52, 110, 184], [128, 226, 255], [224, 246, 255]]], ['metal', [DARK]]],
+  motorbike: [['paint', [RED]], ['metal', [DARK]], ['slime', [GLASS]], ['glow', [[230, 48, 52]]], ['hide', [[38, 39, 44]]]],
+  barrier: [['stone', [[154, 153, 147]]]],
+  dish: [['paint', [WHITE, [206, 204, 198]]], ['metal', [DARK]]],
+  securityCamera: [['paint', [WHITE]], ['slime', [[36, 38, 46], [120, 160, 200]]], ['glow', [[240, 40, 46]]]],
+  bottleShelf: [['slime', [[62, 160, 92], [228, 164, 40], [58, 150, 214], [206, 58, 66], [168, 96, 214]]], ['wood', [[82, 53, 37]]]],
+  speakers: [['wood', [DARK]]],
+  sofa: [['leather', [[138, 36, 56]]]],
+  growthTank: [['glow', [[92, 206, 112], [206, 246, 206], [200, 248, 204]]], ['slime', [[48, 132, 74]]]],
+  synthPod: [['slime', [GLASS]], ['paint', [WHITE]], ['skin', [SKIN]], ['hair', [[70, 58, 60]]], ['glow', [[62, 190, 248]]]],
+  operatingTable: [['leather', [[122, 188, 162]]]],
+  robotArm: [['paint', [ORANGE]], ['metal', [DARK]]],
+  serverRack: [['glow', [[88, 236, 130], [74, 190, 250]]], ['paint', [[50, 53, 60], [92, 96, 106], [32, 34, 40]]]],
+  powerBox: [['paint', [[146, 150, 157], [112, 116, 122], [164, 168, 175], [126, 130, 137], RED]], ['metal', [DARK]]],
+  cleaningRobot: [['paint', [WHITE]], ['glow', [[64, 196, 250], [240, 80, 76]]], ['slime', [[34, 36, 44]]]],
+  robotCat: [['paint', [[220, 219, 214]]], ['metal', [[92, 96, 104]]], ['glow', [[70, 214, 250]]]],
+  drums: [['paint', [YELLOW, [46, 47, 54]]]],
+  airCon: [['paint', [WHITE]]],
+  trashCan: [['paint', [[74, 118, 88]]]],
+});
