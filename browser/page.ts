@@ -219,7 +219,7 @@ function slowCard(ms: number) {
 async function cold(loaded: boolean) {
   const actor = { ...pair()[0]!, id: 'h', name: 'Wolf', hero: false, art: 'wolf-head' };
   // Its drawing, of the plain studio, is not the photo of the figure that stands in the other case.
-  let sprite = loaded ? undefined! : { ...(await spriteOf({ ...actor, art: 'spider-face', name: 'Spider' }, [])), figure: figureOf({ creature: 'wolf', accent: [200, 40, 40] }) };
+  let sprite: Awaited<ReturnType<typeof spriteOf>> = loaded ? undefined! : { ...(await spriteOf({ ...actor, art: 'spider-face', name: 'Spider' }, [])), figure: figureOf({ creature: 'wolf', accent: [200, 40, 40] }) };
   slowCard(1500);
   settings.photos = 'sharp';
   let [last, longest] = [performance.now(), 0];
