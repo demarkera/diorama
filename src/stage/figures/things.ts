@@ -287,12 +287,12 @@ const statue: Build = (kit) => kit.as('stone', () => {
   slab(kit, shade(STONE, 0.86), [0, 6, 0], [76, 12, 76]);
   slab(kit, STONE, [0, 24, 0], [60, 26, 60]);
   slab(kit, shade(STONE, 1.08), [0, 39, 0], [68, 6, 68]);
-  kit.small(() => figure(kit, [0, 42, 0], 1.42, (c) => shade([178, 176, 170], 0.55 + grey(c) * 0.75), { look: LOOK, accent: [120, 120, 120], weapon: 'greatsword', shield: false, cape: true }));
+  kit.crowd(() => figure(kit, [0, 42, 0], 1.42, (c) => shade([178, 176, 170], 0.55 + grey(c) * 0.75), { look: LOOK, accent: [120, 120, 120], weapon: 'greatsword', shield: false, cape: true }));
 });
 const armor: Build = (kit) => {
   kit.as('wood', () => slab(kit, DARK_OAK, [0, 5, 0], [54, 10, 54]));
   kit.known = { loose: true };
-  kit.small(() => figure(kit, [0, 10, 0], 1.1, null, { look: { ...LOOK, skin: '#24262e', hairColor: '#24262e' }, accent: [150, 38, 42], weapon: 'halberd', shield: false }));
+  kit.crowd(() => figure(kit, [0, 10, 0], 1.1, null, { look: { ...LOOK, skin: '#24262e', hairColor: '#24262e' }, accent: [150, 38, 42], weapon: 'halberd', shield: false }));
 };
 const spectators: Build = (kit, kind) => {
   kit.as('wood', () => slab(kit, DARK_OAK, [0, 24, 0], [82, 48, 98]));
@@ -301,8 +301,7 @@ const spectators: Build = (kit, kind) => {
   crowd.forEach(([x, z, k], i) => {
     const [, , , cloth, hair, skin] = crowd[(i + kind * 2) % crowd.length]!;
     kit.known = { skin: rgbOf(skin), hair: rgbOf(['#3a2a1e', '#8a5a2c', '#5a5550'][(i + kind) % 3]!) };
-    // Five of them: less round than one who stands alone.
-    kit.small(() => figure(kit, [x, x < 0 ? 48 : 30, z], k, null, { look: { ...LOOK, wears: 'nothing', outfit: 'leather', cloth, hair, skin, hairColor: ['#3a2a1e', '#8a5a2c', '#5a5550'][(i + kind) % 3]! }, accent: [120, 100, 60], weapon: 'none', shield: false, cape: false }));
+    kit.crowd(() => figure(kit, [x, x < 0 ? 48 : 30, z], k, null, { look: { ...LOOK, wears: 'nothing', outfit: 'leather', cloth, hair, skin, hairColor: ['#3a2a1e', '#8a5a2c', '#5a5550'][(i + kind) % 3]! }, accent: [120, 100, 60], weapon: 'none', shield: false, cape: false }));
   });
   boards(kit, OAK, 5, [43, 28, 0], [5, 56, 98]);
   kit.as('wood', () => slab(kit, PALE, [43, 58, 0], [9, 6, 99]));
