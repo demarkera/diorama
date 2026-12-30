@@ -16,6 +16,7 @@ import { bodyPartsOf, figureOf, type Creature3d, type ExtraName, type Figure, ty
 import { BUILD, shapeOf, lookOf, type Look, type Rgb } from './looks.js';
 import { css, drawBeast, drawImp, drawPerson, finish, H, isShot, NO_SHIELD, rgbOf, shade, W, type Emblem, type Weapon } from './people.js';
 import { settings } from './settings.js';
+import { photosMade } from './figures/kit.js';
 
 export type Frame = 'idle' | 'step1' | 'step2' | 'windup' | 'strike' | 'cast' | 'hurt';
 const FRAMES: Frame[] = ['idle', 'step1', 'step2', 'windup', 'strike', 'cast', 'hurt'];
@@ -429,7 +430,8 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   /** Of what is all of one color. */
   const flat = painted.primary ? rgbOf(painted.primary) : accent;
   const slug = actor.art ?? creatureArt(actor.name, '');
-  const picture = await load(actor.imageUrl);
+  // A portrait is a photo too: the page goes on while the light of the first one is made.
+  const [picture] = await Promise.all([load(actor.imageUrl), photosMade()]);
   const pic = picture && draw(picture, 160);
   const cut = pic && cutOut(isCutOut(picture) ? draw(picture, 160, true) : pic);
   const all = (make: (f: Frame) => HTMLCanvasElement) => {

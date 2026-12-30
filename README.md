@@ -259,6 +259,7 @@ It knows no players, no server and no rules of a game. Your app gives it a scene
 - `main` always works. Each change has a branch, `feat/…` or `fix/…`, and goes in by pull request, with a green check and a merge commit. GitHub refuses anything else.
 - `npm test`, `npm run typecheck`, `npm run build`, and `npm run test:browser`: every figure and every thing, drawn in a browser and looked at (the first time: `npx playwright install chromium`). GitHub runs them for each pull request.
 - A release is a tag on `main`, such as `v0.3.0`. An app takes a release, never the work in progress. To make one: raise the version in `package.json` by pull request, then run `npm run release` on `main`. It makes the tag and opens a pull request in myRPG with the new copy. If somebody changed the copy there, it stops and names the files.
+- Before each release, run the tests of the sharp photos on a PC with a graphics card: `npx playwright test -c browser/playwright.config.ts sharp`. On CI only a few things are photographed so (about 9), and no times are measured.
 - To bring such a change here: start a branch at the commit in the copy's `COPY.json`, run `npm run take-back -- ../myrpg/packages/diorama`, and open a pull request. Merge it with a merge commit, not a squash: the release looks for that content in the history. A newer three.js in the copy comes back by hand: raise it in our `package.json` too.
 - The letters and numbers of what is built never change: people have maps stored with them (`tests/saved-maps.test.ts`).
 
