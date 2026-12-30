@@ -550,9 +550,11 @@ const blackRibs: Monster = {
   over({ kit }, arms) { for (const { from, elbow, end } of arms) { kit.next().ball(SHEEN, add(from, [0, 3, 0]), [6, 4, 5]); kit.next().spike(SHEEN, elbow, add(elbow, add(elbow, end, -1), 0.6), 2.6); } },
 };
 
+/** As wide as its photo: a little smaller, for the line around it. */
+const smaller = (build: Build): Build => (kit, ...how) => kit.within(new THREE.Matrix4().makeScale(0.96, 0.96, 0.96), () => build(kit, ...how));
 export const FAR = {
   'cliff-thief': upright(cliffThief), 'striped-fish': made('scale', stripedFish), 'deep-jaws': made('scale', deepJaws), 'dripping-dark': made('slime', drippingDark), 'lamp-eyes': upright(lampEyes), 'horned-star': made('hide', hornedStar), 'ringed-shell': made('paint', ringedShell), 'stilt-stinger': made('paint', stiltStinger),
   'leafy-lizard': leafyLizard, 'mud-coils': made('slime', mudCoils), 'bog-hulk': made('scale', upright(bogHulk)), 'red-blades': redBlades, 'many-feet': made('paint', manyFeet), 'pale-wings': made('feather', paleWings), 'red-feelers': made('hide', redFeelers), 'bright-beak': brightBeak,
-  'cap-head': upright(capHead), 'toothed-tangle': made('hide', toothedTangle), 'plated-back': platedBack, 'bramble-bear': brambleBear, 'yellow-spines': made('scale', yellowSpines), 'folded-hide': foldedHide, 'digging-legs': made('paint', diggingLegs), 'black-ribs': made('paint', upright(blackRibs)),
+  'cap-head': upright(capHead), 'toothed-tangle': made('hide', toothedTangle), 'plated-back': platedBack, 'bramble-bear': brambleBear, 'yellow-spines': made('scale', yellowSpines), 'folded-hide': smaller(foldedHide), 'digging-legs': made('paint', diggingLegs), 'black-ribs': made('paint', upright(blackRibs)),
 } satisfies Record<string, Build>;
 export type FarName = keyof typeof FAR;
