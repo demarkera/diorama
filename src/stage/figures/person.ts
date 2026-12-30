@@ -685,7 +685,7 @@ export function buildPerson(kit: Kit, { look, accent, weapon, shield, emblem = '
     }
     trade.carry?.(kit, { right, left, on });
     const [a, b] = [joints[0]!, joints[1]!];
-    for (const m of more) m.body?.({ kit, on, trunk, shoulder, thick, shoulders: [a.from, b.from], elbows: [a.elbow, b.elbow], hands: [a.end, b.end], accent, cloth, ...(arms > thick && { thick: arms }) });
+    for (const m of more) m.body?.({ kit, on, trunk, shoulder, thick, shoulders: [a.from, b.from], elbows: [a.elbow, b.elbow], hands: [a.end, b.end], accent, cloth, pose, ...(arms > thick && { thick: arms }) });
     if (shield) (more.find((m) => m.shield)?.shield ?? (city ? holdRiotShield : west ? holdStoveLid : isSpaceWear(look.outfit) ? extraOf('energyShield').shield! : isTaleWear(look.outfit) ? extraOf('washboard').shield! : isNightWear(look.outfit) ? extraOf('silverTray').shield! : holdShield))(kit, left, pose === 'dodge' ? [1, 0.1, -0.2] : [0.75, 0, -0.66], accent, emblem);
   });
 }

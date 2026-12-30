@@ -17,3 +17,12 @@ export function large(piece: keyof typeof LARGES, x: number, y: number, turn: 0 
 
 /** What is there already in these colors. */
 export const paint = (colors: Colors, x: number, y: number, w: number, h: number): SceneryChange => ({ do: 'color', rect: { x, y, w, h }, colors });
+
+/** What a letter of a plan stands for. */
+export type Letters = Readonly<Record<string, { ground: Ground; thing?: Thing; rough?: Rough }>>;
+/** A plan with a letter for each square. The same letter side by side is one stroke. */
+export const ofLetters = (plan: readonly string[], letters: Letters): SceneryChange[] => plan.flatMap((row, y) => [...row.matchAll(/(.)\1*/gu)].flatMap(({ 0: same, 1: letter, index: x }) => {
+  const { ground: g, thing, rough: r } = letters[letter!]!;
+  const w = same.length;
+  return [ground(g, x, y, w), ...(r ? [rough(r, x, y, w)] : []), ...(thing ? [put(thing, x, y, w)] : [])];
+}));

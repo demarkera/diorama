@@ -1,5 +1,6 @@
 /** Small things that shine, for `Stage.world`: a point of light, a light that keeps by a shoulder, lights over water, a lamp, a far beacon, a shard in the hand. Each has its `object`, and `dispose`. */
 import * as THREE from 'three';
+import { tintOf } from './models/model.js';
 
 type At = { x: number; y: number; z: number };
 
@@ -72,13 +73,14 @@ export function paleLights(cols: number, rows: number, many = 9, color = '#a8ffd
   };
 }
 
-/** The soft light of crystals: a halo at each, and a few real lights for the ground round them. */
+/** The soft light of crystals: a halo at each, and a few real lights for the ground round them. `color`: what the crystal is painted with (`colorsAt(...)?.primary`), or '#rrggbb'; without it one of three blues and violets. */
 
-export function crystalLight(at: At[], lamps = 10) {
+export function crystalLight(at: (At & { color?: string | undefined })[], lamps = 10) {
   const object = new THREE.Group();
   const tints = ['#58b8ff', '#a477ff', '#6fe0e6'];
+  const tint = (i: number) => tintOf(at[i]!.color, tints[Math.floor(chance(i, 31) * tints.length)]!);
   const halos = at.map((p, i) => {
-    const s = glow(tints[Math.floor(chance(i, 31) * tints.length)]!);
+    const s = glow(tint(i));
     s.position.set(p.x, p.z + 0.55, p.y);
     s.scale.setScalar(1.3);
     s.material.opacity = 0.34;
@@ -89,7 +91,7 @@ export function crystalLight(at: At[], lamps = 10) {
   const step = Math.max(1, at.length / lamps);
   for (let i = 0; i < at.length && object.children.length < halos.length + lamps; i += step) {
     const p = at[Math.floor(i)]!;
-    const light = new THREE.PointLight(tints[Math.floor(chance(Math.floor(i), 31) * tints.length)]!, 6, 6, 1.2);
+    const light = new THREE.PointLight(tint(Math.floor(i)), 6, 6, 1.2);
     light.position.set(p.x, p.z + 1, p.y);
     object.add(light);
   }

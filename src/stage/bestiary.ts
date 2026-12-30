@@ -285,6 +285,10 @@ const NAMED: [RegExp, CreatureName, number, RegExp?][] = [
   // A spider with the name of a wolf, and so with its picture.
   [/\b(wolf[- ]spiders?|aranhas?[- ]lobo)\b/i, 'spider', 1, /^(wolf-head|paw-print|spider-alt)?$/], [/\b(swarm of coins|living coins|enxame de moedas|moedas vivas)\b/i, 'coins', 0.9],
   [/\b(angels?|devas?|planetars?|solars?|seraph(im)?|anjos?|serafi[mn]s?)\b/i, 'angel', 1, /^angel-wings$/],
+  // With fewer heads first: their names have the shorter one in them.
+  [/\b(two[- ]headed fire chimera|quimera de fogo de duas cabe[cç]as)\b/i, 'two-headed-fire-chimera', 1.08], [/\b(one[- ]headed fire chimera|quimera de fogo de uma cabe[cç]a)\b/i, 'one-headed-fire-chimera', 1.08], [/\b(fire chimeras?|quimeras? de fogo)\b/i, 'fire-chimera', 1.08],
+  [/\b(riders? on (a |the )?(\w+ )?horse(s|back)?|cavaleir[oa]s? (a|em um) cavalo)\b/i, 'horse-rider', 1.12],
+  [/\b(many[- ]winged birds?|p[aá]ssaros? de muitas asas)\b/i, 'many-winged-bird', 0.63], [/\b(living (mill |water)?wheels?|rodas? vivas?)\b/i, 'living-wheel', 1.05], [/\b(living (planks|boards|bridges?)|t[aá]buas vivas)\b/i, 'living-planks', 1.05],
 ];
 /** Whole words, with a plural: \b knows no letter with an accent ("Água"). */
 const words = (list: string) => new RegExp(`(?<!\\p{L})(?:${list})(?:e?s)?(?!\\p{L})`, 'iu');
@@ -314,6 +318,7 @@ const KINDS: [RegExp, CreatureName, number, RegExp?][] = [
 ];
 /** Off the ground, in squares: these, whatever their picture says. A dryad has the picture of the fairies. */
 const ALOFT: Partial<Record<CreatureName, number>> = {
+  'many-winged-bird': 0.5,
   sprite: 0.45, pegasus: 0.45, couatl: 0.45, owl: 0.45, angel: 0.45, 'dust-mephit': 0.45, 'ice-mephit': 0.45, 'magma-mephit': 0.45, 'steam-mephit': 0.45, homunculus: 0.45, darkmantle: 0.45, wyvern: 0.45, harpy: 0.45,
   'flying-sword': 0.2, 'air-elemental': 0.15, stalker: 0.15, djinni: 0.1,
 };

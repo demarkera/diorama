@@ -1,9 +1,11 @@
 /** What somebody has on them beside their clothes: here the machines, gear and new limbs of a city of tomorrow, in westWear.ts what they wear in the Wild West, in seaWear.ts at sea, in spaceWear.ts between the stars, in taleWear.ts in a town full of legends, in nightWear.ts in an old city at night; each by its own name. */
+import * as THREE from 'three';
 import type { Rgb } from '../looks.js';
 import { DARK, GOLD, shade, STEEL } from '../people.js';
 import { BOTH } from './head.js';
 import { add, bend, between, unit, type Kit, type V } from './kit.js';
 import { NIGHT_EXTRAS } from './nightWear.js';
+import type { Pose } from './person.js';
 import { SEA_EXTRAS } from './seaWear.js';
 import { SPACE_EXTRAS } from './spaceWear.js';
 import { TALE_EXTRAS } from './taleWear.js';
@@ -16,6 +18,7 @@ export interface Dressed {
   trunk: number; shoulder: number; thick: number;
   shoulders: [V, V]; elbows: [V, V]; hands: [V, V];
   accent: Rgb; cloth: Rgb;
+  pose: Pose;
 }
 export interface Extra {
   /** The middle of the head at (0, 0, 0), about 25 high, looking along x. */
@@ -46,6 +49,24 @@ function steelArm(b: Dressed, side: 0 | 1, wide: number, whole = false, c = CHRO
   kit.next().ball(shade(c, 0.55), elbow, r * 0.98);
   // The hand is drawn by the arm itself, in steel.
   kit.next().bone(shade(c, 0.96), between(elbow, hand, 0.12), between(elbow, hand, 0.62), r * 0.92, r * 0.6);
+}
+
+const [IRON, RUST, BARK, MOSS]: [Rgb, Rgb, Rgb, Rgb] = [[138, 140, 148], [112, 78, 62], [92, 72, 52], [104, 122, 70]];
+/** A chain along these points, each link turned a quarter against the one before, with a hook at its end. */
+function chain(kit: Kit, points: V[], r = 2.5) {
+  const way = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  const many = Math.round(way.getLength() / (r * 2.1));
+  kit.small(() => kit.as('metal', () => {
+    for (let i = 0; i < many; i++) {
+      const [p, d] = [way.getPointAt((i + 0.5) / many), way.getTangentAt((i + 0.5) / many)];
+      const side = new THREE.Vector3(0, 1, 0).cross(d).normalize();
+      if (i % 2) side.cross(d).normalize();
+      kit.next().rod(i % 5 === 3 ? RUST : IRON, Array.from({ length: 7 }, (_, k): V => { const t = (k / 6) * Math.PI * 2; return p.clone().addScaledVector(d, Math.cos(t) * r * 1.45).addScaledVector(side, Math.sin(t) * r * 0.86).toArray() as V; }), r * 0.36);
+    }
+    const [end, d] = [way.getPointAt(1), way.getTangentAt(1)];
+    const on = (a: number, down: number): V => [end.x + d.x * a, end.y + d.y * a - down, end.z + d.z * a];
+    kit.next().pipe(IRON, [on(0, 0), on(5, 0), on(8, 4), on(5, 8)], 1.5, 1.1); kit.spike(IRON, on(5, 8), on(1, 6), 1.3);
+  }));
 }
 
 export const EXTRAS = {
@@ -193,6 +214,34 @@ export const EXTRAS = {
         const [foot, tall] = [round(k, 8), 6.4 + ((k * 5) % 7)];
         kit.next().limb([232, 222, 190], foot, add(foot, [0, tall, 0]), 2.6, 2.3);
         shines(kit, () => kit.next().ball(AMBER, add(foot, [0, tall + 3.6, 0]), [1.7, 3.6, 1.7]));
+      }
+    },
+  },
+  /** The left half of the face, for a tree that becomes somebody, or somebody who becomes a tree: plates of bark over each other, an eye of amber, two twigs. */
+  barkFace: {
+    head(kit, { hurt }) {
+      kit.as('wood', () => {
+        for (const [x, y, z, long, turn] of [[8.4, 7.4, -5, 8, 0.1], [9.4, 1.4, -8, 7, -0.1], [9.8, -4.6, -4.6, 8, 0.14], [6.4, -9.6, -5.4, 7, -0.12], [4.4, 4, -10, 10, 0.06], [3, -5, -9.4, 9, -0.08], [9.4, 3.4, -1.7, 6, 0.1]] as const) kit.next().box(shade(BARK, 0.86 + ((x * 7) % 3) * 0.14), [x, y, z], [3.4, long, 4], [0.1, z * 0.1, turn]);
+        kit.next().pipe(BARK, [[2, 9, -8], [-1, 17, -13], [3, 24, -15]], 1.9, 0.8); kit.next().pipe(BARK, [[-1, 17, -13], [-8, 22, -16], [-9, 29, -15]], 1.4, 0.6);
+      });
+      if (!hurt) shines(kit, () => kit.next().ball(AMBER, [11.6, 0.6, -4.6], [1.5, 1.7, 1.7]));
+      for (const [x, y, z] of [[8, 11, -7], [4, -11, -8], [9, -7.6, -8], [3, 25, -15], [-9, 30, -15], [-6, 21, -17]] as const) kit.next().ball(MOSS, [x, y, z], [2.6, 1.7, 2.4]);
+    },
+  },
+  /** They hang on nobody: they come out from the back, look round by themselves, and reach for whom their owner strikes. */
+  looseChains: {
+    body({ kit, on, trunk, pose }) {
+      const of = (by: Partial<Record<Pose, number>>) => by[pose] ?? 0;
+      const reach = of({ strike: 1, shoot: 0.6, cast: 0.8, windup: -0.35, hurt: -0.2 });
+      const sway = of({ step1: 5, step2: -5 });
+      for (const [n, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1]] as const) {
+        const from: V = [-6, [21, 12, 3][n]!, s * [8, 9, 4][n]!];
+        const path: V[] = pose === 'down' ? [from, [-12, 14 + n * 9, s * (22 + n * 7)], [-11, 34 + n * 5, s * (34 + n * 3)]]
+          : n === 0 ? [from, [-20, 30, s * 20], [-14 + reach * 26, 50 - reach * 6, s * (31 - reach * 6) + sway], [2 + reach * 44, 54 - reach * 20, s * (27 - reach * 9)]]
+            : n === 1 ? [from, [-15, 6, s * 21], [-6 + reach * 18, -10 + reach * 16, s * 31 + sway], [8 + reach * 30, -4 + reach * 20, s * (36 - reach * 12)]]
+              : [from, [-20, 2, 6], [-26, -10, 2 + sway], [-40, -13, -5]];
+        // As high as the one who has them; who bends or kneels does not push them into the ground.
+        chain(kit, path.map(([x, y, z]) => { const p = on([x, (y * trunk) / 27, z]); return pose === 'down' ? p : [p[0], Math.max(12, p[1]), p[2]]; }));
       }
     },
   },

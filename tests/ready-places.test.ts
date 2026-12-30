@@ -1,16 +1,22 @@
 import { expect, it } from 'vitest';
 import { flatRelief, withScenery } from '../src/core/mapRelief.js';
+import { MODEL_IDS, type ModelId } from '../src/core/models.js';
 import { READY_PLACES, sceneryOf } from '../src/core/readyPlaces.js';
 import { changeScenery, groundAt, isWay, thingAt } from '../src/core/scenery.js';
 
-it('one can walk from one side to the other in every ready place, over dry ground and through its doors', () => {
+/** Models that one walks over or past; nobody stands in the others. */
+const OPEN: ModelId[] = ['glass-stair', 'light-planks', 'harness', 'scratches'];
+
+it('one can walk from one side to the other in every ready place, over dry ground, through its doors and round its models', () => {
   for (const place of READY_PLACES) {
-    const { name, cols, rows, hero, monster } = place;
+    const { name, cols, rows, hero, monster, models = [] } = place;
     const scenery = sceneryOf(place)!;
     // A square without a floor is a hole in the map.
     expect(scenery.ground, name).not.toContain('.');
     const { heights, width } = withScenery(flatRelief(cols, rows), { cols, scenery });
+    const solid = models.filter((m) => !OPEN.includes(m.model));
     const free = (x: number, y: number) => {
+      if (solid.some((m) => x >= m.x && y >= m.y && x < m.x + (m.w ?? 1) && y < m.y + (m.h ?? 1))) return false;
       const thing = thingAt(scenery, cols, x, y);
       return groundAt(scenery, cols, x, y) !== 'blackWater' && ((thing && isWay(thing)) || heights[(y * 10 + 5) * width + x * 10 + 5]! < 0.5);
     };
@@ -36,4 +42,10 @@ it('every stroke of a ready place stands: a larger piece that is not all on the 
     });
   });
   expect(lost).toEqual([]);
+});
+
+it('each model of a ready place is one we have, and lies on the map', () => {
+  const wrong = READY_PLACES.flatMap(({ name, cols, rows, models = [] }) => models.filter(({ model, x, y, w = 1, h = 1 }) => !MODEL_IDS.includes(model) || x < 0 || y < 0 || w < 1 || h < 1 || x + w > cols || y + h > rows).map((m) => `${name}: ${m.model} at ${m.x},${m.y}`));
+  expect(wrong).toEqual([]);
+  expect(READY_PLACES.some((p) => p.models?.length)).toBe(true);
 });

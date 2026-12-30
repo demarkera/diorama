@@ -31,6 +31,7 @@ for (const half of [0, 1]) test(`nobody is cut by the edge of a photo, or sinks 
     ...['hood', 'hat', 'helmet', 'mask', 'visor', 'wideHat'].map((wears) => ({ look: { wears, beard: 'long', glasses: true, outfit: 'mail', build: 'small' } })),
     ...(await page.evaluate(() => engine.OUTFITS)).map((outfit) => ({ shield: true, look: { outfit, hair: 'mohawk', build: 'huge' } })),
     ...['bandana', 'shadow', 'glow', 'kettle', 'feather', 'greatHelm', 'crown'].map((gear) => ({ gear, weapon: 'halberd' })),
+    ...builds.map((build) => ({ extras: ['looseChains', 'barkFace'], look: { build } })),
     ...(await page.evaluate(() => engine.PEOPLE)),
   ];
   const wrong: string[] = [];
