@@ -9,7 +9,7 @@ import { BOTH, buildHead, eyesOf } from './head.js';
 import { add, bend, type Kit, type V } from './kit.js';
 import { fire } from './legends.js';
 import { buildMonster, fangs, loincloth, maw, strap, vest, type Body, type Monster } from './monster.js';
-import { lit, whirl } from './oldBeasts.js';
+import { coated, lit, whirl } from './oldBeasts.js';
 import { at, buildPerson, type Stance } from './person.js';
 import { belted } from './west.js';
 import { BEAT, skinWings, spiderOf } from './wild.js';
@@ -169,7 +169,7 @@ const shieldGuardian: Monster = {
 };
 const CLAY: Rgb = [178, 176, 188];
 const faceTaker: Monster = {
-  made: 'skin',
+  made: 'cloth',
   skin: CLAY, leg: 36, trunk: 29, arm: 17.5, limb: 4, shoulders: 12, waist: 8, stoop: 0.12, head: 1.08, feet: 'claws',
   // No nose, no hair, no mouth to speak of: it has not chosen yet.
   face(kit, hurt, roars) { kit.ball(CLAY, [0, 1, 0], [10.6, 13, 10]); if (roars) maw(kit, 8.6, -7, 3, true); else kit.kept(() => kit.next().box(shade(CLAY, 0.5), [9.4, -7, 0], [1.4, 0.9, 5])); for (const s of BOTH) kit.kept(() => { if (hurt) return kit.next().box(DARK, [9, 2, s * 4.6], [1.6, 1.2, 5]); kit.next().ball([246, 248, 250], [7.6, 2, s * 4.8], [3.6, 3.4, 3.8]); kit.ball([120, 126, 140], [10.8, 2, s * 5], 1); }); },
@@ -212,16 +212,16 @@ const sprite = person({ build: 'small', hair: 'short', hairColor: '#e8c860', out
 /** On the front of a beast, where its neck would be. */
 const onBeast = (shape: BeastShape, rider: Monster, neck: [number, number], size: number): Build => (kit, stance, accent, weapon, held) =>
   // What the hands do, the hooves need not do too. Whoever falls from so high lets go of the weapon.
-  buildBeast(kit, { ...shape, neck, thick: 11, hangs: 0, head(k) { k.within(from([-3, -6, 0], size), () => buildMonster(k, rider, stance, accent, stance === 'down' ? 'none' : weapon, held)); } }, stance === 'cast' || stance === 'use' ? 'idle' : stance);
+  buildBeast(kit, { ...shape, neck, thick: 11, hangs: 0, head(k) { k.as('skin', () => k.within(from([-3, -6, 0], size), () => buildMonster(k, rider, stance, accent, stance === 'down' ? 'none' : weapon, held))); } }, stance === 'cast' || stance === 'use' ? 'idle' : stance);
 const TAN: Rgb = [206, 146, 104];
-const centaur = onBeast({ ...(BEAST_SHAPES.horse as BeastShape), fur: [128, 82, 54], back: 66, rump: 16, chest: 17,
+const centaur = onBeast({ ...coated(BEAST_SHAPES.horse), fur: [128, 82, 54], back: 66, rump: 16, chest: 17,
   // The strong back of a horse, so that it stays mostly horse to who paints it.
   coat(kit, f, top, thick) { kit.next(); loft(kit, f, [0, 0.25, 0.5, 0.75, 1].map((q) => [add(top(q), [0, -thick(q) * 0.5, 0]), thick(q) * 0.52, thick(q) * 0.74])); } }, half({
   skin: TAN, trunk: 32, arm: 14.6, limb: 5.4, shoulders: 15.6, waist: 11, head: 0.98, weapon: 'pike',
   face: faceOf(calm('#ce9268', { hair: 'long', hairColor: '#3a261c', beard: 'short' })), dress(b) { strap(b, 15.8, 2.2); b.kit.next().limb(b.accent, b.on([0, 0, 0]), b.on([0, 5, 0]), 11.8, 11.6, 0.82); b.kit.next().ball([116, 78, 50], b.on([0, b.trunk * 0.97, 15]), [8, 5.6, 7]); },
 }), [9, 19], 0.8);
 
-const lamia = onBeast({ ...(BEAST_SHAPES.lion as BeastShape), back: 56, tail: cord(2, 24, undefined, [112, 66, 36]), coat() { /* No mane where she begins. */ } }, half({
+const lamia = onBeast({ ...coated(BEAST_SHAPES.lion), back: 56, tail: cord(2, 24, undefined, [112, 66, 36]), coat() { /* No mane where she begins. */ } }, half({
   skin: [214, 164, 120], trunk: 31, arm: 14, limb: 4.4, shoulders: 12.4, waist: 9, head: 1, weapon: 'dagger',
   face: faceOf(calm('#d6a478', { hair: 'long', hairColor: '#2c1a1e' }), (kit) => { kit.next().rod(GOLD, [[6, 7.4, -9], [11, 8, 0], [6, 7.4, 9]], 1.6); kit.next().ball([90, 200, 180], [11.6, 8.4, 0], 2); }),
   dress(b) { vest(b, b.accent, 9.4, 12.6, 0.44, 0.84); b.kit.next().limb(GOLD, b.on([0, b.trunk * 0.98, 0]), b.on([0, b.trunk * 1.04, 0]), 8.4, 6.8, 0.8); belted(b, 10); },

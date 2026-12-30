@@ -132,11 +132,14 @@ const lizard = beast(() => ({
 
 // ---------- lions with something more ----------
 
-const LION = BEAST_SHAPES.lion as BeastShape;
+/** A short smooth coat with a full shadow side: skin has next to none, hide is blotched, and some of these browns pass for gold. */
+export const coated = (shape: BeastShape): BeastShape => ({ ...shape, made: 'cloth' });
+const LION = coated(BEAST_SHAPES.lion);
 /** A person's face on a beast. */
 const personFace = (skin: string, hair: string, beard: 'long' | 'none', over?: (kit: Kit) => void): BeastShape['head'] => (kit, f, { shut: closed }) => {
   kit.ball(f, [-5, -5, 0], [10, 10, 11]);
-  kit.within(new THREE.Matrix4().makeTranslation(2, 2, 0).multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)), () => { buildHead(kit, calm(skin, { hair: 'long', hairColor: hair, beard }), closed); over?.(kit); });
+  // The face is a person's, whatever the body is made of.
+  kit.as('skin', () => kit.within(new THREE.Matrix4().makeTranslation(2, 2, 0).multiply(new THREE.Matrix4().makeScale(1.06, 1.06, 1.06)), () => { buildHead(kit, calm(skin, { hair: 'long', hairColor: hair, beard }), closed); over?.(kit); }));
 };
 /** The cloth of the old kings of the desert. */
 const headcloth = (c: Rgb) => (kit: Kit) => {
@@ -167,8 +170,8 @@ const chimera = more((stance) => {
     coat(kit, _f, top) {
       kit.as('leather', () => skinWings(kit, [122, 44, 40], [160, 62, 50], add(top(0.72), [0, -5, 7]), 50, 30, at(BEAT, stance), 12, 2.4));
       const [goat, drake]: [V, V] = [add(top(1), [15, 18, 17]), add(top(1), [17, 21, -18])];
-      kit.next().as('fur', () => kit.bone([214, 206, 190], add(top(0.94), [0, -8, 7]), goat, 8, 6));
-      kit.within(new THREE.Matrix4().makeTranslation(...goat).multiply(new THREE.Matrix4().makeRotationY(-0.35)).multiply(new THREE.Matrix4().makeScale(0.9, 0.9, 0.9)), () => kit.as('fur', () => { grazer({ muzzle: [232, 226, 214] })(kit, [214, 206, 190], { hurt: false, shut: shut(stance), open }); kit.as('hide', () => { for (const s of BOTH) kit.next().pipe([96, 84, 70], [[-2, 8, s * 4], [-10, 17, s * 7], [-20, 12, s * 9]], 2.8, 0.9); }); }));
+      kit.next().as('cloth', () => kit.bone([214, 206, 190], add(top(0.94), [0, -8, 7]), goat, 8, 6));
+      kit.within(new THREE.Matrix4().makeTranslation(...goat).multiply(new THREE.Matrix4().makeRotationY(-0.35)).multiply(new THREE.Matrix4().makeScale(0.9, 0.9, 0.9)), () => kit.as('cloth', () => { grazer({ muzzle: [232, 226, 214] })(kit, [214, 206, 190], { hurt: false, shut: shut(stance), open }); kit.as('hide', () => { for (const s of BOTH) kit.next().pipe([96, 84, 70], [[-2, 8, s * 4], [-10, 17, s * 7], [-20, 12, s * 9]], 2.8, 0.9); }); }));
       kit.as('scale', () => kit.next().pipe([168, 52, 44], bend(6, add(top(0.94), [0, -8, -7]), add(top(1), [10, 4, -14]), add(drake, [-10, -8, 0]), drake), 8, 5.6));
       kit.within(new THREE.Matrix4().makeTranslation(...drake).multiply(new THREE.Matrix4().makeRotationY(0.35)).multiply(new THREE.Matrix4().makeScale(0.82, 0.82, 0.82)), () => kit.as('scale', () => {
         kit.ball([168, 52, 44], [0, 0, 0], [10, 8.6, 8.6]); longJaws(kit, [168, 52, 44], 21, 8, open, [214, 150, 96]); for (const s of BOTH) kit.next().spike(HORN, [-3, 5, s * 5], [-18, 12, s * 8], 2.4);
@@ -181,7 +184,7 @@ const chimera = more((stance) => {
 // ---------- horses and birds ----------
 
 const pegasus = more((stance) => ({
-  ...(BEAST_SHAPES.horse as BeastShape), fur: [240, 238, 236], head: grazer({ mane: [206, 214, 228], muzzle: [214, 200, 198] }), tail: brush(5.4, 34, [206, 214, 228]),
+  ...coated(BEAST_SHAPES.horse), fur: [240, 238, 236], head: grazer({ mane: [206, 214, 228], muzzle: [214, 200, 198] }), tail: brush(5.4, 34, [206, 214, 228]),
   coat(kit, _f, top) { featherWings(kit, stance, [246, 246, 250], add(top(0.76), [0, -8, 10]), 66, [196, 206, 224]); },
 }));
 const beakHead = (c: Rgb, beak: Rgb, more?: (kit: Kit) => void): BeastShape['head'] => (kit, _f, { shut: closed, open }) => {
@@ -192,7 +195,7 @@ const beakHead = (c: Rgb, beak: Rgb, more?: (kit: Kit) => void): BeastShape['hea
   more?.(kit);
 };
 const hippogriff = more((stance) => ({
-  ...(BEAST_SHAPES.horse as BeastShape), fur: [156, 116, 80], neck: [22, 21], thick: 11, head: beakHead([226, 214, 192], [230, 174, 70]),
+  ...coated(BEAST_SHAPES.horse), fur: [156, 116, 80], neck: [22, 21], thick: 11, head: beakHead([226, 214, 192], [230, 174, 70]),
   coat(kit, _f, top) { featherWings(kit, stance, [176, 134, 92], add(top(0.78), [0, -8, 10]), 64, [92, 66, 48]); for (let n = 0; n < 9; n++) { const t = (n / 8 - 0.5) * 2.8; plume(kit.next(), n % 2 ? [226, 214, 192] : [196, 178, 148], add(top(1), [7, -8 - Math.cos(t) * 6, Math.sin(t) * 11]), add(top(1), [13, -26 - Math.cos(t) * 6, Math.sin(t) * 13]), 4.6, 0.4); } },
 }));
 /** Two legs of a bird, from the hips to the ground. */
