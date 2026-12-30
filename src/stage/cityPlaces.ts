@@ -1,10 +1,10 @@
 /** The pictures of a city, a bar, a lab and a server room. What is a solid thing is painted from its parts (solid.ts); the rest is drawn here. */
 import { THINGS, type Ground, type Thing } from '../core/scenery.js';
 import { CITY_BUILDS } from './figures/cityThings.js';
-import { blank, chance, dot, DOTS, line, once, oval, speckled, TILE, type Ctx } from './pens.js';
+import { blank, chance, dot, DOTS, line, once, oval, type Ctx } from './pens.js';
 import { IRON, top } from './pieces.js';
 import { paintAbove, paintFront, widthOf, type Solid } from './solid.js';
-import { type Painter } from './softPens.js';
+import { RES, block, disc, earth, fill, line as brush, scatter, soft, stroke, type Painter } from './softPens.js';
 
 const S = DOTS;
 type Joins = readonly [boolean, boolean, boolean, boolean];
@@ -150,17 +150,31 @@ export const CITY_ABOVES: Partial<Record<Thing, Above>> = {
 
 const LIT = ['#d8439a', '#7a4fd8', '#3a7be0', '#a23ec4'];
 export const CITY_GROUNDS: Partial<Record<Ground, Painter>> = {
-  asphalt(ctx) {
-    speckled(ctx, '#383a3f', [['#33353a', 460, 4, 2], ['#3f4147', 420, 3, 2], ['#4b4e55', 130, 1, 1], ['#2b2d31', 120, 2, 1]]);
-    for (let i = 0; i < 6; i++) { let [x, y] = [14 + chance(i, 41) * (TILE - 40), 14 + chance(i, 42) * (TILE - 34)]; const way = chance(i, 43) * 6.3; for (let n = 0; n < 7; n++) { const t = way + (chance(i, n, 44) - 0.5) * 1.8; const [nx, ny] = [Math.min(TILE - 4, Math.max(3, x + Math.cos(t) * 4)), Math.min(TILE - 4, Math.max(3, y + Math.sin(t) * 4))]; line(ctx, '#26282c', x, y, nx, ny, 1); [x, y] = [nx, ny]; } }
+  asphalt(ctx: Ctx, n: number) {
+    earth(ctx, n, '#383a3f', ['#33353a', '#3f4147', '#2b2d31'], 41, 0.45);
+    scatter(n, 12, 79, 6, (x, y, i) => disc(ctx, i % 3 ? '#4b4e55' : '#2b2d31', x, y, 1.6));
+    scatter(n, 0.2, 42, 36, (x, y, i) => stroke(ctx, '#222428', 1.6, Array.from({ length: 6 }, (_, k) => [x + k * 6, y + (chance(i, k, 44) - 0.5) * 14 + k * (chance(i, 43) - 0.5) * 8] as const), 0.85));
   },
-  metalFloor(ctx) {
-    dot(ctx, '#5b646d', 0, 0, TILE, TILE);
-    for (let y = 0; y < TILE; y += 8) for (let x = 0; x < TILE; x += 8) { const slant = (x + y) % 16 ? 1 : -1; for (let k = 0; k < 4; k++) { dot(ctx, '#7d8791', x + 2 + k, y + 4 + slant * (k - 1.5), 1, 1); dot(ctx, '#474f57', x + 2 + k, y + 5 + slant * (k - 1.5), 1, 1); } }
-    for (const at of [0, 64]) { dot(ctx, '#3c434a', at, 0, 1, TILE); dot(ctx, '#3c434a', 0, at, TILE, 1); dot(ctx, '#737d87', at + 1, 0, 1, TILE); dot(ctx, '#737d87', 0, at + 1, TILE, 1); }
+  metalFloor(ctx: Ctx, n: number) {
+    earth(ctx, n, '#5b646d', ['#646d78', '#545c65'], 80, 0.5);
+    // Raised dashes that hold a boot, turned one way and the other.
+    for (let y = 8; y < n * RES; y += 16) for (let x = 8; x < n * RES; x += 16) {
+      const slant = (x + y - 16) % 32 ? 4 : -4;
+      brush(ctx, '#474f57', 3, x - 4, y - slant + 1.5, x + 4, y + slant + 1.5, 0.8);
+      brush(ctx, '#858f99', 2.4, x - 4, y - slant, x + 4, y + slant);
+    }
+    // Plates of two squares each way.
+    for (let at = 0; at <= n * RES; at += 2 * RES) for (const [color, off] of [['#3c434a', 0], ['#737d87', 2]] as const) {
+      fill(ctx, color, at + off - 1, 0, 2, n * RES);
+      fill(ctx, color, 0, at + off - 1, n * RES, 2);
+    }
   },
-  danceFloor(ctx) {
-    dot(ctx, '#1f1b2b', 0, 0, TILE, TILE);
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const color = LIT[(x + y * 3 + Math.floor(chance(x, y, 45) * 2)) % 4]!; dot(ctx, color, x * 16 + 1, y * 16 + 1, 14, 14); dot(ctx, 'rgba(255,255,255,.28)', x * 16 + 4, y * 16 + 4, 8, 8); dot(ctx, 'rgba(255,255,255,.3)', x * 16 + 1, y * 16 + 1, 14, 1); }
+  danceFloor(ctx: Ctx, n: number) {
+    fill(ctx, '#1f1b2b', 0, 0, n * RES, n * RES);
+    for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) {
+      const color = LIT[(x + y * 3 + Math.floor(chance(x % 8, y % 8, 45) * 2)) % 4]!;
+      block(ctx, color, (x * RES) / 2 + 2, (y * RES) / 2 + 2, RES / 2 - 4, RES / 2 - 4, 4, 0.22, 0.2);
+      soft(ctx, '#ffffff', (x + 0.5) * (RES / 2), (y + 0.5) * (RES / 2), 13, 13, 0.34);
+    }
   },
 };

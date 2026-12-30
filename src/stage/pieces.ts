@@ -1,6 +1,6 @@
 /** The pictures of what stands in dungeons, taverns and castles, and of their floors: the second set of the scenery (sceneryArt.ts has the first, and puts both on the map). */
 import type { Ground, Thing } from '../core/scenery.js';
-import { blank, chance, dot, DOTS, GREYS, line, once, oval, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
+import { blank, chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
 import { RES, block, canvas, disc, earth, fill, footShade, pebble, scatter, shape, soft, stroke, type Painter, wrapped } from './softPens.js';
 
 export const IRON = ['#1f2226', '#34383e', '#4c5159', '#6f757f', '#9ba1ab', '#c9ced6'];
@@ -437,20 +437,14 @@ export const shutFromAbove = (ctx: Ctx, bars: boolean, across: boolean) => {
 
 // ---------- the floors ----------
 
-export const tiles = (ctx: Ctx, long: number, light: (x: number, y: number) => readonly [number, number, number]) => {
-  for (let y = 0; y < TILE / long; y++) for (let x = 0; x < TILE / long; x++) {
-    const [r, g, b] = light(x, y);
-    dot(ctx, `rgb(${r * 0.72},${g * 0.72},${b * 0.72})`, x * long, y * long, long, long);
-    dot(ctx, `rgb(${r},${g},${b})`, x * long, y * long, long - 1, long - 1);
-    dot(ctx, 'rgba(255,255,255,.16)', x * long, y * long, long - 1, 1);
-  }
-};
 export const PIECE_GROUNDS: Partial<Record<Ground, Painter>> = {
-  cobbles(ctx) {
-    dot(ctx, '#4a463f', 0, 0, TILE, TILE);
-    for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
-      const [cx, cy] = [((x + (y % 2) * 0.5) * TILE) / 13 + 4, (y * TILE) / 13 + 5];
-      for (const over of [0, -TILE]) stone(ctx, cx + over, cy, 4.6, 4.2, ['#5d5952', '#726d64', '#868076', '#9a9488'], x * 7 + y * 3);
+  cobbles(ctx: Ctx, n: number) {
+    fill(ctx, '#4a463f', 0, 0, n * RES, n * RES);
+    // Three round stones a square, every other row half a stone on.
+    const [step, many] = [RES / 3, n * 3];
+    for (let y = 0; y < many; y++) for (let x = 0; x < many; x++) {
+      const color = ['#5d5952', '#726d64', '#868076', '#7a756b'][Math.floor(chance(x, y, 3) * 4)]!;
+      wrapped(n * RES, n * RES, (x + (y % 2) * 0.5 + 0.35 + chance(x, y, 4) * 0.2) * step, (y + 0.4 + chance(y, x, 5) * 0.2) * step, step, (px, py) => pebble(ctx, color, px, py, step * 0.46, step * 0.42));
     }
   },
   cave(ctx: Ctx, n: number) {
@@ -467,37 +461,40 @@ export const PIECE_GROUNDS: Partial<Record<Ground, Painter>> = {
       disc(ctx, i % 2 ? '#5a6a3b' : '#71834a', x, y, r, r * 0.8, 0.8);
     });
   },
-  flagstones(ctx) {
-    dot(ctx, '#3f3c37', 0, 0, TILE, TILE);
-    // Rows of slabs of uneven length, each row as long as the picture.
-    [[0, 38, 24, 46, 20], [16, 30, 42, 22, 34], [6, 46, 26, 34, 22], [24, 24, 40, 36, 28]].forEach(([from, ...longs], row) => {
-      let x = from!;
-      longs.forEach((long, k) => {
+  flagstones(ctx: Ctx, n: number) {
+    fill(ctx, '#3f3c37', 0, 0, n * RES, n * RES);
+    // A row of slabs for each row of squares, of uneven length: darker and longer than a floor of stone.
+    for (let row = 0; row < n; row++) {
+      const from = chance(row, 71) * n * RES;
+      for (let at = 0, k = 0; at < n * RES; k++) {
+        let long = (0.7 + chance(row, k, 72) * 0.8) * RES;
+        if (n * RES - at - long < 0.6 * RES) long = n * RES - at;
         const v = 104 + Math.floor(chance(row, k, 3) * 30);
-        for (const over of [0, -TILE]) {
-          dot(ctx, `rgb(${v},${v - 3},${v - 9})`, x + over + 1, row * 32 + 1, long - 2, 30); dot(ctx, 'rgba(255,255,255,.14)', x + over + 1, row * 32 + 1, long - 2, 1);
-          for (let i = 0; i < 9; i++) dot(ctx, i % 2 ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.08)', x + over + 2 + chance(row, k, i) * (long - 8), row * 32 + 3 + chance(i, k, row) * 25, 4, 1);
-        }
-        x += long;
-      });
-    });
-  },
-  marble(ctx) {
-    tiles(ctx, 16, (x, y) => ((x + y) % 2 ? [222, 218, 208] : [98, 104, 116]));
-    for (let i = 0; i < 90; i++) { const [x, y] = [chance(i, 1) * TILE, chance(i, 2) * TILE]; line(ctx, i % 2 ? 'rgba(255,255,255,.22)' : 'rgba(60,60,70,.18)', x, y, Math.min(TILE - 1, x + 6), Math.min(TILE - 1, y + 4), 1); }
-  },
-  rug(ctx) {
-    dot(ctx, '#2f4a63', 0, 0, TILE, TILE);
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) for (let j = -14; j <= 14; j++) {
-      const half = 14 - Math.abs(j);
-      dot(ctx, RED[1]!, x * 32 + 16 - half, y * 32 + 16 + j, half * 2 + 1, 1);
-      if (half > 4) dot(ctx, GOLD[2]!, x * 32 + 16 - half + 3, y * 32 + 16 + j, (half - 3) * 2 + 1, 1);
-      if (half > 6) dot(ctx, RED[2]!, x * 32 + 16 - half + 5, y * 32 + 16 + j, (half - 5) * 2 + 1, 1);
-      if (Math.abs(j) < 3) dot(ctx, GOLD[3]!, x * 32 + 14 + Math.abs(j), y * 32 + 16 + j, 5 - Math.abs(j) * 2, 1);
+        const left = (from + at) % (n * RES);
+        for (const over of [0, -n * RES]) if (left + over < n * RES && left + over + long > 0) block(ctx, `rgb(${v},${v - 3},${v - 9})`, left + over + 2, row * RES + 2, long - 4, RES - 4, 9, 0.16, 0.2);
+        at += long;
+      }
     }
-    for (let y = 0; y < TILE; y += 2) dot(ctx, 'rgba(0,0,0,.1)', 0, y, TILE, 1);
+    scatter(n, 3, 73, 16, (x, y, i) => soft(ctx, i % 2 ? '#47443f' : '#8d8980', x, y, 10, 7, 0.3));
   },
-  carpet(ctx) {
-    speckled(ctx, RED[2]!, [[RED[1]!, 420, 3, 1], ['#ab2b30', 420, 3, 1]]);
+  marble(ctx: Ctx, n: number) {
+    for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) block(ctx, (x + y) % 2 ? '#dedad0' : '#626874', (x * RES) / 2 + 0.5, (y * RES) / 2 + 0.5, RES / 2 - 1, RES / 2 - 1, 1, 0.16, 0.1);
+    // Veins through it.
+    scatter(n, 3, 74, 30, (x, y, i) => stroke(ctx, i % 2 ? '#ffffff' : '#3c3c46', 1.2, [[x, y], [x + 8, y + 3 + chance(i, 1) * 6], [x + 13, y + 9 + chance(i, 2) * 8], [x + 24, y + 13 + chance(i, 3) * 8]], 0.22));
+  },
+  rug(ctx: Ctx, n: number) {
+    fill(ctx, '#2f4a63', 0, 0, n * RES, n * RES);
+    // A lozenge on each square.
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const [cx, cy] = [(x + 0.5) * RES, (y + 0.5) * RES];
+      const lozenge = (color: string, far: number) => shape(ctx, color, [[cx - far, cy], [cx, cy - far], [cx + far, cy], [cx, cy + far]]);
+      lozenge(RED[1]!, 29); lozenge(GOLD[2]!, 23); lozenge(RED[2]!, 18); lozenge(GOLD[3]!, 5);
+    }
+    scatter(n, 5, 75, 14, (x, y, i) => soft(ctx, i % 2 ? '#22364a' : '#3b5a76', x, y, 12, 9, 0.25));
+  },
+  carpet(ctx: Ctx, n: number) {
+    earth(ctx, n, RED[2]!, [RED[1]!, '#ab2b30'], 76, 0.4, 5, 14, 56);
+    // Its pile.
+    scatter(n, 14, 77, 8, (x, y, i) => stroke(ctx, i % 2 ? RED[1]! : '#ab2b30', 1.5, [[x, y], [x + 1, y + 5]], 0.55));
   },
 };

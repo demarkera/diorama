@@ -2,8 +2,8 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { SEA_BUILDS } from './figures/seaThings.js';
-import { blank, chance, dot, DOTS, once, oval, TILE, WOOD, type Ctx } from './pens.js';
-import { earth, line as brush, scatter, shape } from './softPens.js';
+import { blank, chance, dot, DOTS, once, oval, WOOD, type Ctx } from './pens.js';
+import { RES, block, disc, earth, fill, line as brush, scatter, shape } from './softPens.js';
 
 const S = DOTS;
 /** They grow in three shapes. */
@@ -62,14 +62,25 @@ export const SEA_ABOVES: Partial<Record<Thing, Above>> = {
 
 export const SEA_GROUNDS = {
   /** Long narrow planks with tar between them. */
-  deck(ctx: Ctx) {
-    const wide = TILE / 16;
-    for (let k = 0; k < 16; k++) {
-      dot(ctx, ['#b08a5a', '#a87f50', '#b99463', '#a07849'][Math.floor(chance(k, 68) * 4)]!, 0, k * wide, TILE, wide);
-      for (let i = 0; i < 14; i++) dot(ctx, i % 2 ? '#c4a272' : '#94703f', chance(k, i, 69) * TILE, k * wide + 1 + chance(i, k, 70) * (wide - 3), 6 + chance(i, 71) * 12, 1);
-      dot(ctx, '#d0ae7e', 0, k * wide, TILE, 1); dot(ctx, '#3a2818', 0, (k + 1) * wide - 1, TILE, 1);
-      const joint = Math.round(((k * 0.382) % 1) * (TILE - 8)) + 4;
-      dot(ctx, '#3a2818', joint, k * wide, 1, wide); for (const x of [joint - 3, joint + 3]) dot(ctx, '#5d4326', x, k * wide + wide / 2, 1, 1);
+  deck(ctx: Ctx, n: number) {
+    const [high, side] = [RES / 4, n * RES];
+    fill(ctx, '#3a2818', 0, 0, side, side);
+    for (let row = 0; row < n * 4; row++) {
+      const [from, top] = [chance(row, 68) * side, row * high];
+      for (let at = 0, k = 0; at < side; k++) {
+        let long = Math.min(n, 2 + chance(row, k, 69) * 3) * RES;
+        if (side - at - long < Math.min(1.2, n / 3) * RES) long = side - at;
+        const color = ['#b08a5a', '#a87f50', '#b99463', '#a07849'][Math.floor(chance(row, k, 70) * 4)]!;
+        const left = (from + at) % side;
+        for (const over of [0, -side]) {
+          if (left + over >= side || left + over + long <= 0) continue;
+          const x = left + over;
+          block(ctx, color, x + 1, top + 1, long - 2, high - 2, 1.5, 0.14, 0.14);
+          for (let g = 0; g < 2; g++) brush(ctx, g ? '#c4a272' : '#94703f', 1.1, x + 6 + chance(row, k, g) * long * 0.4, top + 5 + g * 6, x + long * (0.6 + chance(g, k, row) * 0.3), top + 5 + g * 6, 0.6);
+          for (const nx of [x + 5, x + long - 5]) disc(ctx, '#5d4326', nx, top + high / 2, 1.8);
+        }
+        at += long;
+      }
     }
   },
   /** Fallen leaves, large ones, on dark earth. */

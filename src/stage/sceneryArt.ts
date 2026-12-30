@@ -334,7 +334,10 @@ export const postPicture = (dye: Dye | null = null) => dyed(dye, () => once('pos
 
 // ---------- the ground ----------
 
-/** Four by four squares that go on into each other. */
+/**
+ * How a ground is painted: `n` squares wide and high, so that it goes on into itself. Smooth, and calm and not bright: who stands on it is
+ * what one looks at.
+ */
 const GROUND_TILES: Partial<Record<Ground, Painter>> = {
   ...PIECE_GROUNDS,
   ...PLACE_GROUNDS,
@@ -345,12 +348,6 @@ const GROUND_TILES: Partial<Record<Ground, Painter>> = {
   ...SPACE_GROUNDS,
   ...TALE_GROUNDS,
   ...NIGHT_GROUNDS,
-};
-/**
- * How a ground is painted: `n` squares wide and high, so that it goes on into itself. Smooth, and calm and not bright: who stands on it is
- * what one looks at.
- */
-const PAINTED: Partial<Record<Ground, Painter>> = {
   grass(ctx, n) {
     earth(ctx, n, '#58753a', ['#68853f', '#4a6834', '#6f8440', '#4f7040'], 3);
     // Tufts, each a few blades from one root.
@@ -404,7 +401,7 @@ const PAINTED: Partial<Record<Ground, Painter>> = {
         let long = Math.min(n, 2 + chance(row, k, 72) * 2) * RES;
         if (n * RES - at - long < Math.min(1.2, n / 3) * RES) long = n * RES - at;
         const color = ['#8a6440', '#846039', '#916a44', '#7e5a37'][Math.floor(chance(row, k, 73) * 4)]!;
-        const left = (from + at) % n * RES;
+        const left = (from + at) % (n * RES);
         for (const over of [0, -n * RES]) {
           if (left + over >= n * RES || left + over + long <= 0) continue;
           const x = left + over;
@@ -455,21 +452,15 @@ const PAINTED: Partial<Record<Ground, Painter>> = {
     });
   },
 };
-/** What is painted in the other files. */
-const painterOf = (g: Ground): Painter | undefined => PAINTED[g] ?? GROUND_TILES[g];
-const isPainted = (g: Ground) => (painterOf(g)?.length ?? 0) > 1;
 /** After so many squares its picture comes again: a pattern sooner than what has no order. */
 const REGULAR: readonly Ground[] = ['marble', 'tiles', 'rug', 'metalFloor', 'danceFloor', 'wavePaving', 'checkers', 'parquet'];
 const spanOf = (g: Ground) => (REGULAR.includes(g) ? 4 : SPAN);
 const groundPicture = (g: Ground, n: number) => {
-  const paint = painterOf(g);
-  const [c, ctx] = isPainted(g) ? canvas(n * RES, n * RES) : blank(TILE, TILE);
-  paint?.(ctx, n);
+  const [c, ctx] = canvas(n * RES, n * RES);
+  GROUND_TILES[g]?.(ctx, n);
   return c;
 };
 const groundTile = (g: Ground) => once(`ground ${g}`, () => groundPicture(g, spanOf(g)));
-/** Dots along a square of its picture, and after how many squares it comes again. */
-const fineOf = (g: Ground): [dots: number, span: number] => (isPainted(g) ? [RES, spanOf(g)] : [DOTS, TILE / DOTS]);
 /** Grass, earth or water over the edge of its neighbour: a soft wave that goes on from square to square. `t`: how far along the map's line, in squares. */
 const wave = (t: number, side: number) => 4 + Math.sin(t * 5.3 + side * 2.1) * 1.6 + Math.sin(t * 13.7 + side * 5.7) * 1.1 + Math.sin(t * 29 + side) * 0.5;
 /** What grows or lies loose goes a little over its neighbour's edge, the later over the earlier; what was laid ends straight. */
@@ -479,10 +470,11 @@ const LAID: readonly Ground[] = ['rug', 'carpet'];
 
 /** The side of a hill or of a pit: two squares of it, going on into the next. */
 export const earthPicture = () => once('earth', () => {
-  const [c, ctx] = blank(TILE, TILE);
-  speckled(ctx, '#6b4f35', [['#5d432c', 420, 5, 2], ['#7a5c40', 340, 4, 2], ['#4d3724', 120, 3, 2]]);
-  for (let y = 10; y < TILE; y += 21) for (let x = 0; x < TILE; x += 2) dot(ctx, 'rgba(0,0,0,.2)', x, y + Math.round(Math.sin((x / TILE) * Math.PI * 4 + y) * 2), 2, 2);
-  for (let i = 0; i < 22; i++) stone(ctx, 8 + chance(i, 1) * (TILE - 16), 6 + chance(i, 2) * (TILE - 12), 3 + chance(i, 3) * 4, 2 + chance(i, 4) * 3, GREYS, i);
+  const [c, ctx] = canvas(2 * RES, 2 * RES);
+  earth(ctx, 2, '#6b4f35', ['#5d432c', '#7a5c40', '#4d3724'], 92, 0.6, 5, 10, 34);
+  // Its layers.
+  for (let y = 20; y < 128; y += 42) stroke(ctx, '#3a291a', 3, Array.from({ length: 17 }, (_, i) => [i * 8, y + Math.sin((i * Math.PI) / 4 + y) * 4] as const), 0.45);
+  scatter(2, 5.5, 93, 16, (x, y, i) => pebble(ctx, GREYS[1 + (i % 3)]!, x, y, 4 + chance(i, 94) * 7));
   return c;
 });
 
@@ -779,11 +771,9 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
     const [wide, tall] = [px(x + 1) - left, py(y + 1) - top];
     /** A part of a ground's picture, given in dots of pens.ts from the corner of this square, at its place. */
     const lay = (ground: Ground, ox: number, oy: number, w: number, h: number) => {
-      const [dots, span] = fineOf(ground);
-      const f = dots / DOTS;
-      // Smooth where it is painted smooth; dots stay dots.
-      ctx.imageSmoothingEnabled = isPainted(ground);
-      ctx.drawImage(groundTile(ground), (x % span) * dots + ox * f, (y % span) * dots + oy * f, w * f, h * f, left + (ox * wide) / DOTS, top + (oy * tall) / DOTS, (w * wide) / DOTS, (h * tall) / DOTS);
+      const [span, f] = [spanOf(ground), RES / DOTS];
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(groundTile(ground), (x % span) * RES + ox * f, (y % span) * RES + oy * f, w * f, h * f, left + (ox * wide) / DOTS, top + (oy * tall) / DOTS, (w * wide) / DOTS, (h * tall) / DOTS);
       ctx.imageSmoothingEnabled = false;
     };
     lay(g, 0, 0, DOTS, DOTS);
@@ -950,11 +940,10 @@ export function signOf(what: Thing | Ground | Rough | Large | number, kind: 'thi
   const key = `${kind} ${what} ${dye?.key ?? ''}`;
   let url = signs.get(key);
   if (!url) {
-    const picture = kind === 'ground' ? groundPicture(what as Ground, isPainted(what as Ground) ? 1 : 4) : kind === 'rough' ? roughTile(what as Rough) : kind === 'height' ? heightPicture(what as number) : kind === 'large' ? largeAbove(what as Large, 0, false, dye) : pictureFor(what as Thing, colors);
+    const picture = kind === 'ground' ? groundPicture(what as Ground, 1) : kind === 'rough' ? roughTile(what as Rough) : kind === 'height' ? heightPicture(what as number) : kind === 'large' ? largeAbove(what as Large, 0, false, dye) : pictureFor(what as Thing, colors);
     const [c, ctx] = blank(64, 64);
-    ctx.imageSmoothingEnabled = kind === 'ground' ? isPainted(what as Ground) : picture.width > 128;
-    const dots = kind === 'ground' ? fineOf(what as Ground)[0] : DOTS;
-    if (kind === 'ground') ctx.drawImage(picture, 0, 0, dots, dots, 0, 0, 64, 64);
+    ctx.imageSmoothingEnabled = kind === 'ground' || picture.width > 128;
+    if (kind === 'ground') ctx.drawImage(picture, 0, 0, RES, RES, 0, 0, 64, 64);
     else if (kind === 'rough') ctx.drawImage(picture, 0, 0, 64, 64, 0, 0, 64, 64);
     else {
       const k = Math.min(64 / picture.width, 64 / picture.height, 2);

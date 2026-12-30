@@ -2,7 +2,8 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { SPACE_BUILDS } from './figures/spaceThings.js';
-import { blank, chance, dot, DOTS, once, oval, speckled, TILE, type Ctx } from './pens.js';
+import { blank, chance, dot, DOTS, once, oval, type Ctx } from './pens.js';
+import { disc, earth, scatter, soft, stroke } from './softPens.js';
 
 const S = DOTS;
 /** They grow in three shapes. */
@@ -44,18 +45,33 @@ export const SPACE_ABOVES: Partial<Record<Thing, Above>> = {
 const STARS = ['#ffffff', '#cfe2ff', '#ffe6b8', '#8fa4d8'] as const;
 export const SPACE_GROUNDS = {
   /** The dark between the stars: whoever steps out has nothing under the feet. */
-  space(ctx: Ctx) {
-    speckled(ctx, '#0b0d1c', [['#0f1226', 260, 9, 5], ['#080a16', 220, 8, 5], ['#14142c', 90, 12, 5]]);
-    for (let k = 0; k < 96; k++) { const big = k % 13 === 0; const [x, y] = [chance(k, 81) * (TILE - 6) + 3, chance(k, 82) * (TILE - 6) + 3]; dot(ctx, STARS[k % 4]!, x, y, big ? 2 : 1, big ? 2 : 1); if (k % 31 === 0) { dot(ctx, STARS[3], x - 2, y, 6, 1); dot(ctx, STARS[3], x, y - 2, 1, 6); } }
+  space(ctx: Ctx, n: number) {
+    earth(ctx, n, '#0b0d1c', ['#0f1226', '#080a16', '#14142c', '#1a1636'], 81, 0.6, 2.4, 40, 130);
+    scatter(n, 5, 82, 10, (x, y, i) => {
+      const big = i % 23 === 0;
+      disc(ctx, STARS[i % 4]!, x, y, big ? 2.4 : 0.9 + chance(i, 83) * 0.6);
+      if (big) soft(ctx, STARS[i % 4]!, x, y, 9, 9, 0.45);
+    });
   },
   /** Grey dust with small craters in it. */
-  moonDust(ctx: Ctx) {
-    speckled(ctx, '#a09c94', [['#aaa69d', 420, 5, 2], ['#95918a', 380, 4, 2], ['#b6b2a8', 160, 3, 1], ['#87837c', 120, 2, 1]]);
-    for (let k = 0; k < 9; k++) { const r = 2.4 + chance(k, 83) * 5; const [x, y] = [r + 2 + chance(k, 84) * (TILE - r * 2 - 4), r + 2 + chance(k, 85) * (TILE - r * 2 - 4)]; oval(ctx, '#beb9ae', x + 0.8, y + 0.8, r + 1, r * 0.86 + 1); oval(ctx, '#7d7973', x - 0.6, y - 0.6, r, r * 0.86); oval(ctx, '#918d86', x + 0.4, y + 0.5, r * 0.84, r * 0.7); }
+  moonDust(ctx: Ctx, n: number) {
+    earth(ctx, n, '#a09c94', ['#aaa69d', '#95918a', '#b6b2a8', '#87837c'], 84, 0.45);
+    scatter(n, 0.6, 85, 36, (x, y, i) => {
+      const r = 5 + chance(i, 86) ** 2 * 18;
+      disc(ctx, '#beb9ae', x + 1.6, y + 1.6, r + 2, r * 0.86 + 2);
+      disc(ctx, '#7d7973', x - 1, y - 1, r, r * 0.86);
+      disc(ctx, '#918d86', x + 0.8, y + 1, r * 0.82, r * 0.68);
+    });
+    scatter(n, 4, 87, 8, (x, y, i) => disc(ctx, i % 2 ? '#87837c' : '#beb9ae', x, y, 2));
   },
   /** Soft and violet, with small blue lights. */
-  alienGrass(ctx: Ctx) {
-    speckled(ctx, '#5f4a86', [['#6d569a', 460, 2, 5], ['#523f76', 420, 2, 5], ['#7d64ad', 220, 1, 4], ['#3f7f86', 120, 2, 4], ['#48356a', 140, 3, 2]]);
-    for (let k = 0; k < 26; k++) { const [x, y] = [chance(k, 86) * (TILE - 6) + 3, chance(k, 87) * (TILE - 6) + 3]; dot(ctx, '#3a8f92', x - 1, y, 3, 1); dot(ctx, '#3a8f92', x, y - 1, 1, 3); dot(ctx, k % 3 ? '#8ff0ea' : '#f0a8e0', x, y, 1, 1); }
+  alienGrass(ctx: Ctx, n: number) {
+    earth(ctx, n, '#5f4a86', ['#6d569a', '#523f76', '#48356a', '#4c5a86'], 88, 0.5);
+    // Long soft blades that curl.
+    scatter(n, 7, 89, 20, (x, y, i) => stroke(ctx, ['#7d64ad', '#48356a', '#6d569a', '#3f7f86'][i % 4]!, 2.4, [[x, y], [x + (chance(i, 90) - 0.5) * 5, y - 7], [x + (chance(i, 90) - 0.5) * 14, y - 12]], 0.85));
+    scatter(n, 0.2, 91, 14, (x, y, i) => {
+      soft(ctx, '#3a8f92', x, y, 11, 11, 0.9);
+      disc(ctx, i % 3 ? '#8ff0ea' : '#f0a8e0', x, y, 2.2);
+    });
   },
 };

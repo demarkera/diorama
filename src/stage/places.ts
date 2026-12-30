@@ -1,8 +1,8 @@
 /** The pictures of what the wizard's lab, the library, the throne room, the guard house, the arena, the river and the market need, as pieces.ts has those of dungeons, taverns and castles. */
 import type { Ground, Thing } from '../core/scenery.js';
-import { GOLD, IRON, RED, tiles, top, tube } from './pieces.js';
+import { GOLD, IRON, RED, top, tube } from './pieces.js';
 import { blank, BUSH, chance, dot, DOTS, GREYS, line, once, oval, stone, WOOD, type Ctx } from './pens.js';
-import { disc, earth, line as brush, scatter, type Painter } from './softPens.js';
+import { RES, block, disc, earth, line as brush, scatter, type Painter } from './softPens.js';
 
 const S = DOTS;
 const m = S / 2;
@@ -356,9 +356,16 @@ export const PLACE_ABOVES: Partial<Record<Thing, (ctx: Ctx, shape: number, joins
 // ---------- the floors ----------
 
 export const PLACE_GROUNDS: Partial<Record<Ground, Painter>> = {
-  tiles(ctx) {
-    tiles(ctx, 16, (x, y) => { const v = Math.floor(chance(x, y, 2) * 14); return (x + y) % 2 ? [206 + v, 196 + v, 172 + v] : [66 + v, 108 + v, 124 + v]; });
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { oval(ctx, '#b4553a', x * 32 + 8, y * 32 + 8, 2.4); oval(ctx, '#e8cd7c', x * 32 + 8, y * 32 + 8, 1); }
+  tiles(ctx: Ctx, n: number) {
+    for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) {
+      const v = Math.floor(chance(x % 8, y % 8, 2) * 14);
+      block(ctx, (x + y) % 2 ? `rgb(${206 + v},${196 + v},${172 + v})` : `rgb(${66 + v},${108 + v},${124 + v})`, (x * RES) / 2 + 0.7, (y * RES) / 2 + 0.7, RES / 2 - 1.4, RES / 2 - 1.4, 2, 0.18, 0.12);
+    }
+    // A small flower where four meet.
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      disc(ctx, '#b4553a', x * RES + 16, y * RES + 16, 4.8);
+      disc(ctx, '#e8cd7c', x * RES + 16, y * RES + 16, 2);
+    }
   },
   straw(ctx: Ctx, n: number) {
     earth(ctx, n, '#a78a44', ['#8a6f33', '#c6a85a', '#94782f'], 29, 0.36);

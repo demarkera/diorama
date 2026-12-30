@@ -2,8 +2,8 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { TALE_BUILDS } from './figures/taleThings.js';
-import { blank, chance, dot, DOTS, line, once, oval, speckled, TILE, type Ctx } from './pens.js';
-import { earth, line as brush, scatter } from './softPens.js';
+import { blank, chance, dot, DOTS, line, once, oval, type Ctx } from './pens.js';
+import { RES, earth, line as brush, scatter, shape, stroke } from './softPens.js';
 
 const S = DOTS;
 /** They grow in three shapes. */
@@ -62,10 +62,18 @@ export const TALE_GROUNDS = {
     });
   },
   /** Black and white stones in waves, as on the walks of a town at the sea. */
-  wavePaving(ctx: Ctx) {
-    speckled(ctx, '#ddd6c6', [['#e9e3d5', 300, 2, 2], ['#cbc3b1', 260, 2, 2]]);
-    for (let x = 0; x < TILE; x++) for (let row = 0; row < 4; row++) { const y = row * 32 + 8 + Math.sin((x / TILE) * Math.PI * 4) * 7; for (let d = 0; d < 13; d++) dot(ctx, chance(Math.floor(x / 2), Math.floor((y + d) / 2), 105) > 0.8 ? '#4c4b4c' : '#353537', x, (y + d + TILE) % TILE); }
-    for (let k = 0; k < TILE; k += 4) { dot(ctx, 'rgba(120,112,98,.24)', k, 0, 1, TILE); dot(ctx, 'rgba(120,112,98,.24)', 0, k, TILE, 1); }
+  wavePaving(ctx: Ctx, n: number) {
+    earth(ctx, n, '#ddd6c6', ['#e9e3d5', '#cbc3b1'], 78, 0.6, 5, 16, 60);
+    // Two waves over four squares, one band on each row of them.
+    for (let row = -1; row <= n; row++) {
+      const edge = (down: number) => Array.from({ length: n * 8 + 1 }, (_, i) => [i * 8, row * RES + 16 + down + Math.sin((i * 8 * Math.PI) / (2 * RES)) * 14] as const);
+      shape(ctx, '#38383a', [...edge(0), ...edge(26).reverse()]);
+    }
+    // Small stones: their joints.
+    for (let k = 4; k < n * RES; k += 8) {
+      stroke(ctx, '#787062', 1, [[k, 0], [k, n * RES]], 0.22);
+      stroke(ctx, '#787062', 1, [[0, k], [n * RES, k]], 0.22);
+    }
   },
   /** A river full of earth. */
   brownWater(ctx: Ctx, n: number) {

@@ -2,8 +2,8 @@
 import type { Thing } from '../core/scenery.js';
 import { edge, goesAcross, solidPictures, type Above } from './cityPlaces.js';
 import { NIGHT_BUILDS } from './figures/nightThings.js';
-import { blank, chance, dot, DOTS, line, once, oval, TILE, type Ctx } from './pens.js';
-import { disc, earth, line as brush, scatter } from './softPens.js';
+import { blank, chance, dot, DOTS, line, once, oval, type Ctx } from './pens.js';
+import { RES, block, disc, earth, fill, line as brush, scatter, wrapped } from './softPens.js';
 
 const S = DOTS;
 const solid = solidPictures(NIGHT_BUILDS, []);
@@ -62,16 +62,35 @@ export const NIGHT_GROUNDS = {
     // Something that stirred, far down.
     scatter(n, 0.04, 124, 30, (x, y) => { for (const [r, color] of [[26, '#2a3b4c'], [23, '#141c26'], [14, '#2a3b4c'], [11.5, '#141c26']] as const) disc(ctx, color, x, y, r, r * 0.72); });
   },
-  checkers(ctx: Ctx) {
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const light = (x + y) % 2; const [a, b] = [x * 16, y * 16]; dot(ctx, light ? '#d8d2c4' : '#2c2a2e', a, b, 16, 16); dot(ctx, light ? '#ece7da' : '#403d42', a, b, 16, 1); dot(ctx, light ? '#b4ad9e' : '#1c1a1e', a, b + 15, 16, 1); if (chance(x, y, 126) > 0.6) line(ctx, light ? '#b4ad9e' : '#4a474c', a + 3, b + 4, a + 11, b + 11, 1); }
+  checkers(ctx: Ctx, n: number) {
+    for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) block(ctx, (x + y) % 2 ? '#d8d2c4' : '#2c2a2e', (x * RES) / 2 + 0.4, (y * RES) / 2 + 0.4, RES / 2 - 0.8, RES / 2 - 0.8, 1, 0.14, 0.18);
+    // Cracked here and there: the house is old.
+    scatter(n, 0.7, 126, 24, (x, y, i) => brush(ctx, i % 2 ? '#b4ad9e' : '#4a474c', 1.3, x, y, x + 14, y + 13, 0.8));
   },
-  wetCobbles(ctx: Ctx) {
-    dot(ctx, '#23262c', 0, 0, TILE, TILE);
-    for (let row = 0; row < 13; row++) for (let k = -1; k < 11; k++) { const x = k * 12.8 + (row % 2) * 6; const y = row * 9.85; const tone = ['#4a4e56', '#565a62', '#41454d', '#5f6269'][Math.floor(chance(row % 13, (k + 10) % 10, 127) * 4)]!; oval(ctx, tone, x + 6, y + 5, 5.8, 4.4); oval(ctx, 'rgba(200,214,226,.26)', x + 5, y + 3.4, 2.8, 1); }
-    for (let i = 0; i < 5; i++) { const [x, y] = [14 + chance(i, 128) * 92, 12 + chance(i, 129) * 98]; oval(ctx, '#30363f', x, y, 11, 5); dot(ctx, '#d9b468', x - 4, y - 1, 7, 1); dot(ctx, '#8b7a56', x - 6, y + 1, 9, 1); }
+  wetCobbles(ctx: Ctx, n: number) {
+    fill(ctx, '#23262c', 0, 0, n * RES, n * RES);
+    const [wide, high] = [RES / 3, RES / 3];
+    for (let y = 0; y < n * 3; y++) for (let x = 0; x < n * 3; x++) {
+      const color = ['#4a4e56', '#565a62', '#41454d', '#5f6269'][Math.floor(chance(y, x, 127) * 4)]!;
+      wrapped(n * RES, n * RES, (x + (y % 2) * 0.5 + 0.35) * wide, (y + 0.5) * high, wide, (px, py) => {
+        disc(ctx, color, px, py, wide * 0.46, high * 0.4);
+        disc(ctx, '#c8d6e2', px - 2, py - 3.5, 5, 2, 0.34);
+      });
+    }
+    // Puddles with the light of a window in them.
+    scatter(n, 0.3, 128, 30, (x, y) => {
+      disc(ctx, '#30363f', x, y, 22, 10);
+      brush(ctx, '#d9b468', 2, x - 8, y - 2, x + 6, y - 2, 0.85);
+      brush(ctx, '#8b7a56', 2, x - 12, y + 3, x + 6, y + 3, 0.7);
+    });
   },
-  parquet(ctx: Ctx) {
-    const tones = ['#6a4028', '#75482e', '#5e3822', '#7f5034'];
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) for (let k = 0; k < 4; k++) { const flat = (x + y) % 2; const [a, b] = [x * 16 + (flat ? 0 : k * 4), y * 16 + (flat ? k * 4 : 0)]; dot(ctx, tones[Math.floor(chance(x, y, k, 130) * 4)]!, a, b, flat ? 16 : 4, flat ? 4 : 16); dot(ctx, '#452818', a, b, flat ? 16 : 1, flat ? 1 : 16); }
+  parquet(ctx: Ctx, n: number) {
+    fill(ctx, '#452818', 0, 0, n * RES, n * RES);
+    // Four strips to each small square, turned in every other one.
+    for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 2; x++) for (let k = 0; k < 4; k++) {
+      const flat = (x + y) % 2;
+      const color = ['#6a4028', '#75482e', '#5e3822', '#7f5034'][Math.floor(chance(x % 8, y % 8, k, 130) * 4)]!;
+      block(ctx, color, (x * RES) / 2 + (flat ? 0.5 : k * 8 + 0.5), (y * RES) / 2 + (flat ? k * 8 + 0.5 : 0.5), flat ? 31 : 7, flat ? 7 : 31, 1, 0.14, 0.16);
+    }
   },
 };
