@@ -479,7 +479,7 @@ function sharply(kit: () => Kit, sides: readonly number[], frame: Frame | ((kit:
     return null;
   }
 }
-let warmed: { done: boolean } | undefined;
+let warmed: { done: boolean; when: Promise<void> } | undefined;
 /**
  * Whether a photo can be taken without the page standing still for it. The first time it is asked, the light of the sharp
  * studio is made beside the page's work; without that studio there is nothing to wait for.
@@ -490,15 +490,19 @@ export function photosReady(): boolean {
     const studio = sharpStudio();
     if (!studio) return true;
     if (!warmed) {
-      const made: { done: boolean } = { done: false };
+      const made = { done: false, when: Promise.resolve() };
       warmed = made;
-      void studio.warm().catch(() => {}).then(() => { made.done = true; });
+      // A card that gives no answer (its context was taken away) keeps nobody waiting for ever.
+      const late = new Promise<void>((done) => setTimeout(done, 5000));
+      made.when = Promise.race([studio.warm().catch(() => {}), late]).then(() => { made.done = true; });
     }
     return warmed.done;
   } catch {
     return true;
   }
 }
+/** For who can wait: done as soon as a photo can be taken without the page standing still for it. */
+export const photosMade = (): Promise<void> => (photosReady() ? Promise.resolve() : warmed!.when);
 let slow: boolean | undefined;
 /** Without a graphics card a photo with all its light takes ten times as long: there the plain studio takes them. */
 export const plainly = () => settings.photos === 'plain' || (settings.photos !== 'sharp' && (slow ??= asked()));

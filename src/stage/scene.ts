@@ -16,7 +16,7 @@ import { HOURS, VOID, type Hour } from './hours.js';
 import type { CutAway } from './thirdPerson.js';
 import { marksOnStage, type Mark } from './marksOnStage.js';
 import { photosTaken } from './figures/built.js';
-import { filtered } from './figures/kit.js';
+import { filtered, photosReady } from './figures/kit.js';
 import { CASTERS_ONLY, castersIn } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
 import { CELL_H, FLOOR } from '../core/spriteSheet.js';
@@ -726,7 +726,7 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
     const [who, target] = plays ? [b.who, b.target] : [next?.who, next?.target];
     const [a, o] = [who, target].map((id) => scene.actors.find((q) => q.id === id));
     const p = a && people.get(a.id);
-    if (fresh || !way || !p || a.lying || a.shown <= 0 || p.side === undefined) return;
+    if (fresh || !photosReady() || !way || !p || a.lying || a.shown <= 0 || p.side === undefined) return;
     const [at, to] = [spot(a), o && o !== a ? spot(o) : null];
     if (!plays && !to) return;
     const side = plays || !to ? p.side : sideSeen({ x: to.x - at.x, y: to.y - at.y }, { x: camera.position.x - at.x, y: camera.position.z - at.y });
@@ -1086,9 +1086,11 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
       const does = (stance = known(figure, stance));
       const there = !figure.has || figure.has(does, p.side!);
       // Many who turn at once would stop the table: the others keep their last photo for a picture or two. A film waits for all.
-      const picture = there || !live || !p.photo || fresh < 2 ? figure.photo(does, p.side!) : null;
+      // While the light of the photos is still being made, a live table draws on and shows who they were.
+      const early = live && !figure.has?.(does, p.side!) && !photosReady();
+      const picture = !early && (there || !live || !p.photo || fresh < 2) ? figure.photo(does, p.side!) : null;
       if (!there && picture) fresh++;
-      heldBack ||= !there && !!live && !!p.photo && !picture && fresh >= 2;
+      heldBack ||= early || (!there && !!live && !!p.photo && !picture && fresh >= 2);
       // Where none can be taken now, the last one stays.
       if (picture) p.photo = { picture, lying: stance === 'down' };
     }
@@ -1378,7 +1380,9 @@ export function buildStage({ recap, relief: first, scenery: built = null, own, m
         const from = now && spot(now);
         const looks = m.looks ?? (from && { x: m.at.x - from.x, y: m.at.y - from.y });
         const side = looks ? sideSeen(looks, { x: camera.position.x - m.at.x, y: camera.position.z - m.at.y }) : 1;
-        const picture = (now && figureNow(p, now) || figure)?.photo('idle', side);
+        const early = !!own && !photosReady();
+        heldBack ||= early;
+        const picture = early ? null : (now && figureNow(p, now) || figure)?.photo('idle', side);
         g.material.map = textureOf(p, picture ?? p.sprite.sides?.[side] ?? p.sprite.frames.idle);
         if (picture) {
           standPhoto(g, { picture, lying: false }, tall, { ...m.at, z: z + p.sprite.flies }, yaw, lean);
