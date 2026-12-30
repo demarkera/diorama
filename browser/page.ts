@@ -411,7 +411,7 @@ async function standing(name: string, art: string) {
 /** How a monster of this name and picture is shown: whether as a figure or a person, or as one flat picture. */
 async function shownAs(name: string, art: string) {
   const { look, figure, still, frames } = await spriteOf({ id: 'm', name, size: 'medium', color: '#7b2f33', imageUrl: '', art, hero: false, by: null, start: { x: 0, y: 0 }, health: 4, down: false, dead: false } as Parameters<typeof spriteOf>[0], []);
-  return { person: !!look, figure: !!figure, still: !!still, one: frames.idle === frames.strike };
+  return { person: !!look, figure: !!figure, still: !!still, one: frames.idle === frames.strike, print: shot(frames.idle) };
 }
 
 const HERO = { size: 'medium', color: '#7b2f33', imageUrl: '', art: null, by: null, health: 4, down: false, dead: false };

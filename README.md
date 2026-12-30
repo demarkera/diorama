@@ -225,6 +225,22 @@ stage.draw(now, seconds, cam);
 - **A figure made of light**, for a spirit or a vision: `ofLight(sprite, [120, 200, 255])` from `stage/ofLight`.
 - **Marked squares**: `{ kind: 'area', cells, color, dashes: true, eye: true }` in the marks of `stage.draw`. One edge goes round all of them; the eye says that somebody watches them.
 
+## Where it comes from
+
+Each thing, larger piece, ground, ready place and creature has a list of origins. The first is the game that it was **made for**; the others use it too, or it suits them. `general` is for every game. A plain thing has `general` first.
+
+```ts
+import { ORIGIN_NAMES, THING_ORIGINS } from '@demarkera/diorama/core/origins';
+import { BODY_ORIGINS } from '@demarkera/diorama/stage/castOrigins';
+
+ORIGIN_NAMES[THING_ORIGINS.neonSign[0]]; // 'Crit & Run: Cyberpunk'
+BODY_ORIGINS['goblin-head']; // ['critrun-medieval', 'dnd5e', 'epico']
+```
+
+- It is not a licence, and it does not say that a picture comes from a book: we drew all of them.
+- `stage/castOrigins.ts` has the creatures and heroes. As with the ready casts, nothing in the engine loads it: at a table it would tell your players which enemies there are.
+- A new thing without an origin is an error of the type check.
+
 ## The two doors
 
 | Import | What | Needs |
