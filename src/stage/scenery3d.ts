@@ -14,7 +14,7 @@ import { goesAcross } from './cityPlaces.js';
 import { portcullisPicture } from './pieces.js';
 import { swingPicture } from './westPlaces.js';
 import { BUILDS, holdPhotos, photosTaken, shadowOfThing, sizeOf, takePhotos, type Photos } from './figures/built.js';
-import { filtered, photosReady } from './figures/kit.js';
+import { filtered, onPhotosLost, photosReady } from './figures/kit.js';
 import type { Casters } from './shadows.js';
 import { sideSeen, wayOf } from '../core/facing.js';
 import { lookOf } from '../core/fronts.js';
@@ -158,6 +158,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
   let shown: number | undefined;
   /** Takes the photos of one thing; or, for a film that begins, of all that wait. Whether there is more to take now. */
   const develop = (all = false): boolean => {
+    if (lost) shownNow?.();
     if (all) shown = undefined;
     // The light of the sharp studio is still being made: the drawings stay for a few pictures more.
     else if (waiting.length && !photosReady()) return true;
@@ -200,7 +201,13 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       uploads.delete(c);
     }
   };
+  /** What is shown, to set it up once more when the photos were lost. */
+  let shownNow: (() => void) | undefined;
+  let lost = false;
+  const unlisten = onPhotosLost(() => { lost = true; });
   const set = (scenery: Scenery | null, cols: number, rows: number, relief: Relief, own: OwnByNumber = {}) => {
+    shownNow = () => set(scenery, cols, rows, relief, own);
+    lost = false;
     clear();
     used = new Set();
     casters?.things([]);
@@ -408,6 +415,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
     /** How all of them are turned and leant back now. */
     turn: turn as Readonly<THREE.Quaternion>,
     dispose() {
+      unlisten();
       clear();
       for (const [c, drawn] of uploads) c.removeEventListener('drawn', drawn);
       plane.dispose();
