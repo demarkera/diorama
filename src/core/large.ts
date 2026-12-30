@@ -43,8 +43,10 @@ const upright = (picture: Board['picture'], x0: number, y0: number, x1: number, 
 /** The faces of its round and thick parts, made when they are first asked for. They go with its slopes, so that whatever looks at those finds them. */
 const solid = (id: string, build: (s: Shape) => void): Roof => {
   let faces: readonly Face[] | undefined;
+  let highest: number | undefined;
   const make = () => faces ?? (faces = (() => { const s = new Shape(); build(s); return s.faces; })());
-  return { picture: `skin ${id}`, x: 0, y: 0, w: 0, h: 0, from: 0, to: 0, make };
+  // `to` is how high the piece stands: apps read it, to pick a piece by its picture and to give cover.
+  return { picture: `skin ${id}`, x: 0, y: 0, w: 0, h: 0, from: 0, get to() { return highest ?? (highest = Math.max(...make().flatMap((f) => f.at.map((c) => c[2])))); }, make };
 };
 const list = <T extends Record<string, LargeInfo>>(pieces: T): { readonly [K in keyof T]: LargeInfo } =>
   Object.fromEntries(Object.entries(pieces).map(([id, p]) => [id, SOLIDS[id] ? { ...p, roofs: [...(p.roofs ?? []), solid(id, SOLIDS[id])] } : p])) as { readonly [K in keyof T]: LargeInfo };

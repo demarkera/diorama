@@ -1,13 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { ownLook } from '../src/core/fronts.js';
-import { LARGE_IDS, LARGES } from '../src/core/large.js';
+import { LARGE_IDS, LARGES, type Large } from '../src/core/large.js';
 import { flatRelief, withScenery } from '../src/core/mapRelief.js';
 import { changeScenery, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
 
 /** A cart's bed and a cowcatcher lean against their box: they are not over it. */
 const LEANS = ['cartBed', 'cowcatcher'];
 
+/** How high each piece was in 0.23.0, by what apps read of it: they pick a piece by its picture and give cover by it. */
+const HIGH_BEFORE: Partial<Record<Large, number>> = { bed: 0.8, bench: 0.3, stage: 0.4, wideStairs: 0.8, woodBridge: 0.75, wagon: 0.8, bunkBed: 0.92, stoneBridge: 0.75, marketStall: 1.85, carriage: 0.97, brokenCart: 0.7, fishingBoat: 2.7, pew: 0.7, organ: 2.5, crane: 2.8, gangplank: 0, tent: 1.62, coffin: 0.4, car: 0.87, airTaxi: 0.95, dumpster: 0.9, noodleStall: 1.95, billboard: 2.8, skylight: 0.3, locomotive: 2.2, railCar: 1.74, waterTower: 2.85, coveredWagon: 1.63, windPump: 3.3, trainTrack: 0, sailMast: 4.4, lighthouse: 4.9, wreck: 1.5, ropeBridge: 0.8, raft: 2.1, palmHut: 2.6, starship: 1.26, crashedShip: 1.5, moonHut: 1.9, moonRover: 1.62, landingPad: 0.12, bigDish: 3, bandstand: 2.72, chapelFront: 3.5, stiltHouse: 2.7, giantTree: 4.2, oxCart: 1.25, riverBoat: 1.85, pillowBed: 1.25, terraceFront: 3.5, hansomCab: 1.76, carousel: 2.95, curtainedBed: 2, sleepingEye: 0.5, dinosaurBones: 2.7, stormMachine: 3.3 };
+
 describe('a larger piece', () => {
+  it('is no lower than it was, to whoever reads its height from its boards, roofs and boxes', () => {
+    const lower = LARGE_IDS.flatMap((id) => {
+      const { boxes, boards = [], roofs = [] } = LARGES[id];
+      const now = Math.max(0, ...boxes.map((b) => b.z), ...boards.map((b) => b.high), ...roofs.flatMap((r) => [r.from, r.to]));
+      return now < (HIGH_BEFORE[id] ?? 0) - 0.001 ? [`${id}: ${now} and was ${HIGH_BEFORE[id]}`] : [];
+    });
+    expect(lower).toEqual([]);
+  });
+
   it('has nobody inside it: each of its boxes is lower than a wall, so one stands on it', () => {
     expect(LARGE_IDS.flatMap((id) => LARGES[id].boxes.filter((b) => b.z >= 1).map((b) => `${id} ${b.z}`))).toEqual([]);
   });
