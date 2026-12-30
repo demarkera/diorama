@@ -9,8 +9,8 @@ import type { Large } from '../core/large.js';
 import { isOwn } from '../core/large.js';
 import { isDeck, largeAbove } from './largeArt.js';
 import { dyeOf, type Dye } from './dye.js';
-import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, speckled, stone, TILE, WOOD, type Ctx } from './pens.js';
-import { RES, SPAN, block, canvas, disc, doubled, earth, fill, footShade, line as brush, pebble, scatter, shape, soft, stroke, type Painter } from './softPens.js';
+import { blank, BUSH, chance, dot, DOTS, dyed, GREYS, LEAF, leaves, line, once, outlined, oval, PINE, stone, WOOD, type Ctx } from './pens.js';
+import { RES, SPAN, block, canvas, disc, doubled, earth, fill, footShade, line as brush, pebble, scatter, shape, soft, stroke, wrapped, type Painter } from './softPens.js';
 import { MOVING_ABOVES, MOVING_FRONTS } from './moving.js';
 import { FOLK_ABOVES, FOLK_FRONTS } from './folk.js';
 import { ironFencePicture, MORE_ABOVES, MORE_FRONTS, MORE_GROUNDS, shipRailPicture } from './morePlaces.js';
@@ -510,71 +510,99 @@ export const earthPicture = () => once('earth', () => {
 });
 
 /** Difficult ground, over whatever lies there: four by four squares that go on into each other. */
+const ROUGH = 4;
 const ROUGH_TILES: Record<Rough, (ctx: Ctx) => void> = {
   roots: (ctx) => {
     for (let i = 0; i < 15; i++) {
-      let [x, y, turn] = [chance(i, 1) * TILE, chance(i, 2) * TILE, chance(i, 3) * 6.3];
+      let [x, y, turn] = [chance(i, 1) * ROUGH * RES, chance(i, 2) * ROUGH * RES, chance(i, 3) * 6.3];
+      const way: [number, number][] = [[x, y]];
       for (let n = 0; n < 15; n++) {
         turn += (chance(i, n, 4) - 0.5) * 1.1;
-        const [nx, ny, thick] = [x + Math.cos(turn) * 5, y + Math.sin(turn) * 5, 5 - n * 0.27];
-        for (const dx of [0, -TILE, TILE]) for (const dy of [0, -TILE, TILE]) { line(ctx, '#2f1f12', x + dx + 1, y + dy + 1, nx + dx + 1, ny + dy + 1, thick + 1); line(ctx, WOOD[2]!, x + dx, y + dy, nx + dx, ny + dy, thick); line(ctx, WOOD[4]!, x + dx - 1, y + dy - 1, nx + dx - 1, ny + dy - 1, thick / 3); }
-        [x, y] = [nx, ny];
+        way.push([(x += Math.cos(turn) * 10), (y += Math.sin(turn) * 10)]);
+      }
+      // All its shade, then all its wood, then the light on it: no part lies across the one before.
+      for (const [color, off, wide] of [['#2f1f12', 2, 1.2], [WOOD[2]!, 0, 1], [WOOD[4]!, -2, 0.32]] as const) {
+        for (let n = 0; n < 15; n++) {
+          const [[x0, y0], [x1, y1]] = [way[n]!, way[n + 1]!];
+          wrapped(ROUGH * RES, ROUGH * RES, x0 + off, y0 + off, 24, (ax, ay) => brush(ctx, color, (10 - n * 0.54) * wide, ax, ay, ax + x1 - x0, ay + y1 - y0));
+        }
       }
     }
   },
   mud: (ctx) => {
-    speckled(ctx, '#4a3a28', [['#3d2f20', 420, 6, 3], ['#594733', 300, 5, 2]]);
-    scattered(26, (x, y, i) => { const r = 4 + chance(i, 7) * 7; oval(ctx, '#2f241a', x, y, r, r * 0.55); oval(ctx, '#6f6250', x - 1, y - 1, r * 0.6, r * 0.22); });
+    earth(ctx, ROUGH, '#4a3a28', ['#3d2f20', '#594733'], 61, 0.7, 7, 14, 50);
+    scatter(ROUGH, 1.7, 62, 30, (x, y, i) => {
+      const r = 8 + chance(i, 7) * 14;
+      disc(ctx, '#2f241a', x, y, r, r * 0.55);
+      disc(ctx, '#6f6250', x - 2, y - 2, r * 0.6, r * 0.2, 0.85);
+    });
   },
   rubble: (ctx) => {
-    scattered(150, (x, y, i) => dot(ctx, i % 2 ? 'rgba(40,36,32,.6)' : 'rgba(150,144,134,.7)', x, y, 2, 2));
-    scattered(62, (x, y, i) => { const r = 3 + chance(i, 7) * 5; oval(ctx, 'rgba(0,0,0,.45)', x + 1, y + 2, r, r * 0.8); stone(ctx, x, y, r, r * 0.8, GREYS, i); });
+    scatter(ROUGH, 9, 63, 6, (x, y, i) => disc(ctx, i % 2 ? '#282420' : '#96908a', x, y, 2.4, 2, 0.7));
+    // Broken stone: corners, a shade under each, and one face in the light.
+    scatter(ROUGH, 3.9, 64, 22, (x, y, i) => {
+      const r = 8 + chance(i, 7) * 10;
+      const at = (k: number, big: number): [number, number] => {
+        const [turn, long] = [(k / 6) * 6.283 + chance(i, k, 8) * 0.8, r * big * (0.7 + chance(i, k, 9) * 0.5)];
+        return [x + Math.cos(turn) * long, y + Math.sin(turn) * long * 0.8];
+      };
+      const corners = [0, 1, 2, 3, 4, 5].map((k) => at(k, 1));
+      shape(ctx, '#000000', corners.map(([a, b]) => [a + 3, b + 4]), 0.4);
+      shape(ctx, GREYS[1 + (i % 3)]!, corners);
+      shape(ctx, GREYS[3 + (i % 3)]!, [corners[3]!, corners[4]!, corners[5]!, [x, y]]);
+    });
   },
-  undergrowth: (ctx) => scattered(120, (x, y, i) => {
-    for (let k = 0; k < 6; k++) line(ctx, BUSH[(i + k) % 4]!, x, y, x + Math.cos(k + i) * 7, y - 2 + Math.sin(k + i) * 5, 3, 1);
-    oval(ctx, BUSH[3]!, x - 1, y - 2, 2);
+  undergrowth: (ctx) => scatter(ROUGH, 7.5, 65, 24, (x, y, i) => {
+    for (let k = 0; k < 6; k++) brush(ctx, BUSH[(i + k) % 4]!, 6, x, y, x + Math.cos(k + i) * 14, y - 4 + Math.sin(k + i) * 10);
+    disc(ctx, BUSH[3]!, x - 2, y - 4, 4);
   }),
   shallows: (ctx) => {
-    dot(ctx, 'rgba(74,140,176,.68)', 0, 0, TILE, TILE);
-    scattered(70, (x, y, i) => { const w = 6 + chance(i, 7) * 10; dot(ctx, 'rgba(190,228,240,.75)', x, y, w, 1); dot(ctx, 'rgba(30,80,110,.4)', x + 2, y + 2, w, 1); });
-    scattered(16, (x, y, i) => stone(ctx, x, y, 3, 2, GREYS, i));
+    fill(ctx, 'rgba(74,140,176,.68)', 0, 0, ROUGH * RES, ROUGH * RES);
+    scatter(ROUGH, 4.4, 66, 34, (x, y, i) => {
+      const w = 10 + chance(i, 7) * 18;
+      brush(ctx, 'rgba(190,228,240,.75)', 2.5, x, y, x + w, y);
+      brush(ctx, 'rgba(30,80,110,.4)', 2.5, x + 4, y + 4, x + w, y + 4);
+    });
+    scatter(ROUGH, 1, 67, 12, (x, y, i) => pebble(ctx, GREYS[2 + (i % 3)]!, x, y, 6, 4));
   },
   ice: (ctx) => {
-    dot(ctx, 'rgba(176,216,236,.86)', 0, 0, TILE, TILE);
-    scattered(40, (x, y, i) => dot(ctx, 'rgba(240,250,255,.8)', x, y, 5 + chance(i, 7) * 12, 1));
+    fill(ctx, 'rgba(176,216,236,.86)', 0, 0, ROUGH * RES, ROUGH * RES);
+    scatter(ROUGH, 2.5, 68, 36, (x, y, i) => brush(ctx, 'rgba(240,250,255,.8)', 2.5, x, y, x + 10 + chance(i, 7) * 24, y));
     for (let i = 0; i < 9; i++) {
-      let [x, y] = [chance(i, 1) * TILE, chance(i, 2) * TILE];
+      let [x, y] = [chance(i, 1) * ROUGH * RES, chance(i, 2) * ROUGH * RES];
       const way = chance(i, 3) * 6.3;
       for (let n = 0; n < 6; n++) {
         const turn = way + (chance(i, n, 5) - 0.5) * 1.6;
-        const [nx, ny] = [x + Math.cos(turn) * 8, y + Math.sin(turn) * 8];
-        for (const dx of [0, -TILE, TILE]) for (const dy of [0, -TILE, TILE]) line(ctx, '#6f9fb8', x + dx, y + dy, nx + dx, ny + dy, 1);
-        [x, y] = [nx, ny];
+        const [dx, dy] = [Math.cos(turn) * 16, Math.sin(turn) * 16];
+        wrapped(ROUGH * RES, ROUGH * RES, x, y, 20, (ax, ay) => brush(ctx, '#6f9fb8', 2 - n * 0.2, ax, ay, ax + dx, ay + dy));
+        [x, y] = [x + dx, y + dy];
       }
     }
   },
   deepSnow: (ctx) => {
-    speckled(ctx, '#e8eff5', [['#dbe5ee', 260, 6, 3], ['#f7fafc', 260, 5, 2]]);
-    scattered(30, (x, y, i) => { const r = 7 + chance(i, 7) * 9; oval(ctx, '#b4c5d6', x + 1, y + 2, r, r * 0.45); oval(ctx, '#f7fafc', x, y, r, r * 0.45); });
+    earth(ctx, ROUGH, '#e8eff5', ['#dbe5ee', '#f7fafc'], 69, 0.8, 8, 12, 40);
+    scatter(ROUGH, 1.9, 70, 36, (x, y, i) => {
+      const r = 14 + chance(i, 7) * 18;
+      soft(ctx, '#8fa6bd', x + 3, y + 7, r * 1.2, r * 0.6, 0.8);
+      soft(ctx, '#ffffff', x, y, r * 1.2, r * 0.55, 1);
+      soft(ctx, '#ffffff', x, y - 2, r * 0.8, r * 0.35, 1);
+    });
   },
 };
-/** So many over a tile, those at its edge also at the other. */
-function scattered(n: number, draw: (x: number, y: number, i: number) => void) {
-  for (let i = 0; i < n; i++) {
-    const [x, y] = [chance(i, 21) * TILE, chance(i, 22) * TILE];
-    for (const dx of [0, -TILE, TILE]) for (const dy of [0, -TILE, TILE]) if (x + dx > -20 && x + dx < TILE + 20 && y + dy > -20 && y + dy < TILE + 20) draw(x + dx, y + dy, i);
-  }
-}
 const roughTile = (r: Rough) => once(`rough ${r}`, () => {
-  const [c, ctx] = blank(TILE, TILE);
+  const [c, ctx] = canvas(ROUGH * RES, ROUGH * RES);
   ROUGH_TILES[r](ctx);
   return c;
 });
 
 /** Lines over a square of it, light and dark, to be seen on mud and on snow. */
 const hatching = () => once('hatching', () => {
-  const [c, ctx] = blank(DOTS, DOTS);
-  for (let j = 0; j < DOTS; j++) for (const i of [0, 16]) { dot(ctx, 'rgba(255,236,170,.5)', (i + DOTS - j) % DOTS, j); dot(ctx, 'rgba(40,28,14,.4)', (i + 1 + DOTS - j) % DOTS, j); }
+  const [c, ctx] = canvas(RES, RES);
+  // From corner to corner, and on into the next square.
+  for (const at of [0, RES / 2, RES, RES * 1.5, RES * 2]) {
+    brush(ctx, 'rgba(255,236,170,.5)', 2, at + 2, -2, at - RES - 2, RES + 2);
+    brush(ctx, 'rgba(40,28,14,.4)', 2, at + 4, -2, at - RES, RES + 2);
+  }
   return c;
 });
 
@@ -855,24 +883,31 @@ export function drawScenery(ctx: Ctx, s: Scenery, { cols, rows }: { cols: number
     });
   }
   if (s.rough) {
-    const [one, pen] = blank(DOTS, DOTS);
+    const [one, pen] = canvas(RES, RES);
+    /** Dots of it for one dot of pens.ts. */
+    const fine = RES / DOTS;
+    ctx.imageSmoothingEnabled = true;
     for (let y = part.y; y < Math.min(rows, part.y + part.h); y++) for (let x = part.x; x < Math.min(cols, part.x + part.w); x++) {
       const r = roughAt(s, cols, x, y);
       if (!r) continue;
-      pen.clearRect(0, 0, DOTS, DOTS);
-      pen.drawImage(roughTile(r), -(x % 4) * DOTS, -(y % 4) * DOTS);
+      pen.clearRect(0, 0, RES, RES);
+      pen.drawImage(roughTile(r), -(x % ROUGH) * RES, -(y % ROUGH) * RES);
       if (hatched) pen.drawImage(hatching(), 0, 0);
       // It ends unevenly.
+      pen.globalCompositeOperation = 'destination-out';
       for (const [dx, dy] of SIDES4) {
         if (roughAt(s, cols, x + dx, y + dy) === r) continue;
-        for (let i = 0; i < DOTS; i += 2) {
-          const deep = Math.round(chance(Math.floor((dx ? y : x) * DOTS + i) >> 2, dx ? x : y, dx ? 3 + dx : 7 + dy) * 5);
-          if (dx) pen.clearRect(dx < 0 ? 0 : DOTS - deep, i, deep, 2);
-          else pen.clearRect(i, dy < 0 ? 0 : DOTS - deep, 2, deep);
-        }
+        /** So far from the edge, so far along it. */
+        const at = (along: number, deep: number): [number, number] => (dx ? [dx < 0 ? deep : RES - deep, along] : [along, dy < 0 ? deep : RES - deep]);
+        const edge: [number, number][] = [at(0, -1)];
+        for (let i = 0; i <= DOTS; i += 4) edge.push(at(i * fine, chance(Math.floor((dx ? y : x) * DOTS + i) >> 2, dx ? x : y, dx ? 3 + dx : 7 + dy) * 5 * fine));
+        edge.push(at(RES, -1));
+        shape(pen, '#000000', edge);
       }
+      pen.globalCompositeOperation = 'source-over';
       ctx.drawImage(one, px(x), py(y), px(x + 1) - px(x), py(y + 1) - py(y));
     }
+    ctx.imageSmoothingEnabled = false;
   }
   // In 3D it is high itself.
   if (s.heights && !raised) for (let y = part.y; y < Math.min(rows, part.y + part.h); y++) for (let x = part.x; x < Math.min(cols, part.x + part.w); x++) {
@@ -987,7 +1022,7 @@ export function signOf(what: Thing | Ground | Rough | Large | number, kind: 'thi
     const [c, ctx] = blank(64, 64);
     ctx.imageSmoothingEnabled = kind === 'ground' || picture.width > 128 || SMOOTH_ABOVES.includes(what as Thing);
     if (kind === 'ground') ctx.drawImage(picture, 0, 0, RES, RES, 0, 0, 64, 64);
-    else if (kind === 'rough') ctx.drawImage(picture, 0, 0, 64, 64, 0, 0, 64, 64);
+    else if (kind === 'rough') ctx.drawImage(picture, 0, 0, RES, RES, 0, 0, 64, 64);
     else {
       const k = Math.min(64 / picture.width, 64 / picture.height, 2);
       ctx.drawImage(picture, (64 - picture.width * k) / 2, 64 - picture.height * k - (64 - picture.height * k) / 2, picture.width * k, picture.height * k);
