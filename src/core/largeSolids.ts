@@ -113,17 +113,21 @@ export const SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     s.block(`plankUp ${WOOD[0]}`, 0.1, 0.3, 1.8, 0.4, 0, 0.2, 0.008);
     for (const x of [0.2, 1.8]) for (const y of [0.31, 0.69]) s.tube(`grain ${WOOD[4]}`, [x, y, 0], [x, y, 0.24], 0.075, 0.06, 6);
     for (const y of [0.29, 0.43, 0.57]) s.block(`grain ${WOOD[3]}`, 0.1, y, 1.8, 0.13, 0.225, 0.3, 0.016);
+    // The aprons under the seat, of the light wood: the second color.
+    for (const y of [0.285, 0.695]) s.block(`grain ${WOOD[4]}`, 0.12, y, 1.76, 0.02, 0.15, 0.228, 0.005);
   },
   pew(s) {
     s.block(`plankUp ${WOOD[0]}`, 0.1, 0.3, 1.8, 0.4, 0, 0.21, 0.008);
     for (const y of [0.3, 0.5]) s.block(BEAM, 0.14, y, 1.72, 0.19, 0.22, 0.3, 0.018);
     s.block(PLANK_UP, 0.12, 0.7, 1.76, 0.1, 0, 0.7, 0.015, BEAM);
-    s.tube(BEAM, [0.1, 0.75, 0.71], [1.9, 0.75, 0.71], 0.065, 0.065, 8, END);
+    s.tube(`grain ${WOOD[4]}`, [0.1, 0.75, 0.71], [1.9, 0.75, 0.71], 0.065, 0.065, 8, END);
+    // The frame of its front and back, of the light wood: the second color.
+    for (const [y, z0, z1] of [[0.285, 0.14, 0.21], [0.81, 0.04, 0.12], [0.81, 0.56, 0.64]] as const) s.block(`grain ${WOOD[4]}`, 0.14, y, 1.72, 0.015, z0, z1, 0.004);
     // Ends that rise in a round over the seat.
     for (const x of [0.11, 1.89]) {
       s.block(DARKWOOD, x - 0.045, 0.27, 0.09, 0.55, 0, 0.46, 0.02);
       s.lump(DARKWOOD, x, 0.38, 0.47, 0.055, 0.11, 0.07, 8, 3, 0);
-      s.turned(DARKWOOD, x, 0.75, [[0.46, 0.07], [0.76, 0.06], [0.84, 0.09], [0.93, 0.01]], 8);
+      s.turned(`grain ${WOOD[4]}`, x, 0.75, [[0.46, 0.07], [0.76, 0.06], [0.84, 0.09], [0.93, 0.01]], 8);
     }
   },
   stage(s) {

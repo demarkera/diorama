@@ -21,10 +21,13 @@ export const SEA_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     s.turned(BEAM, 1.5, 0.5, [[0.2, 0.13], [3.9, 0.085], [4.4, 0.06]], 10, END);
     // The yard, the boom, and the sail full of wind between them.
     for (const [z, r] of [[3.82, 0.07], [1.2, 0.055]] as const) s.tube(BEAM, [0.04, 0.56, z], [2.96, 0.56, z], r, r, 8, END);
-    cloth(s, 'canvas #e6dcc2', (u, v) => {
+    const sail = (u: number, v: number): Point => {
       const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI * 0.85 + 0.25);
       return [0.12 + u * 2.76 + (u - 0.5) * (v - 1) * 0.2, 0.6 + belly * 0.3, 1.24 + v * 2.56 + Math.sin(u * Math.PI) * (1 - v) * 0.2];
-    }, 8, 6);
+    };
+    cloth(s, 'canvas #e6dcc2', sail, 8, 6);
+    // The patch in it, on both faces.
+    for (const off of [-0.012, 0.012]) cloth(s, 'canvas #b9a888', (u, v) => { const [x, y, z] = sail(0.68 + (off > 0 ? u : 1 - u) * 0.13, 0.2 + v * 0.17); return [x, y + off, z]; }, 2, 2);
     for (const x of [0.12, 2.88]) s.tube(ROPE, [x, 0.56, 1.2], [1.5, 0.5, 0.25], 0.014, 0.014, 4, null);
     for (const x of [0.4, 2.6]) s.tube(ROPE, [x, 0.56, 3.84], [1.5, 0.5, 4.35], 0.014, 0.014, 4, null);
     s.turned(`plankUp ${WOOD[2]}`, 1.5, 0.5, [[3.98, 0.1], [4.06, 0.24], [4.26, 0.27]], 10, null);
@@ -86,6 +89,8 @@ export const SEA_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
     for (const [x, from, to, z] of [[0.33, 0.56, 2.56, 0.3], [0.3, 1.21, 3.26, 0.56], [0.34, 0.5, 1.5, 0.82], [2.67, 1.86, 3.4, 0.3], [2.7, 0.6, 2.2, 0.55], [2.66, 2.6, 3.3, 0.6]] as const) s.block(GREY_WOOD, x - 0.04, from, 0.08, to - from, z - 0.09, z + 0.09, 0.012);
     s.tube('grain #8a7c6c', [1.55, 2.2, 0.2], [2.5, 3.7, 0.12], 0.09, 0.07, 8, END);
     for (const [x, y] of [[0.8, 2.15], [2.15, 1.45], [1.95, 3.1]] as const) s.lump('leaf #5d7a3c', x, y, 0.02, 0.2, 0.13, 0.08, 8, 2, 0);
+    // Weed that has grown over what is left of its sides.
+    for (const [x, y, z] of [[0.33, 0.9, 0.39], [0.3, 2.4, 0.65], [0.34, 1.2, 0.91], [2.67, 2.3, 0.39], [2.7, 1.5, 0.64], [2.66, 3.0, 0.69]] as const) s.lump('leaf #5d7a3c', x, y, z, 0.09, 0.2, 0.06, 7, 2, -0.3);
   },
   raft(s) {
     // The shade between the logs, over the box of the piece.
