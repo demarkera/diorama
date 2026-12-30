@@ -96,8 +96,18 @@ function draw(img: CanvasImageSource & { width: number; height: number }, side: 
   return c;
 }
 
+/** Pictures of somebody unknown, or of a person: with no figure of their own they stand as people, whom a game master can dress. */
+const PEOPLE_ART = new Set(['hood', 'epico-viajante', 'epico-moradora', 'epico-morador'].map((id) => `enemies/${id}`));
 /** Round, as a token is. */
-function coin(img: HTMLImageElement): HTMLCanvasElement {
+function blankCoin(color: string): HTMLCanvasElement {
+  const c = canvasOf(160, 160);
+  const ctx = pen(c);
+  ctx.fillStyle = color;
+  ctx.arc(80, 80, 79, 0, Math.PI * 2);
+  ctx.fill();
+  return c;
+}
+function coin(img: CanvasImageSource & { width: number; height: number }): HTMLCanvasElement {
   const c = canvasOf(160, 160);
   pen(c).arc(80, 80, 79, 0, Math.PI * 2);
   pen(c).clip();
@@ -484,6 +494,13 @@ export async function spriteOf(actor: Actor, beats: readonly Beat[], guess: Gues
   const dressed = kin3d && paintedAs(kin3d.who, painted);
   const itself = dressed && inPhotos(dressed.who, (blows) => { const kin = kinWith(blows); return kin && paintedAs(kin.who, painted).who; });
   if (itself) return { ...drawn, parts: dressed!.parts, ...itself, tall: (kin3d!.upright ? Math.max(tall, SIZES.medium) : tall) * kin3d!.tall, flies: kin3d!.flies ?? (FLYERS.test(slug!) ? 0.45 : 0) };
+  // A creature whose picture nobody has made a figure for (another game's): the picture itself, as a coin, not a person in its place.
+  // Not where it is a person, has a body that could not be photographed now, or has a face or a look that somebody gave it.
+  if (!actor.hero && !kin3d && !portrait && !Object.keys(change).length && slug?.startsWith('enemies/') && !PEOPLE_ART.has(slug)) {
+    const sign = pic ?? (await load(`${settings.art}/${slug}.svg`));
+    const face = sign ? coin(sign) : blankCoin(actor.color);
+    return { ...drawn, frames: same(finish(standUp(face), 0.5)), face, still: true };
+  }
   if (!actor.hero && slug === 'imp') {
     const frames = all((f) => drawImp(flat, f));
     return { ...drawn, parts: [BODY[0]], frames, face: faceOf(frames.idle), flies: 0.45 };

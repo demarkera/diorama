@@ -287,6 +287,12 @@ async function standing(name: string, art: string) {
   return { flies, still: !!still };
 }
 
+/** How a monster of this name and picture is shown: whether as a figure or a person, or as one flat picture. */
+async function shownAs(name: string, art: string) {
+  const { look, figure, still, frames } = await spriteOf({ id: 'm', name, size: 'medium', color: '#7b2f33', imageUrl: '', art, hero: false, by: null, start: { x: 0, y: 0 }, health: 4, down: false, dead: false } as Parameters<typeof spriteOf>[0], []);
+  return { person: !!look, figure: !!figure, still: !!still, one: frames.idle === frames.strike, print: shot(frames.idle) };
+}
+
 const HERO = { size: 'medium', color: '#7b2f33', imageUrl: '', art: null, by: null, health: 4, down: false, dead: false };
 type Actor = Parameters<typeof spriteOf>[0];
 const pair = () => [{ ...HERO, id: 'h', name: 'Hero', hero: true, start: { x: 9, y: 10 } }, { ...HERO, id: 'm', name: 'Other', hero: false, start: { x: 10, y: 10 } }] as unknown as Actor[];
@@ -386,6 +392,6 @@ function noFloats(n: number) {
   } finally { WebGL2RenderingContext.prototype.getExtension = real as typeof WebGL2RenderingContext.prototype.getExtension; }
 }
 
-const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing };
+const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs };
 export type Engine = typeof engine;
 Object.assign(window, { engine });
