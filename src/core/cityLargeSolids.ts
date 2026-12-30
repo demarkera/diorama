@@ -6,7 +6,8 @@ const YELLOW = 'paint #dcae2a';
 const GREEN = 'paint #3b6b4c';
 const BLACK = `flat ${GREYS[0]}`;
 const METAL = 'metal #6f757f';
-const GLASS = `glass #1a2026`;
+const GLASS = `glass #9cc7e4`;
+const SEAM = 'flat #16273f';
 
 /** A tyre and its cap, on the side `out` of x. */
 function tyre(s: Shape, x: number, y: number, r: number, out: number) {
@@ -14,40 +15,55 @@ function tyre(s: Shape, x: number, y: number, r: number, out: number) {
   s.tube(METAL, [x + out * 0.075, y, r], [x + out * 0.095, y, r], r * 0.6, r * 0.55, 10);
   s.tube(`metal ${GREYS[4]}`, [x + out * 0.09, y, r], [x + out * 0.12, y, r], r * 0.26, r * 0.18, 8);
 }
-/** Cuts across a car at `y`: from its sill round its roof to the other sill. */
-const across = (x0: number, x1: number, y: number, z0: number, z1: number, lean: number): Point[] => [[x0, y, z0], [x0 - 0.015, y, (z0 + z1) / 2], [x0 + lean, y, z1], [x1 - lean, y, z1], [x1 + 0.015, y, (z0 + z1) / 2], [x1, y, z0]];
 /** A body along the map through these cuts, shut at both ends. */
 function shell(s: Shape, skin: string, cuts: Point[][], ends = skin) {
   s.loft(skin, cuts, false);
   for (const [cut, from] of [[cuts[0]!, false], [cuts.at(-1)!, true]] as const) s.lid(ends, from ? [...cut].reverse() : cut);
 }
 
+/** A cut of a car or a cab: upright sides that hide the box of the piece, and a rounded edge above them. */
+const bodied = (x0: number, x1: number, y: number, z0: number, z1: number, round: number): Point[] => [[x0, y, z0], [x0 - 0.012, y, (z0 + z1) / 2], [x0, y, z1], [x0 + round, y, z1 + round * 0.75], [x1 - round, y, z1 + round * 0.75], [x1, y, z1], [x1 + 0.012, y, (z0 + z1) / 2], [x1, y, z0]];
+
 export const CITY_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   car(s) {
-    shell(s, BLUE, [across(0.38, 1.62, 0.04, 0.16, 0.4, 0.07), across(0.29, 1.71, 0.16, 0.1, 0.51, 0.08), across(0.29, 1.71, 2.8, 0.1, 0.51, 0.08), across(0.38, 1.62, 2.96, 0.18, 0.44, 0.07)]);
-    // Glass all round, leaning in, and the roof on it.
-    shell(s, GLASS, [across(0.38, 1.62, 0.66, 0.49, 0.53, 0.06), across(0.38, 1.62, 1.0, 0.49, 0.86, 0.1), across(0.38, 1.62, 2.4, 0.49, 0.86, 0.1), across(0.38, 1.62, 2.72, 0.49, 0.53, 0.06)]);
-    s.block(BLUE, 0.49, 1.14, 1.02, 1.12, 0.855, 0.885, 0.025);
-    for (const x of [0.45, 1.55]) for (const y of [1.14, 1.72]) s.tube(BLUE, [x, y, 0.5], [x + (x < 1 ? 0.05 : -0.05), y, 0.86], 0.028, 0.028, 5, null);
-    for (const [x, out] of [[0.28, -1], [1.72, 1]] as const) for (const y of [0.62, 2.34]) tyre(s, x, y, 0.25, out);
-    for (const x of [0.56, 1.44]) { s.lump('flat #f4f4f0', x, 0.1, 0.36, 0.14, 0.07, 0.07, 8, 2, -1); s.lump('flat #c8323a', x, 2.92, 0.37, 0.14, 0.05, 0.05, 8, 2, -1); }
-    for (const x of [0.22, 1.78]) s.lump(BLUE, x, 0.92, 0.55, 0.07, 0.06, 0.05, 6, 2, -1);
-    for (const y of [0.05, 2.95]) s.tube(METAL, [0.34, y, 0.2], [1.66, y, 0.2], 0.05, 0.05, 6);
+    shell(s, BLUE, [bodied(0.4, 1.6, 0.02, 0.17, 0.4, 0.07), bodied(0.29, 1.71, 0.1, 0.14, 0.505, 0.07), bodied(0.29, 1.71, 2.9, 0.14, 0.505, 0.07), bodied(0.4, 1.6, 2.98, 0.18, 0.46, 0.06)]);
+    // The cabin and its roof, painted; the glass lies on it.
+    shell(s, BLUE, [bodied(0.385, 1.615, 0.72, 0.5, 0.535, 0.02), bodied(0.385, 1.615, 1.0, 0.5, 0.862, 0.1), bodied(0.385, 1.615, 2.4, 0.5, 0.862, 0.1), bodied(0.385, 1.615, 2.7, 0.5, 0.545, 0.02)]);
+    s.quad(GLASS, [0.5, 0.76, 0.6], [1.5, 0.76, 0.6], [1.49, 0.975, 0.912], [0.51, 0.975, 0.912], [0, 0, 1, 1]);
+    s.quad(GLASS, [1.5, 2.66, 0.62], [0.5, 2.66, 0.62], [0.51, 2.43, 0.905], [1.49, 2.43, 0.905], [0, 0, 1, 1]);
+    for (const [x, to] of [[0.374, -1], [1.626, 1]] as const) {
+      for (const [y0, y1] of [[1.04, 1.65], [1.77, 2.34]] as const) s.wall(GLASS, x, to < 0 ? y0 : y1, x, to < 0 ? y1 : y0, 0.59, 0.83, true);
+      s.quad(GLASS, [x, to < 0 ? 0.84 : 0.98, 0.59], [x, to < 0 ? 0.98 : 0.84, 0.59], [x, 0.98, to < 0 ? 0.77 : 0.595], [x, 0.98, to < 0 ? 0.595 : 0.77], [0.2, 0.2, 0.8, 0.8]);
+    }
+    // The doors with their handles, the arches over the wheels, the lamps and the bumpers.
+    for (const [x, out] of [[0.272, -1], [1.728, 1]] as const) {
+      for (const y of [1.02, 1.71, 2.36]) s.tube(SEAM, [x, y, 0.19], [x, y, 0.5], 0.009, 0.009, 4, null);
+      for (const y of [1.48, 2.14]) s.tube(`metal ${GREYS[4]}`, [x, y, 0.43], [x, y + 0.14, 0.43], 0.018, 0.018, 6);
+      for (const y of [0.62, 2.34]) for (let k = 0; k < 6; k++) {
+        const at = (i: number): Point => [x + out * 0.004, y - Math.cos((i / 6) * Math.PI) * 0.29, 0.25 + Math.sin((i / 6) * Math.PI) * 0.29];
+        s.tube(BLACK, at(k), at(k + 1), 0.028, 0.028, 5, null);
+      }
+    }
+    for (const [x, out] of [[0.27, -1], [1.73, 1]] as const) for (const y of [0.62, 2.34]) tyre(s, x, y, 0.25, out);
+    for (const x of [0.57, 1.43]) { s.tube(METAL, [x, 0.05, 0.36], [x, 0.0, 0.36], 0.1, 0.1, 10, null); s.lump('flat #fff6cf', x, 0.015, 0.36, 0.085, 0.04, 0.085, 10, 2, -1); s.lump('flat #e0353c', x, 2.985, 0.38, 0.09, 0.03, 0.06, 8, 2, -1); }
+    for (const x of [0.26, 1.74]) s.lump(BLUE, x, 0.92, 0.6, 0.09, 0.05, 0.055, 8, 2, -1);
+    for (const y of [0.03, 2.97]) s.tube(`metal ${GREYS[4]}`, [0.36, y, 0.21], [1.64, y, 0.21], 0.055, 0.055, 8);
   },
   airTaxi(s) {
-    const cut = (y: number, k: number, z0: number, z1: number) => across(1.5 - 0.6 * k, 1.5 + 0.6 * k, y, z0, z1, 0.12 * k);
-    shell(s, YELLOW, [cut(0.22, 0.6, 0.28, 0.62), cut(0.4, 1, 0.1, 0.93), cut(2.6, 1, 0.1, 0.93), cut(2.76, 0.65, 0.3, 0.7)]);
+    const cut = (y: number, k: number, z0: number, z1: number) => bodied(1.5 - 0.61 * k, 1.5 + 0.61 * k, y, z0, z1, 0.14 * k);
+    shell(s, YELLOW, [cut(0.22, 0.6, 0.28, 0.58), cut(0.4, 1, 0.1, 0.905), cut(2.6, 1, 0.1, 0.905), cut(2.78, 0.65, 0.3, 0.66)]);
     // Its windows, and black and yellow for who looks down from a tower.
-    for (const [x, turn] of [[0.875, -1], [2.125, 1]] as const) for (const [y, long] of [[0.56, 0.6], [1.3, 0.6], [2.04, 0.44]] as const) s.wall(GLASS, x, turn < 0 ? y : y + long, x, turn < 0 ? y + long : y, 0.56, 0.82);
-    for (let k = 0; k < 6; k++) for (const [z, odd] of [[0.3, 0], [0.4, 1]] as const) {
+    for (const [x, turn] of [[0.874, -1], [2.126, 1]] as const) for (const [y, long] of [[0.5, 0.64], [1.24, 0.64], [1.98, 0.52]] as const) s.wall(GLASS, x, turn < 0 ? y : y + long, x, turn < 0 ? y + long : y, 0.55, 0.85, true);
+    for (let k = 0; k < 6; k++) for (const [z, odd] of [[0.28, 0], [0.38, 1]] as const) {
       const y = 1.0 + k * 0.17;
       const skin = k % 2 === odd ? 'flat #1a2026' : 'flat #f4f4f0';
-      s.wall(skin, 0.874, y, 0.874, y + 0.17, z, z + 0.1);
-      s.wall(skin, 2.126, y + 0.17, 2.126, y, z, z + 0.1);
+      s.wall(skin, 0.87, y, 0.87, y + 0.17, z, z + 0.1);
+      s.wall(skin, 2.13, y + 0.17, 2.13, y, z, z + 0.1);
     }
-    s.quad(GLASS, [1.06, 0.34, 0.66], [1.94, 0.34, 0.66], [1.86, 0.4, 0.9], [1.14, 0.4, 0.9]);
-    s.block('flat #1a2026', 1.2, 1.1, 0.6, 0.9, 0.93, 0.96, 0.03);
-    s.block('flat #f4f4f0', 1.3, 0.62, 0.4, 0.14, 0.93, 1.02, 0.04);
+    s.quad(GLASS, [1.1, 0.237, 0.68], [1.9, 0.237, 0.68], [1.97, 0.385, 0.99], [1.03, 0.385, 0.99], [0, 0, 1, 1]);
+    s.quad(GLASS, [1.86, 2.77, 0.76], [1.14, 2.77, 0.76], [1.06, 2.62, 0.99], [1.94, 2.62, 0.99], [0, 0, 1, 1]);
+    s.block('flat #1a2026', 1.2, 1.1, 0.6, 0.9, 0.99, 1.025, 0.03);
+    s.block('flat #f4f4f0', 1.3, 0.62, 0.4, 0.14, 1.0, 1.08, 0.04);
     for (const y of [0.55, 2.45]) s.tube(METAL, [0.7, y, 0.34], [2.3, y, 0.34], 0.085, 0.085, 8, null);
     // Four fans, each in its ring.
     for (const x of [0.5, 2.5]) for (const y of [0.55, 2.45]) {
@@ -58,7 +74,7 @@ export const CITY_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
       s.turned(METAL, x, y, [[0.5, 0.08], [0.63, 0.03]], 8);
       s.lump('flat #5ac8f0', x, y, 0.1, 0.2, 0.2, 0.06, 8, 2, -1);
     }
-    for (const x of [1.04, 1.96]) for (const y of [0.26, 2.72]) s.lump(y < 1 ? 'flat #f4f4f0' : 'flat #c8323a', x, y, 0.5, 0.06, 0.05, 0.05, 6, 2, -1);
+    for (const x of [1.04, 1.96]) for (const y of [0.26, 2.72]) s.lump(y < 1 ? 'flat #f4f4f0' : 'flat #c8323a', x, y, 0.55, 0.07, 0.05, 0.05, 6, 2, -1);
     for (const x of [1.15, 1.85]) s.tube(METAL, [x, 0.7, 0.03], [x, 2.3, 0.03], 0.045, 0.045, 6);
   },
   dumpster(s) {

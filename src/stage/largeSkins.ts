@@ -46,45 +46,42 @@ function boards(ctx: Ctx, up: boolean, n: number, seams: boolean) {
 function spokes(ctx: Ctx, wood: string, tyre: string) {
   const [c, r] = [T / 2, T / 2 - 3];
   const ring = (color: string, outer: number) => oval(ctx, color, c, c, outer);
-  ring(tyre, r); ring(light(0.2), r - 1); ring(tyre, r - 3);
-  ring(wood, r - 7); ring(dark(0.25), r - 15);
-  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; oval(ctx, '#000', c, c, r - 17); ctx.restore();
+  ring(tyre, r);
+  ring(wood, r - 4); ring(dark(0.25), r - 13);
+  ctx.save(); ctx.globalCompositeOperation = 'destination-out'; oval(ctx, '#000', c, c, r - 15); ctx.restore();
   for (let k = 0; k < 8; k++) {
     const t = (k * Math.PI) / 4 + 0.2;
     const [x, y] = [c + Math.cos(t) * (r - 14), c + Math.sin(t) * (r - 14)];
     line(ctx, wood, c, c, x, y, 9, 6);
     line(ctx, light(0.25), c - 1.5, c - 1.5, x - 1.5, y - 1.5, 2);
   }
-  ring(wood, 15); ring(dark(0.3), 12); ring(tyre, 8); ring(light(0.35), 3);
-  for (let k = 0; k < 8; k++) { const t = (k * Math.PI) / 4; oval(ctx, light(0.45), c + Math.cos(t) * (r - 4), c + Math.sin(t) * (r - 4), 1.6); }
+  ring(wood, 15); ring(dark(0.3), 12); ring(tyre, 8); ring(light(0.25), 3);
+  for (let k = 0; k < 8; k++) { const t = (k * Math.PI) / 4; oval(ctx, light(0.22), c + Math.cos(t) * (r - 2), c + Math.sin(t) * (r - 2), 1.1); }
 }
 
 const DRAW: Record<string, (ctx: Ctx, color: string, other: string) => void> = {
   plank: (ctx) => boards(ctx, false, 4, true),
   plankUp: (ctx) => boards(ctx, true, 5, true),
   grain: (ctx) => boards(ctx, true, 3, false),
+  grainFlat: (ctx) => boards(ctx, false, 3, false),
   end(ctx) {
     for (let r = 58; r > 4; r -= 9) { oval(ctx, dark(0.22), 64, 64, r, r * 0.95); oval(ctx, light(0.07), 64, 64, r - 3, (r - 3) * 0.95); }
     for (let k = 0; k < 5; k++) line(ctx, dark(0.3), 64, 64, 64 + Math.cos(k * 1.4) * 50, 64 + Math.sin(k * 1.4) * 50, 1.6, 0.6);
   },
+  // The picture is the bumps of the face too: what is painted or of metal has no marks, or it looks like stone.
   iron(ctx) {
-    blotches(ctx, 1, 26, 16, 0.08);
-    marks(ctx, 2, 260, 2, 2, (i) => (i % 2 ? dark(0.14) : light(0.12)));
-    for (let y = 16; y < T; y += 32) { dot(ctx, light(0.14), 0, y, T, 3); for (let x = 12; x < T; x += 26) { oval(ctx, dark(0.45), x + 1, y + 11, 3.2); oval(ctx, light(0.32), x, y + 10, 2.2); } }
+    for (let y = 16; y < T; y += 32) { dot(ctx, light(0.07), 0, y, T, 3); for (let x = 12; x < T; x += 26) oval(ctx, light(0.16), x, y + 10, 2); }
   },
   metal(ctx) {
-    for (let y = 0; y < T; y += 2) dot(ctx, chance(y, 7) > 0.5 ? light(0.07 * chance(y, 8)) : dark(0.09 * chance(y, 9)), 0, y, T, 2);
-    marks(ctx, 3, 40, 12, 1, () => light(0.16));
+    for (let y = 0; y < T; y++) dot(ctx, light(0.09 * Math.max(0, Math.cos((y / T) * Math.PI * 2 - 1.6)) ** 4), 0, y, T, 1);
   },
-  paint(ctx) {
-    blotches(ctx, 4, 14, 24, 0.022);
-    marks(ctx, 5, 70, 7, 1.4, (i) => (i % 2 ? dark(0.14) : light(0.12)));
-    marks(ctx, 6, 14, 3, 3, () => dark(0.22));
-  },
+  paint: () => {},
   panel(ctx) {
-    blotches(ctx, 7, 10, 24, 0.022);
-    for (let k = 0; k < T; k += 64) { dot(ctx, dark(0.34), 0, k + 62, T, 2); dot(ctx, light(0.2), 0, k, T, 2); dot(ctx, dark(0.34), k + 62, 0, 2, T); dot(ctx, light(0.16), k, 0, 2, T); }
-    for (let x = 8; x < T; x += 16) for (const y of [7, 71]) { dot(ctx, dark(0.3), x, y, 3, 3); dot(ctx, light(0.25), x, y, 2, 1.4); }
+    for (let k = 0; k < T; k += 64) { dot(ctx, dark(0.16), 0, k + 62, T, 2); dot(ctx, light(0.14), 0, k, T, 2); dot(ctx, dark(0.16), k + 62, 0, 2, T); dot(ctx, light(0.12), k, 0, 2, T); }
+  },
+  /** Once round a painted or metal thing: a soft light on one side. */
+  gloss(ctx) {
+    for (let x = 0; x < T; x++) { const v = Math.cos((x / T) * Math.PI * 2 - 2); dot(ctx, v > 0 ? light(v ** 6 * 0.3) : dark(-v * 0.24), x, 0, 1, T); }
   },
   cloth(ctx) {
     for (let x = 0; x < T; x += 2) { const v = Math.sin(x * 0.11) + 0.6 * Math.sin(x * 0.047 + 2); dot(ctx, v > 0 ? light(v * 0.09) : dark(-v * 0.1), x, 0, 2, T); }
@@ -132,8 +129,8 @@ const DRAW: Record<string, (ctx: Ctx, color: string, other: string) => void> = {
     }
   },
   glass(ctx) {
-    for (let y = 0; y < T; y += 4) dot(ctx, dark(0.4 * (y / T)), 0, y, T, 4);
-    for (const [x, w] of [[30, 9], [50, 3]] as const) line(ctx, light(0.08), x + 46, 6, x - 16, 122, w);
+    for (let y = 0; y < T; y += 2) dot(ctx, y < T / 2 ? light(0.22 * (1 - (2 * y) / T)) : dark(0.22 * ((2 * y) / T - 1)), 0, y, T, 2);
+    line(ctx, light(0.18), 104, 6, 62, 122, 7);
   },
   bark(ctx) {
     for (let k = 0; k < 60; k++) { const [x, y] = [chance(k, 24) * T, chance(k, 25) * T]; const long = 18 + chance(k, 26) * 40; line(ctx, dark(0.24), x, y, x + (chance(k, 27) - 0.5) * 10, y + long, 4, 1.4); line(ctx, light(0.08), x + 4, y, x + 4 + (chance(k, 27) - 0.5) * 10, y + long, 2, 1); }

@@ -23,6 +23,27 @@ function solidWheel(s: Shape, x: number, y: number, r: number, to: number) {
   for (const [a, b] of [[0.4, 0.4], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4]] as const) s.tube('flat #241a10', [x + to * 0.055, y + a * r, r + b * r], [x + to * 0.068, y + a * r, r + b * r], r * 0.11, r * 0.11, 8);
 }
 
+/** The greens of a crown, from its shaded underside to its lit top. */
+const GREENS = ['flat #2f5222', 'flat #416d2c', 'flat #578a38', 'flat #74a747', 'flat #95c45c'] as const;
+/** A clump of leaves: a dark heart, and leaves that stand out all round it, lighter the higher they are. */
+function clump(s: Shape, x: number, y: number, z: number, r: number, seed: number) {
+  s.lump(GREENS[0], x, y, z - 0.03, r * 0.62, r * 0.62, r * 0.45, 7, 3, -0.9);
+  const n = 58;
+  for (let i = 0; i < n; i++) {
+    const up = 1 - (2 * (i + 0.5)) / n;
+    const turn = i * 2.4 + seed;
+    const flat = Math.sqrt(1 - up * up);
+    const out: Point = [Math.cos(turn) * flat, Math.sin(turn) * flat, up];
+    const far = r * (0.8 + ((i * 7 + seed) % 5) * 0.07);
+    const from: Point = [x + out[0] * far * 0.8, y + out[1] * far * 0.8, z + out[2] * far * 0.6];
+    const tip: Point = [x + out[0] * (far + 0.13), y + out[1] * (far + 0.13), z + out[2] * far * 0.72 - 0.05];
+    const [sx, sy] = [-Math.sin(turn) * 0.085, Math.cos(turn) * 0.085];
+    const middle = (to: number): Point => [(from[0] + tip[0]) / 2 + sx * to, (from[1] + tip[1]) / 2 + sy * to, (from[2] + tip[2]) / 2 + 0.035];
+    const tone = Math.max(0, Math.min(4, Math.round(2 + up * 2.2 + ((i % 3) - 1) * 0.6)));
+    s.quad(GREENS[tone]!, from, middle(1), tip, middle(-1), [0, 0, 1, 1]);
+  }
+}
+
 export const TALE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
   bandstand(s) {
     s.block('stone #9a9386', 0.12, 0.12, 2.76, 2.76, 0, 0.3, 0.015);
@@ -70,10 +91,10 @@ export const TALE_SOLIDS: Readonly<Record<string, (s: Shape) => void>> = {
       s.tube(BARK, at(0.9, 0.16, 0.1), at(1.36, 0.02, -0.05), 0.12, 0.035, 6);
       const high = 3.3 + (k % 3) * 0.2;
       s.tube(BARK, at(0.2, 2.5 + (k % 3) * 0.25), at(0.95, high), 0.14, 0.06, 6);
-      s.lump('leaf #62943f', ...at(0.98, high + 0.15), 0.55, 0.55, 0.4, 9, 4, -0.8);
+      clump(s, ...at(0.98, high + 0.15), 0.55, k);
     }
-    for (let k = 0; k < 5; k++) { const t = (k / 5) * Math.PI * 2; s.lump('leaf #75a548', cx + Math.cos(t) * 0.55, cy + Math.sin(t) * 0.55, 3.95 + (k % 2) * 0.14, 0.58, 0.58, 0.42, 9, 4, -0.8); }
-    s.lump('leaf #85b356', cx, cy, 4.25, 0.62, 0.62, 0.45, 10, 4, -0.7);
+    for (let k = 0; k < 5; k++) { const t = (k / 5) * Math.PI * 2; clump(s, cx + Math.cos(t) * 0.55, cy + Math.sin(t) * 0.55, 3.95 + (k % 2) * 0.14, 0.58, k + 7); }
+    clump(s, cx, cy, 4.32, 0.64, 12);
     // Vines that hang down.
     for (const [a, r, z, long] of [[0.6, 1.3, 3.4, 1.3], [2.2, 1.2, 3.5, 0.9], [3.8, 1.35, 3.6, 1.6], [5.3, 1.15, 3.35, 1]] as const) {
       const [x, y] = [cx + Math.cos(a) * r, cy + Math.sin(a) * r];

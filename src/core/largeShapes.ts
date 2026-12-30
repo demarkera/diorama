@@ -40,8 +40,8 @@ export class Shape {
       const [low, high] = [rings[i]!, rings[i + 1]!];
       for (let k = 0; k < low.length - (shut ? 0 : 1); k++) {
         const n = (k + 1) % low.length;
-        // A `round` picture goes once round a ring, so that its light stays where it is.
-        this.quad(skin, low[k]!, low[n]!, high[n]!, high[k]!, skin.startsWith('round ') ? [k / low.length, 0, (k + 1) / low.length, 1] : undefined);
+        // A `round` or `gloss` picture goes once round a ring, so that its light stays where it is.
+        this.quad(skin, low[k]!, low[n]!, high[n]!, high[k]!, /^(round|gloss) /.test(skin) ? [k / low.length, 0, (k + 1) / low.length, 1] : undefined);
       }
     }
   }
@@ -87,9 +87,20 @@ export class Shape {
   block(skin: string, x: number, y: number, w: number, h: number, z0: number, z1: number, bevel = 0.03, top = skin) {
     const b = Math.max(0.008, Math.min(bevel, (z1 - z0) / 2));
     const out = this.ring(x - b, y - b, w + b * 2, h + b * 2, z1 - b);
+    // The boards and the grain of a slender part run along it.
+    const long = Math.max(w, h);
+    if (top.startsWith('grain ') && w > h * 2.5) top = top.replace('grain', 'grainFlat');
+    else if (top.startsWith('plank ') && h > w * 2.5) top = top.replace('plank', 'plankUp');
+    else if (top.startsWith('plankUp ') && w > h * 2.5) top = top.replace('plankUp', 'plank');
+    if (skin.startsWith('grain ') && long > (z1 - z0) * 1.5) skin = skin.replace('grain', 'grainFlat');
     if (z1 - b > z0 + 0.001) this.loft(skin, [this.ring(x - b, y - b, w + b * 2, h + b * 2, z0), out]);
     this.loft(skin, [out, this.ring(x, y, w, h, z1 + 0.006)]);
     this.top(top, x, y, w, h, z1 + 0.006);
+  }
+
+  /** Painted and metal things that are round take a picture that has its light on one side of them. */
+  private gloss(skin: string, n: number) {
+    return n >= 6 ? skin.replace(/^(paint|panel|metal|iron) /, 'gloss ') : skin;
   }
 
   /** A round bar from a to b, `r` wide at a and `s` at b, `n` sided. `ends`: what closes it; null for nothing. */
@@ -110,14 +121,14 @@ export class Shape {
       });
     };
     const parts = Math.max(1, Math.ceil(long - 0.01));
-    this.loft(skin, Array.from({ length: parts + 1 }, (_, i) => ringAt(i / parts)));
+    this.loft(this.gloss(skin, n), Array.from({ length: parts + 1 }, (_, i) => ringAt(i / parts)));
     if (ends !== null) { if (r > 0.02) this.lid(ends, ringAt(0).reverse()); if (s > 0.02) this.lid(ends, ringAt(1)); }
   }
 
   /** Upright round things: from each height to the next so wide. */
   turned(skin: string, x: number, y: number, profile: readonly (readonly [z: number, r: number])[], n = 8, lid: string | null = skin, ry = 1) {
     const rings = profile.map(([z, r]): Point[] => Array.from({ length: n }, (_, i) => { const t = -((i + 0.5) / n) * Math.PI * 2; return [x + Math.cos(t) * r, y + Math.sin(t) * r * ry, z]; }));
-    this.loft(skin, rings);
+    this.loft(this.gloss(skin, n), rings);
     const [last, r] = [rings.at(-1)!, profile.at(-1)![1]];
     if (lid !== null && r > 0.01) this.lid(lid, last);
   }
@@ -130,7 +141,7 @@ export class Shape {
       const k = j === rows ? 0.02 : Math.cos(lat);
       return Array.from({ length: n }, (_, i) => { const t = -((i + 0.5) / n) * Math.PI * 2; return [x + Math.cos(t) * rx * k, y + Math.sin(t) * ry * k, z + Math.sin(lat) * rz]; });
     });
-    this.loft(skin, rings);
+    this.loft(this.gloss(skin, n), rings);
   }
 
   /**
@@ -139,8 +150,10 @@ export class Shape {
    */
   wheel(x: number, y: number, z: number, r: number, axis: 'x' | 'y', thick: number, face: string, tread: string, hub: string, n = 12) {
     const at = (along: number, out: number, up: number): Point => (axis === 'x' ? [x + out, y + along, z + up] : [x + along, y + out, z + up]);
-    for (const s of [-1, 1]) this.quad(face, at(-r * s, (thick / 2) * s, -r), at(r * s, (thick / 2) * s, -r), at(r * s, (thick / 2) * s, r), at(-r * s, (thick / 2) * s, r), [0, 0, 1, 1]);
-    const rings = [-1, 1].map((s) => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return at(Math.cos(t) * r * 0.99, (thick / 2) * s, Math.sin(t) * r * 0.99); }));
+    // Narrower than the room it takes: a tyre is a thin iron band.
+    const half = thick * 0.34;
+    for (const s of [-1, 1]) this.quad(face, at(-r * s, half * s, -r), at(r * s, half * s, -r), at(r * s, half * s, r), at(-r * s, half * s, r), [0, 0, 1, 1]);
+    const rings = [-1, 1].map((s) => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return at(Math.cos(t) * r * 0.99, half * s, Math.sin(t) * r * 0.99); }));
     this.loft(tread, rings);
     this.tube(hub, at(0, -thick, 0), at(0, thick, 0), r * 0.17, r * 0.17, 6);
   }
@@ -154,8 +167,8 @@ export const PLANK_UP = `plankUp ${WOOD[2]}`;
 export const BEAM = `grain ${WOOD[2]}`;
 export const DARKWOOD = `grain ${WOOD[1]}`;
 export const END = `end ${WOOD[4]}`;
-export const TYRE = 'iron #4c5159';
-export const WHEEL = `spokes ${WOOD[3]} #6f757f`;
+export const TYRE = 'iron #2b2e35';
+export const WHEEL = `spokes ${WOOD[3]} #30343c`;
 
 /** Stones or boards of so long laid in a row up to `end`, the first of them cut short by `off`. */
 export function laid(end: number, long: number, off: number): [number, number][] {

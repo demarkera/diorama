@@ -7,7 +7,7 @@ const DEEP = `flat ${GREYS[0]}`;
 const BRASS = 'metal #c9a13b';
 const STEEL = 'metal #9ba1ab';
 const RED_WHEEL = `spokes #8f2b27 ${GREYS[2]}`;
-const GLASS = 'glass #1a2026';
+const GLASS = 'glass #86aec9';
 
 /** The rails and sleepers of so many squares. */
 function track(s: Shape, h: number) {
