@@ -78,6 +78,37 @@ const pixels = (c: HTMLCanvasElement) => {
   return filtered(t);
 };
 
+/** A part may stand out over the edge of its piece: its floor, fog and light are those of a square of the piece, never of the next one. */
+const inside = (at: number, from: number, long: number) => Math.min(from + long - 1e-6, Math.max(from, at));
+/** The round and thick parts of a turned piece as the card takes them, from its own corner: two triangles for each face, and the middle of each. */
+interface Laid { position: Float32Array; normal: Float32Array; uv: Float32Array; mid: Float32Array }
+const laid = new WeakMap<object, Laid>();
+function laidOf(roofs: ReturnType<typeof roofsOf>): Laid {
+  const known = laid.get(roofs);
+  if (known) return known;
+  const faces = roofs.filter((r) => r.picture.startsWith('skin '));
+  const [position, normal, uv, mid] = [new Float32Array(faces.length * 18), new Float32Array(faces.length * 18), new Float32Array(faces.length * 12), new Float32Array(faces.length * 2)];
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  faces.forEach(({ corners, uv: [u0, v0, u1, v1] }, f) => {
+    const on = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] as const;
+    [0, 1, 2, 0, 2, 3].forEach((corner, i) => {
+      const [x, y, z] = corners[corner]!;
+      position.set([x, z, y], f * 18 + i * 3);
+      uv.set(on[corner]!, f * 12 + i * 2);
+    });
+    for (const half of [0, 9]) {
+      const from = f * 18 + half;
+      a.fromArray(position, from); b.fromArray(position, from + 3); c.fromArray(position, from + 6);
+      c.sub(b).cross(a.sub(b)).normalize();
+      for (let v = 0; v < 9; v += 3) c.toArray(normal, from + v);
+    }
+    mid.set([0, 1].map((k) => corners.reduce((sum, q) => sum + q[k]!, 0) / 4), f * 2);
+  });
+  const made = { position, normal, uv, mid };
+  laid.set(roofs, made);
+  return made;
+}
+
 /** `casters`: only where there are shadows. */
 export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = null) {
   let stands: Stand[] = [];
@@ -251,15 +282,24 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
         if (thing === 'fence' || thing === 'shipRail') for (const [dx, dy] of [[0.06, 0], [0, 0.06]] as const) board(postPicture(dyeOf(thing, colors)), x + 0.5 - dx, y + 0.5 - dy, x + 0.5 + dx, y + 0.5 + dy, z, z + tall + 0.04, tint);
       }
     }
+    const solids = new Map<HTMLCanvasElement, { l: LargeOnMap; rest: number | null; laid: Laid }[]>();
     for (const l of largesOf(scenery, cols)) {
       if (isOwn(l.piece)) { ownOne(l); continue; }
       const { deck } = infoOf(l.piece);
       const dye = dyeOf(l.piece, colorsAt(scenery, cols, l.x, l.y));
       const rest = deck === undefined ? null : (relief.decks?.get(`${l.x},${l.y}`) ?? deck) - deck;
       if (deck !== undefined) deckOf(l, rest! + deck, dye);
-      // A part may stand out over the edge: its floor, fog and light are those of a square of the piece, never of the next one.
-      const inside = (at: number, from: number, long: number) => Math.min(from + long - 1e-6, Math.max(from, at));
-      for (const { picture, corners, uv } of roofsOf(l.piece, l.turn)) {
+      const roofs = roofsOf(l.piece, l.turn);
+      // Its round and thick parts are thousands of faces, all of one picture: laid out once, and only moved to where it stands.
+      const skin = roofs.find((r) => r.picture.startsWith('skin '))?.picture;
+      if (skin) {
+        const picture = roofPicture(skin, dye);
+        const list = solids.get(picture) ?? [];
+        solids.set(picture, list);
+        list.push({ l, rest, laid: laidOf(roofs) });
+      }
+      for (const { picture, corners, uv } of roofs) {
+        if (picture === skin) continue;
         const [mx, my] = [0, 1].map((k) => l[k ? 'y' : 'x'] + corners.reduce((sum, c) => sum + c[k]!, 0) / 4).map((at, k) => inside(at, l[k ? 'y' : 'x'], l[k ? 'h' : 'w'])) as [number, number];
         if (!relief.hidden(mx, my)) face(roofPicture(picture, dye), corners.map(([x, y, z]) => [l.x + x, (rest ?? floorAt(relief, mx, my)) + z, l.y + y]) as [Corner, Corner, Corner, Corner], uv, light(mx, my));
       }
@@ -360,16 +400,38 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       const shape = built && shadowOfThing(built.thing, built.shape);
       return shape ? [{ shape, at: at.map(({ x, y, z, looks }) => new THREE.Matrix4().makeRotationY(-Math.atan2(looks?.y ?? 0, looks?.x ?? 1)).scale(size.setScalar(0.01)).setPosition(x, z, y)) }] : [];
     }));
-    for (const [picture, { at, uv, tint }] of faces) {
+    const add = (picture: HTMLCanvasElement, attributes: Record<'position' | 'uv' | 'color' | 'normal', Float32Array | number[]>) => {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
-      g.computeVertexNormals();
+      for (const [name, data] of Object.entries(attributes)) g.setAttribute(name, data instanceof Float32Array ? new THREE.BufferAttribute(data, name === 'uv' ? 2 : 3) : new THREE.Float32BufferAttribute(data, name === 'uv' ? 2 : 3));
+      if (!attributes.normal.length) g.computeVertexNormals();
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: textureOf(picture), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, ...(casters && { bumpMap: textureOf(picture), bumpScale: 1.5 }) }));
       m.castShadow = m.receiveShadow = !!casters;
       world.add(m);
       joined.push(m);
+    };
+    for (const [picture, list] of solids) {
+      const room = list.reduce((sum, { laid }) => sum + laid.mid.length / 2, 0);
+      const [position, normal, color, uv] = [new Float32Array(room * 18), new Float32Array(room * 18), new Float32Array(room * 18), new Float32Array(room * 12)];
+      let n = 0;
+      for (const { l, rest, laid } of list) for (let f = 0; f < laid.mid.length / 2; f++) {
+        const mx = inside(l.x + laid.mid[f * 2]!, l.x, l.w);
+        const my = inside(l.y + laid.mid[f * 2 + 1]!, l.y, l.h);
+        if (relief.hidden(mx, my)) continue;
+        const [floor, tint] = [rest ?? floorAt(relief, mx, my), light(mx, my)];
+        for (let v = 0, from = f * 18, to = n * 18; v < 18; v += 3) {
+          position[to + v] = laid.position[from + v]! + l.x;
+          position[to + v + 1] = laid.position[from + v + 1]! + floor;
+          position[to + v + 2] = laid.position[from + v + 2]! + l.y;
+        }
+        normal.set(laid.normal.subarray(f * 18, f * 18 + 18), n * 18);
+        color.fill(tint, n * 18, n * 18 + 18);
+        uv.set(laid.uv.subarray(f * 12, f * 12 + 12), n * 12);
+        n++;
+      }
+      if (n) add(picture, { position: position.subarray(0, n * 18), normal: normal.subarray(0, n * 18), color: color.subarray(0, n * 18), uv: uv.subarray(0, n * 12) });
+    }
+    for (const [picture, { at, uv, tint }] of faces) {
+      add(picture, { position: at, uv, color: tint, normal: [] });
     }
     sweep();
   };

@@ -302,11 +302,8 @@ export function skinsOf(piece: Piece): { skins: string[]; cols: number; rows: nu
 /** So much of each picture's edge is left out, or the one beside it shows from far. */
 const EDGE = 3 / 128;
 
-/**
- * The slopes and the faces as they are turned, a slope square by square, since a part may be under the fog: corners from
- * the bottom left round, and their places on the picture.
- */
-export const roofsOf = (piece: Piece, turn: Turn): { picture: Roof['picture']; corners: [number, number, number][]; uv: [number, number, number, number] }[] =>
+type Face3 = { picture: Roof['picture']; corners: [number, number, number][]; uv: [number, number, number, number] };
+const turnedRoofs = (piece: Piece, turn: Turn): Face3[] =>
   (infoOf(piece).roofs ?? []).flatMap((r) => {
     if (r.make) {
       const { skins, cols, rows } = skinsOf(piece);
@@ -329,6 +326,20 @@ export const roofsOf = (piece: Piece, turn: Turn): { picture: Roof['picture']; c
       return { picture: r.picture, corners: [at(u0, v1), at(u1, v1), at(u1, v0), at(u0, v0)], uv: [u0, 1 - v1, u1, 1 - v0] as [number, number, number, number] };
     });
   });
+
+/**
+ * The slopes and the faces as they are turned, a slope square by square, since a part may be under the fog: corners from
+ * the bottom left round, and their places on the picture.
+ */
+export function roofsOf(piece: Piece, turn: Turn): readonly Face3[] {
+  const key = `${piece} ${turn}`;
+  // Those of a picture of one's own are not kept: its number goes to another picture when it is deleted.
+  if (isOwn(piece)) return turnedRoofs(piece, turn);
+  let faces = turned.get(key);
+  if (!faces) turned.set(key, (faces = turnedRoofs(piece, turn)));
+  return faces;
+}
+const turned = new Map<string, readonly Face3[]>();
 
 /** Four letters for each, from here on: none that a thing or a ground has. */
 const FIRST = 0x100;
