@@ -53,6 +53,13 @@ test('with room for little, the photos on a map stay and old ones go', async ({ 
   expect(await page.evaluate(() => engine.memory())).toEqual({ chair: true, table: false });
 });
 
+test('after the browser takes its drawing context away, the photos are taken anew', async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate(() => engine.lose())).toEqual({ kept: { thing: false, figure: false }, again: true });
+  // The loss that the test makes is no fault of a shader.
+  errors = errors.filter((e) => !/context lost/i.test(e));
+});
+
 test('a thing that is taken off the map is taken off the card too', async ({ page }) => {
   await open(page);
   expect(await page.evaluate(() => engine.dropped())).toBeGreaterThan(0);

@@ -155,6 +155,29 @@ function dropped() {
   return gone;
 }
 
+/** The browser takes every drawing context away, as after a driver's restart: what is kept, and what is taken after. */
+async function lose() {
+  const contexts: WebGL2RenderingContext[] = [];
+  const real = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...a: unknown[]) {
+    const ctx = (real as (...a: unknown[]) => unknown).call(this, kind, ...a);
+    if (kind === 'webgl2' && ctx) contexts.push(ctx as WebGL2RenderingContext);
+    return ctx;
+  } as typeof real;
+  settings.photos = 'sharp';
+  const wolf = figureOf({ creature: 'wolf', accent: [90, 120, 200] });
+  takePhotos('chair', 0);
+  wolf.photo('idle', 1);
+  HTMLCanvasElement.prototype.getContext = real;
+  for (const gl of contexts) gl.getExtension('WEBGL_lose_context')?.loseContext();
+  await new Promise((done) => setTimeout(done, 100));
+  const kept = { thing: !!photosTaken('chair', 0), figure: !!wolf.has!('idle', 1) };
+  const c = takePhotos('chair', 0)?.picture;
+  const again = !!c && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  settings.photos = 'plain';
+  return { kept, again };
+}
+
 /** Whether the sharp studio is made beside the page: not ready at once, and ready after a while. */
 async function warming() {
   settings.photos = 'sharp';
@@ -490,6 +513,6 @@ function noFloats(n: number) {
   } finally { WebGL2RenderingContext.prototype.getExtension = real as typeof WebGL2RenderingContext.prototype.getExtension; }
 }
 
-const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, memory, dropped, warming };
+const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, lose, memory, dropped, warming };
 export type Engine = typeof engine;
 Object.assign(window, { engine });

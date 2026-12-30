@@ -297,8 +297,20 @@ const plain = (c: Rgb) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] 
 export interface Frame { w: number; h: number; under: number; dot: number; pitch: number }
 export const figureFrame = (lying: boolean): Frame => ({ w: PHOTO_W, h: PHOTO_H, under: under(lying), dot: 100 / HIGH, pitch: lying ? LYING : STANDING });
 
+/**
+ * When the browser takes a drawing context away, the pictures that are kept may be empty too: each who keeps some lets
+ * them go, and takes them anew when they are asked for. Gives back what ends the listening.
+ */
+export function onPhotosLost(forget: () => void): () => void {
+  forgetting.add(forget);
+  return () => { forgetting.delete(forget); };
+}
+const forgetting = new Set<() => void>();
+const forgetAll = () => forgetting.forEach((forget) => forget());
+
 function studio() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+  renderer.domElement.addEventListener('webglcontextlost', forgetAll);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(1);
   renderer.setClearColor(0, 0);
@@ -399,7 +411,7 @@ function sharpStudio() {
     [bright, warmed] = [undefined, undefined];
   }
   // Asked once: null stays null.
-  if (bright === undefined) bright = photoStudio();
+  if (bright === undefined) bright = photoStudio(forgetAll);
   return bright;
 }
 /** Photos with all their light beside each other, `SHARP` times the dots of their frame; null where the browser can't. */

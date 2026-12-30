@@ -192,10 +192,12 @@ const AGAIN = 2;
 /** `dispose` alone keeps the drawing context, and a browser has only so many: the oldest would go, which may be the table's. */
 const close = (renderer: THREE.WebGLRenderer) => { renderer.forceContextLoss(); renderer.dispose(); };
 /** Null where the browser can't keep what the light needs: then the plain studio takes them (kit.ts). */
-export function photoStudio() {
+/** `lost`: called when the browser takes its drawing context away. */
+export function photoStudio(lost: () => void = () => {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, premultipliedAlpha: true });
   const gl = renderer.getContext();
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) { close(renderer); return null; }
+  renderer.domElement.addEventListener('webglcontextlost', lost);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setPixelRatio(1); renderer.setClearColor(0, 0);
   const target = new THREE.WebGLRenderTarget(8, 8, { count: 3, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const camera = new THREE.OrthographicCamera(-1, 1, 1, 0, -400, 400);

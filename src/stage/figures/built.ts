@@ -5,7 +5,7 @@ import { rgbOf } from '../people.js';
 import { dyeOf } from '../dye.js';
 import { CRITTER_BUILDS } from './critters.js';
 import type { BufferGeometry } from 'three';
-import { photographRound, shadowOf, type Frame } from './kit.js';
+import { onPhotosLost, photographRound, shadowOf, type Frame } from './kit.js';
 import { NATURE_BUILDS } from './nature.js';
 import { MORE_BUILDS } from './moreThings.js';
 import { THING_BUILDS, type Build } from './things.js';
@@ -74,6 +74,7 @@ function keep(name: string, photos: Photos) {
     all -= bytesOf(p);
   }
 }
+onPhotosLost(() => taken.clear());
 const shadows = new Map<string, BufferGeometry>();
 /** Its shape for the shadow it throws, the same in all colors, a square of the map 100 wide and looking along x; null for what is only drawn. */
 export function shadowOfThing(thing: Thing, shape: number): BufferGeometry | null {
