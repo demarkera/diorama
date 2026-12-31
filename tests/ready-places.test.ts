@@ -15,6 +15,8 @@ it('one can walk from one side to the other in every ready place, over dry groun
     const scenery = sceneryOf(place)!;
     // A square without a floor is a hole in the map, or air where the place is high over a city.
     if (place.far !== 'below') expect(scenery.ground, name).not.toContain('.');
+    // A thing that cannot be turned and is put down turned is not there at all.
+    expect([...scenery.things].flatMap((c, i) => (c !== '.' && !thingAt(scenery, cols, i % cols, Math.floor(i / cols)) ? [`${i % cols},${Math.floor(i / cols)}`] : [])), name).toEqual([]);
     const { heights, width } = withScenery(flatRelief(cols, rows), { cols, scenery });
     const solid = models.filter((m) => !OPEN.includes(m.model));
     const free = (x: number, y: number) => {

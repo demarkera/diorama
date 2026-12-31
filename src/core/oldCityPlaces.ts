@@ -98,7 +98,7 @@ export const OLD_CITY_PLACES: readonly ReadyPlace[] = [
       // The city gate, and the street that is open to the north.
       put('castleWall', 16, 26, 12, 1), ...cut('cobbles', 21, 26, 2, 1), ...each('portcullis', [21, 26], [22, 26]), put('battlement', 19, 0, 6, 1),
       ...fronts(0, 11, 7, 10, 13, 26, 29), ...fronts(2, 17, 7, 10, 13, 26, 29), ...fronts(0, 3, 8, 11, 14, 27, 30), ...fronts(0, 21, 8, 13, 28), ...fronts(2, 25, 10, 30),
-      ...cut('flagstones', 2, 14), facing('openDoor', 2, 14, 6),
+      ...cut('flagstones', 1, 14, 2, 1), put('door', 1, 14),
       facing('streetShrine', 24, 11, 4), put('well', 22, 9), large('marketStall', 28, 12), ...each('barrel', [6, 16], [34, 12], [24, 4]), ...each('crate', [33, 12], [24, 5], [33, 23]), ...each('sacks', [19, 7], [31, 12]), ...each('baskets', [27, 12], [12, 16]),
       ...each('fishingNet', [35, 3], [36, 20], [35, 14]), ...each('bollard', [38, 6], [38, 11], [38, 16], [38, 21]), put('ropes', 37, 6), put('anchor', 36, 24), large('fishingBoat', 40, 13), large('fishingBoat', 41, 19),
       put('handcart', 24, 24), ...each('garbage', [6, 4], [32, 22]), put('cat', 13, 5), put('mopBucket', 3, 12),
@@ -268,7 +268,7 @@ export const OLD_CITY_PLACES: readonly ReadyPlace[] = [
     strokes: [
       ground('metalFloor', 0, 0, 46, 24), put('castleWall', 0, 0, 46, 24),
       ...cut('metalFloor', 1, 5, 12, 16), ...cut('metalFloor', 13, 12, 4, 2), ...cut('metalFloor', 17, 5, 13, 16), ...cut('metalFloor', 30, 12, 3, 2), ...cut('metalFloor', 33, 5, 12, 16),
-      ...cut('metalFloor', 42, 4, 2, 1), ...each('lockedDoor', [42, 4], [43, 4]), ...cut('metalFloor', 0, 17, 1, 2), ...each('lockedDoor', [0, 17], [0, 18]), ...[14, 15, 31].flatMap((x) => [facing('stairs', x, 12, 2), facing('stairs', x, 13, 2)]),
+      ...cut('metalFloor', 42, 4, 2, 1), ...each('lockedDoor', [42, 4], [43, 4]), ...cut('metalFloor', 0, 17, 1, 2), ...each('lockedDoor', [0, 17], [0, 18]), ...each('stairs', [14, 12], [14, 13], [15, 12], [15, 13], [31, 12], [31, 13]),
       ...soot([0, 0, 46, 24]),
       ...each('shipLantern', [1, 6], [12, 7], [2, 13], [12, 19]), rough('rubble', 11, 19, 2, 2), rough('rubble', 1, 20, 3, 1), put('candleHeap', 6, 6), ...each('pillar', [10, 8], [10, 17]),
       ...each('shipLantern', [17, 7], [29, 7], [17, 18], [29, 18]), ...each('pillar', [20, 9], [20, 16], [26, 9], [26, 16]), ...each('banner', [28, 5], [17, 5]),
