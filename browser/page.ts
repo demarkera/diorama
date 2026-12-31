@@ -1,6 +1,8 @@
 /** What the tests in the browser ask of the engine: photos of figures and things, and a small map with something on it. */
 import * as THREE from 'three';
-import { infoOf, LARGE_IDS, largeSize, type Large } from '../src/core/large.js';
+import { infoOf, LARGE_IDS, largeSize, ownPiece, type Large, type Turn } from '../src/core/large.js';
+import type { OwnPart } from '../src/core/ownParts.js';
+import type { OwnByNumber } from '../src/core/ownThings.js';
 import { flatRelief, withScenery } from '../src/core/mapRelief.js';
 import type { Modeled } from '../src/core/models.js';
 import { changeScenery, THING_IDS, THINGS, type Scenery, type SceneryChange, type Thing } from '../src/core/scenery.js';
@@ -12,6 +14,7 @@ import type { Stuff } from '../src/stage/figures/photo.js';
 import { CREATURES, figureOf, STANCES, under } from '../src/stage/figures/index.js';
 import { paintMap } from '../src/stage/mapPicture.js';
 import { modelsOn, standOn } from '../src/stage/models/index.js';
+import { ownReady } from '../src/stage/ownArt.js';
 import { buildStage } from '../src/stage/scene.js';
 import { shapesOf } from '../src/stage/sceneryArt.js';
 import { ofLight } from '../src/stage/ofLight.js';
@@ -369,6 +372,68 @@ function room({ pit = false } = {}) {
   };
   return { stage, shoot, map };
 }
+/** A bunk made of parts, one square by two; its red blanket is on the lower half. */
+const BUNK: OwnPart[] = [
+  { shape: 'block', x: 0.05, y: 0.02, z: 0, w: 0.9, h: 1.96, high: 0.3, material: 'metal', color: '#5b6470' },
+  { shape: 'block', x: 0.1, y: 0.08, z: 0.3, w: 0.8, h: 1.84, high: 0.16, material: 'cloth', color: '#d8d4c8' },
+  { shape: 'block', x: 0.2, y: 0.14, z: 0.46, w: 0.6, h: 0.36, high: 0.12, material: 'cloth', color: '#ffffff' },
+  { shape: 'block', x: 0.09, y: 1, z: 0.3, w: 0.82, h: 0.92, high: 0.19, material: 'cloth', color: '#b02020' },
+  { shape: 'round', x: 0.03, y: 0.7, z: 0.62, w: 0.05, h: 1.2, high: 0.05, material: 'metal', color: '#c8d0d8', lies: 'y' },
+];
+/**
+ * The game master's own piece number 3 on a map of sand: how many dots are not sand, how many are red, and how many are
+ * the green of its picture. With parts, in each turn, under half a fog, many of them, with other parts under the same
+ * number, with bad ones and with none.
+ */
+async function ownParts() {
+  const green = Object.assign(document.createElement('canvas'), { width: 8, height: 16 });
+  const ctx = green.getContext('2d')!;
+  ctx.fillStyle = '#00ff00';
+  ctx.fillRect(0, 0, 8, 16);
+  const url = green.toDataURL();
+  const own = (parts?: readonly OwnPart[]): OwnByNumber => ({ 3: { stands: 'lies', url, ...(parts && { parts }) } });
+  const piece = ownPiece(3, 1, 2);
+  const at = (turn: Turn, x = 10, y = 10): SceneryChange => ({ do: 'large', piece, turn, rect: { x, y, ...largeSize(piece, turn) } });
+  const { stage, shoot } = open([SAND], Math.PI / 2, 4);
+  let held = { geometries: 0, textures: 0 };
+  stage.world.onBeforeRender = (renderer) => { held = { ...renderer.info.memory }; };
+  const show = async (changes: SceneryChange[], shown: OwnByNumber, fog?: (x: number, y: number) => boolean) => {
+    const scenery = [SAND, ...changes].reduce<Scenery | null>((s, c) => changeScenery(s, COLS, ROWS, c), null)!;
+    await ownReady(scenery, COLS, shown);
+    const relief = withScenery(flatRelief(COLS, ROWS), { cols: COLS, scenery });
+    stage.raise(fog ? { ...relief, hidden: fog } : relief, scenery, false, shown);
+    draws = 0;
+    const { d } = shoot();
+    const drawn = draws;
+    // What the card holds is counted before a picture is drawn: once more, with what this one brought to it.
+    shoot();
+    return { d, drawn };
+  };
+  const empty = await show([], {});
+  const count = ({ d, drawn }: typeof empty, ground = empty) => {
+    let [dots, red, picture] = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) {
+      if (Math.abs(d[i]! - ground.d[i]!) + Math.abs(d[i + 1]! - ground.d[i + 1]!) + Math.abs(d[i + 2]! - ground.d[i + 2]!) > 60) dots++;
+      if (d[i]! > 60 && d[i]! > d[i + 1]! * 2 && d[i]! > d[i + 2]! * 2) red++;
+      if (d[i + 1]! > 90 && d[i + 1]! > d[i]! * 2 && d[i + 1]! > d[i + 2]! * 2) picture++;
+    }
+    return { dots, red, picture, draws: drawn - empty.drawn, print: printOf(d) };
+  };
+  const turns = [];
+  for (const turn of [0, 1, 2, 3] as const) turns.push(count(await show([at(turn)], own(BUNK))));
+  const heldByOne = held;
+  const lower = (_: number, y: number) => Math.floor(y) === 11;
+  const half = count(await show([at(0)], own(BUNK), lower), await show([], {}, lower));
+  const many = count(await show(Array.from({ length: 12 }, (_, i) => at((i % 4) as Turn, 5 + (i % 6) * 2, 7 + Math.floor(i / 6) * 3)), own(BUNK)));
+  const blue = count(await show([at(0)], own(BUNK.map((p) => ({ ...p, color: '#2040c0' })))));
+  const again = count(await show([at(0)], own(BUNK)));
+  const bad = count(await show([at(0)], own([{ ...BUNK[0]!, w: 9 }])));
+  const none = count(await show([at(0)], own()));
+  await show([at(3)], own(BUNK));
+  const made = { turns, half, many, blue, again, bad, none, held: [heldByOne, held] };
+  stage.dispose();
+  return made;
+}
 const HOLE = { eye: { x: 10.5, y: 17.5 }, foci: [{ x: 10.5, y: 10.5 }] };
 
 function behindWall() {
@@ -678,6 +743,6 @@ function noFloats(n: number) {
   } finally { WebGL2RenderingContext.prototype.getExtension = real as typeof WebGL2RenderingContext.prototype.getExtension; }
 }
 
-const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, lose, memory, dropped, warming, cold, model, manyModels };
+const engine = { throughTheCape, crowd, builds, blows, atTheStart, noFloats, sharp: (...a: Parameters<typeof sheet>) => sharply(() => sheet(...a)),  STANCES, CREATURES, PEOPLE, OUTFITS, sheet, photos, stage, without, seen, behindWall, lens, ownWall, pit, guard, light, standing, shownAs, sharpThings, materials, lit, whites, lose, memory, dropped, warming, cold, model, manyModels, ownParts };
 export type Engine = typeof engine;
 Object.assign(window, { engine });
