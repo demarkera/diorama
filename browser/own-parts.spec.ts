@@ -15,7 +15,7 @@ test('a piece made of parts stands on the map, turned, under half a fog, many ti
   expect(half.dots).toBeGreaterThan(500);
   expect(many.draws).toBe(1);
   expect(many.red).toBeGreaterThan(turns[0]!.red * 3);
-  // The same number with other parts: at once the new ones, and nothing of the old ones is kept.
+  // The same number with other parts: at once the new ones, and the graphics card holds no more than before.
   expect([blue.red, blue.dots > 1500]).toEqual([0, true]);
   expect(again.print).toBe(turns[0]!.print);
   expect(held[1]).toEqual(held[0]);

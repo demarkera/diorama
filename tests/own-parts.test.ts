@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { largeSize, ownPiece, skinsIn, turnedFaces, type Turn } from '../src/core/large.js';
-import { MAX_OWN_HIGH, OWN_MATERIALS, OWN_SHAPES, partsProblem, partsShape, type OwnPart } from '../src/core/ownParts.js';
+import { MAX_OWN_HIGH, MAX_ROUND_FACES, OWN_MATERIALS, OWN_SHAPES, partsProblem, partsShape, type OwnPart } from '../src/core/ownParts.js';
 import { ownHigh } from '../src/core/ownThings.js';
 
 const TURNS = [0, 1, 2, 3] as const;
@@ -64,7 +64,8 @@ describe('parts of a piece of one\'s own', () => {
     for (const [down, k, low] of [['n', 1, 0], ['s', 1, 2], ['w', 0, 0], ['e', 0, 2]] as const) {
       const all = cornersOf([{ ...good, shape: 'slope', w: 2, h: 2, high: 1.2, down }]);
       const highAt = (side: number) => Math.max(...all.filter((c) => Math.abs(c[k] - side) < 0.01).map((c) => c[2]));
-      expect([highAt(low), highAt(2 - low)], down).toEqual([0, 1.2]);
+      expect(highAt(low), down).toBe(0);
+      expect(highAt(2 - low), down).toBeCloseTo(1.2, 2);
     }
   });
 
@@ -78,6 +79,26 @@ describe('parts of a piece of one\'s own', () => {
       expect(long, what).toBeLessThanOrEqual(1.02);
       const reach = [0, 1, 2].map((k) => { const all = faces.flatMap((f) => f.at.map((c) => c[k]!)); return [Math.min(...all), Math.max(...all)] as const; });
       reach.forEach(([from, to], k) => { expect(from, what).toBeCloseTo(0, 2); expect(to, what).toBeCloseTo([w, h, high][k]!, 1); });
+    }
+  });
+
+  it('no face of a part that fills one square counts for the next one, or it is seen there while its own is under the fog', () => {
+    const piece = ownPiece(7, 1, 2);
+    for (const shape of OWN_SHAPES) for (const y of [0, 1]) for (const turn of TURNS) {
+      const { faces } = partsShape([{ ...good, shape, y }]);
+      const squares = new Set(turnedFaces('skin own', faces, skinsIn(faces), piece, turn).map((f) => [0, 1].map((k) => Math.floor(f.corners.reduce((sum, c) => sum + c[k]!, 0) / f.corners.length)).join()));
+      expect(squares.size, `${shape} at ${y}, turned ${turn}: ${[...squares].join(' and ')}`).toBe(1);
+    }
+  });
+
+  it('are refused when so many are round that a map of them would be slow', () => {
+    const balls = (n: number) => Array.from({ length: n }, (): OwnPart => ({ ...good, shape: 'ball' }));
+    const posts = (n: number) => Array.from({ length: n }, (): OwnPart => ({ ...good, shape: 'round', w: 0.1, h: 0.1, high: 2 }));
+    expect(partsProblem(balls(40), 1, 1)).toMatch(/^The parts that are round or a ball have 2880 faces together, and 1200 is the most/);
+    // What it counts is what is made.
+    for (const parts of [balls(12), posts(30)]) {
+      expect(partsProblem(parts, 1, 1)).toBeNull();
+      expect(partsShape(parts).faces.length).toBeLessThanOrEqual(MAX_ROUND_FACES);
     }
   });
 

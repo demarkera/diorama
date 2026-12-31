@@ -69,7 +69,7 @@ export const GROUND_THEMES = themesFrom(GROUND_ORIGINS, {
 const WILD_PLACES = 'logRoad reedMaze crystalCave winterRoad winterValley hillCamp greatCrystal crystalCavern darkWood northRoad whiteLand'.split(' ');
 const HARBOR_PLACES = ['nightQuays', 'smallHarbor'];
 export const PLACE_THEMES: Readonly<Record<string, Themes | undefined>> = themesFrom(PLACE_ORIGINS, {
-  basic: WILD_PLACES, pirates: HARBOR_PLACES, medieval: Object.keys(PLACE_ORIGINS).filter((id) => ![...WILD_PLACES, ...HARBOR_PLACES].includes(id)),
+  basic: WILD_PLACES, pirates: HARBOR_PLACES, medieval: Object.keys(PLACE_ORIGINS).filter((id) => PLACE_ORIGINS[id]![0] === 'general' && ![...WILD_PLACES, ...HARBOR_PLACES].includes(id)),
 }, {
   horror: 'witchHut floodedCloister longCrypt darkWood barrowGuard barrowThrone barrowKing lampHouse burntQuarter ringCrypts roundCells'.split(' '),
   pirates: ['harborStreets', 'fishCellar'],

@@ -50,5 +50,5 @@ it('a name by hand that no asset has is refused: the asset that was meant would 
 
 it('the page of the bundles is up to date: if not, npm run bundles', async () => {
   const page = await bundlesText((file: string) => import(/* @vite-ignore */ `../src/${file}`));
-  expect(readFileSync(PAGE, 'utf8').replaceAll('\r\n', '\n') === page, `${PAGE} is old: npm run bundles`).toBe(true);
+  expect(readFileSync(PAGE, 'utf8').replaceAll('\r\n', '\n') === page, `${PAGE} is old: npm run bundles, then look there at the bundle of each new name (one of no game is in Basics if nobody says more)`).toBe(true);
 });

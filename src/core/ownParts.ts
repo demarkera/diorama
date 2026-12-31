@@ -46,6 +46,8 @@ export const MAX_OWN_PARTS = 40;
 export const MAX_OWN_HIGH = 3;
 /** In squares: a thinner part is hardly seen. */
 export const MIN_OWN_SIZE = 0.02;
+/** A ball has 48 to 192 faces, where a whole larger piece of our own has 1000 at most: 100 pieces of balls would hold up every new scene. */
+export const MAX_ROUND_FACES = 1200;
 /** Sums of tenths are not exact. */
 const NEAR = 0.001;
 
@@ -61,6 +63,8 @@ export function partsProblem(parts: unknown, w: number, h: number): string | nul
     const wrong = partProblem(parts[i], w, h);
     if (wrong) return `Part ${i + 1}: ${wrong}`;
   }
+  const faces = (parts as OwnPart[]).reduce((sum, p) => sum + roundFaces(p), 0);
+  if (faces > MAX_ROUND_FACES) return `The parts that are round or a ball have ${faces} faces together, and ${MAX_ROUND_FACES} is the most: use fewer of them, or blocks.`;
   return null;
 }
 
@@ -96,7 +100,8 @@ export function partsShape(parts: readonly OwnPart[]): Shape {
   const s = new Shape();
   parts.forEach((p, i) => {
     // Each a hair larger than the one before it: where two have a side in one plane, the later one is seen, and they do not flicker.
-    const hair = Math.min((parts.length - 1 - i) * 0.0006, Math.min(p.w, p.h, p.high) / 10);
+    // The last one too is a hair inside its box: a side on the line between two squares would be of the next one, and be seen there when its own is under the fog.
+    const hair = Math.min((parts.length - i) * 0.0006, Math.min(p.w, p.h, p.high) / 10);
     const box: Box = { x: p.x + hair, y: p.y + hair, z: p.z, w: p.w - hair * 2, h: p.h - hair * 2, high: p.high - hair };
     const [flat, round] = SKINS[p.material];
     const color = p.color.toLowerCase();
@@ -118,8 +123,20 @@ function block(s: Shape, skin: string, { x, y, z, w, h, high }: Box, soft: numbe
 /** So many sides that none is longer than a square; a multiple of four, so that a flat one touches each side of the box. */
 const sidesOf = (r: number) => (r <= 0.12 ? 8 : r <= 0.6 ? 12 : 16);
 
+/** Which two sides are its round end, and how long it is. */
+const endOf = ({ w, h, high }: Pick<Box, 'w' | 'h' | 'high'>, along: 'x' | 'y' | 'z') => (along === 'z' ? [w, h, high] : along === 'x' ? [h, high, w] : [w, high, h]) as [number, number, number];
+const ballRows = (most: number) => Math.max(6, Math.ceil(most * 3.6));
+/** 0 for a part with flat sides. */
+function roundFaces(p: OwnPart): number {
+  if (p.shape === 'ball') { const most = Math.max(p.w, p.h, p.high) / 2; return sidesOf(most) * ballRows(most); }
+  if (p.shape !== 'round') return 0;
+  const [a, b, long] = endOf(p, p.lies ?? 'z');
+  const n = sidesOf(Math.max(a, b) / 2);
+  return n * (Math.ceil(long) + 2) + n - 2;
+}
+
 function bar(s: Shape, skin: string, { x, y, z, w, h, high }: Box, along: 'x' | 'y' | 'z') {
-  const [a, b, long] = along === 'z' ? [w, h, high] : along === 'x' ? [h, high, w] : [w, high, h];
+  const [a, b, long] = endOf({ w, h, high }, along);
   const n = sidesOf(Math.max(a, b) / 2);
   const fill = 0.5 / Math.cos(Math.PI / n);
   const soft = Math.min(0.02, long / 4, a / 4, b / 4);
@@ -141,7 +158,7 @@ function ball(s: Shape, skin: string, { x, y, z, w, h, high }: Box) {
   const most = Math.max(w, h, high) / 2;
   const n = sidesOf(most);
   const fill = 0.5 / Math.cos(Math.PI / n);
-  s.lump(skin, x + w / 2, y + h / 2, z + high / 2, w * fill, h * fill, high / 2, n, Math.max(6, Math.ceil(most * 3.6)), -1);
+  s.lump(skin, x + w / 2, y + h / 2, z + high / 2, w * fill, h * fill, high / 2, n, ballRows(most), -1);
 }
 
 function slope(s: Shape, skin: string, { x, y, z, w, h, high }: Box, down: NonNullable<OwnPart['down']>) {
