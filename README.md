@@ -24,7 +24,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | **Bodies** | `muscle` in a `Look`, from 0 (thin) to 3 (massive). `muscleOf` in `core/physique` finds it from the race and the numbers of a sheet |
 | **Colors** | One or two for each thing, larger piece, animal and townsperson, from 16: the clothes and the trim, the wood and the fittings. The rest keeps its own. What is on the map can change its colors later. A weapon takes one or two colors of any kind. **Every monster takes two**: its hide, and its mane, belly or clothes |
 | **Eight sides, 11 poses** | They look where they should, and they walk, strike, cast, dodge, kneel and fall |
-| **Your own art** | A sprite sheet for a hero or a monster, from eight sides in every pose if you like; a picture for a thing |
+| **Your own art** | A sprite sheet for a hero or a monster, from eight sides in every pose if you like; a picture for a thing. A piece of your own can also be made of parts (`core/ownParts.ts`): up to 40 blocks, round bars, balls and slopes, given as data, and solid in 3D |
 | **A story as a film** | Give it what happened in a fight: it plays it with its own camera, and the browser can save it as a video |
 | **Third person** | A camera behind a hero, as in a game that one plays alone: it eases after them, stays out of the walls, and cuts a hole in the wall that hides them. Day, dusk, night and dark, a world round the map, and lights that go along |
 | **Ready for a game** | It says which figure or square was clicked. It draws arrows, rings and areas, and gives you a camera to follow or to fly |
@@ -302,6 +302,8 @@ BODY_ORIGINS['goblin-head']; // ['critrun-medieval', 'dnd5e', 'epico']
 - It is not a licence, and it does not say that a picture comes from a book: we drew all of them.
 - `stage/castOrigins.ts` has the creatures and heroes. As with the ready casts, nothing in the engine loads it: at a table it would tell your players which enemies there are.
 - A new thing without an origin is an error of the type check.
+
+Each asset also has **themes**, for a filter or a bundle: `basic`, `medieval`, `futuristic`, `pirates`, `western`, `horror` and `folklore`. The first is its bundle, the others say where it fits too: `THING_THEMES.tombstone` is `['horror', 'medieval', 'western']`. They are in `core/themes.ts`, and those of creatures and heroes in `stage/castThemes.ts`, which players must not get either. [docs/BUNDLES.md](docs/BUNDLES.md) lists every bundle; `npm run bundles` writes it again.
 
 ## The two doors
 

@@ -8,7 +8,7 @@ import { isWay, largesOf, colorsAt, shapeAt, THINGS, thingAt, wallOf, type Large
 import { boardPicture, isWhole, roofPicture, largeAbove } from './largeArt.js';
 import { dyeOf, type Dye } from './dye.js';
 import { dyed } from './pens.js';
-import { ownInScene } from './ownArt.js';
+import { ownInScene, ownSolids } from './ownArt.js';
 import { doorPicture, frontOf, joinsOf, leafOf, postPicture, railingOf, shapeOf, sideOfWall, sidePicture, sideSize, topOfWall } from './sceneryArt.js';
 import { goesAcross } from './cityPlaces.js';
 import { portcullisPicture } from './pieces.js';
@@ -139,6 +139,8 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
     uploads.set(c, drawn);
     return c;
   };
+  /** The pieces of the game master's that are made of parts. */
+  const ownOnes = ownSolids();
   const plane = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
   /** For a photo: it bends where the middle of the square is. */
   const bent = ({ wide, high, under }: ReturnType<typeof sizeOf>) => {
@@ -223,6 +225,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
 
   /** What the map that is shown doesn't use goes out of the card's memory. */
   const sweep = () => {
+    ownOnes.sweep();
     for (const [c, t] of textures) {
       if (used.has(c)) continue;
       t.dispose();
@@ -283,6 +286,11 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       }
     }
     const solids = new Map<HTMLCanvasElement, { l: LargeOnMap; rest: number | null; laid: Laid }[]>();
+    const solidAt = (picture: HTMLCanvasElement, l: LargeOnMap, rest: number | null, roofs: ReturnType<typeof roofsOf>) => {
+      const list = solids.get(picture) ?? [];
+      solids.set(picture, list);
+      list.push({ l, rest, laid: laidOf(roofs) });
+    };
     for (const l of largesOf(scenery, cols)) {
       if (isOwn(l.piece)) { ownOne(l); continue; }
       const { deck } = infoOf(l.piece);
@@ -292,12 +300,7 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
       const roofs = roofsOf(l.piece, l.turn);
       // Its round and thick parts are thousands of faces, all of one picture: laid out once, and only moved to where it stands.
       const skin = roofs.find((r) => r.picture.startsWith('skin '))?.picture;
-      if (skin) {
-        const picture = roofPicture(skin, dye);
-        const list = solids.get(picture) ?? [];
-        solids.set(picture, list);
-        list.push({ l, rest, laid: laidOf(roofs) });
-      }
+      if (skin) solidAt(roofPicture(skin, dye), l, rest, roofs);
       for (const { picture, corners, uv } of roofs) {
         if (picture === skin) continue;
         const [mx, my] = [0, 1].map((k) => l[k ? 'y' : 'x'] + corners.reduce((sum, c) => sum + c[k]!, 0) / 4).map((at, k) => inside(at, l[k ? 'y' : 'x'], l[k ? 'h' : 'w'])) as [number, number];
@@ -315,8 +318,10 @@ export function sceneryOnStage(world: THREE.Scene, casters: Casters | null = nul
         }
       }
     }
-    /** A picture of the game master's: on the floor, or upright; on one square it turns to the camera, as a tree does. */
+    /** One of the game master's: solid when it is made of parts; else its picture, on the floor, or upright; on one square that turns to the camera, as a tree does. */
     function ownOne(l: LargeOnMap) {
+      const solid = ownOnes.of(l, own);
+      if (solid) return solidAt(solid.picture, l, null, solid.roofs(l.turn));
       const it = ownInScene(l, own);
       if (!it) return;
       const { w, h, high } = it;

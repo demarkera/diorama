@@ -99,7 +99,7 @@ export class Shape {
   }
 
   /** Painted and metal things that are round take a picture that has its light on one side of them. */
-  private gloss(skin: string, n: number) {
+  gloss(skin: string, n: number) {
     return n >= 6 ? skin.replace(/^(paint|panel|metal|iron) /, 'gloss ') : skin;
   }
 

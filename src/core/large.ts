@@ -293,31 +293,35 @@ export const boardsOf = (piece: Piece, turn: Turn): Board[] =>
   });
 
 const solidOf = (piece: Piece) => infoOf(piece).roofs?.find((r) => r.make);
-/** The pictures that the round and thick parts of a piece are made of, and how many are beside and under each other on its one canvas. */
-export function skinsOf(piece: Piece): { skins: string[]; cols: number; rows: number } {
-  const skins = [...new Set(solidOf(piece)?.make!().map((f) => f.skin))];
+export interface Skins { skins: string[]; cols: number; rows: number }
+/** The pictures that faces are made of, and how many are beside and under each other on their one canvas. */
+export function skinsIn(faces: readonly Face[]): Skins {
+  const skins = [...new Set(faces.map((f) => f.skin))];
   const cols = Math.ceil(Math.sqrt(skins.length));
   return { skins, cols, rows: Math.ceil(skins.length / cols) };
 }
+/** Those of the round and thick parts of a piece. */
+export const skinsOf = (piece: Piece): Skins => skinsIn(solidOf(piece)?.make!() ?? []);
 /** So much of each picture's edge is left out, or the one beside it shows from far. */
 const EDGE = 3 / 128;
 
-type Face3 = { picture: Roof['picture']; corners: [number, number, number][]; uv: [number, number, number, number] };
+export type Face3 = { picture: Roof['picture']; corners: [number, number, number][]; uv: [number, number, number, number] };
+/** Faces of a piece as they are turned with it, each with its place on the canvas of `skins`. */
+export function turnedFaces(picture: Roof['picture'], faces: readonly Face[], { skins, cols, rows }: Skins, piece: Piece, turn: Turn): Face3[] {
+  const inside = (k: number) => EDGE + k * (1 - EDGE * 2);
+  return faces.map((f) => {
+    const i = skins.indexOf(f.skin);
+    const [u, v] = [i % cols, rows - 1 - Math.floor(i / cols)];
+    return {
+      picture,
+      corners: f.at.map(([x, y, z]): [number, number, number] => [...turnedAt(piece, turn, x, y), z]),
+      uv: [(u + inside(f.uv[0])) / cols, (v + inside(f.uv[1])) / rows, (u + inside(f.uv[2])) / cols, (v + inside(f.uv[3])) / rows] as [number, number, number, number],
+    };
+  });
+}
 const turnedRoofs = (piece: Piece, turn: Turn): Face3[] =>
   (infoOf(piece).roofs ?? []).flatMap((r) => {
-    if (r.make) {
-      const { skins, cols, rows } = skinsOf(piece);
-      return r.make().map((f) => {
-        const i = skins.indexOf(f.skin);
-        const [u, v] = [i % cols, rows - 1 - Math.floor(i / cols)];
-        const inside = (k: number) => EDGE + k * (1 - EDGE * 2);
-        return {
-          picture: r.picture,
-          corners: f.at.map(([x, y, z]): [number, number, number] => [...turnedAt(piece, turn, x, y), z]),
-          uv: [(u + inside(f.uv[0])) / cols, (v + inside(f.uv[1])) / rows, (u + inside(f.uv[2])) / cols, (v + inside(f.uv[3])) / rows] as [number, number, number, number],
-        };
-      });
-    }
+    if (r.make) return turnedFaces(r.picture, r.make(), skinsOf(piece), piece, turn);
     const [n, m] = [Math.ceil(r.w), Math.ceil(r.h)];
     return Array.from({ length: n * m }, (_, i) => {
       const [u0, v0] = [(i % n) / n, Math.floor(i / n) / m];

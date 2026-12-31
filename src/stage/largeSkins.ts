@@ -3,7 +3,7 @@
  * blotches, cloth with its folds. A tile is about a square of the map. The base color is written as the pictures of the
  * pieces write theirs, so that it can be painted; light and shade are laid over it, half seen through.
  */
-import { skinsOf, type Large } from '../core/large.js';
+import { skinsOf, type Large, type Skins } from '../core/large.js';
 import { blank, chance, dot, line, oval, type Ctx } from './pens.js';
 
 /** Dots of a tile, each way. */
@@ -155,8 +155,8 @@ const DRAW: Record<string, (ctx: Ctx, color: string, other: string) => void> = {
 };
 
 /** All the tiles of a piece on one canvas. */
-export function skinAtlas(piece: Large): HTMLCanvasElement {
-  const { skins, cols, rows } = skinsOf(piece);
+export const skinAtlas = (piece: Large): HTMLCanvasElement => atlasOf(skinsOf(piece));
+export function atlasOf({ skins, cols, rows }: Skins): HTMLCanvasElement {
   const [all, out] = blank(cols * T, rows * T);
   skins.forEach((skin, i) => {
     const [kind, color = '', other = ''] = skin.split(' ') as [string, string?, string?];

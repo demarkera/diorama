@@ -15,9 +15,9 @@ it('the core needs nothing but itself, so that a server can use it; the stage ne
 });
 
 it('nothing loads a ready cast by itself: at a table its names would tell the players what enemies there are', () => {
-  const all = files('src').filter((f) => !/\/(critAndRun|alphaCephei|castOrigins)\.ts$/.test(f));
+  const all = files('src').filter((f) => !/\/(critAndRun|alphaCephei|castOrigins|castThemes)\.ts$/.test(f));
   expect(all.length).toBeGreaterThan(40);
-  expect(all.filter((f) => imports(f).some((to) => /critAndRun|alphaCephei|castOrigins/.test(to)))).toEqual([]);
+  expect(all.filter((f) => imports(f).some((to) => /critAndRun|alphaCephei|castOrigins|castThemes/.test(to)))).toEqual([]);
 });
 
 it('the flat map is drawn without three.js: a page that never opens 3D must not load it', () => {
@@ -29,6 +29,6 @@ it('the flat map is drawn without three.js: a page that never opens 3D must not 
     const real = [...readFileSync(f, 'utf8').matchAll(/^import (?!type\b)[^;]*?from '([^']+)'/gm)].map((m) => m[1]!);
     return real.some((to) => to === 'three' || walk(posix.join(posix.dirname(f), to).replace(/\.js$/, '.ts')));
   };
-  // And a server asks castOrigins.ts.
-  expect(['src/stage/sceneryArt.ts', 'src/stage/mapPicture.ts', 'src/stage/pens.ts', 'src/stage/castOrigins.ts'].filter(walk)).toEqual([]);
+  // And a server asks the last two.
+  expect(['src/stage/sceneryArt.ts', 'src/stage/mapPicture.ts', 'src/stage/pens.ts', 'src/stage/castOrigins.ts', 'src/stage/castThemes.ts'].filter(walk)).toEqual([]);
 });
