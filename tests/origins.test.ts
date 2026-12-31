@@ -104,7 +104,7 @@ it('the ready maps are of Crit & Run: Medieval, and the ready places of every ga
 });
 
 it('a name in two lists is refused by its name: the last one would win without a word', () => {
-  expect(() => eachOnce([['sofa', 1], ['chair', 1], ['sofa', 2]])).toThrow('Two origins: sofa');
+  expect(() => eachOnce([['sofa', 1], ['chair', 1], ['sofa', 2]])).toThrow('In two lists: sofa');
 });
 
 it('the filter of a game master: a neon sign is of the city and not general, a tree is only general, a sofa is both', () => {

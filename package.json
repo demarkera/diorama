@@ -26,6 +26,7 @@
     "test:browser": "playwright test -c browser",
     "example": "vite example",
     "example:build": "vite build example --outDir ../dist-example --emptyOutDir",
+    "bundles": "node scripts/bundles.mjs",
     "release": "node scripts/release.mjs",
     "take-back": "node scripts/take-back.mjs"
   },

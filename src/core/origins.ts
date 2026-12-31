@@ -114,12 +114,12 @@ const PLAIN: ReadonlySet<string> = new Set<Thing | Large | Ground>([
 /** A name in two lists is a mistake: without this the last one would win in silence. */
 export function eachOnce<T>(pairs: readonly (readonly [name: string, T])[]): Record<string, T> {
   const all = Object.fromEntries(pairs);
-  if (Object.keys(all).length < pairs.length) throw new Error(`Two origins: ${pairs.map(([name]) => name).filter((name, i, names) => names.indexOf(name) < i).join(', ')}`);
+  if (Object.keys(all).length < pairs.length) throw new Error(`In two lists: ${pairs.map(([name]) => name).filter((name, i, names) => names.indexOf(name) < i).join(', ')}`);
   return all;
 }
 type Listed<P extends keyof Made> = (typeof MADE)[keyof typeof MADE][P][number];
 const gameOf = <P extends keyof Made>(part: P) => eachOnce(Object.entries<Made>(MADE).flatMap(([game, made]) => made[part].map((id) => [id, game] as const))) as Record<Listed<P>, Origin>;
-const TAG_GAMES: Readonly<Record<Tag, Origin>> = gameOf('tags');
+export const TAG_GAMES: Readonly<Record<Tag, Origin>> = gameOf('tags');
 /** After its own, the settings in whose places it is found. A tree is found in each setting and is of none. */
 const listsOf = <P extends keyof Made>(part: P, tagsOf: (id: Listed<P>) => readonly Tag[]) => Object.fromEntries((Object.entries(gameOf(part)) as [Listed<P>, Origin][]).map(([id, game]) =>
   [id, game === 'general' ? [game] : [...new Set<Origin>([...(PLAIN.has(id) ? ['general' as const] : []), game, ...tagsOf(id).map((t) => TAG_GAMES[t]).filter((o) => o !== 'general')])]])) as unknown as Record<Listed<P>, Origins>;

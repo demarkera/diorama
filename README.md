@@ -303,6 +303,8 @@ BODY_ORIGINS['goblin-head']; // ['critrun-medieval', 'dnd5e', 'epico']
 - `stage/castOrigins.ts` has the creatures and heroes. As with the ready casts, nothing in the engine loads it: at a table it would tell your players which enemies there are.
 - A new thing without an origin is an error of the type check.
 
+Each asset also has **themes**, for a filter or a bundle: `basic`, `medieval`, `futuristic`, `pirates`, `western`, `horror` and `folklore`. The first is its bundle, the others say where it fits too: `THING_THEMES.tombstone` is `['horror', 'medieval', 'western']`. They are in `core/themes.ts`, and those of creatures and heroes in `stage/castThemes.ts`, which players must not get either. [docs/BUNDLES.md](docs/BUNDLES.md) lists every bundle; `npm run bundles` writes it again.
+
 ## The two doors
 
 | Import | What | Needs |
