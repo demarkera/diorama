@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { airOn, AIRS, shakeOf } from '../src/stage/air.js';
+import { AIR_TAKES, airOn, AIRS, shakeOf } from '../src/stage/air.js';
 import { HOURS } from '../src/stage/hours.js';
 import { motes, type Motes } from '../src/stage/motes.js';
 
@@ -41,6 +41,44 @@ describe('the air of a place', () => {
     expect(back()).not.toBe(day);
     set(null);
     expect(`#${back()}`).toBe(HOURS.night.sky);
+  });
+  it('becomes another one softly, and at once for somebody who wants less motion', () => {
+    const { scene, back } = world();
+    const [set, same] = [airOn(scene), airOn(world().scene)];
+    const before = back();
+    set(AIRS.battleDusk);
+    const [dusk] = [back()];
+    set(null);
+    set.softly(AIRS.battleDusk);
+    set.frame(10);
+    expect(back()).toBe(before);
+    set.frame(10 + AIR_TAKES / 2);
+    expect([before, dusk]).not.toContain(back());
+    set.frame(10 + AIR_TAKES);
+    expect(back()).toBe(dusk);
+    set.softly(null);
+    set.frame(20, false);
+    expect(back()).toBe(before);
+    // With nothing on its way, nothing moves.
+    same.frame(5);
+  });
+  it('that changes on its way goes on from where it is, over the sky of the hour', () => {
+    const { scene, back } = world();
+    const set = airOn(scene);
+    set.softly(AIRS.battleDusk);
+    set.frame(0);
+    set.frame(1);
+    const half = back();
+    set.softly(null);
+    set.frame(1);
+    expect(back()).toBe(half);
+    set.frame(1 + AIR_TAKES);
+    expect(`#${back()}`).toBe(HOURS.day.sky);
+  });
+  it('is a filter that goes softly from one to the other where it has one', () => {
+    const { greyAsh, whiteGlare, ...rest } = AIRS;
+    expect(Object.entries(rest).filter(([, { look }]) => look && !/^saturate\([\d.]+\) brightness\([\d.]+\)$/.test(look))).toEqual([]);
+    expect([greyAsh.look, whiteGlare.look].every(Boolean)).toBe(true);
   });
   it('shakes a little where it should, and not for somebody who wants less motion', () => {
     const seconds = Array.from({ length: 200 }, (_, i) => i / 10);

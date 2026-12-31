@@ -13,7 +13,7 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | | |
 |---|---|
 | **Places** | 414 things, 56 larger pieces and 35 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold; and for the stars: a station, starships whole and crashed, a moon base with its rover, crystals, and trees that nobody has a name for; and for a small town in Brazil: a June festival round its bonfire, painted houses and a chapel, a witch's cave, stilt houses on a brown river, and the animals of the rainforest; and for a foggy city of gas light: rows of houses and a hansom cab, a haunted house, the cellar of a cult, a theater, a night fair with its carousel, and a mad laboratory. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
-| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; the 20 people and the 24 creatures of Alpha Cephei; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, a flooded cloister, a crypt, a cave of crystals; sixteen of a winter land and eleven of the mountains |
+| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; the 20 people and the 24 creatures of Alpha Cephei; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, a flooded cloister, a crypt, a cave of crystals; sixteen of a winter land, eleven of the mountains and fourteen of an old city |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
@@ -253,6 +253,39 @@ models.frame(seconds, true); // With each picture; false for who wants less moti
 
 - **Seven more bodies by name**: a fire chimera with three heads, two or one, a rider on a horse (the horse and the coat take the two colors), a many-winged bird, a living wheel and living planks.
 - **Two extras for any person**: `barkFace`, and `looseChains` that reach forward in a strike.
+
+## An old city, its tower and what is seen from them
+
+![Eight of the places of an old city: a camp with the city and its tower far off, a street with a white lamp, three quays by night, a burnt quarter with houses of light, a church with a golden dome, a roof high over the city with a great lamp, the causeway to an iron tower, and a round hall with a white crystal in a cage](docs/pictures/old-city.png)
+
+- **Fourteen more ready places** (`OLD_CITY_PLACES`): a camp on the hills before a city, its streets with a harbor, an almshouse, three quays by night, a burnt quarter, a great church and its square, the gallery and the roof of its dome, crypts in four rings, a round room with cells, the causeway, the stair and the round hall of an iron tower, a land of nothing but white, and a small harbor.
+
+![The new models in some of their states: a church by day and lit, the foot of a tower shut and open, a crystal in a cage and the empty cage, a tower far off with a ring, a city that burns, a house as ruin, as light and whole, lamps, a ward, an iron door, bells, a chain, a heap of stones, a script, a window, a crack with eyes, wings, threads, a hole in the sky and two crowds](docs/pictures/city-models.png)
+
+- **Nineteen more models**: `church-front`, `tower-foot`, `core-cage`, `ghost-house`, `great-lamp`, `white-lamp`, `ward-post`, `talking-door`, `swinging-bells`, `sea-chain`, `stone-heap`, `iron-crack`, `script-wall` and `slit-view` for a wall, `white-threads`, `far-wings` and `sky-hole` over a map, and `spike-tower` and `far-city`, which stand outside it, 20 to 30 squares off. The head of each file in `stage/models` says its states and its size.
+- **More crowds**: `pilgrims`, `dockers`, `strikers` and `clans`, each of a few different people. All crowds can `sit`, `stand`, `cheer` and `stop`.
+
+![Three far views, a city, a city far below and a ground without an end; five airs; a ring that leaves all grey behind it, marks on the ground, a rope and a ward between two, and two figures of ash](docs/pictures/city-far.png)
+
+```ts
+import { overAir } from '@demarkera/diorama/core/mapRelief';
+import { airOn, AIRS } from '@demarkera/diorama/stage/air';
+
+// High over a city, a square with nothing on it is air: one looks through it.
+const relief = place.far === 'below' ? overAir(ground, { cols: place.cols, scenery }) : ground;
+
+const air = airOn(stage.world);
+air(AIRS.warmDusk); // At once.
+air.softly(AIRS.battleDusk); // In two seconds and a half; call air.frame(seconds, moving) with each picture.
+```
+
+- **Three more far views**: `city`, its roofs and lights as from one of its streets; `below`, for a place high over a city; `none`, a ground without an end. `lamps(false)` puts out the white lamps of a far city.
+- **Seventeen more airs**, thirty in all.
+- **What happens on a map**: `stillRing` (a ring of light, and behind it all is grey and still), `ties` (a rope or a ward between two), `groundMarks` (squares that are lit, asleep, dark or the next), and `ofAsh(sprite)`, a figure of ash.
+
+![Six bodies: a burnt seraph, one with a crown and a rope, a knight in linen, an iron door with teeth, a man in white gloves and one with burnt hands](docs/pictures/city-bodies.png)
+
+- **Six more bodies by name**: a burnt seraph and a crowned one, a knight in linen, an iron door that got up, a man in white gloves and a man with burnt hands.
 
 ## Where it comes from
 

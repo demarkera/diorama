@@ -12,7 +12,7 @@ import {
 /** The bodies (CREATURES of figures/index.ts), by the game that each was built for. */
 const BODIES: Partial<Record<Origin, string>> = {
   // Built for no game of this list. D&D uses all but the coins.
-  general: 'toad frog mimic coins angel fire-chimera two-headed-fire-chimera one-headed-fire-chimera horse-rider many-winged-bird living-wheel living-planks',
+  general: 'toad frog mimic coins angel fire-chimera two-headed-fire-chimera one-headed-fire-chimera horse-rider many-winged-bird living-wheel living-planks burnt-seraph crowned-burnt-seraph linen-knight iron-door white-gloves burnt-hands',
   dnd5e: 'hyena lion tiger sabre horse unicorn deer goat elephant beast imp wyvern'
     + ' basilisk behir bulette lizard androsphinx gynosphinx manticore chimera pegasus hippogriff cockatrice owl ankheg rust-monster scorpion xorn purple-worm grick remorhaz couatl hydra gorgon plesiosaurus tyrannosaurus'
     + ' air-elemental stalker fire-elemental water-elemental flying-sword rug black-pudding gray-ooze ochre-jelly gelatinous-cube roper darkmantle shrieker violet-fungus dust-mephit ice-mephit magma-mephit steam-mephit homunculus'

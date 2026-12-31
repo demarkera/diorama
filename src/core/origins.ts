@@ -128,10 +128,11 @@ export const LARGE_ORIGINS: Readonly<Record<Large, Origins>> = listsOf('larges',
 export const GROUND_ORIGINS: Readonly<Record<Ground, Origins>> = listsOf('grounds', (g) => GROUNDS[g].tags);
 
 const each = (origin: Origin, ids: string): [string, Origins][] => ids.split(' ').map((id) => [id, [origin]]);
-/** By their id: the maps of readyMaps.ts, then the places of readyPlaces.ts, winterPlaces.ts and mountainPlaces.ts. By name, so that nobody loads those maps for it. */
+/** By their id: the maps of readyMaps.ts, then the places of readyPlaces.ts, winterPlaces.ts, mountainPlaces.ts and oldCityPlaces.ts. By name, so that nobody loads those maps for it. */
 export const PLACE_ORIGINS: Readonly<Record<string, Origins | undefined>> = eachOnce([
   ...each('critrun-medieval', 'arena forest cave tavern bridge'),
   ...each('general', 'logRoad fenVillage timberInn woodChapel millRoom fishCellar bridgeDyke reedMaze witchHut floodedCloister longCrypt crystalCave tollDyke'),
   ...each('general', 'marketTown candleShop innWithBeds innCellar scribeOffice winterRoad stoneRing caveHome barrowGuard barrowThrone barrowKing greatCrystal longWayOut winterValley longBridge hillCamp'),
   ...each('general', 'mountainHall floodedMine crystalCavern darkWood woodRing glassStair wheeledTower towerFloors lakeCastle lampHouse northRoad'),
+  ...each('general', 'siegeCamp harborStreets almshouse nightQuays burntQuarter churchSquare domeRoof ringCrypts roundCells towerCauseway ironStair crownHall whiteLand smallHarbor'),
 ]);

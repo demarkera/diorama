@@ -31,6 +31,23 @@ export function land(more: Partial<Around> & { far?: Far } = {}) {
   dispose();
   return seen;
 }
+/** The far views that are no horizon of ink: how many parts, how much of it lies over the map, and how deep the lowest is. */
+export function wide(far: Far, hour: Around['hour'] = 'night') {
+  const map = Object.assign(document.createElement('canvas'), { width: COLS * 8, height: ROWS * 8 });
+  const { object, lamps, dispose } = surroundings({ cols: COLS, rows: ROWS, kind: 'open', map, plain: { x: 0, y: 0 }, hour, far });
+  object.updateMatrixWorld(true);
+  const down = new THREE.Raycaster();
+  let [over, deep] = [0, 0];
+  for (let x = 1; x < COLS; x += 2) for (let y = 1; y < ROWS; y += 2) {
+    down.set(new THREE.Vector3(x, 50, y), new THREE.Vector3(0, -1, 0));
+    for (const { point } of down.intersectObjects(object.children)) { if (point.y > -1) over++; deep = Math.min(deep, point.y); }
+  }
+  lamps(false);
+  lamps(true);
+  const seen = { parts: object.children.length, over, deep };
+  dispose();
+  return seen;
+}
 /** The horizon in this air. */
 export const inAir = () => land({ air: AIRS.redHaze }).horizon;
 

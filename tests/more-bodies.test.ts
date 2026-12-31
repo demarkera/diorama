@@ -29,6 +29,15 @@ it('a rider on a horse, a bird with too many wings, a wheel and planks have bodi
   expect([named('Rider'), named('Horseman'), body('Riding horse', 'beast'), body('Raven', 'beast')]).toEqual([undefined, undefined, 'horse', 'raven']);
 });
 
+it('those who come out of a burnt or a walled place have bodies by name too', () => {
+  const named = (name: string) => kinOf('', name, [0, 0, 0])?.who.creature;
+  expect(['Burnt seraph', 'Scorched Seraph 2', 'Serafim queimado', 'Crowned burnt seraph', 'Knight in linen', 'Cavaleiro enfaixado 2', 'Iron door', 'Porta viva', 'Man in white gloves', 'Homem de mãos queimadas'].map(named))
+    .toEqual(['burnt-seraph', 'burnt-seraph', 'burnt-seraph', 'crowned-burnt-seraph', 'linen-knight', 'linen-knight', 'iron-door', 'iron-door', 'white-gloves', 'burnt-hands']);
+  // A seraph that is not burnt is the angel of before.
+  expect(body('Seraph', 'celestial')).toBe('angel');
+  expect([kinOf('', 'Burnt seraph', [0, 0, 0])?.flies, kinOf('', 'Iron door', [0, 0, 0])?.flies]).toEqual([0.35, 0]);
+});
+
 it('each is there in every pose, and not much heavier than the others', () => {
   for (const creature of Object.keys(MORE_BODIES) as CreatureName[]) for (const stance of STANCES) {
     const places = placesOf(creature, stance);

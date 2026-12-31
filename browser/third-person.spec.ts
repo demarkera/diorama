@@ -79,6 +79,20 @@ test('the horizon takes the color of the air', async ({ page }) => {
   expect(red).not.toBe(plain);
 });
 
+test('a map can stand in a city, high over one, or on a ground without an end', async ({ page }) => {
+  await open(page);
+  const { city, below, none } = await page.evaluate(async () => {
+    const { wide }: FarPage = await import('/far.ts' as string);
+    return { city: wide('city'), below: wide('below'), none: wide('none') };
+  });
+  expect([city.over, below.over, none.over]).toEqual([0, 0, 0]);
+  // Under the map there is the city only where the map is high over it.
+  expect([city.deep, none.deep]).toEqual([0, 0]);
+  expect(below.deep).toBeLessThan(-5);
+  expect(none.parts).toBe(1);
+  expect(city.parts).toBeGreaterThan(2);
+});
+
 test('a crystal shines in the color it is painted with, and in blue or violet without one', async ({ page }) => {
   await open(page);
   const { plain, painted } = await page.evaluate(async () => {
