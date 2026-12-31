@@ -32,6 +32,26 @@ const READY = {
   whiteGlare: { tint: '#ffffff', strength: 0.7, fog: '#e6eaef', look: 'brightness(1.22) saturate(0.3) contrast(0.92)', shake: true },
   cleanWhite: { tint: '#f4f8ff', strength: 0.3, fog: '#c8d0d8' },
   snowfall: { tint: '#ffffff', strength: 0, fog: '#ffffff', motes: 'snow' },
+  // Of a city, its towers and its cellars. `look` is `saturate` and then `brightness`, or nothing: only the same list goes softly from one
+  // to the other as a CSS transition. Where it is dark there is hardly a light to tint, so there the look does the work.
+  warmDusk: { tint: '#d8a888', strength: 0.35, fog: '#6a5664' },
+  greySmoke: { tint: '#9aa0a8', strength: 0.55, fog: '#747a82', look: 'saturate(0.65) brightness(1)' },
+  whiteLamps: { tint: '#dfe8f0', strength: 0.65, fog: '#98a1aa', look: 'saturate(0.5) brightness(1.08)' },
+  blueNight: { tint: '#5a72a8', strength: 0.5, fog: '#141c34' },
+  warmRoom: { tint: '#ffb070', strength: 0.35, fog: '#2a1c14' },
+  ashNight: { tint: '#8a90a8', strength: 0.6, fog: '#2a2a33', look: 'saturate(0.55) brightness(1)', motes: 'ash' },
+  goldenDay: { tint: '#ffe2a0', strength: 0.45, fog: '#d8c898' },
+  violetNight: { tint: '#7080c0', strength: 0.5, fog: '#1a1d30' },
+  yellowLight: { tint: '#ffcc66', strength: 0.55, fog: '#6e521c', look: 'saturate(1.12) brightness(1.06)' },
+  windyNight: { tint: '#6a88c0', strength: 0.6, fog: '#141c30' },
+  coldCrypt: { tint: '#7890b0', strength: 0.7, fog: '#12161c', look: 'saturate(0.5) brightness(1.12)' },
+  blackCellar: { tint: '#4a4058', strength: 0.7, fog: '#0c0a12', look: 'saturate(0.2) brightness(0.95)' },
+  battleDusk: { tint: '#e08860', strength: 0.45, fog: '#5c3c40', motes: 'embers' },
+  paleStair: { tint: '#9ab8c8', strength: 0.7, fog: '#0a1016', look: 'saturate(0.4) brightness(1.2)' },
+  paleHall: { tint: '#f0f4f8', strength: 0.75, fog: '#c8d0d8', look: 'saturate(0.65) brightness(1.1)' },
+  dimHall: { tint: '#5a5068', strength: 0.75, fog: '#14121a', look: 'saturate(0.45) brightness(0.85)' },
+  /** For `white-threads` of the models, whose ground has this color. */
+  endlessWhite: { tint: '#e9ecee', strength: 1, fog: '#e9ecee' },
 } satisfies Record<string, Air>;
 export type AirId = keyof typeof READY;
 export const AIRS: Readonly<Record<AirId, Air>> = READY;
@@ -42,12 +62,28 @@ export const skyIn = (air: Air | null, sky: THREE.ColorRepresentation) => {
   return air ? now.lerp(new THREE.Color(air.fog), air.strength) : now;
 };
 
+/** So long an air takes to become another, in seconds. */
+export const AIR_TAKES = 2.4;
+
+export interface AirSetter {
+  /** This air, or none, at once. */
+  (air: Air | null): void;
+  /** It becomes this one in `AIR_TAKES` seconds; `frame` goes on with it. */
+  softly(air: Air | null): void;
+  /** With each picture. Where somebody wants less motion (`moving` is false) it is there at once. */
+  frame(second: number, moving?: boolean): void;
+}
+
 /** For `Stage.world`. What comes back sets an air, or none, any number of times; call it again after `Stage.hour`, which sets the sky. Lamps and fires keep their color. */
-export function airOn(world: THREE.Scene): (air: Air | null) => void {
+export function airOn(world: THREE.Scene): AirSetter {
   const [back, fog] = [world.background as THREE.Color, world.fog as THREE.Fog];
   const lights = world.children.flatMap((l) => (l instanceof THREE.AmbientLight || l instanceof THREE.HemisphereLight || l instanceof THREE.DirectionalLight ? [l.color, ...(l instanceof THREE.HemisphereLight ? [l.groundColor] : [])] : [])).map((now) => ({ now, was: now.clone() }));
+  /** The sky of the hour, and the last one that was put there. */
   const [sky, put] = [back.clone(), back.clone()];
-  return (air) => {
+  const all = [...lights.map((l) => l.now), back, fog.color];
+  let way: { from: THREE.Color[]; to: THREE.Color[]; since: number | null } | null = null;
+  const set = (air: Air | null) => {
+    way = null;
     // Another one than was put there: the hour has changed.
     if (!back.equals(put)) sky.copy(back);
     for (const { now, was } of lights) {
@@ -58,6 +94,24 @@ export function airOn(world: THREE.Scene): (air: Air | null) => void {
     back.copy(put);
     fog.color.copy(put);
   };
+  return Object.assign(set, {
+    softly(air: Air | null) {
+      const from = all.map((c) => c.clone());
+      set(air);
+      way = { from, to: all.map((c) => c.clone()), since: null };
+      all.forEach((c, i) => c.copy(from[i]!));
+      put.copy(back);
+    },
+    frame(second: number, moving = true) {
+      if (!way) return;
+      way.since ??= second;
+      const t = moving ? Math.min(1, (second - way.since) / AIR_TAKES) : 1;
+      const { from, to } = way;
+      if (t === 1) way = null;
+      all.forEach((c, i) => (t === 1 ? c.copy(to[i]!) : c.lerpColors(from[i]!, to[i]!, t * t * (3 - 2 * t))));
+      put.copy(back);
+    },
+  });
 }
 
 /** How far the picture is off its place now, in squares: add it to `z` and `high` of the camera. Nothing where nothing shakes, or where somebody wants less motion. */

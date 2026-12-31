@@ -57,6 +57,9 @@ const INSET = new Map<Thing, boolean>([['table', true], ['counter', true], ['alt
 /** A map without a picture: nothing to guess from. */
 export const flatRelief = (cols: number, rows: number): Relief => ({ width: cols * FINE, height: rows * FINE, heights: new Float32Array(cols * rows * FINE * FINE), leafy: false, lights: [], hidden: () => false });
 
+/** High over a far view (`below` of stage/surroundings.ts) a square of the map with nothing on it is air: one sees through it what lies deep below. For `buildStage`; everywhere else such a square is a hole that nobody sees into. */
+export const overAir = (relief: Relief, { cols, scenery }: { cols: number; scenery: Scenery }): Relief => ({ ...relief, hidden: (x, y) => relief.hidden(x, y) || !builtAt(scenery, cols, Math.floor(x), Math.floor(y)) });
+
 /** Larger than this, in squares, hardly anything is furniture. */
 const LARGEST = 16;
 

@@ -15,21 +15,43 @@ import type { Stage } from '../scene.js';
 import { beaconFront } from './beaconFront.js';
 import { bigCrystal } from './bigCrystal.js';
 import { cagedStone } from './cagedStone.js';
+import { churchFront } from './churchFront.js';
+import { coreCage } from './coreCage.js';
 import { crowd } from './crowd.js';
 import { crystalFigure } from './crystalFigure.js';
+import { farCity } from './farCity.js';
+import { farWings } from './farWings.js';
+import { ghostHouse } from './ghostHouse.js';
 import { glassStair } from './glassStair.js';
+import { greatLamp } from './greatLamp.js';
 import { harness } from './harness.js';
+import { ironCrack } from './ironCrack.js';
+import { talkingDoor } from './ironDoor.js';
 import { lampRack } from './lampRack.js';
 import { lightPlanks } from './lightPlanks.js';
 import { lightWheel } from './lightWheel.js';
 import type { Builder, Made } from './model.js';
 import { scratches } from './scratches.js';
+import { scriptWall } from './scriptWall.js';
+import { seaChain } from './seaChain.js';
+import { skyHole } from './skyHole.js';
+import { slitView } from './slitView.js';
 import { anvil, forge } from './smithy.js';
+import { spikeTower } from './spikeTower.js';
+import { stoneHeap } from './stoneHeap.js';
 import { strapChair } from './strapChair.js';
+import { swingingBells } from './swingingBells.js';
+import { towerFoot } from './towerFoot.js';
+import { wardPost } from './wardPost.js';
+import { whiteLamp } from './whiteLamp.js';
+import { whiteThreads } from './whiteThreads.js';
 
 export const MODELS: Record<ModelId, Builder> = {
   anvil, forge, 'big-crystal': bigCrystal, 'crystal-figure': crystalFigure, 'lamp-rack': lampRack, crowd, 'beacon-front': beaconFront, 'caged-stone': cagedStone,
   'glass-stair': glassStair, 'light-wheel': lightWheel, 'light-planks': lightPlanks, harness, 'strap-chair': strapChair, scratches,
+  'spike-tower': spikeTower, 'far-city': farCity, 'tower-foot': towerFoot, 'church-front': churchFront, 'core-cage': coreCage, 'ward-post': wardPost, 'script-wall': scriptWall, 'slit-view': slitView,
+  'white-lamp': whiteLamp, 'ghost-house': ghostHouse, 'great-lamp': greatLamp, 'talking-door': talkingDoor, 'white-threads': whiteThreads, 'swinging-bells': swingingBells, 'sea-chain': seaChain,
+  'stone-heap': stoneHeap, 'iron-crack': ironCrack, 'far-wings': farWings, 'sky-hole': skyHole,
 };
 
 export interface Models {

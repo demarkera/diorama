@@ -1,12 +1,16 @@
-/** Bodies of no game and no book, beside those round the gold (treasure.ts): a beast of fire that loses its heads, a rider on a horse, a bird with too many wings, and a wheel and a walk of boards that got up. */
+/** Bodies of no game and no book, beside those round the gold (treasure.ts): a beast of fire that loses its heads, a rider on a horse, a bird with too many wings, a wheel and a walk of boards that got up, a burnt seraph, a knight in linen, a door of iron, and a man with gloves and without. */
 import * as THREE from 'three';
 import type { Look, Rgb } from '../looks.js';
+import { ironDoorBody } from '../models/ironDoor.js';
 import { planksBody, wheelBody } from '../models/lightShapes.js';
 import { shade, type Weapon } from '../people.js';
 import { BEAST_SHAPES, brush, buildBeast, grazer, type BeastShape } from './beast.js';
+import { bareHands, gloved } from './burntHands.js';
+import { burntSeraph } from './burntSeraph.js';
 import { DREADS } from './dread.js';
 import { fireChimera } from './fireBeast.js';
 import { BOTH } from './head.js';
+import { linenKnight } from './linenKnight.js';
 import { add, bend, type Kit, type V } from './kit.js';
 import { featherWings } from './oldBeasts.js';
 import { buildPerson, type Stance } from './person.js';
@@ -70,6 +74,8 @@ const manyWinged: Build = (kit, stance, accent) => {
   });
 };
 
+const MAILED: Look = { build: 'strong', head: 'person', wears: 'helmet', hair: 'short', beard: 'none', glasses: false, outfit: 'mail', skin: '#c4b89c', hairColor: '#6a6258', cloth: '#7c7a74' };
+
 /** What has no knees leans back from a blow, and further when it falls. */
 const risen = (body: Build): Build => (kit, stance, accent) => body(kit, stance === 'dodge' ? 'windup' : stance === 'kneel' ? 'hurt' : stance, accent);
 
@@ -77,5 +83,8 @@ export const MORE_BODIES = {
   // The same beast before and after a head falls.
   'fire-chimera': fireChimera(3), 'two-headed-fire-chimera': fireChimera(2), 'one-headed-fire-chimera': fireChimera(1),
   'horse-rider': rider, 'many-winged-bird': manyWinged, 'living-wheel': risen(wheelBody), 'living-planks': risen(planksBody),
+  'burnt-seraph': (kit, stance, accent) => burntSeraph(accent)(kit, stance), 'crowned-burnt-seraph': (kit, stance, accent) => burntSeraph(accent, true)(kit, stance),
+  'linen-knight': (kit, stance, accent, weapon = 'sword', held) => linenKnight({ look: { ...MAILED, ...held }, accent, weapon, shield: false, emblem: 'boss' })(kit, stance),
+  'iron-door': ironDoorBody, 'white-gloves': (kit, stance, accent) => gloved(accent)(kit, stance), 'burnt-hands': (kit, stance, accent) => bareHands(accent)(kit, stance),
 } satisfies Record<string, Build>;
 export type MoreBodyName = keyof typeof MORE_BODIES;

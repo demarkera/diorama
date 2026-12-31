@@ -68,7 +68,7 @@ export function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance
   buildCreature(kit, who, stance);
 }
 /** Without hands there is nothing to drink from: they do as with a spell. Coins can't kneel. */
-const NO_HANDS = new Set<CreatureName>(['toad', 'frog', 'four-rotors', 'cubes', 'horn-drop', 'lamp-engine', 'eight-arms', 'grey-cloud', 'wave-singer', 'many-arms', 'lost-and-found', 'jelly-crown', 'old-sleeper', 'wall-woman', 'striped-fish', 'deep-jaws', 'mud-coils', 'xorn', 'fire-elemental', 'water-elemental', 'roper', 'darkmantle', 'shrieker', 'violet-fungus', 'fire-chimera', 'two-headed-fire-chimera', 'one-headed-fire-chimera', 'many-winged-bird', 'living-wheel', 'living-planks']);
+const NO_HANDS = new Set<CreatureName>(['toad', 'frog', 'four-rotors', 'cubes', 'horn-drop', 'lamp-engine', 'eight-arms', 'grey-cloud', 'wave-singer', 'many-arms', 'lost-and-found', 'jelly-crown', 'old-sleeper', 'wall-woman', 'striped-fish', 'deep-jaws', 'mud-coils', 'xorn', 'fire-elemental', 'water-elemental', 'roper', 'darkmantle', 'shrieker', 'violet-fungus', 'fire-chimera', 'two-headed-fire-chimera', 'one-headed-fire-chimera', 'many-winged-bird', 'living-wheel', 'living-planks', 'iron-door']);
 function buildCreature(kit: Kit, who: Creature3d, asked: Stance) {
   const stance = asked === 'use' && (NO_HANDS.has(who.creature) || SRD_HANDLESS.has(who.creature)) ? 'cast' : asked === 'kneel' && who.creature === 'coins' ? 'hurt' : asked;
   const { creature, accent, weapon, hide, blade, grip } = who;
@@ -90,7 +90,7 @@ function buildCreature(kit: Kit, who: Creature3d, asked: Stance) {
   buildBeast(kit, BEAST_SHAPES[creature as BeastName], stance);
 }
 /** Of those without a weapon, these wear the token's color. */
-const WEAR = new Set<CreatureName>(['angel', 'horse-rider', 'gynosphinx', 'flying-sword', 'rug']);
+const WEAR = new Set<CreatureName>(['angel', 'horse-rider', 'burnt-seraph', 'crowned-burnt-seraph', 'linen-knight', 'white-gloves', 'burnt-hands', 'gynosphinx', 'flying-sword', 'rug']);
 /** Only what is seen of them: three wolves with three colours of token share their photos. */
 const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
   if (!('creature' in who) || who.creature in MONSTERS || who.creature in CITY || who.creature in WEST || who.creature in SEA || who.creature in SPACE || who.creature in LEGENDS || who.creature in DREADS || who.creature in FAR || who.creature in OLD_FOLK || who.creature in SRD_MORE || WEAR.has(who.creature)) return who;
@@ -151,6 +151,7 @@ export function cutOf(photo: HTMLCanvasElement, wide: number, high: number, top:
 const CUTS: Partial<Record<CreatureName, { high?: number; face: [size: number, top: number, side: number] }>> = {
   'fire-chimera': { face: [96, 122, 0] }, 'two-headed-fire-chimera': { face: [96, 124, 0] }, 'one-headed-fire-chimera': { high: 126, face: [84, 126, 0] },
   'horse-rider': { high: 142, face: [56, 142, 1] }, 'living-wheel': { face: [112, 108, 1] }, 'living-planks': { face: [70, 112, 1] },
+  'burnt-seraph': { high: 112, face: [60, 112, 0] }, 'crowned-burnt-seraph': { high: 122, face: [68, 122, 0] }, 'iron-door': { high: 122, face: [72, 118, 0] },
 };
 /** So many photos stay, of all figures together, about half a megabyte each. The first is the one nobody has looked at for the longest. */
 export const KEPT = 240;

@@ -284,6 +284,10 @@ const NAMED: [RegExp, CreatureName, number, RegExp?][] = [
   [/\b(mimics?|m[ií]micos?)\b/i, 'mimic', 0.9, /^(hydra)?$/],
   // A spider with the name of a wolf, and so with its picture.
   [/\b(wolf[- ]spiders?|aranhas?[- ]lobo)\b/i, 'spider', 1, /^(wolf-head|paw-print|spider-alt)?$/], [/\b(swarm of coins|living coins|enxame de moedas|moedas vivas)\b/i, 'coins', 0.9],
+  // Before the angels: a seraph is one.
+  [/\b(crowned (burnt|scorched) seraph|serafi[mn] queimad[oa] coroad[oa])\b/i, 'crowned-burnt-seraph', 1.2], [/\b((burnt|scorched) seraph(im)?|serafi[mn]s? queimad[oa]s?)\b/i, 'burnt-seraph', 1.06],
+  [/\b(knights? (wrapped )?in linen|cavaleir[oa]s? (enfaixad[oa]s?|em linho))\b/i, 'linen-knight', 1], [/\b(iron doors?|living doors?|portas? (de ferro|vivas?))\b/i, 'iron-door', 1.55],
+  [/\b(m[ae]n (in|with) white gloves|home(m|ns) de luvas brancas)\b/i, 'white-gloves', 1], [/\b(m[ae]n with burnt hands|home(m|ns) de m[aã]os queimadas)\b/i, 'burnt-hands', 1],
   [/\b(angels?|devas?|planetars?|solars?|seraph(im)?|anjos?|serafi[mn]s?)\b/i, 'angel', 1, /^angel-wings$/],
   // With fewer heads first: their names have the shorter one in them.
   [/\b(two[- ]headed fire chimera|quimera de fogo de duas cabe[cç]as)\b/i, 'two-headed-fire-chimera', 1.08], [/\b(one[- ]headed fire chimera|quimera de fogo de uma cabe[cç]a)\b/i, 'one-headed-fire-chimera', 1.08], [/\b(fire chimeras?|quimeras? de fogo)\b/i, 'fire-chimera', 1.08],
@@ -318,7 +322,7 @@ const KINDS: [RegExp, CreatureName, number, RegExp?][] = [
 ];
 /** Off the ground, in squares: these, whatever their picture says. A dryad has the picture of the fairies. */
 const ALOFT: Partial<Record<CreatureName, number>> = {
-  'many-winged-bird': 0.5,
+  'many-winged-bird': 0.5, 'burnt-seraph': 0.35, 'crowned-burnt-seraph': 0.35,
   sprite: 0.45, pegasus: 0.45, couatl: 0.45, owl: 0.45, angel: 0.45, 'dust-mephit': 0.45, 'ice-mephit': 0.45, 'magma-mephit': 0.45, 'steam-mephit': 0.45, homunculus: 0.45, darkmantle: 0.45, wyvern: 0.45, harpy: 0.45,
   'flying-sword': 0.2, 'air-elemental': 0.15, stalker: 0.15, djinni: 0.1,
 };
