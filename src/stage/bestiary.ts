@@ -378,3 +378,19 @@ export function kinOf(slug: string, name: string, accent: Rgb, { weapon, oneself
   const hide = creature === 'dragon' && DRAGONS.find(([word]) => word.test(name))?.[1];
   return { who: { creature, accent, ...(holds && { weapon: holds }), ...(hide && { hide }) }, tall, upright: !!folk };
 }
+
+export interface BodyStands { /** Against a man, on a medium token. */ tall: number; /** Off the ground, in squares. */ flies: number; /** Has a pose of its own for `down`. */ lies: boolean }
+const STANDS_AS = new Map<string, BodyStands>();
+/** How high a body is and how high it flies, by its name alone, as the first of the tables above says it: for who picks a body and not a monster. Null for a name that is no body. */
+export function bodyStands(body: string): BodyStands | null {
+  if (!STANDS_AS.size) {
+    const add = (name: string, tall = 1, flies = ALOFT[name as CreatureName] ?? SRD_ALOFT[name as SrdMoreName] ?? 0, lies = false) => { if (!STANDS_AS.has(name)) STANDS_AS.set(name, { tall, flies, lies }); };
+    for (const c of Object.values(BESTIARY)) { const who = c.who([128, 128, 128]); if ('creature' in who) add(who.creature, c.tall, c.flies, c.lies); }
+    for (const [, name, tall] of [...NAMED, ...SRD_KINDS, ...KINDS]) add(name, tall);
+    for (const [name, tall] of [...Object.values(FOLK), ...Object.values(KIN), ...Object.values(SHARED)]) add(name, tall);
+    for (const slug of FOUR_LEGS) add(animalOf(slug), 0.95);
+    // `kinOf` makes it of the frog's picture.
+    add('toad');
+  }
+  return STANDS_AS.get(body) ?? null;
+}
