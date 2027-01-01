@@ -16,6 +16,7 @@ import { LEGENDS, type LegendName } from './legends.js';
 import { MORE_BODIES, type MoreBodyName } from './moreBodies.js';
 import { OLD_BEASTS, type OldBeastName } from './oldBeasts.js';
 import { OLD_FOLK, type OldFolkName } from './oldFolk.js';
+import { PAINTED } from './painted.js';
 import { SEA, type SeaName } from './sea.js';
 import { SPACE, type SpaceName } from './space.js';
 import { SRD_HANDLESS, SRD_MORE, type SrdBuild, type SrdMoreName } from './srdMore.js';
@@ -68,7 +69,7 @@ export function buildAnyone(kit: Kit, who: Somebody | Creature3d, stance: Stance
   buildCreature(kit, who, stance);
 }
 /** Without hands there is nothing to drink from: they do as with a spell. Coins can't kneel. */
-const NO_HANDS = new Set<CreatureName>(['toad', 'frog', 'four-rotors', 'cubes', 'horn-drop', 'lamp-engine', 'eight-arms', 'grey-cloud', 'wave-singer', 'many-arms', 'lost-and-found', 'jelly-crown', 'old-sleeper', 'wall-woman', 'striped-fish', 'deep-jaws', 'mud-coils', 'xorn', 'fire-elemental', 'water-elemental', 'roper', 'darkmantle', 'shrieker', 'violet-fungus', 'fire-chimera', 'two-headed-fire-chimera', 'one-headed-fire-chimera', 'many-winged-bird', 'living-wheel', 'living-planks', 'iron-door']);
+const NO_HANDS = new Set<CreatureName>(['toad', 'frog', 'four-rotors', 'cubes', 'horn-drop', 'lamp-engine', 'eight-arms', 'grey-cloud', 'wave-singer', 'many-arms', 'lost-and-found', 'jelly-crown', 'old-sleeper', 'wall-woman', 'striped-fish', 'deep-jaws', 'mud-coils', 'xorn', 'fire-elemental', 'water-elemental', 'roper', 'darkmantle', 'shrieker', 'violet-fungus', 'fire-chimera', 'two-headed-fire-chimera', 'one-headed-fire-chimera', 'many-winged-bird', 'living-wheel', 'living-planks', 'iron-door', 'pale-hind', 'flying-book', 'weeping-serpent', 'waking-serpent', 'lamp-hydra', 'angry-lamp-hydra', 'storm-bird', 'lightning-bird']);
 function buildCreature(kit: Kit, who: Creature3d, asked: Stance) {
   const stance = asked === 'use' && (NO_HANDS.has(who.creature) || SRD_HANDLESS.has(who.creature)) ? 'cast' : asked === 'kneel' && who.creature === 'coins' ? 'hurt' : asked;
   const { creature, accent, weapon, hide, blade, grip } = who;
@@ -90,7 +91,7 @@ function buildCreature(kit: Kit, who: Creature3d, asked: Stance) {
   buildBeast(kit, BEAST_SHAPES[creature as BeastName], stance);
 }
 /** Of those without a weapon, these wear the token's color. */
-const WEAR = new Set<CreatureName>(['angel', 'horse-rider', 'burnt-seraph', 'crowned-burnt-seraph', 'linen-knight', 'white-gloves', 'burnt-hands', 'gynosphinx', 'flying-sword', 'rug']);
+const WEAR = new Set<CreatureName>(['angel', 'horse-rider', 'burnt-seraph', 'crowned-burnt-seraph', 'linen-knight', 'white-gloves', 'burnt-hands', 'bark-elder', 'stone-bearer', 'page-reader', 'whirling-page-reader', 'gynosphinx', 'flying-sword', 'rug']);
 /** Only what is seen of them: three wolves with three colours of token share their photos. */
 const seenOf = (who: Somebody | Creature3d): Somebody | Creature3d => {
   if (!('creature' in who) || who.creature in MONSTERS || who.creature in CITY || who.creature in WEST || who.creature in SEA || who.creature in SPACE || who.creature in LEGENDS || who.creature in DREADS || who.creature in FAR || who.creature in OLD_FOLK || who.creature in SRD_MORE || WEAR.has(who.creature)) return who;
@@ -152,6 +153,10 @@ const CUTS: Partial<Record<CreatureName, { high?: number; face: [size: number, t
   'fire-chimera': { face: [96, 122, 0] }, 'two-headed-fire-chimera': { face: [96, 124, 0] }, 'one-headed-fire-chimera': { high: 126, face: [84, 126, 0] },
   'horse-rider': { high: 142, face: [56, 142, 1] }, 'living-wheel': { face: [112, 108, 1] }, 'living-planks': { face: [70, 112, 1] },
   'burnt-seraph': { high: 112, face: [60, 112, 0] }, 'crowned-burnt-seraph': { high: 122, face: [68, 122, 0] }, 'iron-door': { high: 122, face: [72, 118, 0] },
+  'pale-hind': { high: 128, face: [70, 128, 0] }, 'weeping-serpent': { high: 118, face: [60, 113, 0] }, 'waking-serpent': { high: 118, face: [60, 113, 0] }, 'lamp-hydra': { high: 126, face: [104, 124, 0] }, 'angry-lamp-hydra': { high: 126, face: [104, 124, 0] },
+  'storm-bird': { high: 112, face: [72, 118, 0] }, 'lightning-bird': { high: 112, face: [72, 118, 0] }, 'flying-book': { high: 110, face: [84, 96, 0] },
+  'bark-elder': { high: 122, face: [60, 98, 0] }, 'crown-of-faces': { high: 131, face: [88, 131, 0] }, 'whirling-page-reader': { high: 128, face: [60, 98, 1] },
+  'night-dragon': { face: [64, 104, 0] }, 'hiding-night-dragon': { face: [64, 104, 0] }, 'torn-night-dragon': { face: [64, 104, 0] },
 };
 /** So many photos stay, of all figures together, about half a megabyte each. The first is the one nobody has looked at for the longest. */
 export const KEPT = 240;
@@ -181,8 +186,13 @@ export function figureOf(anyone: Somebody | Creature3d): Figure {
   const nameOf = (does: Stance | Act, seen: number) => `${id} ${poseOf(does)} ${sideOf(does, seen)}`;
   /** Who lies with the head or the feet to the camera is a small heap: a little from the side there is a body. */
   const sideOf = (does: Stance | Act, seen: number) => (does === 'down' && seen % 4 === 0 ? seen + 1 : seen);
+  const paint = 'creature' in who ? PAINTED[who.creature] : undefined;
   const photo: Figure['photo'] = (does, seen) => {
-    const made = taken.get(nameOf(does, seen)) ?? photograph(built(does), sideOf(does, seen), does === 'down', `${id} ${typeof does === 'string' ? does : `${does.does} ${does.step}`}`);
+    let made = taken.get(nameOf(does, seen)) ?? null;
+    if (!made) {
+      made = photograph(built(does), sideOf(does, seen), does === 'down', `${id} ${typeof does === 'string' ? does : `${does.does} ${does.step}`}`);
+      if (made && paint) made = paint(made);
+    }
     if (!made) return null;
     // Asked again: only now it is known whether they move.
     const name = nameOf(does, seen);

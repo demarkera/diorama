@@ -11,7 +11,8 @@ const ALL: Record<ModelId, Case[]> = {
   'big-crystal': [{ put: { x: 8, y: 8, w: 4, h: 4, color: 'purple' }, states: [undefined, 'crack', 'planks', 'seam', 'clear'], far: 16 }],
   'crystal-figure': [...['child', 'girl', 'woman'].map((text) => ({ put: { text } })), { put: { x: 8, y: 8, w: 4, h: 4 }, far: 16 }],
   'lamp-rack': [{ put: { x: 8, y: 10, w: 4 }, states: [undefined, '14', 'out', 'lean'], far: 7 }, { put: { x: 8, y: 5, w: 4, mount: 'wall' }, states: [undefined, 'out'], far: 7 }],
-  crowd: [...['soldiers', 'miners west', 'thralls north', 'pilgrims', 'dockers east', 'clans'].map((text) => ({ put: { x: 6, y: 8, w: 9, h: 5, text }, states: [undefined, 'cheer', 'sit'], far: 14 })), { put: { x: 6, y: 8, w: 9, h: 5, text: 'strikers' }, states: [undefined, 'stand', 'cheer'], far: 14 }],
+  crowd: [...['soldiers', 'miners west', 'thralls north', 'pilgrims', 'dockers east', 'clans'].map((text) => ({ put: { x: 6, y: 8, w: 9, h: 5, text }, states: [undefined, 'cheer', 'sit'], far: 14 })), { put: { x: 6, y: 8, w: 9, h: 5, text: 'strikers' }, states: [undefined, 'stand', 'cheer'], far: 14 },
+    ...['villagers', 'guards west', 'children', 'herd', 'soldiers turn'].map((text) => ({ put: { x: 6, y: 8, w: 9, h: 5, text }, states: [undefined, 'eyes'], far: 14 }))],
   'beacon-front': [{ put: { x: 6, y: 9, w: 8, h: 2 }, states: [undefined, 'dark'], far: 24 }],
   'caged-stone': [{ states: [undefined, 'open', 'clear', 'dead'], far: 7 }, { put: { x: 9, y: 9, w: 2, h: 2 }, far: 10 }],
   'glass-stair': [undefined, 'steps', 'steps east'].map((text) => ({ put: { x: 8, y: 9, w: 4, h: 3, ...(text && { text }) }, far: 7 })),
@@ -41,6 +42,15 @@ const ALL: Record<ModelId, Case[]> = {
   'iron-crack': [{ states: [undefined, 'eyes'], far: 4 }, { put: { text: '0.6' }, far: 4 }],
   'far-wings': [{ put: { x: 6, y: 6, w: 9, h: 7, text: '3' }, far: 18 }],
   'sky-hole': [{ put: { x: 5, y: 2, w: 10, text: '9' }, far: 14, up: 6, wide: true }],
+  'gold-dome': [{ put: { x: 5, y: 5, w: 10, h: 10, text: '5' }, states: [undefined, 'noon', 'thin'], far: 18 }],
+  'glass-tower': ['1', '4'].map((text) => ({ put: { x: 8, y: 8, w: 5, h: 5, text }, states: [undefined, 'awake', 'broken'], far: 34 })),
+  'glass-wall': [{ put: { x: 6, w: 8 }, states: [undefined, 'awake'], far: 12 }, { put: { x: 6, w: 8, text: 'arch' }, far: 12 }, { put: { y: 6, h: 7, text: 'arch' }, far: 14 }],
+  // One that starts with `heals` is whole.
+  'broken-floor': [{ put: { x: 3, y: 3, w: 14, h: 14 }, states: [undefined, 'whole'], far: 20, wide: true }],
+  'open-vault': [...['book', 'stone', 'mask', 'ring', 'staff', 'rod', 'robe', 'armour', 'sword'].map((text) => ({ put: { x: 9, w: 3, h: 2, text }, far: 7 })), { put: { x: 9, w: 3, h: 2 }, states: [undefined, 'taken'], far: 7 }],
+  'young-crystals': [{ put: { x: 8, y: 8, w: 4, h: 4 }, states: [undefined, 'colors'], far: 14 }],
+  'splinter-ring': [{ put: { x: 8, y: 8, w: 5, h: 5 }, states: [undefined, 'gap'], far: 10 }],
+  'shell-lamp': [{ states: [undefined, 'out', 'ray'], far: 7 }],
 };
 
 for (const id of MODEL_IDS) test(`${id}: seen whole in each state, light, and gone without a trace`, async ({ page }) => {
@@ -71,6 +81,15 @@ test('winged ones that fell are gone, and a torn sky that opened is as one that 
   expect(wings!.shots.map((s) => s.dots)).toEqual([0, 0]);
   expect(sky!.shots[0]!.dots).toBeGreaterThan(5000);
   expect(sky!.shots[1]!.dots).toBe(0);
+});
+
+test('a ring of splinters that is out is gone, and a crowd that is away too', async ({ page }) => {
+  await open(page);
+  const [ring, crowd] = await page.evaluate(async () => [
+    await engine.model({ model: 'splinter-ring', x: 8, y: 8, w: 5, h: 5 }, ['out'], 10),
+    await engine.model({ model: 'crowd', x: 6, y: 8, w: 9, h: 5, text: 'villagers' }, ['away'], 14),
+  ]);
+  expect([ring!.shots[0]!.dots, crowd!.shots[0]!.dots]).toEqual([0, 0]);
 });
 
 test('all models together have two real lights, and one that hides somebody is cut away', async ({ page }) => {

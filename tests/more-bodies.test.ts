@@ -38,6 +38,20 @@ it('those who come out of a burnt or a walled place have bodies by name too', ()
   expect([kinOf('', 'Burnt seraph', [0, 0, 0])?.flies, kinOf('', 'Iron door', [0, 0, 0])?.flies]).toEqual([0.35, 0]);
 });
 
+it('those of a land that sleeps have bodies by name too', () => {
+  const named = (name: string) => kinOf('', name, [0, 0, 0])?.who.creature;
+  expect(['Pale hind', 'Corça pálida', 'Bark elder', 'Anciã de casca', 'Flying book 2', 'Livros voadores', 'Stone bearer', 'Portadora da pedra', 'Weeping serpent', 'Serpente que chora', 'Waking serpent', 'Serpente que acorda'].map(named))
+    .toEqual(['pale-hind', 'pale-hind', 'bark-elder', 'bark-elder', 'flying-book', 'flying-book', 'stone-bearer', 'stone-bearer', 'weeping-serpent', 'weeping-serpent', 'waking-serpent', 'waking-serpent']);
+  expect(['Lamp hydra', 'Hidra de lâmpadas', 'Angry lamp hydra', 'Hidra de lâmpadas furiosa', 'Storm bird', 'Pássaro da tempestade', 'Lightning bird', 'Pássaro de raios', 'Spirit of many faces', 'Alguém de muitas faces', 'Crown of faces', 'Coroa de faces'].map(named))
+    .toEqual(['lamp-hydra', 'lamp-hydra', 'angry-lamp-hydra', 'angry-lamp-hydra', 'storm-bird', 'storm-bird', 'lightning-bird', 'lightning-bird', 'many-faces', 'many-faces', 'crown-of-faces', 'crown-of-faces']);
+  expect(['Night dragon', 'Dragão da noite', 'Hiding night dragon', 'Dragão da noite escondido', 'Torn night dragon', 'Dragão da noite rasgado', 'Page reader', 'Leitora de páginas', 'Whirling page reader', 'Leitor no redemoinho de páginas', 'Lamp demon', 'Demônio da lâmpada', 'Demon with a broken lamp', 'Demônio da lâmpada quebrada'].map(named))
+    .toEqual(['night-dragon', 'night-dragon', 'hiding-night-dragon', 'hiding-night-dragon', 'torn-night-dragon', 'torn-night-dragon', 'page-reader', 'page-reader', 'whirling-page-reader', 'whirling-page-reader', 'lamp-demon', 'lamp-demon', 'broken-lamp-demon', 'broken-lamp-demon']);
+  // The hydra and the dragons of before stay.
+  expect([body('Hydra'), body('Young black dragon', 'dragon')]).toEqual(['hydra', expect.stringMatching(/dragon/)]);
+  // Those who come out of water are a little in it.
+  expect([kinOf('', 'Weeping serpent', [0, 0, 0])?.flies, kinOf('', 'Lamp hydra', [0, 0, 0])?.flies]).toEqual([0.26, 0.3]);
+});
+
 it('each is there in every pose, and not much heavier than the others', () => {
   for (const creature of Object.keys(MORE_BODIES) as CreatureName[]) for (const stance of STANCES) {
     const places = placesOf(creature, stance);

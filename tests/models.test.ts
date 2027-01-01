@@ -23,6 +23,22 @@ test('only what is new is built, what is gone is thrown away, and a new state is
   expect(told([{ model: 'nobody-knows' as 'crowd', x: 0, y: 0 }])).toEqual(['away 5', 'dispose b', 'away 2', 'dispose a']);
 });
 
+test('all crowds turn to one spot and fall asleep, those that come later too', () => {
+  const log: string[] = [];
+  const crowd = ({ text }: { text?: string | undefined }) => ({
+    object: new THREE.Group(), state: () => {}, dispose: () => {},
+    look: (to: { x: number; y: number } | null, share: number) => { log.push(`${text} looks ${to ? `${to.x},${to.y}` : 'away'} ${share}`); }, sleeps: (is: boolean) => { log.push(`${text} ${is ? 'sleeps' : 'wakes'}`); },
+  });
+  const models = modelsOn(() => () => {}, { crowd });
+  const told = (does: () => void) => { log.length = 0; does(); return [...log]; };
+  models.set([{ model: 'crowd', x: 1, y: 1, text: 'a' }]);
+  expect(told(() => models.sleep(true))).toEqual(['a sleeps']);
+  expect(told(() => models.look({ x: 4, y: 2 }, 0.5))).toEqual(['a looks 4,2 0.5']);
+  const later = told(() => models.set([{ model: 'crowd', x: 1, y: 1, text: 'a' }, { model: 'crowd', x: 5, y: 1, text: 'b' }]));
+  expect(later.sort()).toEqual(['b looks 4,2 0.5', 'b sleeps']);
+  expect(told(() => models.sleep(false)).sort()).toEqual(['a wakes', 'b wakes']);
+});
+
 test('on the floor a model stands in the middle of its squares, on a wall before the nearest face of it, and looks away from it', () => {
   const [cols, rows] = [12, 12];
   // A room: walls all round, from (2, 2) to (9, 9).

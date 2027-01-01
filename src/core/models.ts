@@ -4,7 +4,8 @@
  * stand is data (`Modeled`), so a map can keep them; `stage/models/index.ts` builds them.
  */
 export const MODEL_IDS = ['anvil', 'forge', 'big-crystal', 'crystal-figure', 'lamp-rack', 'crowd', 'beacon-front', 'caged-stone', 'glass-stair', 'light-wheel', 'light-planks', 'harness', 'strap-chair', 'scratches',
-  'spike-tower', 'far-city', 'tower-foot', 'church-front', 'core-cage', 'ward-post', 'script-wall', 'slit-view', 'white-lamp', 'ghost-house', 'great-lamp', 'talking-door', 'white-threads', 'swinging-bells', 'sea-chain', 'stone-heap', 'iron-crack', 'far-wings', 'sky-hole'] as const;
+  'spike-tower', 'far-city', 'tower-foot', 'church-front', 'core-cage', 'ward-post', 'script-wall', 'slit-view', 'white-lamp', 'ghost-house', 'great-lamp', 'talking-door', 'white-threads', 'swinging-bells', 'sea-chain', 'stone-heap', 'iron-crack', 'far-wings', 'sky-hole',
+  'gold-dome', 'glass-tower', 'glass-wall', 'broken-floor', 'open-vault', 'young-crystals', 'splinter-ring', 'shell-lamp'] as const;
 export type ModelId = (typeof MODEL_IDS)[number];
 /** One model on a map. */
 export interface Modeled {

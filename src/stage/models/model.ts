@@ -25,6 +25,10 @@ export interface Made {
   state?(is: string | undefined): void;
   /** `moving` false: "less motion", all that would take time is done at once. */
   frame?(second: number, moving: boolean): void;
+  /** Who stands in it turns to this spot of the map: `share` of the way, 0 to 1. Null: back again. */
+  look?(to: { x: number; y: number } | null, share: number): void;
+  /** Who stands in it sleeps on their feet from now on, or wakes. */
+  sleeps?(is: boolean): void;
   dispose(): void;
 }
 export type Builder = (p: ModelIn) => Made;

@@ -93,6 +93,88 @@ export const clouds: Draw = (ctx) => {
   ctx.fillRect(0, 0, 1024, 128);
   ctx.globalCompositeOperation = 'source-over';
 };
+/** Fills a band from this line down to the ground: `dark` at its top, only haze at its foot. */
+function haze(ctx: CanvasRenderingContext2D, dark: number, top: number, line: (x: number) => number) {
+  const melts = ctx.createLinearGradient(0, top, 0, 110);
+  melts.addColorStop(0, `rgb(${dark},0,0)`);
+  melts.addColorStop(1, 'rgb(0,0,0)');
+  ctx.fillStyle = melts;
+  ctx.beginPath();
+  ctx.moveTo(0, 112);
+  for (let x = 0; x <= 1024; x += 4) ctx.lineTo(x, line(x));
+  ctx.lineTo(1024, 112);
+  ctx.fill();
+}
+/** Whole waves round the ring, so that it meets itself at the seam. */
+const wave = (x: number, seed: number, most: number) => [1, 2, 3].reduce((y, k) => y + Math.sin((x / 1024) * Math.PI * 2 * Math.round(1 + chance(k, seed) * most * k) + chance(k, seed + 1) * 7) / k, 0) / 1.9;
+/** A plain without an end: three long swells that are hardly there, a hedge, few trees that stand alone, and far apart two steeples. Drawn as a `city`: only how dark it is, the haze gives the color. */
+export const plain: Draw = (ctx) => {
+  const swells = [[26, 92, 5, 111], [44, 98, 3.5, 114], [66, 103, 2, 117]] as const;
+  for (const [dark, mid, high, seed] of swells) haze(ctx, dark, mid - high, (x) => mid + wave(x, seed, 3) * high);
+  const foot = (x: number) => 98 + wave(x, 114, 3) * 3.5;
+  ctx.fillStyle = 'rgb(84,0,0)';
+  for (let i = 0; i < 130; i++) {
+    // A hedge with gaps, along the second swell.
+    const x = chance(i, 141) * 1024;
+    if (Math.sin((x / 1024) * Math.PI * 10) < 0.1) continue;
+    ctx.beginPath();
+    ctx.ellipse(x, foot(x) + 0.6, 2 + chance(i, 142) * 3, 0.8 + chance(i, 143) * 1.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < 9; i++) {
+    const [x, tall] = [24 + ((i + chance(i, 144) * 0.7) / 9) * 980, 7 + chance(i, 145) * 6];
+    ctx.fillStyle = 'rgb(104,0,0)';
+    ctx.fillRect(x - 0.5, foot(x) - tall * 0.6, 1, tall * 0.6 + 1);
+    for (let k = 0; k < 7; k++) {
+      ctx.beginPath();
+      ctx.arc(x + (chance(i * 9 + k, 146) - 0.5) * tall * 0.55, foot(x) - tall * (0.6 + chance(i * 9 + k, 147) * 0.35), 1.2 + chance(k, 148) * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = 'rgb(76,0,0)';
+  for (const x of [330, 790]) {
+    // A steeple and three roofs.
+    const y = 93;
+    ctx.fillRect(x - 1.3, y - 7, 2.6, 9);
+    ctx.beginPath(); ctx.moveTo(x - 1.9, y - 7); ctx.lineTo(x, y - 14); ctx.lineTo(x + 1.9, y - 7); ctx.fill();
+    for (const [dx, w] of [[-8, 6], [4, 7], [12, 5]] as const) { ctx.beginPath(); ctx.moveTo(x + dx - 0.8, y - 1); ctx.lineTo(x + dx + w / 2, y - 4.5); ctx.lineTo(x + dx + w + 0.8, y - 1); ctx.lineTo(x + dx + w, y + 2); ctx.lineTo(x + dx, y + 2); ctx.fill(); }
+  }
+  ctx.fillStyle = 'rgb(0,0,0)';
+  ctx.fillRect(0, 108, 1024, 20);
+};
+/** Slim towers of glass, as rain that froze on its way up, in two rows: one face in the light and one in the dark, a bright edge between them. Their white lights go up in them; they are out in a quiet place. */
+export const glassTowers: Draw = (ctx) => {
+  const round = (x: number, half: number, draw: (x: number) => void) => { draw(x); if (x < half) draw(x + 1024); if (x > 1024 - half) draw(x - 1024); };
+  for (const [dark, many, high, seed] of [[70, 30, 74, 121], [128, 17, 96, 131]] as const) for (let i = 0; i < many; i++) round(((i + chance(i, seed) * 0.8) / many) * 1024, 14, (x) => {
+    const [tall, half] = [high * (0.4 + chance(i, seed + 1) ** 1.6 * 0.6), 2.4 + chance(i, seed + 2) * 3.6];
+    const [top, tip, edge] = [108 - tall, x + (chance(i, seed + 3) - 0.5) * half * 1.4, x + (chance(i, seed + 4) - 0.3) * half];
+    const face = (much: number, ...all: [number, number][]) => {
+      const melts = ctx.createLinearGradient(0, top, 0, 119);
+      melts.addColorStop(0, `rgb(${dark * much},0,0)`);
+      melts.addColorStop(0.55, `rgb(${dark * much * 0.7},0,0)`);
+      melts.addColorStop(1, `rgb(${dark * much * 0.3},0,0)`);
+      ctx.fillStyle = melts;
+      ctx.beginPath();
+      for (const [a, b] of all) ctx.lineTo(a, b);
+      ctx.fill();
+    };
+    // The broken tip leans to one side.
+    const low = top + half * (1.2 + chance(i, seed + 5) * 1.6);
+    face(0.45, [x - half, 119], [x - half * 0.62, low], [tip, top], [edge, 119]);
+    face(1, [edge, 119], [tip, top], [x + half * 0.62, low + half * 0.8], [x + half, 119]);
+    ctx.globalCompositeOperation = 'lighter';
+    // The edge has a little light of the sky (blue is a light that stays), and drops of light hang along it.
+    const line = (color: string, wide: number, from: number, to: number) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = wide;
+      const at = (k: number): [number, number] => [edge + (tip - edge) * k, 108 - tall * k];
+      ctx.beginPath(); ctx.moveTo(...at(from)); ctx.lineTo(...at(to)); ctx.stroke();
+    };
+    line('rgba(0,120,0,0.55)', 0.7, 0.25, 1);
+    for (let k = 0; k < 3; k++) { const a = 0.3 + chance(i * 3 + k, seed + 6) * 0.6; line('rgba(0,255,0,0.8)', 1.1, a, a + 0.05); }
+    ctx.globalCompositeOperation = 'source-over';
+  });
+};
 /** White lamps of a drawing that go out or on softly, in about two seconds. */
 function lampsOf(uniforms: Record<string, THREE.IUniform>) {
   let on = 1;

@@ -14,6 +14,7 @@ import type { Modeled, ModelId } from '../../core/models.js';
 import type { Stage } from '../scene.js';
 import { beaconFront } from './beaconFront.js';
 import { bigCrystal } from './bigCrystal.js';
+import { brokenFloor } from './brokenFloor.js';
 import { cagedStone } from './cagedStone.js';
 import { churchFront } from './churchFront.js';
 import { coreCage } from './coreCage.js';
@@ -23,6 +24,9 @@ import { farCity } from './farCity.js';
 import { farWings } from './farWings.js';
 import { ghostHouse } from './ghostHouse.js';
 import { glassStair } from './glassStair.js';
+import { glassTower } from './glassTower.js';
+import { glassWall } from './glassWall.js';
+import { goldDome } from './goldDome.js';
 import { greatLamp } from './greatLamp.js';
 import { harness } from './harness.js';
 import { ironCrack } from './ironCrack.js';
@@ -31,13 +35,16 @@ import { lampRack } from './lampRack.js';
 import { lightPlanks } from './lightPlanks.js';
 import { lightWheel } from './lightWheel.js';
 import type { Builder, Made } from './model.js';
+import { openVault } from './openVault.js';
 import { scratches } from './scratches.js';
 import { scriptWall } from './scriptWall.js';
 import { seaChain } from './seaChain.js';
+import { shellLamp } from './shellLamp.js';
 import { skyHole } from './skyHole.js';
 import { slitView } from './slitView.js';
 import { anvil, forge } from './smithy.js';
 import { spikeTower } from './spikeTower.js';
+import { splinterRing } from './splinterRing.js';
 import { stoneHeap } from './stoneHeap.js';
 import { strapChair } from './strapChair.js';
 import { swingingBells } from './swingingBells.js';
@@ -45,6 +52,7 @@ import { towerFoot } from './towerFoot.js';
 import { wardPost } from './wardPost.js';
 import { whiteLamp } from './whiteLamp.js';
 import { whiteThreads } from './whiteThreads.js';
+import { youngCrystals } from './youngCrystals.js';
 
 export const MODELS: Record<ModelId, Builder> = {
   anvil, forge, 'big-crystal': bigCrystal, 'crystal-figure': crystalFigure, 'lamp-rack': lampRack, crowd, 'beacon-front': beaconFront, 'caged-stone': cagedStone,
@@ -52,6 +60,7 @@ export const MODELS: Record<ModelId, Builder> = {
   'spike-tower': spikeTower, 'far-city': farCity, 'tower-foot': towerFoot, 'church-front': churchFront, 'core-cage': coreCage, 'ward-post': wardPost, 'script-wall': scriptWall, 'slit-view': slitView,
   'white-lamp': whiteLamp, 'ghost-house': ghostHouse, 'great-lamp': greatLamp, 'talking-door': talkingDoor, 'white-threads': whiteThreads, 'swinging-bells': swingingBells, 'sea-chain': seaChain,
   'stone-heap': stoneHeap, 'iron-crack': ironCrack, 'far-wings': farWings, 'sky-hole': skyHole,
+  'gold-dome': goldDome, 'glass-tower': glassTower, 'glass-wall': glassWall, 'broken-floor': brokenFloor, 'open-vault': openVault, 'young-crystals': youngCrystals, 'splinter-ring': splinterRing, 'shell-lamp': shellLamp,
 };
 
 export interface Models {
@@ -59,6 +68,10 @@ export interface Models {
   set(list: readonly Modeled[]): void;
   /** `moving` false: "less motion". */
   frame(second: number, moving: boolean): void;
+  /** All crowds of the map turn to this spot, each person by themselves: `share` of the way, 0 to 1. Null: they look where they looked. */
+  look(to: { x: number; y: number } | null, share?: number): void;
+  /** All crowds sleep on their feet from now on, those that come later too, or they wake. */
+  sleep(is: boolean): void;
   dispose(): void;
 }
 export type Spot = Required<Pick<Modeled, 'x' | 'y' | 'w' | 'h' | 'mount'>>;
@@ -68,6 +81,8 @@ export type Stand = (object: THREE.Object3D, at: Spot) => () => void;
 /** `own`: builders of an app's own in the place of these, as `{ crowd: crowdOf(…) }`. */
 export function modelsOn(stand: Stand, own: Partial<Record<ModelId, Builder>> = {}): Models {
   const shown = new Map<string, { made: Made; state: string | undefined; away(): void }>();
+  /** What the crowds were told, for those that come later. */
+  let [asleep, looked]: [boolean, [to: { x: number; y: number } | null, share: number]] = [false, [null, 0]];
   const drop = (key: string) => {
     const { made, away } = shown.get(key)!;
     shown.delete(key);
@@ -93,10 +108,14 @@ export function modelsOn(stand: Stand, own: Partial<Record<ModelId, Builder>> = 
         // As the figures are shown. The tones of a stage with shadows take the grey out of what is dark: iron is blue there, and oak orange.
         made.object.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.Material).toneMapped = false; });
         made.state?.(state);
+        if (asleep) made.sleeps?.(true);
+        if (looked[0]) made.look?.(...looked);
         shown.set(key, { made, state, away: stand(made.object, { x, y, w, h, mount }) });
       }
     },
     frame(second, moving) { for (const { made } of shown.values()) made.frame?.(second, moving); },
+    look(to, share = 1) { looked = [to, share]; for (const { made } of shown.values()) made.look?.(to, share); },
+    sleep(is) { asleep = is; for (const { made } of shown.values()) made.sleeps?.(is); },
     dispose() { for (const key of [...shown.keys()]) drop(key); },
   };
 }

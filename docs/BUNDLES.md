@@ -6,14 +6,14 @@ The names of the ready casts belong to the authors of their games: see the licen
 
 | Bundle | Things | Larger pieces | Grounds | Maps and places | Models | Far views | Airs | Weapons | Bodies | Ready casts | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Basics | 139 | 14 | 22 | 11 | 0 | 5 | 30 | 27 | 28 | 0 | 276 |
-| Medieval fantasy | 42 | 5 | 2 | 46 | 28 | 2 | 0 | 38 | 147 | 41 | 351 |
+| Basics | 139 | 14 | 22 | 15 | 0 | 6 | 40 | 27 | 28 | 0 | 291 |
+| Medieval fantasy | 42 | 5 | 2 | 53 | 36 | 3 | 0 | 38 | 166 | 41 | 386 |
 | Futuristic | 80 | 12 | 6 | 0 | 0 | 0 | 0 | 43 | 64 | 126 | 331 |
-| Pirates | 35 | 6 | 1 | 2 | 1 | 0 | 0 | 18 | 21 | 41 | 125 |
+| Pirates | 35 | 6 | 1 | 3 | 1 | 0 | 0 | 18 | 21 | 41 | 126 |
 | Wild West | 26 | 6 | 0 | 0 | 0 | 0 | 0 | 11 | 20 | 41 | 104 |
 | Horror | 51 | 7 | 1 | 0 | 4 | 0 | 0 | 16 | 21 | 41 | 141 |
 | Folklore | 44 | 6 | 3 | 0 | 0 | 0 | 0 | 12 | 21 | 41 | 127 |
-| All | 417 | 56 | 35 | 59 | 33 | 7 | 30 | 165 | 322 | 331 | 1455 |
+| All | 417 | 56 | 35 | 71 | 41 | 9 | 40 | 165 | 341 | 331 | 1506 |
 
 ## Basics
 
@@ -23,11 +23,11 @@ The names of the ready casts belong to the authors of their games: see the licen
 
 **Grounds (22):** Grass · Dirt · Stone floor · Wood floor · Sand · Snow · Water · Lava · Cobbles · Cave floor · Moss · Marble · Tiles · Straw · Gravel · Rug · Sewage · Cracked earth · Jungle floor · Black water · Wet cobbles · Parquet
 
-**Maps and places (11):** Log road through a fen · Reed maze · Crystal cave with a pit · Road through a winter wood · Cavern of the great crystal · Winter valley under a ridge · Camp on a winter hill · Cavern with a crystal as large as a house · Edge of a dark wood, with a felled glade · Mountain road in the north · Nothing but white
+**Maps and places (15):** Log road through a fen · Reed maze · Crystal cave with a pit · Road through a winter wood · Cavern of the great crystal · Winter valley under a ridge · Camp on a winter hill · Cavern with a crystal as large as a house · Edge of a dark wood, with a felled glade · Mountain road in the north · Nothing but white · Cave by the sea, with lamps in shells · Bottom of a black lake · Ring of stones under giant trees · Hill with six fires
 
-**Far views (5):** fen · peaks · wood · lake · none
+**Far views (6):** fen · peaks · wood · lake · none · plain
 
-**Airs (30):** forge · coldMine · amberCave · redGlow · redHaze · greenWood · warmGlade · roseDusk · greyRain · greyAsh · whiteGlare · cleanWhite · snowfall · warmDusk · greySmoke · whiteLamps · blueNight · warmRoom · ashNight · goldenDay · violetNight · yellowLight · windyNight · coldCrypt · blackCellar · battleDusk · paleStair · paleHall · dimHall · endlessWhite
+**Airs (40):** forge · coldMine · amberCave · redGlow · redHaze · greenWood · warmGlade · roseDusk · greyRain · greyAsh · whiteGlare · cleanWhite · snowfall · warmDusk · greySmoke · whiteLamps · blueNight · warmRoom · ashNight · goldenDay · violetNight · yellowLight · windyNight · coldCrypt · blackCellar · battleDusk · paleStair · paleHall · dimHall · endlessWhite · quiet · quietNight · wardLight · goldWood · lampCellar · deepWater · deepDark · blackShore · glassDay · glassHall
 
 **Weapons (27):** club · handaxe · crook · sling · net · machete · fireAxe · steelPipe · woodAxe · pitchfork · cane · scythe · pickaxe · slingshot · shovel · fryingPan · tableFork · ladle · wrench · screwdriver · pocketKnife · rollingPin · walkingStick · umbrella · cleaver · kitchenKnife · crowbar
 
@@ -41,15 +41,15 @@ The names of the ready casts belong to the authors of their games: see the licen
 
 **Grounds (2):** Flagstones · Red carpet
 
-**Maps and places (46):** Arena · Forest clearing · Cave · Tavern · Old bridge · Fen village · Timber inn · Wooden chapel · Room in a mill · Flooded fish cellar · Dyke with a bridge · Witch's hut in the fen · Flooded cloister · Crypt with six tombs · Toll post on a dyke · Walled market town with a gallows · Candle maker's shop · Inn with a bedroom · Cellar of an inn · Scribe's office · Ring of nine stones · Cave hall with bunk beds · Barrow: hall of the guard · Barrow: throne of the queen · Barrow: hall of the king · Four halls and a way out · Long bridge over black water · Hall in a mountain, with a smithy and a stream · Flooded gallery of a mine · Ring of stones in a dark wood · Stair of black glass in a dead volcano · Tower on wheels in a pass full of snow · Inside a tower on wheels: three floors · Castle by a black lake · House of cells, with a store of lamps · Camp on the hills before a city · Streets between a city gate and a harbor · Almshouse with twelve beds · Burnt quarter of a city · Great church and the square before it · Gallery in a dome, and its roof · Crypts in four rings, and a drain · Round room with eleven cells · Causeway to an iron tower · Three floors in an iron tower · Round hall on the top of a tower
+**Maps and places (53):** Arena · Forest clearing · Cave · Tavern · Old bridge · Fen village · Timber inn · Wooden chapel · Room in a mill · Flooded fish cellar · Dyke with a bridge · Witch's hut in the fen · Flooded cloister · Crypt with six tombs · Toll post on a dyke · Walled market town with a gallows · Candle maker's shop · Inn with a bedroom · Cellar of an inn · Scribe's office · Ring of nine stones · Cave hall with bunk beds · Barrow: hall of the guard · Barrow: throne of the queen · Barrow: hall of the king · Four halls and a way out · Long bridge over black water · Hall in a mountain, with a smithy and a stream · Flooded gallery of a mine · Ring of stones in a dark wood · Stair of black glass in a dead volcano · Tower on wheels in a pass full of snow · Inside a tower on wheels: three floors · Castle by a black lake · House of cells, with a store of lamps · Camp on the hills before a city · Streets between a city gate and a harbor · Almshouse with twelve beds · Burnt quarter of a city · Great church and the square before it · Gallery in a dome, and its roof · Crypts in four rings, and a drain · Round room with eleven cells · Causeway to an iron tower · Three floors in an iron tower · Round hall on the top of a tower · Room of a council · Village on market day · Cellar between roots · Court of glass, with a hole in its middle · Long hall with white beds · Halls of glass with open vaults · Round library deep under the ground
 
-**Models (28):** anvil · forge · harness · crowd · far-city · church-front · swinging-bells · big-crystal · crystal-figure · lamp-rack · beacon-front · caged-stone · stone-heap · glass-stair · light-wheel · light-planks · spike-tower · tower-foot · core-cage · ward-post · script-wall · slit-view · white-lamp · great-lamp · talking-door · white-threads · far-wings · sky-hole
+**Models (36):** anvil · forge · harness · crowd · far-city · church-front · swinging-bells · big-crystal · crystal-figure · lamp-rack · beacon-front · caged-stone · stone-heap · glass-stair · light-wheel · light-planks · spike-tower · tower-foot · core-cage · ward-post · script-wall · slit-view · white-lamp · great-lamp · talking-door · white-threads · far-wings · sky-hole · gold-dome · glass-tower · glass-wall · broken-floor · open-vault · young-crystals · splinter-ring · shell-lamp
 
-**Far views (2):** city · below
+**Far views (3):** city · below · towers
 
 **Weapons (38):** axe · sword · greatsword · rapier · mace · staff · bow · crossbow · dagger · sickle · spear · halberd · greataxe · skullStaff · shortsword · flail · throwingKnives · handCrossbow · javelin · throwingAxe · longbow · heavyCrossbow · bolas · greatclub · lightHammer · warhammer · maul · morningstar · warPick · scimitar · glaive · pike · lance · trident · quarterstaff · dart · whip · blowgun
 
-**Bodies (147):** mimic · coins · angel · fire-chimera · two-headed-fire-chimera · one-headed-fire-chimera · horse-rider · many-winged-bird · living-wheel · living-planks · burnt-seraph · crowned-burnt-seraph · linen-knight · iron-door · white-gloves · burnt-hands · sabre · unicorn · beast · imp · wyvern · basilisk · behir · bulette · androsphinx · gynosphinx · manticore · chimera · pegasus · hippogriff · cockatrice · ankheg · rust-monster · xorn · purple-worm · grick · remorhaz · couatl · hydra · gorgon · plesiosaurus · tyrannosaurus · air-elemental · stalker · fire-elemental · water-elemental · flying-sword · rug · black-pudding · gray-ooze · ochre-jelly · gelatinous-cube · roper · darkmantle · shrieker · violet-fungus · dust-mephit · ice-mephit · magma-mephit · steam-mephit · homunculus · kobold · lizardfolk · sahuagin · tarrasque · gargoyle · earth-elemental · magmin · azer · efreeti · shield-guardian · face-taker · satyr · dryad · sprite · centaur · lamia · drider · merfolk · merrow · salamander · djinni · hill-giant · stone-giant · frost-giant · fire-giant · cloud-giant · storm-giant · ettin · clay-golem · stone-golem · iron-golem · balor · pit-fiend · horned-devil · ice-devil · barbed-devil · bearded-devil · bone-devil · chain-devil · erinyes · succubus · night-hag · vrock · glabrezu · hezrou · nalfeshnee · dretch · lemure · rakshasa · marilith · hell-hound · green-hag · sea-hag · lich · vampire-spawn · vampire · vampire-mist · medusa · treant · awakened-tree · awakened-shrub · shambling-mound · giant-eagle · blood-hawk · roc · aboleth · chuul · cloaker · gibbering-mouther · otyugh · griffon · guardian-naga · skeleton · shambling-zombie · fanged-skull · goblin-head · goblin · orc-head · ogre · troll · minotaur · witch-face · harpy · ghost · wraith · dragon
+**Bodies (166):** mimic · coins · angel · fire-chimera · two-headed-fire-chimera · one-headed-fire-chimera · horse-rider · many-winged-bird · living-wheel · living-planks · burnt-seraph · crowned-burnt-seraph · linen-knight · iron-door · white-gloves · burnt-hands · pale-hind · bark-elder · flying-book · stone-bearer · weeping-serpent · waking-serpent · lamp-hydra · angry-lamp-hydra · storm-bird · lightning-bird · many-faces · crown-of-faces · night-dragon · hiding-night-dragon · torn-night-dragon · page-reader · whirling-page-reader · lamp-demon · broken-lamp-demon · sabre · unicorn · beast · imp · wyvern · basilisk · behir · bulette · androsphinx · gynosphinx · manticore · chimera · pegasus · hippogriff · cockatrice · ankheg · rust-monster · xorn · purple-worm · grick · remorhaz · couatl · hydra · gorgon · plesiosaurus · tyrannosaurus · air-elemental · stalker · fire-elemental · water-elemental · flying-sword · rug · black-pudding · gray-ooze · ochre-jelly · gelatinous-cube · roper · darkmantle · shrieker · violet-fungus · dust-mephit · ice-mephit · magma-mephit · steam-mephit · homunculus · kobold · lizardfolk · sahuagin · tarrasque · gargoyle · earth-elemental · magmin · azer · efreeti · shield-guardian · face-taker · satyr · dryad · sprite · centaur · lamia · drider · merfolk · merrow · salamander · djinni · hill-giant · stone-giant · frost-giant · fire-giant · cloud-giant · storm-giant · ettin · clay-golem · stone-golem · iron-golem · balor · pit-fiend · horned-devil · ice-devil · barbed-devil · bearded-devil · bone-devil · chain-devil · erinyes · succubus · night-hag · vrock · glabrezu · hezrou · nalfeshnee · dretch · lemure · rakshasa · marilith · hell-hound · green-hag · sea-hag · lich · vampire-spawn · vampire · vampire-mist · medusa · treant · awakened-tree · awakened-shrub · shambling-mound · giant-eagle · blood-hawk · roc · aboleth · chuul · cloaker · gibbering-mouther · otyugh · griffon · guardian-naga · skeleton · shambling-zombie · fanged-skull · goblin-head · goblin · orc-head · ogre · troll · minotaur · witch-face · harpy · ghost · wraith · dragon
 
 **Ready casts (41):** Brunna Oakhand · Nix Larkspur · Mira Cinder · Tomas Vale · Gerda Cogwell · Silvain Reed · Marn Holloway · Wren Ashdown · Hild Ravenhall · Alaric Quill · Giant rat · Giant bat · Wolf · Giant spider · Boar · Giant snake · Cave bear · Bandit · Cultist · Town guard · Archer · Hedge mage · Mercenary · Assassin · Knight · Skeleton · Zombie · Ghoul · Ghost · Wraith · Goblin · Goblin shaman · Orc warrior · Harpy · Ogre · Troll · Minotaur · Bandit King · Necromancer · Young dragon · Swamp hag
 
@@ -75,7 +75,7 @@ The names of the ready casts belong to the authors of their games: see the licen
 
 **Grounds (1):** Ship's deck
 
-**Maps and places (2):** Three quays by night · Small harbor with one pier
+**Maps and places (3):** Three quays by night · Small harbor with one pier · Harbor under a dome of light
 
 **Models (1):** sea-chain
 

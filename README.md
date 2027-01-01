@@ -13,12 +13,12 @@ You build a map on squares. Diorama stands it up: walls, cliffs, water, fire, an
 | | |
 |---|---|
 | **Places** | 414 things, 56 larger pieces and 35 grounds: walls, doors, furniture, trees, wagons, bridges, animals, townsfolk; and what a temple, a harbor and its ships, a graveyard, a camp, a mine and a sewer need; and for a city of the future: neon signs, cars, an air taxi, a bar, a lab, a server room; and for the Wild West: plank houses with swing doors, a train, a mine, cactuses and red rocks; and for pirates: a ship with its masts and rigging, an island of palm trees with a wreck and a lighthouse, and a sea cave full of gold; and for the stars: a station, starships whole and crashed, a moon base with its rover, crystals, and trees that nobody has a name for; and for a small town in Brazil: a June festival round its bonfire, painted houses and a chapel, a witch's cave, stilt houses on a brown river, and the animals of the rainforest; and for a foggy city of gas light: rows of houses and a hansom cab, a haunted house, the cellar of a cult, a theater, a night fair with its carousel, and a mad laboratory. Doors and gates stand open or closed. Seven heights, from a pit of 20 feet to a cliff of 30 |
-| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; the 20 people and the 24 creatures of Alpha Cephei; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, a flooded cloister, a crypt, a cave of crystals; sixteen of a winter land, eleven of the mountains and fourteen of an old city |
+| **Ready to use** | The 217 enemies and the 70 starter heroes of Crit and Run, for seven settings, Medieval, Cyberpunk, Wild West, Buccaneering, Outer Space, Folclore and Nightmare; the 20 people and the 24 creatures of Alpha Cephei; and five maps with their zones. Thirteen places of a drowned land of fens: a village on stilts, an inn, a chapel, a maze of reeds, a flooded cloister, a crypt, a cave of crystals; sixteen of a winter land, eleven of the mountains, fourteen of an old city and twelve of a land that sleeps |
 | **A picture becomes a place** | Give it the picture of a map: it guesses what stands and raises it. You can say what is flat, low or a wall |
 | **Two views, one map** | The flat map and the 3D view come from the same data. What you build in one is in the other |
 | **Light** | Torches, campfires and candles light what is near them. Neon signs, screens and LED street lights shine in their own color, without a flame |
 | **Shadows** | With `shadows: true` figures and built things throw one, the sun is warm and the ground is rough. Leave it out for a device without a graphics card: the plain light is much faster there. `stage.cost()` tells how many milliseconds a picture takes, and `softwareOnly()` whether there is no card |
-| **Figures** | 249 bodies of creatures and machines, and people with 7 heads, 6 builds and 21 outfits, from plate to a combat vest, a duster, a frock coat, a space suit, the leather of a cowhand and a dress to the floor |
+| **Figures** | 268 bodies of creatures and machines, and people with 7 heads, 6 builds and 21 outfits, from plate to a combat vest, a duster, a frock coat, a space suit, the leather of a cowhand and a dress to the floor |
 | **Weapons** | 165: every weapon of the D&D 5e SRD, and those of seven settings of Crit and Run, from a sling to a railgun, a lasso, an anchor, a laser sword, an umbrella and a candlestick. The name of an attack is enough: a hero who strikes with a "Flail" holds one. The enemies of Crit and Run keep their own, unless they shoot or throw |
 | **Attacks** | Each weapon moves its own way: a swing with one hand or two, a stab, a thrust, a bow, a gun, a throw, a spell. A figure stands with the first weapon of `Arms`, takes the one it strikes with, and keeps it, also when it is hit. An uploaded sprite without its own pictures for these uses its swing |
 | **Bodies** | `muscle` in a `Look`, from 0 (thin) to 3 (massive). `muscleOf` in `core/physique` finds it from the race and the numbers of a sheet |
@@ -286,6 +286,43 @@ air.softly(AIRS.battleDusk); // In two seconds and a half; call air.frame(second
 ![Six bodies: a burnt seraph, one with a crown and a rope, a knight in linen, an iron door with teeth, a man in white gloves and one with burnt hands](docs/pictures/city-bodies.png)
 
 - **Six more bodies by name**: a burnt seraph and a crowned one, a knight in linen, an iron door that got up, a man in white gloves and a man with burnt hands.
+
+## A land that sleeps, a court of glass and who wakes there
+
+![Eight of the places: a harbor under a dome of light, a village that sleeps under a pale veil, a cave by the sea with a serpent that weeps and lamps in shells, the bottom of a black lake with a hydra of lamps, a court of glass with a hole in its floor and a storm bird, halls of glass with open vaults, a ring of stones under giant trees with a pale hind, and a hill with six fires and a dragon of night](docs/pictures/sleeping-land.png)
+
+- **Twelve more ready places** (`SLEEPING_LAND_PLACES`): a harbor under a dome of light, the room of a council, a village on market day, a cellar between roots, a cave by the sea, the bottom of a black lake, a court of glass, a long hall with white beds, halls of glass with open vaults, a round library, a ring of stones under giant trees, and a hill with six fires.
+
+![The new models in some of their states: a dome of gold by day and by night, towers and walls of glass, white, awake and broken, a ring of splinters, a floor that is broken, heals and is whole, young crystals, open vaults, a lamp in a shell, and crowds that work, look, sleep and graze](docs/pictures/sleeping-models.png)
+
+- **Eight more models**: `gold-dome`, `glass-tower`, `glass-wall` (with an arch or without), `broken-floor`, `open-vault` with one of nine things in it, `young-crystals`, `splinter-ring` and `shell-lamp`. The head of each file in `stage/models` says its states and its size.
+- **More crowds**: `villagers`, `guards`, `children` and a `herd` of deer. They have a photo of every side, so they can `work`, turn and sleep. With `turn` in their text the older ones can too.
+
+```ts
+models.look({ x: 7, y: 9 });  // All crowds turn to this spot, each person by themselves. Null: back again.
+models.sleep(true);           // They sleep on their feet, and snow lies on the guards.
+```
+
+![Two far views, a plain and towers of glass by day and by night; airs of a wood, of a place that sleeps and of the deep; a veil that opens; a thread of gold with a wound at its end, figures of shadow, whole and torn, one with a ring of teeth, one with seams of light, and grey eyes in the face of one who sleeps](docs/pictures/sleeping-far.png)
+
+```ts
+import { AIRS } from '@demarkera/diorama/stage/air';
+import { stillVeil } from '@demarkera/diorama/stage/stillVeil';
+
+const veil = stillVeil(place.cols, place.rows);
+stage.world.add(veil.object);
+veil.set(AIRS.quiet.veil!, { x: 0, y: 0 }, true); // All is pale but who is awake.
+veil.set(0, { x: 7, y: 9 }, false);               // It opens from this spot; call veil.frame(seconds, moving) with each picture.
+```
+
+- **Two more far views**: `plain` and `towers`, of glass.
+- **Ten more airs**, forty in all. Two of them, `quiet` and `quietNight`, have a veil.
+- **What is done to a figure**: `ofShadow(sprite)`, a hole in the shape of somebody, whole or torn; `risen(sprite, color)`, a little taller and in a ring of teeth, for a second stage; `seamsOf(sprite, color)`, light between the plates; `greyEyes`, two points in the face of one who sleeps and looks. `repainted` is for a paint of your own.
+- **One more tie**: `wound`, a thread of gold that grows from one to the other.
+
+![Eighteen of the bodies: a pale hind, an elder half of bark, a flying book, the bearer of a stone, a serpent that weeps and one that wakes, a hydra with lamps of gold and of red, a storm bird and one of lightning, somebody with many faces and one under a crown of them, a dragon of night, one that hides and one that is torn, a reader and one in a whirl of pages, and a demon with a lamp](docs/pictures/sleeping-bodies.png)
+
+- **Nineteen more bodies by name**: a pale hind, a bark elder, a flying book, a stone bearer, a weeping serpent and a waking one, a lamp hydra and an angry one, a storm bird and a lightning bird, a spirit of many faces and a crown of faces, a night dragon, a hiding one and a torn one, a page reader and a whirling one, a lamp demon and a demon with a broken lamp. Each has its name in Portuguese too.
 
 ## Where it comes from
 

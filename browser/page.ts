@@ -550,7 +550,10 @@ function cutOff(object: THREE.Object3D): number {
   object.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || !o.visible || !o.frustumCulled) return;
     const many = o instanceof THREE.InstancedMesh ? o.count : 0;
-    ball.copy((o instanceof THREE.InstancedMesh ? o.boundingSphere : (o.geometry as THREE.BufferGeometry).boundingSphere)!);
+    const round = o instanceof THREE.InstancedMesh ? o.boundingSphere : (o.geometry as THREE.BufferGeometry).boundingSphere;
+    // Never looked at: all of it is away.
+    if (!round) return;
+    ball.copy(round);
     const at = (o.geometry as THREE.BufferGeometry).getAttribute('position');
     let far = 0;
     for (let n = 0; n < Math.max(1, many); n++) {
