@@ -66,13 +66,13 @@ export const GROUND_THEMES = themesFrom(GROUND_ORIGINS, {
 } satisfies Partial<Record<Theme, readonly Ground[]>>, {}, (id) => GROUNDS[id as Ground].tags) as Readonly<Record<Ground, Themes>>;
 
 /** By their id, as PLACE_ORIGINS. Those for every game are of a medieval world too; only where nobody built is it any world. */
-const WILD_PLACES = 'logRoad reedMaze crystalCave winterRoad winterValley hillCamp greatCrystal crystalCavern darkWood northRoad whiteLand'.split(' ');
-const HARBOR_PLACES = ['nightQuays', 'smallHarbor'];
+const WILD_PLACES = 'logRoad reedMaze crystalCave winterRoad winterValley hillCamp greatCrystal crystalCavern darkWood northRoad whiteLand seaCave blackLake giantTrees hillFires'.split(' ');
+const HARBOR_PLACES = ['nightQuays', 'smallHarbor', 'wardedHarbor'];
 export const PLACE_THEMES: Readonly<Record<string, Themes | undefined>> = themesFrom(PLACE_ORIGINS, {
   basic: WILD_PLACES, pirates: HARBOR_PLACES, medieval: Object.keys(PLACE_ORIGINS).filter((id) => PLACE_ORIGINS[id]![0] === 'general' && ![...WILD_PLACES, ...HARBOR_PLACES].includes(id)),
 }, {
-  horror: 'witchHut floodedCloister longCrypt darkWood barrowGuard barrowThrone barrowKing lampHouse burntQuarter ringCrypts roundCells'.split(' '),
-  pirates: ['harborStreets', 'fishCellar'],
+  horror: 'witchHut floodedCloister longCrypt darkWood barrowGuard barrowThrone barrowKing lampHouse burntQuarter ringCrypts roundCells rootCellar blackLake'.split(' '),
+  pirates: ['harborStreets', 'fishCellar', 'seaCave', 'blackLake'],
   folklore: ['witchHut'],
   futuristic: ['whiteLand'],
 });
@@ -84,12 +84,14 @@ export const MODEL_THEMES: Readonly<Record<ModelId, Themes>> = {
   'core-cage': ['medieval'], 'ward-post': ['medieval'], 'script-wall': ['medieval', 'horror'], 'slit-view': ['medieval'], 'white-lamp': ['medieval', 'horror'], 'great-lamp': ['medieval', 'pirates'],
   'talking-door': ['medieval', 'horror'], 'white-threads': ['medieval', 'futuristic'], 'far-wings': ['medieval', 'horror'], 'sky-hole': ['medieval', 'futuristic'],
   'sea-chain': ['pirates', 'medieval'], 'strap-chair': ['horror', 'medieval'], scratches: ['horror', 'medieval'], 'ghost-house': ['horror', 'medieval'], 'iron-crack': ['horror', 'medieval'],
+  'gold-dome': ['medieval', 'futuristic'], 'glass-tower': ['medieval', 'futuristic'], 'glass-wall': ['medieval', 'futuristic'], 'broken-floor': ['medieval'], 'open-vault': ['medieval'], 'young-crystals': ['medieval', 'futuristic'],
+  'splinter-ring': ['medieval', 'horror'], 'shell-lamp': ['medieval', 'pirates'],
 };
 
 // The names of the next two are in stage/, with three.js, which core never loads. A test compares them.
 /** By the names of `FAR_IDS` (stage/surroundings.ts). */
 export const FAR_THEMES = {
-  fen: ['basic'], peaks: ['basic'], wood: ['basic'], lake: ['basic'], none: ['basic'], city: ['medieval', 'horror'], below: ['medieval'],
+  fen: ['basic'], peaks: ['basic'], wood: ['basic'], lake: ['basic'], none: ['basic'], city: ['medieval', 'horror'], below: ['medieval'], plain: ['basic'], towers: ['medieval', 'futuristic'],
 } as const satisfies Record<string, Themes>;
 /** By the names of `AIRS` (stage/air.ts). Weather and light are of every world. */
 export const AIR_THEMES = {
@@ -97,6 +99,7 @@ export const AIR_THEMES = {
   greyRain: ['basic'], greyAsh: ['basic', 'horror'], whiteGlare: ['basic', 'futuristic'], cleanWhite: ['basic', 'futuristic'], snowfall: ['basic'], warmDusk: ['basic'], greySmoke: ['basic', 'horror'],
   whiteLamps: ['basic', 'futuristic'], blueNight: ['basic'], warmRoom: ['basic'], ashNight: ['basic', 'horror'], goldenDay: ['basic'], violetNight: ['basic', 'futuristic'], yellowLight: ['basic'], windyNight: ['basic'],
   coldCrypt: ['basic', 'horror'], blackCellar: ['basic', 'horror'], battleDusk: ['basic'], paleStair: ['basic', 'horror'], paleHall: ['basic', 'futuristic'], dimHall: ['basic', 'horror'], endlessWhite: ['basic', 'futuristic'],
+  quiet: ['basic', 'horror'], quietNight: ['basic', 'horror'], wardLight: ['basic'], goldWood: ['basic'], lampCellar: ['basic'], deepWater: ['basic'], deepDark: ['basic', 'horror'], blackShore: ['basic', 'horror'], glassDay: ['basic', 'futuristic'], glassHall: ['basic', 'futuristic'],
 } as const satisfies Record<string, Themes>;
 
 /** The weapons that a figure can hold. The basic ones are tools. A name that is in none is an error of the types below. */

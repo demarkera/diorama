@@ -1,19 +1,30 @@
-/** Bodies of no game and no book, beside those round the gold (treasure.ts): a beast of fire that loses its heads, a rider on a horse, a bird with too many wings, a wheel and a walk of boards that got up, a burnt seraph, a knight in linen, a door of iron, and a man with gloves and without. */
+/** Bodies of no game and no book, beside those round the gold (treasure.ts): a beast of fire that loses its heads, a rider on a horse, a bird with too many wings, a wheel and a walk of boards that got up, a burnt seraph, a knight in linen, a door of iron, and a man with gloves and without; a white hind, a serpent that weeps, seven necks with lamps, a storm that is a bird, a book that flies, a dragon that is a hole in the picture, and others of a wood, a library and a dark water. */
 import * as THREE from 'three';
 import type { Look, Rgb } from '../looks.js';
 import { ironDoorBody } from '../models/ironDoor.js';
 import { planksBody, wheelBody } from '../models/lightShapes.js';
 import { shade, type Weapon } from '../people.js';
 import { BEAST_SHAPES, brush, buildBeast, grazer, type BeastShape } from './beast.js';
+import { barkElder } from './barkElder.js';
 import { bareHands, gloved } from './burntHands.js';
 import { burntSeraph } from './burntSeraph.js';
 import { DREADS } from './dread.js';
 import { fireChimera } from './fireBeast.js';
+import { flyingBook } from './flyingBook.js';
 import { BOTH } from './head.js';
+import { lampDemon } from './lampDemon.js';
+import { lampHydra } from './lampHydra.js';
 import { linenKnight } from './linenKnight.js';
 import { add, bend, type Kit, type V } from './kit.js';
+import { nightDragon } from './nightDragon.js';
+import { nineFaces } from './nineFaces.js';
 import { featherWings } from './oldBeasts.js';
+import { pageReader } from './pageReader.js';
+import { paleHind } from './paleHind.js';
 import { buildPerson, type Stance } from './person.js';
+import { stoneBearer } from './stoneBearer.js';
+import { stormBird } from './stormBird.js';
+import { weepingSerpent } from './weepingSerpent.js';
 
 type Build = (kit: Kit, stance: Stance, accent: Rgb, weapon?: Weapon, held?: Pick<Look, 'blade' | 'grip'>) => void;
 
@@ -86,5 +97,10 @@ export const MORE_BODIES = {
   'burnt-seraph': (kit, stance, accent) => burntSeraph(accent)(kit, stance), 'crowned-burnt-seraph': (kit, stance, accent) => burntSeraph(accent, true)(kit, stance),
   'linen-knight': (kit, stance, accent, weapon = 'sword', held) => linenKnight({ look: { ...MAILED, ...held }, accent, weapon, shield: false, emblem: 'boss' })(kit, stance),
   'iron-door': ironDoorBody, 'white-gloves': (kit, stance, accent) => gloved(accent)(kit, stance), 'burnt-hands': (kit, stance, accent) => bareHands(accent)(kit, stance),
+  'pale-hind': paleHind(), 'bark-elder': (kit, stance, accent) => barkElder(accent)(kit, stance), 'flying-book': flyingBook(), 'stone-bearer': (kit, stance, accent) => stoneBearer(accent)(kit, stance),
+  // With a second look each: the eyes are open, the lamps are red, there is lightning in every bone.
+  'weeping-serpent': weepingSerpent(), 'waking-serpent': weepingSerpent([150, 255, 236]), 'lamp-hydra': lampHydra(), 'angry-lamp-hydra': lampHydra([255, 74, 48]), 'storm-bird': stormBird(), 'lightning-bird': stormBird(true),
+  'many-faces': nineFaces(), 'crown-of-faces': nineFaces(true), 'night-dragon': nightDragon(), 'hiding-night-dragon': nightDragon('covers'), 'torn-night-dragon': nightDragon('open'),
+  'page-reader': (kit, stance, accent) => pageReader(accent)(kit, stance), 'whirling-page-reader': (kit, stance, accent) => pageReader(accent, true)(kit, stance), 'lamp-demon': lampDemon(), 'broken-lamp-demon': lampDemon(true),
 } satisfies Record<string, Build>;
 export type MoreBodyName = keyof typeof MORE_BODIES;

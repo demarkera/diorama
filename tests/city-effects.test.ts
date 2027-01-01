@@ -4,6 +4,8 @@ import { flatRelief, overAir } from '../src/core/mapRelief.js';
 import { READY_PLACES, sceneryOf } from '../src/core/readyPlaces.js';
 import { groundMarks } from '../src/stage/groundMarks.js';
 import { RING, stillRing } from '../src/stage/stillRing.js';
+import { eyesFrom, greyEyes } from '../src/stage/greyEyes.js';
+import { OPENS, stillVeil } from '../src/stage/stillVeil.js';
 import { ties, type Tie } from '../src/stage/ties.js';
 
 const cornersOf = (o: THREE.Object3D) => ((o as THREE.Mesh).geometry.getAttribute('position')?.count ?? 0);
@@ -83,6 +85,65 @@ describe('ties between two on the map', () => {
     expect(drawn()).toBe(none);
     all.dispose();
   });
+});
+
+it('the thread of a wound grows to the other, and then a cut stands open at its end', () => {
+  const all = ties();
+  const wound: Tie = { id: 'w', kind: 'wound', from: { x: 1, y: 1, z: 0 }, to: { x: 5, y: 1, z: 0 } };
+  /** How many strands there are. */
+  const corners = () => { let n = 0; all.object.traverseVisible((o) => { if (o instanceof THREE.Mesh) n += (o.geometry as THREE.InstancedBufferGeometry).instanceCount; }); return n; };
+  all.frame([wound], 0, true);
+  all.frame([wound], 0.2, true);
+  const grows = corners();
+  all.frame([wound], 2, true);
+  expect(grows).toBeGreaterThan(0);
+  expect(corners()).toBeGreaterThan(grows);
+  all.frame([], 3, true);
+  all.frame([], 9, true);
+  all.dispose();
+});
+
+describe('the veil over a place that is asleep', () => {
+  it('lies everywhere, and opens from one spot outward', () => {
+    const veil = stillVeil(20, 20);
+    expect([veil.object.visible, veil.over(3, 3)]).toEqual([false, 0]);
+    veil.set(0.45, { x: 0, y: 0 }, true);
+    expect([veil.over(3, 3), veil.over(19, 19)]).toEqual([1, 1]);
+    veil.set(0, { x: 2, y: 2 }, false, () => [{ x: 5, y: 5 }]);
+    veil.frame(10, true);
+    veil.frame(10 + OPENS.takes * 0.45, true);
+    expect(veil.over(2, 2)).toBe(0);
+    expect(veil.over(19, 19)).toBeGreaterThan(0.5);
+    veil.frame(10 + OPENS.takes, true);
+    expect([veil.object.visible, veil.over(19, 19)]).toEqual([false, 0]);
+    veil.dispose();
+  });
+  it('only grows thin for somebody who wants less motion', () => {
+    const veil = stillVeil(20, 20);
+    veil.set(0.4, { x: 0, y: 0 }, true);
+    veil.set(0, { x: 2, y: 2 }, false);
+    veil.frame(0, false);
+    veil.frame(OPENS.still / 2, false);
+    expect(veil.over(2, 2)).toBeCloseTo(veil.over(19, 19));
+    veil.frame(OPENS.still, false);
+    expect(veil.object.visible).toBe(false);
+    veil.dispose();
+  });
+});
+
+it('the eyes are seen from the front and from half in front, and nobody has points before they have turned', () => {
+  expect([0, 1, 2, 3, 4, 5, 6, 7].map((side) => eyesFrom(side, false).length)).toEqual([2, 2, 0, 0, 0, 0, 0, 2]);
+  const [right, left] = eyesFrom(0, false);
+  expect(right!.across).toBeCloseTo(-left!.across);
+  // A small one has a larger head, and the eyes lower in it.
+  expect(eyesFrom(0, true)[0]!.up).toBeLessThan(right!.up);
+  const eyes = greyEyes();
+  eyes.set([{ x: 1, y: 1, z: 0, looks: { x: 0, y: 1 }, tall: 1.7, short: false }]);
+  eyes.turned(0.4);
+  expect(eyes.object.visible).toBe(false);
+  eyes.turned(1);
+  expect(eyes.object.visible).toBe(true);
+  eyes.dispose();
 });
 
 it('high over a city, a square of the map with nothing on it is air, and one with a floor or a height is not', () => {

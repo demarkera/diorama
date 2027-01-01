@@ -80,6 +80,10 @@ describe('the air of a place', () => {
     expect(Object.entries(rest).filter(([, { look }]) => look && !/^saturate\([\d.]+\) brightness\([\d.]+\)$/.test(look))).toEqual([]);
     expect([greyAsh.look, whiteGlare.look].every(Boolean)).toBe(true);
   });
+  it('has a pale veil only where all sleep, by day and by night', () => {
+    expect(Object.entries(AIRS).filter(([, { veil }]) => veil).map(([id]) => id)).toEqual(['quiet', 'quietNight']);
+    expect(AIRS.quietNight.veilColor).toHaveLength(3);
+  });
   it('shakes a little where it should, and not for somebody who wants less motion', () => {
     const seconds = Array.from({ length: 200 }, (_, i) => i / 10);
     const most = (air: Parameters<typeof shakeOf>[0], moving?: boolean) => Math.max(...seconds.map((s) => Math.abs(shakeOf(air, s, moving))));

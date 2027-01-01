@@ -31,7 +31,7 @@ export function land(more: Partial<Around> & { far?: Far } = {}) {
   dispose();
   return seen;
 }
-/** The far views that are no horizon of ink: how many parts, how much of it lies over the map, and how deep the lowest is. */
+/** The far views that are no horizon of ink: how many parts, how many corners they have, how much of it lies over the map, and how deep the lowest is. */
 export function wide(far: Far, hour: Around['hour'] = 'night') {
   const map = Object.assign(document.createElement('canvas'), { width: COLS * 8, height: ROWS * 8 });
   const { object, lamps, dispose } = surroundings({ cols: COLS, rows: ROWS, kind: 'open', map, plain: { x: 0, y: 0 }, hour, far });
@@ -44,7 +44,8 @@ export function wide(far: Far, hour: Around['hour'] = 'night') {
   }
   lamps(false);
   lamps(true);
-  const seen = { parts: object.children.length, over, deep };
+  const corners = object.children.reduce((n, o) => n + (o instanceof THREE.Mesh ? (o.geometry as THREE.BufferGeometry).getAttribute('position').count * (o instanceof THREE.InstancedMesh ? o.count : 1) : 0), 0);
+  const seen = { parts: object.children.length, corners, over, deep };
   dispose();
   return seen;
 }

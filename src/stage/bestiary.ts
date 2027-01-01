@@ -293,6 +293,13 @@ const NAMED: [RegExp, CreatureName, number, RegExp?][] = [
   [/\b(two[- ]headed fire chimera|quimera de fogo de duas cabe[cç]as)\b/i, 'two-headed-fire-chimera', 1.08], [/\b(one[- ]headed fire chimera|quimera de fogo de uma cabe[cç]a)\b/i, 'one-headed-fire-chimera', 1.08], [/\b(fire chimeras?|quimeras? de fogo)\b/i, 'fire-chimera', 1.08],
   [/\b(riders? on (a |the )?(\w+ )?horse(s|back)?|cavaleir[oa]s? (a|em um) cavalo)\b/i, 'horse-rider', 1.12],
   [/\b(many[- ]winged birds?|p[aá]ssaros? de muitas asas)\b/i, 'many-winged-bird', 0.63], [/\b(living (mill |water)?wheels?|rodas? vivas?)\b/i, 'living-wheel', 1.05], [/\b(living (planks|boards|bridges?)|t[aá]buas vivas)\b/i, 'living-planks', 1.05],
+  [/\b((pale|white) hinds?|cor[cç]as? (p[aá]lidas?|brancas?))\b/i, 'pale-hind', 1.2], [/\b(bark elders?|anci(ã|ao|ão)s? de casca)\b/i, 'bark-elder', 1], [/\b(flying books?|livros? voadore?s?)\b/i, 'flying-book', 1], [/\b(stone bearers?|portador(a|es)? da pedra)\b/i, 'stone-bearer', 0.9],
+  [/\b(weeping serpents?|serpentes? que choram?)\b/i, 'weeping-serpent', 1.28], [/\b(waking serpents?|serpentes? que acordam?)\b/i, 'waking-serpent', 1.28],
+  // The longer names first, as above.
+  [/\b(angry lamp hydras?|hidras? de l[aâ]mpadas furiosas?)\b/i, 'angry-lamp-hydra', 1.08], [/\b(lamp hydras?|hidras? de l[aâ]mpadas)\b/i, 'lamp-hydra', 1.08], [/\b(storm birds?|p[aá]ssaros? da tempestade)\b/i, 'storm-bird', 1], [/\b(lightning birds?|p[aá]ssaros? de raios)\b/i, 'lightning-bird', 1],
+  [/\b((somebody|one|spirit) (with|of) many faces|algu[eé]m de muitas faces)\b/i, 'many-faces', 1], [/\b(crown of faces|coroa de faces)\b/i, 'crown-of-faces', 1],
+  [/\b(hiding night dragons?|drag(ão|ao|ões|oes) da noite escondidos?)\b/i, 'hiding-night-dragon', 1], [/\b(torn night dragons?|drag(ão|ao|ões|oes) da noite rasgados?)\b/i, 'torn-night-dragon', 1], [/\b(night dragons?|drag(ão|ao|ões|oes) da noite)\b/i, 'night-dragon', 1],
+  [/\b(whirling page readers?|leitor(a|es)? no redemoinho de p[aá]ginas)\b/i, 'whirling-page-reader', 1], [/\b(page readers?|leitor(a|es)? de p[aá]ginas)\b/i, 'page-reader', 1], [/\b(demons? with a broken lamp|dem[oô]nios? da l[aâ]mpada quebrada)\b/i, 'broken-lamp-demon', 1.45], [/\b(lamp demons?|dem[oô]nios? da l[aâ]mpada)\b/i, 'lamp-demon', 1.45],
 ];
 /** Whole words, with a plural: \b knows no letter with an accent ("Água"). */
 const words = (list: string) => new RegExp(`(?<!\\p{L})(?:${list})(?:e?s)?(?!\\p{L})`, 'iu');
@@ -322,7 +329,7 @@ const KINDS: [RegExp, CreatureName, number, RegExp?][] = [
 ];
 /** Off the ground, in squares: these, whatever their picture says. A dryad has the picture of the fairies. */
 const ALOFT: Partial<Record<CreatureName, number>> = {
-  'many-winged-bird': 0.5, 'burnt-seraph': 0.35, 'crowned-burnt-seraph': 0.35,
+  'many-winged-bird': 0.5, 'weeping-serpent': 0.26, 'waking-serpent': 0.26, 'lamp-hydra': 0.3, 'angry-lamp-hydra': 0.3, 'burnt-seraph': 0.35, 'crowned-burnt-seraph': 0.35,
   sprite: 0.45, pegasus: 0.45, couatl: 0.45, owl: 0.45, angel: 0.45, 'dust-mephit': 0.45, 'ice-mephit': 0.45, 'magma-mephit': 0.45, 'steam-mephit': 0.45, homunculus: 0.45, darkmantle: 0.45, wyvern: 0.45, harpy: 0.45,
   'flying-sword': 0.2, 'air-elemental': 0.15, stalker: 0.15, djinni: 0.1,
 };

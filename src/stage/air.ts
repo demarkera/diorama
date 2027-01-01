@@ -16,6 +16,10 @@ export interface Air {
   look?: string;
   /** The floor shakes, slowly: `shakeOf`. */
   shake?: boolean;
+  /** For `stillVeil`: how strong the pale veil is that lies over all but who is awake, 0 to 1. Where it lies nothing burns. */
+  veil?: number;
+  /** Its color as the screen shows it, red, green and blue from 0 to 1; without it, the white of a quiet day. */
+  veilColor?: readonly [number, number, number];
 }
 
 const READY = {
@@ -52,6 +56,18 @@ const READY = {
   dimHall: { tint: '#5a5068', strength: 0.75, fog: '#14121a', look: 'saturate(0.45) brightness(0.85)' },
   /** For `white-threads` of the models, whose ground has this color. */
   endlessWhite: { tint: '#e9ecee', strength: 1, fog: '#e9ecee' },
+  // A land that sleeps, by day and by night, and places round it.
+  quiet: { tint: '#a9cdf0', strength: 0.9, fog: '#e2e7ea', look: 'saturate(0.6) brightness(1)', veil: 0.45 },
+  quietNight: { tint: '#6f8fd0', strength: 0.9, fog: '#0f1830', look: 'saturate(0.75) brightness(1.15)', veil: 0.3, veilColor: [0.2, 0.28, 0.5] },
+  wardLight: { tint: '#ffdc94', strength: 0.55, fog: '#efe3c4' },
+  goldWood: { tint: '#ffcf78', strength: 0.6, fog: '#a08c4c', look: 'saturate(1.04) brightness(1.06)' },
+  lampCellar: { tint: '#d8c8a0', strength: 0.35, fog: '#120e0a' },
+  /** One lamp burns in the deep; and all are out, but never so dark that a face is lost. */
+  deepWater: { tint: '#a4f0d4', strength: 0.75, fog: '#143a34', look: 'saturate(0.95) brightness(1.12)' },
+  deepDark: { tint: '#b4c4e8', strength: 0.9, fog: '#10151e', look: 'saturate(0.3) brightness(1.1)' },
+  blackShore: { tint: '#8aa0a8', strength: 0.6, fog: '#0c1216', look: 'saturate(0.5) brightness(1.1)' },
+  glassDay: { tint: '#dff0ff', strength: 0.45, fog: '#cfe0ec' },
+  glassHall: { tint: '#c8dcf0', strength: 0.65, fog: '#3a4a5a' },
 } satisfies Record<string, Air>;
 export type AirId = keyof typeof READY;
 export const AIRS: Readonly<Record<AirId, Air>> = READY;

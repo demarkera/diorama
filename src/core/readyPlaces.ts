@@ -9,6 +9,7 @@ import { changeScenery, type Scenery, type SceneryChange } from './scenery.js';
 import { LARGES } from './large.js';
 import { MOUNTAIN_PLACES } from './mountainPlaces.js';
 import { OLD_CITY_PLACES } from './oldCityPlaces.js';
+import { SLEEPING_LAND_PLACES } from './sleepingLandPlaces.js';
 import { each, facing, ground, large, ofLetters, paint, put, room, rough, type Letters } from './strokes.js';
 import { WINTER_PLACES } from './winterPlaces.js';
 
@@ -24,7 +25,7 @@ export interface ReadyPlace {
   /** The time of day it was made for: `Stage.hour`. */
   hour: 'day' | 'dusk' | 'night' | 'dark';
   /** What lies round it: `far` of `stage/surroundings`. */
-  far?: 'fen' | 'peaks' | 'wood' | 'lake' | 'city' | 'below' | 'none';
+  far?: 'fen' | 'peaks' | 'wood' | 'lake' | 'city' | 'below' | 'none' | 'plain' | 'towers';
   /** What an app can add in 3D (`stage/models`). The place is whole without them; where one of them is thin or clear, nothing stands under it. */
   models?: readonly Modeled[];
 }
@@ -191,6 +192,7 @@ export const READY_PLACES: readonly ReadyPlace[] = [
   ...WINTER_PLACES,
   ...MOUNTAIN_PLACES,
   ...OLD_CITY_PLACES,
+  ...SLEEPING_LAND_PLACES,
 ];
 
 export const sceneryOf = ({ cols, rows, strokes }: Pick<ReadyPlace, 'cols' | 'rows' | 'strokes'>): Scenery | null => strokes.reduce<Scenery | null>((s, change) => changeScenery(s, cols, rows, change), null);

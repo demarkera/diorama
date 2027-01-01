@@ -1,19 +1,19 @@
 /**
  * What lies round a map, so that a camera from behind never looks at its end: the same ground as at its corner as far as
- * one sees, what grows there and thins out, and far off a fen, mountains, a wood, a lake or the roofs of a city; or no
- * ground at all, for a place high over a city, or nothing but the ground. For `Stage.world`.
+ * one sees, what grows there and thins out, and far off a fen, mountains, a wood, a lake, the roofs of a city, a plain or
+ * towers of glass; or no ground at all, for a place high over a city, or nothing but the ground. For `Stage.world`.
  */
 import * as THREE from 'three';
 import { filtered } from './figures/kit.js';
 import type { Scenery } from '../core/scenery.js';
 import { skyIn, type Air } from './air.js';
-import { citySkin, clouds, deepBelow, roofs } from './farCities.js';
+import { citySkin, clouds, deepBelow, glassTowers, plain as plainFar, roofs } from './farCities.js';
 import { chance } from './glow.js';
 import { HOURS, VOID, type Hour } from './hours.js';
 import { airOf, BEHIND } from './models/farSkin.js';
 
-/** What can stand on the horizon. `city`: its roofs, as from one of its streets. `below`: the place is high over a city, and round it is only air (`overAir` of core/mapRelief.ts for the squares of the map with nothing on them). `none`: the ground goes on for ever. */
-export const FAR_IDS = ['fen', 'peaks', 'wood', 'lake', 'city', 'below', 'none'] as const;
+/** What can stand on the horizon. `city`: its roofs, as from one of its streets. `below`: the place is high over a city, and round it is only air (`overAir` of core/mapRelief.ts for the squares of the map with nothing on them). `none`: the ground goes on for ever. `plain`: open land, low, with a few trees and roofs far off. `towers`: the same with splinters and towers of glass on it. */
+export const FAR_IDS = ['fen', 'peaks', 'wood', 'lake', 'city', 'below', 'none', 'plain', 'towers'] as const;
 export type Far = (typeof FAR_IDS)[number];
 
 export interface Around {
@@ -176,6 +176,8 @@ const FARS: Record<Far, View> = {
   city: { draw: roofs, tall: 11, city: true, growth: { as: 'walls', many: 90, day: ['#77736e', '#66625f', '#85807a'], night: ['#3a3d48', '#31343f', '#444652'] } },
   below: { draw: clouds, tall: 13, sheer: true, growth: null },
   none: { draw: () => undefined, tall: 1, bare: true, growth: null },
+  plain: { draw: plainFar, tall: 9, city: true, growth: { as: 'blades', many: 500, high: 0.35, day: ['#b8b8a8', '#a8aa9a'], night: ['#2a2c30', '#34363a'] } },
+  towers: { draw: glassTowers, tall: 17, city: true, growth: { as: 'stones', many: 60, day: ['#dfe6ec', '#c8d2dc'], night: ['#3a424c', '#2c343c'] } },
 };
 
 function horizon(ink: string, { draw, city, sheer }: View): THREE.CanvasTexture {

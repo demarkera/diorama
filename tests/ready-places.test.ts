@@ -5,7 +5,9 @@ import { READY_PLACES, sceneryOf } from '../src/core/readyPlaces.js';
 import { changeScenery, groundAt, isWay, thingAt } from '../src/core/scenery.js';
 
 /** Models that one walks over, under, through or past; nobody stands in the others. */
-const OPEN: ModelId[] = ['glass-stair', 'light-planks', 'harness', 'scratches', 'ghost-house', 'script-wall', 'slit-view', 'iron-crack', 'white-threads', 'sky-hole', 'far-wings'];
+const OPEN: ModelId[] = ['glass-stair', 'light-planks', 'harness', 'scratches', 'ghost-house', 'script-wall', 'slit-view', 'iron-crack', 'white-threads', 'sky-hole', 'far-wings',
+  // Glass and the middle of a tower have something solid under them, which is seen here too; one walks past the splash at its foot.
+  'glass-wall', 'glass-tower', 'gold-dome', 'broken-floor'];
 /** What stands far off, outside of the map. */
 const FAR: ModelId[] = ['spike-tower', 'far-city'];
 
