@@ -39,6 +39,11 @@ test('on the floor a model stands in the middle of its squares, on a wall before
     return [object.position.x, object.position.z, looks.x, looks.z].map((n) => Math.round(n * 100) / 100 + 0);
   };
   expect(at({ x: 4, y: 5, w: 3, h: 2 }, 'floor')).toEqual([5.5, 6, 0, 1]);
+  // One that lies along its longer side by itself keeps that turn.
+  const turned = new THREE.Group();
+  turned.rotation.y = Math.PI / 2;
+  stand(turned, { x: 4, y: 4, w: 1, h: 4, mount: 'floor' });
+  expect(turned.rotation.y).toBeCloseTo(Math.PI / 2);
   // Before the north wall, the east wall, and in the south wall itself.
   expect(at({ x: 4, y: 3, w: 3 })).toEqual([5.5, 3.02, 0, 1]);
   expect(at({ x: 8, y: 5, h: 2 })).toEqual([8.98, 6, -1, 0]);

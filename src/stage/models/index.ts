@@ -106,7 +106,8 @@ export function standOn(stage: Pick<Stage, 'world' | 'cutsWith'>, relief: Relief
   return (object, at) => {
     const { x, y, turn } = at.mount === 'wall' ? wallBy(relief, at) : { x: at.x + at.w / 2, y: at.y + at.h / 2, turn: 0 };
     object.position.set(x, floorAt(relief, at.x + at.w / 2, at.y + at.h / 2), y);
-    object.rotation.y = turn;
+    // A model may lie along its longer side already.
+    object.rotation.y += turn;
     object.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       stage.cutsWith(o.material as THREE.Material);
